@@ -51,12 +51,14 @@ textarea { width: 100%; font: inherit; font-size: 15px; border: 1px solid #cdded
 .buddyHead .face { font-size: 30px; }
 .buddyHead b { display: block; }
 .buddyHead small { color: var(--muted); font-size: 12.5px; }
-.conversation { flex: 1; min-height: 160px; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px; }
-.message { flex: none; max-width: 92%; padding: 9px 12px; border-radius: 14px; line-height: 1.45; font-size: 15px; white-space: pre-wrap; animation: rise .25s ease both; }
-.message.buddy { background: var(--teal-soft); align-self: flex-start; border-bottom-left-radius: 4px; }
-.message.student { background: #fff4d6; align-self: flex-end; border-bottom-right-radius: 4px; }
+/* Plain block flow, not a flex column: Safari sized a wrapped bubble as one line
+   in the column and drew the next bubble over it. Blocks always stack. */
+.conversation { flex: 1; min-height: 160px; overflow: auto; display: block; padding: 4px; }
+.message { display: block; width: -webkit-fit-content; width: fit-content; box-sizing: border-box; margin: 0 0 8px; max-width: 92%; padding: 9px 12px; border-radius: 14px; line-height: 1.45; font-size: 15px; white-space: pre-wrap; animation: rise .25s ease both; }
+.message.buddy { background: var(--teal-soft); margin-right: auto; border-bottom-left-radius: 4px; }
+.message.student { background: #fff4d6; margin-left: auto; border-bottom-right-radius: 4px; }
 .message.error { background: #fdecea; color: var(--warn); }
-.message.note { background: transparent; color: var(--muted); font-size: 12.5px; align-self: center; text-align: center; padding: 2px 8px; }
+.message.note { background: transparent; color: var(--muted); font-size: 12.5px; margin-left: auto; margin-right: auto; text-align: center; padding: 2px 8px; }
 .message.typing span { display: inline-block; animation: blink 1.2s infinite both; margin: 0 1px; }
 .message.typing span:nth-child(2) { animation-delay: .2s; } .message.typing span:nth-child(3) { animation-delay: .4s; }
 .quick { display: flex; flex-wrap: wrap; gap: 6px; }

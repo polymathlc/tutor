@@ -4,7 +4,7 @@
    buyer write on it, and asks Study Buddy about the page in front of them.
    See the comment at the top of psle.html for how a buyer is signed in.        */
 (() => {
-  const VERSION = '1.0.0';
+  const VERSION = '1.0.1';
   const ENDPOINT = 'https://us-central1-mathgen--app.cloudfunctions.net/pslePortal';
   const PORTAL = 'https://polymathlc.com.sg/psle/';
   const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -25,6 +25,7 @@
     'ai-unavailable': 'Study Buddy is not available just now.',
     'invalid-page': 'Study Buddy could not read this page. Please try again.',
     'too-many-attempts': 'Too many tries. Please wait a while and try again.',
+    'temporarily-unavailable': 'Study Buddy could not answer just now. Please try again in a moment.',
     offline: 'You seem to be offline. Check your connection and try again.'
   };
   const say = code => WORDS[code] || 'Something went wrong. Please try again.';
@@ -84,11 +85,13 @@
     let response;
     try {
       response = await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(Object.assign({ code: session.code, key: session.key }, body)), signal: AbortSignal.timeout ? AbortSignal.timeout(90000) : undefined });
+        body: JSON.stringify(Object.assign({ code: session.code, key: session.key }, body)), signal: AbortSignal.timeout ? AbortSignal.timeout(130000) : undefined });
     } catch (e) { return { ok: false, error: 'offline' }; }
     let data = null; try { data = await response.json(); } catch (e) { /* not JSON */ }
     if (!data) return { ok: false, error: 'server' };
-    if (!response.ok || data.ok === false) return { ok: false, error: data.error || 'server' };
+    // problems[0] on 'ai-busy' is the real reason (e.g. timeout), shown small so a
+    // screenshot of the message says what went wrong.
+    if (!response.ok || data.ok === false) return { ok: false, error: data.error || 'server', reason: Array.isArray(data.problems) ? String(data.problems[0] || '').slice(0, 30) : '' };
     return data;
   }
 
@@ -299,7 +302,7 @@
     typing.remove();
     setBusy(false);
     if (!r.ok) {
-      bubble(say(r.error), 'error');
+      bubble(say(r.error) + (r.reason ? ' (' + r.reason + ')' : ''), 'error');
       if (r.error === 'signed-out' || r.error === 'code-revoked') signedOut(r.error);
       return;
     }
