@@ -4,7 +4,7 @@
    buyer write on it, and asks Study Buddy about the page in front of them.
    See the comment at the top of psle.html for how a buyer is signed in.        */
 (() => {
-  const VERSION = '1.0.1';
+  const VERSION = '1.1.0';
   const ENDPOINT = 'https://us-central1-mathgen--app.cloudfunctions.net/pslePortal';
   const PORTAL = 'https://polymathlc.com.sg/psle/';
   const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -21,6 +21,7 @@
     'sheet-not-found': 'This sheet could not be found. Export it again from your PSLE portal.',
     'sheet-not-ready': 'This sheet is still being saved. Wait a moment, then reload this page.',
     'buddy-limit': 'You have used all of today\'s Study Buddy help. It comes back tomorrow.',
+    'mark-limit': 'You have used all of today\'s markings. They come back tomorrow.',
     'ai-busy': 'Study Buddy is busy just now. Please try again in a moment.',
     'ai-unavailable': 'Study Buddy is not available just now.',
     'invalid-page': 'Study Buddy could not read this page. Please try again.',
@@ -69,10 +70,10 @@
   /* ---------- state ---------- */
   const state = {
     pdf: null, sheet: null, pages: [], index: 0, zoom: Number(local('zoom')) || 1,
-    tool: 'pen', ink: new Map(), chats: new Map(), working: new Map(),
+    tool: 'pen', ink: new Map(), chats: new Map(), working: new Map(), marks: new Map(), showMarks: local('showMarks') !== '0', marking: false,
     asking: false, rendering: false, renderAgain: false
   };
-  const canvas = $('pdfCanvas'), ink = $('inkCanvas'), paper = $('paper');
+  const canvas = $('pdfCanvas'), ink = $('inkCanvas'), markCanvas = $('markCanvas'), paper = $('paper');
   let stroke = null, saveTimer = null;
   const page = () => state.pages[state.index];
 
@@ -114,6 +115,8 @@
     Object.keys(chats).forEach(p => { if (Array.isArray(chats[p])) state.chats.set(Number(p), chats[p].slice(-30)); });
     const work = localJson('work:' + sheetId, {});
     Object.keys(work).forEach(p => { if (typeof work[p] === 'string') state.working.set(Number(p), work[p]); });
+    const marks = localJson('marks:' + sheetId, {});
+    Object.keys(marks).forEach(p => { const m = cleanResult(marks[p]); if (m) state.marks.set(Number(p), m); });
   }
   function saveSoon() {
     clearTimeout(saveTimer);
@@ -128,6 +131,8 @@
       local('chat:' + sheetId, JSON.stringify(chatOut));
       const workOut = {}; state.working.forEach((t, p) => { if (t) workOut[p] = t; });
       local('work:' + sheetId, JSON.stringify(workOut));
+      const markOut = {}; state.marks.forEach((m, p) => { if (m) markOut[p] = m; });
+      local('marks:' + sheetId, JSON.stringify(markOut));
     }, 400);
   }
   function linesOf(p) { if (!state.ink.has(p)) state.ink.set(p, []); return state.ink.get(p); }
@@ -192,8 +197,9 @@
   $('clear').onclick = () => {
     const lines = state.ink.get(page()); if (!lines || !lines.length) return;
     const kept = lines.slice();
-    state.ink.set(page(), []); paintInk(); saveSoon();
-    toast('Page cleared. Tap Undo to bring it back.');
+    state.ink.set(page(), []); paintInk();
+    state.marks.delete(page()); paintMarks(); syncMarkBar(); saveSoon();
+    toast('Page cleared. Tap Undo to bring your writing back.');
     $('undo').onclick = () => { if (!(state.ink.get(page()) || []).length) { state.ink.set(page(), kept); paintInk(); saveSoon(); } $('undo').onclick = undoOne; };
   };
   const undoOne = () => { const lines = state.ink.get(page()); if (lines && lines.length) { lines.pop(); paintInk(); saveSoon(); } };
@@ -211,13 +217,14 @@
       const cssWidth = Math.round(Math.min(room, 1100) * state.zoom);
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const viewport = pdfPage.getViewport({ scale: (cssWidth / base.width) * dpr });
-      canvas.width = ink.width = Math.round(viewport.width);
-      canvas.height = ink.height = Math.round(viewport.height);
+      canvas.width = ink.width = markCanvas.width = Math.round(viewport.width);
+      canvas.height = ink.height = markCanvas.height = Math.round(viewport.height);
       const cssHeight = Math.round(cssWidth * base.height / base.width);
-      [canvas, ink].forEach(c => { c.style.width = cssWidth + 'px'; c.style.height = cssHeight + 'px'; });
+      [canvas, ink, markCanvas].forEach(c => { c.style.width = cssWidth + 'px'; c.style.height = cssHeight + 'px'; });
       paper.style.width = cssWidth + 'px';
       await pdfPage.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
       paintInk();
+      paintMarks();
     } catch (e) {
       toast('This page could not be drawn. Try the next one.');
     } finally {
@@ -237,6 +244,7 @@
     $('paperScroll').scrollTop = 0;
     render();
     drawChat();
+    syncMarkBar();
   }
   $('previous').onclick = () => go(state.index - 1);
   $('next').onclick = () => go(state.index + 1);
@@ -263,7 +271,7 @@
     const list = state.chats.get(page()) || [];
     bubble('Page ' + (state.index + 1) + ' of ' + state.pages.length, 'note');
     if (!list.length) bubble('Have a go at the questions on this page. Write on the sheet, then ask me for a hint or a check whenever you need one.', 'buddy');
-    list.forEach(m => bubble(m.text, m.role === 'student' ? 'student' : 'buddy'));
+    list.forEach(m => { if (m.role === 'mark') markCard(cleanResult(m.result)); else bubble(m.text, m.role === 'student' ? 'student' : 'buddy'); });
   }
   // The page as the buyer sees it, writing included: what Study Buddy reads.
   function snapshot() {
@@ -284,7 +292,7 @@
   }
   function setBusy(on) {
     state.asking = on;
-    ['ask', 'hint', 'check', 'explain'].forEach(id => { $(id).disabled = on; });
+    ['ask', 'hint', 'check', 'explain', 'markPage'].forEach(id => { $(id).disabled = on; });
   }
   async function ask(message) {
     if (state.asking || !state.pdf) return;
@@ -297,7 +305,7 @@
     bubble(message, 'student');
     const typing = bubble('', 'buddy typing');
     typing.innerHTML = '<span>•</span><span>•</span><span>•</span>';
-    const history = list.slice(-HISTORY).map(m => ({ role: m.role === 'student' ? 'student' : 'buddy', text: String(m.text).slice(0, 2000) }));
+    const history = list.slice(-HISTORY).map(m => ({ role: m.role === 'student' ? 'student' : 'buddy', text: String(m.role === 'mark' ? markSummary(m.result) : m.text).slice(0, 2000) }));
     const r = await request({ action: 'sheetAsk', sheet: sheetId, page: p, image, message: message.slice(0, 1000), working: (state.working.get(p) || '').slice(0, 2000), history });
     typing.remove();
     setBusy(false);
@@ -317,6 +325,155 @@
   $('hint').onclick = () => ask('Give me one small hint for the question I am working on, on this page.');
   $('check').onclick = () => ask('Check my working on this page and tell me one thing to improve. Ask me which question if it is unclear.');
   $('explain').onclick = () => ask('Explain the science idea behind the question I am working on, on this page, without giving me the answer.');
+
+  /* ---------- ✅ Mark this page (v1.1.0) ----------
+     Study Buddy's own ✅ Mark my work, one page at a time: pslePortal sheetMark marks
+     every question on the page against the PSLE key of THAT page (the browser never
+     sees or sends the key). Ticks and crosses go on #markCanvas, a layer of their own,
+     so the next mark or question reads the page and the writing WITHOUT them. A
+     question left blank comes back with a nudge to start, never its answer.
+     Everything shown is written with textContent. */
+  const VERDICT_WORD = { correct: 'Correct', partial: 'Partly right', wrong: 'Not quite' };
+  const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+  const str = (v, cap) => String(v == null ? '' : v).slice(0, cap);
+  // What is kept and drawn: the server's reply, checked again (it is also read back
+  // from this device's storage, which anything on the device can change).
+  function cleanResult(r) {
+    if (!r || typeof r !== 'object' || !Array.isArray(r.questions)) return null;
+    const questions = r.questions.slice(0, 30).filter(q => q && typeof q === 'object').map(q => ({
+      number: str(q.number, 12), verdict: ['correct', 'partial', 'wrong'].includes(q.verdict) ? q.verdict : '',
+      got: Math.max(0, num(q.got)), total: Math.max(0, num(q.total)), question: str(q.question, 300),
+      studentAnswer: str(q.studentAnswer, 400), answer: str(q.answer, 500), explanation: str(q.explanation, 600),
+      feedback: str(q.feedback, 500), keyed: q.keyed === true,
+      at: Array.isArray(q.at) && q.at.length === 2 && q.at.every(v => Number.isFinite(Number(v)) && v >= 0 && v <= 1000) ? [Number(q.at[0]), Number(q.at[1])] : null
+    }));
+    const tried = questions.filter(q => q.verdict);
+    return { at: num(r.at) || Date.now(), questions,
+      got: tried.reduce((a, q) => a + q.got, 0), triedTotal: tried.reduce((a, q) => a + q.total, 0),
+      total: questions.reduce((a, q) => a + q.total, 0), attempted: tried.length };
+  }
+  const marksText = (got, total) => (Math.round(got * 10) / 10) + '/' + (Math.round(total * 10) / 10);
+  // The card as one line, for Study Buddy's chat history: it can then talk about the marking.
+  function markSummary(m) {
+    if (!m || !m.questions) return 'Marked this page.';
+    if (!m.questions.length) return 'Marked this page: no questions found on it.';
+    return 'Marked this page: ' + marksText(m.got, m.triedTotal) + ' on the questions tried. ' + m.questions.map(q =>
+      'Q' + q.number + ' ' + (q.verdict ? q.verdict + ' ' + marksText(q.got, q.total) : 'not tried')).join('; ') + '.';
+  }
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function markCard(m) {
+    if (!m) return null;
+    const card = el('div', 'message markCard');
+    const head = el('div', 'markHead');
+    head.appendChild(el('b', '', '✅ Page marked'));
+    if (m.attempted) head.appendChild(el('span', 'markScore', marksText(m.got, m.triedTotal) + ' marks'));
+    card.appendChild(head);
+    if (!m.questions.length) card.appendChild(el('p', 'markNote', 'I could not find a question on this page to mark.'));
+    else {
+      const blank = m.questions.length - m.attempted;
+      card.appendChild(el('p', 'markNote', m.attempted
+        ? 'You tried ' + m.attempted + ' of ' + m.questions.length + ' question' + (m.questions.length === 1 ? '' : 's') + ' here.' + (blank ? ' The ones left blank have a tip to start, not the answer.' : '')
+        : 'Nothing written on this page yet. Here is how to start each question.'));
+    }
+    m.questions.forEach(q => {
+      const row = el('details', 'markRow ' + (q.verdict || 'blank'));
+      if (q.verdict && q.verdict !== 'correct') row.open = true;
+      const sum = el('summary');
+      sum.appendChild(el('span', 'markIcon', q.verdict === 'correct' ? '✓' : q.verdict === 'partial' ? '◐' : q.verdict === 'wrong' ? '✗' : '○'));
+      sum.appendChild(el('span', 'markQ', 'Q' + (q.number || '?')));
+      sum.appendChild(el('span', 'markWord', q.verdict ? VERDICT_WORD[q.verdict] : 'Not tried yet'));
+      if (q.verdict) sum.appendChild(el('span', 'markPts', marksText(q.got, q.total)));
+      row.appendChild(sum);
+      const body = el('div', 'markBody');
+      if (q.verdict) {
+        if (q.studentAnswer) body.appendChild(el('p', '', 'You wrote: ' + q.studentAnswer));
+        if (q.feedback) body.appendChild(el('p', '', q.feedback));
+        if (q.verdict !== 'correct' && q.answer) body.appendChild(el('p', 'markAns', 'Answer: ' + q.answer));
+        if (q.verdict !== 'correct' && q.explanation) body.appendChild(el('p', 'markWhy', q.explanation));
+      } else body.appendChild(el('p', '', q.explanation || 'Have a go first, then mark the page again.'));
+      row.appendChild(body);
+      card.appendChild(row);
+    });
+    $('conversation').appendChild(card);
+    card.scrollIntoView({ block: 'nearest' });
+    return card;
+  }
+  // Ticks and crosses at each answer, in the teacher's red, on their own layer.
+  function paintMarks() {
+    const ctx = markCanvas.getContext('2d');
+    ctx.clearRect(0, 0, markCanvas.width, markCanvas.height);
+    const m = state.marks.get(page());
+    if (!m || !state.showMarks) return;
+    const W = markCanvas.width, H = markCanvas.height, s = W / 1000;
+    ctx.lineCap = ctx.lineJoin = 'round';
+    for (const q of m.questions) {
+      if (!q.verdict || !q.at) continue;
+      const x = Math.min(W - 70 * s, q.at[1] / 1000 * W + 14 * s), y = q.at[0] / 1000 * H;
+      ctx.strokeStyle = ctx.fillStyle = q.verdict === 'correct' ? '#1a7f37' : q.verdict === 'partial' ? '#c26a00' : '#c62828';
+      ctx.lineWidth = 4 * s;
+      ctx.beginPath();
+      if (q.verdict === 'wrong') {
+        ctx.moveTo(x, y - 12 * s); ctx.lineTo(x + 22 * s, y + 10 * s);
+        ctx.moveTo(x + 22 * s, y - 12 * s); ctx.lineTo(x, y + 10 * s);
+      } else {
+        ctx.moveTo(x, y); ctx.lineTo(x + 8 * s, y + 10 * s); ctx.lineTo(x + 26 * s, y - 16 * s);
+        if (q.verdict === 'partial') { ctx.moveTo(x + 6 * s, y - 10 * s); ctx.lineTo(x + 18 * s, y + 4 * s); }
+      }
+      ctx.stroke();
+      ctx.font = '600 ' + Math.round(15 * s) + 'px system-ui, sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(marksText(q.got, q.total), x + 30 * s, y - 2 * s);
+    }
+  }
+  function syncMarkBar() {
+    const m = state.marks.get(page());
+    const has = !!(m && m.questions.some(q => q.verdict && q.at));
+    $('markToggle').hidden = !has;
+    $('markToggle').textContent = state.showMarks ? 'Hide ticks' : 'Show ticks';
+    $('markPage').textContent = m ? '✅ Mark this page again' : '✅ Mark this page';
+  }
+  async function markThisPage() {
+    if (state.asking || !state.pdf) return;
+    while (state.rendering) await new Promise(r => setTimeout(r, 30));
+    const p = page(), list = chatOf(p);
+    const image = snapshot();
+    if (!image) { toast(say('invalid-page')); return; }
+    state.working.set(p, $('working').value.trim());
+    setBusy(true);
+    $('markPage').textContent = 'Marking…';
+    const typing = bubble('', 'buddy typing');
+    typing.innerHTML = '<span>•</span><span>•</span><span>•</span>';
+    const r = await request({ action: 'sheetMark', sheet: sheetId, page: p, image, working: (state.working.get(p) || '').slice(0, 2000) });
+    typing.remove();
+    setBusy(false);
+    if (!r.ok) {
+      syncMarkBar();
+      bubble(say(r.error) + (r.reason ? ' (' + r.reason + ')' : ''), 'error');
+      if (r.error === 'signed-out' || r.error === 'code-revoked') signedOut(r.error);
+      return;
+    }
+    const result = cleanResult(Object.assign({ at: Date.now() }, r));
+    if (!result) { syncMarkBar(); bubble(say('invalid-page'), 'error'); return; }
+    state.marks.set(p, result);
+    list.push({ role: 'mark', result });
+    while (list.length > 30) list.shift();
+    saveSoon();
+    if (page() !== p) return;
+    state.showMarks = true; local('showMarks', '1');
+    paintMarks();
+    syncMarkBar();
+    markCard(result);
+  }
+  $('markPage').onclick = markThisPage;
+  $('markToggle').onclick = () => {
+    state.showMarks = !state.showMarks; local('showMarks', state.showMarks ? '1' : '0');
+    paintMarks(); syncMarkBar();
+  };
 
   function signedOut(code) {
     local('session', null);
@@ -361,7 +518,8 @@
     $('workspace').hidden = false;
     await render();
     drawChat();
+    syncMarkBar();
   }
-  window.PsleBuddy = { VERSION };
+  window.PsleBuddy = { VERSION, cleanResult, markSummary };
   boot();
 })();

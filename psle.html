@@ -23,11 +23,18 @@
     The sample player (sample.html, sample.js) is the model: the same pen and
     highlighter on a pdf.js page, the same "photograph the page with the writing on
     it" for the tutor. Writing is kept on this device, per sheet and page.
+
+    ✅ MARK THIS PAGE (v1.1.0): Study Buddy's own ✅ Mark my work, one page at a time
+    (pslePortal sheetMark, cer shop-function/functions/study-buddy-mark.js). Every
+    question on the page is marked against the PSLE key of that page; ticks and crosses
+    go on #markCanvas (never on the writing, so the next mark or question reads the
+    page without them) and a score card goes in the chat. A question left blank gets a
+    nudge to start, never its answer. Marks are kept on this device with the writing.
   -->
   <link rel="icon" href="assets/app-icons/favicon-32.png">
-  <link rel="stylesheet" href="psle-buddy.css?v=1.0.1">
+  <link rel="stylesheet" href="psle-buddy.css?v=1.1.0">
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script defer src="psle-buddy.js?v=1.0.1"></script>
+  <script defer src="psle-buddy.js?v=1.1.0"></script>
 </head>
 <body>
   <header class="top">
@@ -74,7 +81,7 @@
           </div>
         </div>
         <div class="paperScroll" id="paperScroll">
-          <div class="paper" id="paper"><canvas id="pdfCanvas"></canvas><canvas id="inkCanvas" aria-label="Write your working on the sheet"></canvas></div>
+          <div class="paper" id="paper"><canvas id="pdfCanvas"></canvas><canvas id="inkCanvas" aria-label="Write your working on the sheet"></canvas><canvas id="markCanvas" aria-hidden="true"></canvas></div>
         </div>
         <label class="working">Type your working or answer for this page
           <textarea id="working" maxlength="2000" rows="2" placeholder="You can write on the sheet, or type here. Study Buddy reads both."></textarea>
@@ -84,6 +91,10 @@
       <aside class="buddy">
         <div class="buddyHead"><span class="face">🤖</span><div><b>Study Buddy</b><small>Hints one step at a time. It never just gives the answer.</small></div></div>
         <div id="conversation" class="conversation" aria-live="polite"></div>
+        <div class="markBar">
+          <button type="button" id="markPage" class="primary">✅ Mark this page</button>
+          <button type="button" id="markToggle" hidden>Hide ticks</button>
+        </div>
         <div class="quick">
           <button type="button" id="hint">💡 Give me a hint</button>
           <button type="button" id="check">✅ Check my working</button>
