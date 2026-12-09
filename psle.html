@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#056C76">
+  <title>Study Buddy · PSLE Papers</title>
+  <!--
+    📄 STUDY BUDDY FOR PSLE PAPER BUYERS (psle.html v1.0.0)
+    Every PDF a buyer exports from polymathlc.com.sg/psle opens here, in Study
+    Buddy's PDF player: they write on the very sheet they printed, and ask for a
+    hint or a check of their working on the page in front of them.
+
+    Buyers have NO Study Buddy (Firebase) account. The portal hands this page the
+    buyer's portal session in the address (#s=CODE.KEY&w=SHEET); it is moved into
+    this browser's storage and taken off the address bar at once. Every request goes
+    to the portal's own function (pslePortal: sheetOpen, sheetAsk), which checks
+    that session, serves the PDF and does the teaching with Study Buddy's own
+    instructions (cer shop-function/functions/study-buddy-teach.js). Nothing here
+    reads Firestore, so a buyer sees nothing else of Study Buddy.
+
+    The sample player (sample.html, sample.js) is the model: the same pen and
+    highlighter on a pdf.js page, the same "photograph the page with the writing on
+    it" for the tutor. Writing is kept on this device, per sheet and page.
+  -->
+  <link rel="icon" href="assets/app-icons/favicon-32.png">
+  <link rel="stylesheet" href="psle-buddy.css?v=1.0.0">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script defer src="psle-buddy.js?v=1.0.0"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="https://polymathlc.com.sg/psle/" id="portalLink">
+      <img src="assets/app-icons/icon-192.png" alt="" width="40" height="40">
+      <span><b>Study Buddy</b><small>PSLE Papers · Polymath</small></span>
+    </a>
+    <a class="back" href="https://polymathlc.com.sg/psle/" id="backLink">← My PSLE portal</a>
+  </header>
+
+  <main>
+    <section id="gate" class="card gate" hidden>
+      <div class="gate-face">🤖</div>
+      <h1 id="gateTitle">Open this sheet in Study Buddy</h1>
+      <p id="gateText">Sign in to your PSLE portal with your email and access code, and this sheet opens here.</p>
+      <a class="btn primary" id="gateGo" href="https://polymathlc.com.sg/psle/">Sign in to the PSLE portal</a>
+    </section>
+
+    <p id="notice" class="notice" role="status">Opening your sheet…</p>
+
+    <section class="workspace" id="workspace" hidden>
+      <div class="paperPanel">
+        <div class="sheetHead">
+          <div><span class="eyebrow">Your sheet</span><h1 id="title">PSLE paper</h1></div>
+          <div class="pager" aria-label="Pages">
+            <button id="previous" aria-label="Previous page">←</button>
+            <label class="sr-only" for="pageSelect">Page</label>
+            <select id="pageSelect"></select>
+            <button id="next" aria-label="Next page">→</button>
+          </div>
+        </div>
+        <div class="toolbar" aria-label="Writing tools">
+          <div class="tools" role="radiogroup" aria-label="Writing tool">
+            <button class="tool on" data-tool="pen" role="radio" aria-checked="true">✏️ Pen</button>
+            <button class="tool" data-tool="highlighter" role="radio" aria-checked="false">🖍️ Highlight</button>
+            <button class="tool" data-tool="eraser" role="radio" aria-checked="false">🧽 Eraser</button>
+            <button class="tool" data-tool="scroll" role="radio" aria-checked="false">✋ Scroll</button>
+          </div>
+          <div class="tools">
+            <button id="undo">↶ Undo</button>
+            <button id="clear">Clear page</button>
+            <button id="zoomOut" aria-label="Smaller">−</button>
+            <button id="zoomIn" aria-label="Bigger">+</button>
+          </div>
+        </div>
+        <div class="paperScroll" id="paperScroll">
+          <div class="paper" id="paper"><canvas id="pdfCanvas"></canvas><canvas id="inkCanvas" aria-label="Write your working on the sheet"></canvas></div>
+        </div>
+        <label class="working">Type your working or answer for this page
+          <textarea id="working" maxlength="2000" rows="2" placeholder="You can write on the sheet, or type here. Study Buddy reads both."></textarea>
+        </label>
+      </div>
+
+      <aside class="buddy">
+        <div class="buddyHead"><span class="face">🤖</span><div><b>Study Buddy</b><small>Hints one step at a time. It never just gives the answer.</small></div></div>
+        <div id="conversation" class="conversation" aria-live="polite"></div>
+        <div class="quick">
+          <button type="button" id="hint">💡 Give me a hint</button>
+          <button type="button" id="check">✅ Check my working</button>
+          <button type="button" id="explain">🧠 Explain the idea</button>
+        </div>
+        <form id="askForm">
+          <label for="question" class="sr-only">Your question</label>
+          <textarea id="question" rows="2" maxlength="1000" placeholder="Ask about a question on this page, e.g. “How do I start Q31 (b)?”"></textarea>
+          <button id="ask" class="primary" type="submit">Ask</button>
+        </form>
+        <p class="small">Study Buddy sees this page with your writing on it. Your writing is kept on this device only.</p>
+      </aside>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
