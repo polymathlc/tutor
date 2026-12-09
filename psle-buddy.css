@@ -25,7 +25,7 @@ main { padding: 16px; max-width: 1500px; margin: auto; }
 .gate p { color: var(--muted); line-height: 1.5; }
 .workspace { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(290px, 1fr); gap: 16px; align-items: start; }
 .workspace[hidden] { display: none; }
-.paperPanel, .buddy { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px; min-width: 0; }
+.paperPanel, aside.buddy { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px; min-width: 0; }
 .sheetHead { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .eyebrow { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .sheetHead h1 { font-size: 19px; margin: 2px 0 0; }
@@ -46,7 +46,7 @@ button:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visi
 .paper.scrolling #inkCanvas { touch-action: auto; cursor: grab; pointer-events: none; }
 .working { display: block; font-size: 13px; color: var(--muted); margin-top: 10px; }
 textarea { width: 100%; font: inherit; font-size: 15px; border: 1px solid #cdded6; border-radius: 10px; padding: 9px 10px; resize: vertical; color: var(--ink); margin-top: 4px; }
-.buddy { position: sticky; top: 72px; display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - 90px); }
+aside.buddy { position: sticky; top: 72px; display: flex; flex-direction: column; gap: 10px; max-height: calc(100vh - 90px); }
 .buddyHead { display: flex; gap: 10px; align-items: center; }
 .buddyHead .face { font-size: 30px; }
 .buddyHead b { display: block; }
@@ -71,8 +71,35 @@ textarea { width: 100%; font: inherit; font-size: 15px; border: 1px solid #cdded
 @keyframes blink { 0%, 80%, 100% { opacity: .2; } 40% { opacity: 1; } }
 @media (max-width: 900px) {
   .workspace { grid-template-columns: 1fr; }
-  .buddy { position: static; max-height: none; }
+  aside.buddy { position: static; max-height: none; }
   .paperScroll { max-height: 70vh; }
   .conversation { max-height: 50vh; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+
+/* ✅ Mark this page (v1.1.0). The aside rules above are written aside.buddy since v1.1.0: as a
+   bare .buddy they also hit every .message.buddy bubble (sticky, flex, bordered), which is
+   what made the greeting and the next message overlap. */
+#markCanvas { position: absolute; top: 0; left: 0; pointer-events: none; }
+.markBar { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 8px; }
+.markBar #markPage { flex: 1 1 auto; font-weight: 700; padding: 10px 14px; border-radius: 12px; }
+.markBar #markToggle { font-size: 13px; padding: 7px 12px; border-radius: 999px; }
+.message.markCard { background: #fff; border: 1px solid var(--line); width: 100%; max-width: 100%; white-space: normal; padding: 12px 14px; }
+.markHead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+.markScore { font-weight: 700; color: var(--teal); font-size: 16px; }
+.markNote { margin: 2px 0 10px; color: var(--muted); font-size: 13.5px; }
+.markRow { border-top: 1px solid var(--line); padding: 7px 0; }
+.markRow summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
+.markRow summary::-webkit-details-marker { display: none; }
+.markIcon { width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex: none; }
+.markRow.correct .markIcon { background: #e6f4ea; color: #1a7f37; }
+.markRow.partial .markIcon { background: #fff3e0; color: #c26a00; }
+.markRow.wrong .markIcon { background: #fdecea; color: #c62828; }
+.markRow.blank .markIcon { background: var(--soft); color: var(--muted); }
+.markQ { font-weight: 700; min-width: 42px; }
+.markWord { flex: 1; color: var(--muted); font-size: 14px; }
+.markPts { font-weight: 600; font-size: 14px; }
+.markBody { padding: 6px 0 2px 30px; font-size: 14px; line-height: 1.5; }
+.markBody p { margin: 0 0 6px; }
+.markAns { font-weight: 600; }
+.markWhy { color: var(--muted); }
