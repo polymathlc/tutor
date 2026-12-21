@@ -98,7 +98,7 @@
         current();
         var done = null;
         function receive(line) {
-          if (!line.trim()) return;
+          if ((options.finishOnDone && done) || !line.trim()) return;
           var event = JSON.parse(line);
           if (event.type === 'error') {
             var e = new Error(event.error && event.error.message || 'The teaching response was interrupted.');
@@ -112,7 +112,9 @@
         } else {
           var reader = response.body.getReader(), decoder = new TextDecoder(), buffer = '';
           try {
-            for (;;) {
+            // A complete NDJSON record finishes the reply. Waiting for a proxy
+            // to close the socket can withhold the final sentence from Live.
+            while (!options.finishOnDone || !done) {
               var chunk = await reader.read(); current();
               if (chunk.done) { buffer += decoder.decode(); break; }
               buffer += decoder.decode(chunk.value, { stream: true });
@@ -120,7 +122,12 @@
               var lines = buffer.split('\n'); buffer = lines.pop(); lines.forEach(receive);
             }
             if (buffer.trim()) receive(buffer);
-          } finally { try { await reader.cancel(); } catch (_) {} }
+          } finally {
+            try {
+              if (options.finishOnDone) Promise.resolve(reader.cancel()).catch(function () {});
+              else await reader.cancel();
+            } catch (_) {}
+          }
         }
         current();
         if (!done || !full.trim()) throw new Error('The teaching response did not finish.');

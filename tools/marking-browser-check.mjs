@@ -1,3 +1,4 @@
+import { withStudyUpdate, waitForStudyUpdate } from './release-fixture.mjs';
 /* =====================================================================
    ⚡ THE MARKING RUN, IN A REAL BROWSER (v1.73.0)
    ---------------------------------------------------------------------
@@ -51,7 +52,9 @@ async function openWorksheet(viewport) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  await withStudyUpdate(page);
   await page.goto(FILE);
+  await waitForStudyUpdate(page);
   await page.waitForTimeout(700);
   await page.evaluate(() => {
     scheduleRaster = function () {};
@@ -404,6 +407,93 @@ ok('on a phone the choice card fits, with buttons big enough for a thumb',
 if (SHOTS) await phone.page.locator('#buddyFoot').screenshot({ path: path.join(SHOTS, 'phone-mark-again-choice.png') });
 ok('no error was thrown on the phone', phone.errors.length === 0, phone.errors.join('\n      '));
 await phone.ctx.close();
+
+console.log('\nMark as I go · completed answers only');
+const auto = await openWorksheet({ width: 1180, height: 820 });
+const book = auto.page;
+const go = async n => {
+  await book.evaluate(n => {
+    const area = $('viewerArea');
+    const p = pages[n - 1];
+    area.scrollTop += p.wrap.getBoundingClientRect().top - area.getBoundingClientRect().top - 18;
+  }, n);
+  await book.waitForFunction(n => visiblePage()?.num === n, n, { timeout: 2000 });
+  await book.waitForTimeout(410);
+};
+await book.evaluate(() => {
+  wsKey.scanPending = false;
+  wsKey.scanVersion = KEY_SCAN_VERSION; wsKey.scanned = true;
+  // Page 1 has blue pen strokes, page 2 has typed text, page 3 is blank.
+  annotations = [annotations[0], { id: 'typed', type: 'text', page: 2,
+    text: 'Since it was raining, we stayed at home.', x: 40, y: 95, w: 460, h: 44, fontSize: 18, color: '#0d47a1' }];
+  renderAllOverlays();
+  window.__unreadable = {};
+  openBuddy('marking');
+});
+ok('new booklet starts with page checks off', !(await book.isChecked('#cmToggle')));
+ok('typed worksheet text uses the same font as the JPEG renderer', await book.evaluate(() => {
+  const text = pages[1].wrap.querySelector('.annText');
+  const probe = document.createElement('span');
+  probe.style.fontFamily = ANN_TEXT_FONT;
+  return text && getComputedStyle(text).fontFamily === probe.style.fontFamily;
+}));
+await book.locator('#cmToggle').check();
+await go(2);
+await book.waitForFunction(() => !!document.querySelector('.cmNote'), null, { timeout: 3500 });
+const first = await book.evaluate(async () => {
+  const img = new Image();
+  img.src = 'data:image/jpeg;base64,' + __asks[0].data;
+  await img.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = img.width; canvas.height = img.height;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+  const k = img.width / 595;
+  const px = ctx.getImageData(Math.round(200 * k), Math.round(150 * k) - 3, 1, 7).data;
+  const ink = px.some((v, i) => i % 4 === 2 && v > 120 && px[i - 2] < 90);
+  const note = pages[0].wrap.querySelector('.cmNote');
+  return { ink, text: note?.textContent, pins: pages[0].wrap.querySelectorAll('.cmPin').length,
+    visible: visiblePage().num, calls: __asks.map(a => [a.num, a.lane]), batch: marking.items.length, anns: annotations.length };
+});
+ok('a forward move checks the inked page in the background, with blue ink in the JPEG',
+    first.ink && JSON.stringify(first.calls) === '[[1,"bg"]]', JSON.stringify(first));
+ok('a verdict, feedback and explanation appear on the booklet for the attempt only',
+    first.pins === 1 && /Try again.*Start with Since.*Since gives the reason/.test(first.text), first.text);
+ok('the view, ink and batch score are left alone', first.visible === 2 && !first.batch && first.anns === 2);
+await book.locator('#cmReview').click();
+await book.waitForFunction(() => visiblePage()?.num === 1);
+if (SHOTS) await book.screenshot({ path: path.join(SHOTS, 'page-feedback.png') });
+await book.locator('.cmClose').click();
+ok('a closed explanation can be reopened on the page', !(await book.locator('.cmNote').isVisible()));
+await book.locator('.cmPin').click();
+ok('the explanation reopens without a pane change', await book.locator('.cmNote').isVisible());
+await go(2);
+await go(3);
+await book.waitForFunction(() => document.querySelectorAll('.cmNote').length === 2);
+await go(4);
+ok('typed answers count, while revisits, backwards moves and blank pages cost no new checks',
+   await book.evaluate(() => __asks.map(a => a.num).join() === '1,2' && pages[1].wrap.querySelector('.cmPin').dataset.result === 'correct'));
+await book.evaluate(() => {
+  annotations[0].points[0].x += 12;
+  renderOverlay(pages[0]);
+  ContinuousMarking.changed();
+});
+await book.waitForFunction(() => !pages[0].wrap.querySelector('.cmLayer'));
+ok('editing withdraws the changed result only', await book.locator('.cmLayer').count() === 1);
+await go(1);
+await go(2);
+await book.waitForFunction(() => __asks.length === 3);
+await book.evaluate(() => runMarking());
+const after = await book.evaluate(() => ({
+  nums: __asks.map(a => a.num).join(), done: marking.items.length,
+  provisional: document.querySelectorAll('.cmLayer').length, pins: document.querySelectorAll('g[data-mark]').length
+}));
+ok('batch waits for a running check and reuses intact results, then replaces provisional pins',
+   after.nums === '1,2,1,3,4' && after.done === 8 && !after.provisional && after.pins === 4, JSON.stringify(after));
+await book.evaluate(() => showView('home'));
+ok('leaving the worksheet switches off and clears local feedback', await book.evaluate(() => !ContinuousMarking.enabled && !$('cmToggle').checked));
+ok('no exceptions during page checks', auto.errors.length === 0, auto.errors.join(', '));
+await auto.ctx.close();
 
 await browser.close();
 console.log('\n' + (fail ? '✗ ' + fail + ' of ' + (pass + fail) + ' failed' : '✓ all ' + pass + ' passed'));

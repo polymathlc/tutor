@@ -1,3 +1,4 @@
+import { withStudyUpdate, waitForStudyUpdate } from './release-fixture.mjs';
 /* =====================================================================
    📐 THE APP FITS THE SCREEN, IN A REAL BROWSER (v1.93.0)
    ---------------------------------------------------------------------
@@ -52,7 +53,9 @@ async function openWorksheet(width, height, extra) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  await withStudyUpdate(page);
   await page.goto(FILE);
+  await waitForStudyUpdate(page);
   await page.waitForTimeout(600);
   await worksheet(page);
   return { ctx, page, errors };
@@ -264,7 +267,9 @@ for (const w of [768, 820]) {
   console.log('A student\'s header, ' + w + ' wide');
   const ctx = await browser.newContext({ viewport: { width: w, height: 1100 } });
   const page = await ctx.newPage();
+  await withStudyUpdate(page);
   await page.goto(FILE);
+  await waitForStudyUpdate(page);
   await page.waitForTimeout(500);
   const r = await page.evaluate(() => {
     const show = id => { const e = document.getElementById(id); if (!e) return; e.hidden = false; e.classList.remove('hidden'); e.removeAttribute('data-pwa-hidden'); };

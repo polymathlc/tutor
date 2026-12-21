@@ -1,3 +1,4 @@
+import { withStudyUpdate, waitForStudyUpdate } from './release-fixture.mjs';
 /* Real-browser fast-tutor checks. All authentication, worksheet content and
    network responses are fixtures; no microphone or paid model is contacted. */
 import assert from 'node:assert/strict';
@@ -157,7 +158,7 @@ async function startLiveReply(message, id, keep = false) {
       window.__sent = []; window.__fallback = []; window.__liveTasks = {};
       liveTutor.generation++; liveTutor.phase = 'live'; liveTutor.epoch = wsEpoch;
       liveTutor.worksheetId = currentDocId; liveTutor.guidance = wsMeta.guidance;
-      liveTutor.delegations = new Set(); liveTutor.pendingDelegation = null; liveTutor.working = false;
+      liveTutor.delegations = new Set(); liveTutor.working = false;
       liveTutor.checkController = null; liveTutor.contextSnapshot = null;
       liveTutor.channel = { readyState: 'open', send: value => window.__sent.push(JSON.parse(value)), close() { this.readyState = 'closed'; } };
     }
@@ -192,7 +193,34 @@ async function assertNoPreparation(label) {
 }
 
 try {
+  // Exercise the shipped, unpublished path first. Nothing from the private
+  // interface should even be requested when a visitor guesses a preview URL.
+  const extras = [];
+  const track = r => {
+    if (/(?:study-ui|continuous-marking)\.(?:js|css)/.test(r.url())) extras.push(r.url());
+  };
+  page.on('request', track);
+  await page.addInitScript(() => {
+    if (location.search !== '?preview=1') return;
+    localStorage.setItem('preview', 'true');
+    const fetchLocal = window.fetch.bind(window);
+    window.fetch = (url, init) => String(url).startsWith('https://firestore.googleapis.com/')
+      ? Promise.resolve(Response.json({error:{status:'NOT_FOUND'}}, {status:404}))
+      : fetchLocal(url, init);
+  });
+  await page.goto(address + '/?preview=1', { waitUntil: 'load' });
+  assert.equal(await page.evaluate(() => interfaceRelease.select(null, () => null)), 'classic');
+  assert.equal(await page.locator('#cmToggle,#liveTextBtn,.liveStage').count(), 0);
+  assert.equal(await page.locator('#liveTitle').textContent(), 'Let’s work it out together');
+  assert.deepEqual(extras, []);
+  assert.deepEqual(await page.evaluate(async () => {
+    classicRunLiveDelegation = (...args) => args;
+    return runLiveDelegation('classic-retry', 7, true);
+  }), ['classic-retry', 7, true], 'classic queued retry survives release dispatch');
+  page.off('request', track);
+  await withStudyUpdate(page);
   await page.goto(address, { waitUntil: 'load' });
+  await waitForStudyUpdate(page);
   assert.deepEqual(errors, [], 'the complete app loads without uncaught errors');
   await installFixture();
   // Tests below exercise the production client and live delegation together.
@@ -210,7 +238,7 @@ try {
   });
   await page.evaluate(() => {
     window.__image = pages[0].canvas.toDataURL('image/jpeg');
-    window.__client = FastTutorClient.create({ endpoint: window.__endpoint, headers: async () => ({
+    window.__client = FastTutorClient.create({ finishOnDone: true, endpoint: window.__endpoint, headers: async () => ({
       'Content-Type': 'application/json', Authorization: 'Bearer fixture-token', 'X-Firebase-AppCheck': 'fixture-appcheck'
     }) });
   });
@@ -621,8 +649,113 @@ try {
   assert.equal(requests.length, beforeVideoFocus, 'preparation does not compete with a playing recorded lesson');
   assert.equal(await page.locator('#lessonVideo').count(), 1, 'video lesson player survives tutor interactions');
   assert.equal(await page.locator('#stylusBtn').count(), 1, 'worksheet pen controls survive tutor interactions');
+  // A slow request held at the actual streaming HTTP boundary. The first
+  // utterance is recognised twice while it is running.
+  await installFixture();
+  replyMode = 'before-text';
+  whole = "Read the graph from left to right. Let's take it slow.";
+  const started = sequence;
+  await startLiveReply('Question two', 'ask-1');
+  await waitForRequest(r => r.id > started && r.body.action === 'reply');
+  await page.evaluate(() => {
+    const gen = liveTutor.generation, start = Date.now() + 1200;
+    const say = (delta, off) => handleLiveEvent({ type: 'session.input_transcript.delta', delta,
+      start_ms: start + off, end_ms: start + off + 100 }, gen);
+    const ask = id => handleLiveEvent({ type: 'session.delegation.created', delegation: { id, target: 'client' } }, gen);
+    say('Ques', 0); say('tion', 110); ask('ask-2'); say(' two', 220);
+    say('Question 2', 1200); ask('ask-3'); say('.', 1310);
+  });
+  releaseHeld();
+  await liveFinished('ask-1');
+  assert.deepEqual(await spoken('ask-1'), []);
+  assert.deepEqual(await spoken('ask-2'), []);
+  assert.equal((await spoken('ask-3')).join(' '), whole, 'the latest request receives the complete ending');
+  assert.equal(requests.filter(r => r.id > started && r.body.action === 'reply').length, 1, 'no second upload or check');
+  assert.equal(await page.locator('#liveTranscript p').count(), 3, 'repeated requests are distinct turns');
+  await page.evaluate(() => {
+    liveTutor.waitingSince = Date.now() - 6000;
+    renderLiveTutor();
+  });
+  assert.equal(await page.locator('#liveTextBtn').isVisible(), true);
+  await page.locator('#liveTextBtn').click();
+  assert.equal(await page.locator('#chatInput').inputValue(), 'Question 2.', 'the recognised text is editable in Ask');
+  assert.equal(await page.evaluate(() => buddyPane === 'chat' && liveTutor.phase !== 'live'), true, 'text fallback ends Live');
+  assert.equal(await page.evaluate(() => window.__fallback.length), 0, 'it never submits the question automatically');
+  // Exercise the real HTMLAudioElement and pause event. Only the transport
+  // and microphone are substituted. Generated samples go to a muted element.
+  await page.evaluate(() => {
+    if (liveTutor.phase === 'closing') liveTutor.channel.onmessage({ data: '{"type":"session.closed"}' });
+  });
+  await installFixture();
+  await page.evaluate(async () => {
+    const context = new AudioContext();
+    const tone = context.createOscillator();
+    const remote = context.createMediaStreamDestination();
+    const local = context.createMediaStreamDestination();
+    tone.connect(remote);
+    tone.start();
+    await context.resume();
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: { getUserMedia: async () => local.stream }, configurable: true
+    });
+    window.RTCPeerConnection = class FixtureConnection {
+      iceGatheringState = 'complete';
+      addTrack() {}
+      createDataChannel() { return { readyState: 'open', send() {}, close() {} }; }
+      async createOffer() { return { type: 'offer', sdp: 'v=0' }; }
+      async setLocalDescription(offer) { this.localDescription = offer; }
+      async setRemoteDescription() {}
+      close() {}
+    };
+    liveRequest = async ({ action }) => action === 'start'
+      ? { sessionId: 'synthetic', sdp: 'v=0', maxDurationSeconds: 1200 } : { stopped: true };
+    await startLiveTutor();
+    if (liveTutor.phase !== 'connecting') throw new Error(liveTutor.message);
+    handleLiveEvent({ type: 'session.started' }, liveTutor.generation);
+    liveTutor.audio.muted = true;
+    liveTutor.pc.ontrack({ streams: [remote.stream], track: remote.stream.getAudioTracks()[0] });
+    window.__audioFixture = { context, tone, local, remote, audio: liveTutor.audio };
+  });
+  await page.waitForFunction(() => !liveTutor.audio.paused && liveTutor.audio.currentTime > 0, null, { timeout: 4000 });
+  const pausedAt = await page.evaluate(() => {
+    muteLiveTutor();
+    liveTutor.audio.pause();
+    return liveTutor.audio.currentTime;
+  });
+  await page.waitForFunction(t => !liveTutor.audio.paused && liveTutor.audio.currentTime > t + .05,
+    pausedAt, { timeout: 4000 });
+  assert.equal(await page.evaluate(() => __audioFixture.local.stream.getAudioTracks()[0].enabled), false);
+  assert.equal(await page.evaluate(() => liveTutor.playbackBlocked), false);
+  // Move the same synthetic tone from output to input. The measured level
+  // must rise and settle without sending a request or enabling the speaker.
+  await page.evaluate(() => {
+    const { tone, remote, local } = __audioFixture;
+    tone.disconnect(remote);
+    tone.connect(local);
+    muteLiveTutor();
+  });
+  await page.waitForFunction(() => liveTutor.inputPending && !$('liveInputMeter').hidden &&
+      $('liveInputFill').style.transform === 'scaleX(1)', null, { timeout: 4000 });
+  await page.evaluate(() => __audioFixture.tone.disconnect(__audioFixture.local));
+  await page.waitForFunction(() => $('liveInputFill').style.transform === 'scaleX(0)', null, { timeout: 3000 });
+  await page.evaluate(() => {
+    liveTutor.inputPending = Date.now() - 7000;
+    liveTutor.inputLast = Date.now() - 900;
+    renderLiveTutor();
+  });
+  assert.match(await page.locator('#liveStatus').textContent(), /no words came through/);
+  assert.equal(await page.evaluate(() => liveTutor.working || !liveTutor.audio.muted), false);
+  await page.evaluate(() => stopLiveTutor());
+  await page.waitForFunction(() => liveTutor.phase === 'idle');
+  assert.ok(await page.evaluate(async () => {
+    const { context, tone, audio, local, remote } = __audioFixture;
+    tone.stop(); remote.stream.getTracks().forEach(t => t.stop());
+    await context.close();
+    return audio.paused && !audio.srcObject && !audio.isConnected && local.stream.getAudioTracks()[0].readyState === 'ended' &&
+      $('liveInputMeter').hidden && !liveTutor.orbAudio && !liveTutor.inputPending;
+  }), 'ending cannot restart the media element and releases the input stream');
   assert.deepEqual(errors, [], 'real browser client checks finish without uncaught errors');
-  console.log('Fast tutor browser checks passed: exact quote focus, verified PDF highlighting, scan and mobile fallback, hidden-key guards, legacy marker removal, zero-preparation repeat, image-free prepared follow-ups, one retry after a miss, streaming, interruption, stale-context protection, and worksheet/video UI.');
+  console.log('Fast tutor browser checks passed: synthetic audio recovery, split question turns, text handoff, exact quote focus, verified PDF highlighting, scan and mobile fallback, hidden-key guards, legacy marker removal, zero-preparation repeat, image-free prepared follow-ups, one retry after a miss, streaming, interruption, stale-context protection, and worksheet/video UI.');
 } finally {
   for (const finish of held.values()) finish();
   await browser.close();

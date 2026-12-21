@@ -1,5 +1,9 @@
 # Live tutoring setup
 
+The v1.105.0 controls and recovery behaviour are part of the shared CER and
+Study Buddy release. Until the owner publishes it in CER, a direct sign-in
+as the verified owner is required to test the new interface.
+
 Study Buddy uses `gpt-live-1` for full-duplex speech through the OpenAI Live API. Its client
 delegation calls the app's existing Firebase teaching engine, so the visible worksheet page,
 teacher grounding, help ceiling, and answer-key rules also apply to spoken tutoring.
@@ -106,18 +110,26 @@ release afterward. This recheck is not an atomic lock: avoid concurrent rules
 deployments. If the recheck detects a change, rerun against the newer source.
 Already protected rules are tested without being published again.
 
-## Usage controls
+## Session duration and recovery
 
-- One active session per Google account, shared by students on that account.
-- Six starts per account per Singapore calendar day.
-- Twenty concurrent sessions and 100 starts per day across this app.
-- Ten minutes per session in the browser. A server cleanup job runs every minute to close
-  expired or abandoned sessions, so server enforcement can have about one minute of normal
-  scheduling delay. Cleanup failures are retried.
+The checked-in service allows one active lesson per account and sets a one-hour
+duration. Daily start and centre-wide concurrency caps are disabled in
+`functions/live-service.js`. The browser uses the session’s returned
+`maxDurationSeconds` for both the clock and the stop time. A legacy reply
+without a valid duration gets a ten-minute fallback. Server-side cleanup still
+closes abandoned lessons. Keep the cleanup job with the session function.
 
-Limits are defined in `functions/live-service.js`. Failed startup attempts currently count
-toward the daily start allowance. OpenAI voice usage and Firebase operation charges apply.
-Do not deploy the session function without its cleanup job.
+The client keeps a pending check when a learner repeats a question number.
+It waits up to 1.2 seconds for a split number and cancels superseded work on a
+correction. A delayed response offers a switch to text after about 5.5 seconds.
+The first useful teaching response has a 15-second deadline within a 35-second
+total budget. These limits apply to the client’s worksheet check. Delivery of
+audio still depends on the speech service, connection and playback device.
+
+The microphone meter samples the session’s existing stream locally. Sound
+without recognised text can offer an editable fallback, but cannot initiate a
+teaching request. Switching to Ask ends Live. The learner chooses when to send
+the message. A blocked audio restart presents **Enable sound**.
 
 ## Verify after deployment
 
@@ -127,6 +139,9 @@ Use a saved worksheet while signed into Study Buddy with a Google account:
    that you hear the tutor, not just see a connected state. If needed, select **Enable sound**.
 2. Ask about the visible worksheet. Verify the explanation follows the selected help level
    and teacher notes. Test a correction while the tutor is thinking.
+   Repeat “Question two” during a slow check, then try “Question three” in a
+   new turn. Listen through the last word and compare the spoken reply with
+   the transcript. Test a pause between “Question” and the number.
 3. Test mute/unmute, interruptions, End, leaving Live, switching worksheets, signing out,
    a rejected microphone permission, and a lost connection. Confirm the microphone stops.
 4. Verify a second concurrent session is refused and server cleanup removes expired sessions.

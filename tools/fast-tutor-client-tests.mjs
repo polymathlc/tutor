@@ -11,7 +11,7 @@ function harness(fetch) {
   vm.runInContext(intentSource, c);
   vm.runInContext(source, c);
   const calls = [];
-  const client = c.FastTutorClient.create({ endpoint: '/teach', headers: async () => ({ Authorization: 'Bearer test' }),
+  const client = c.FastTutorClient.create({ finishOnDone: true, endpoint: '/teach', headers: async () => ({ Authorization: 'Bearer test' }),
     fetch: async (url, init) => { calls.push(JSON.parse(init.body)); return fetch(url, init); } });
   return { client, calls, api: c.FastTutorClient };
 }
@@ -229,3 +229,20 @@ test('partial text from an early lookup can never become a miss and duplicate sp
   await h.client.reply(request, 'work', { packKey: 'page' });
   assert.equal(h.calls.at(-1).forceFresh, undefined, 'unrelated continuation clears the old miss');
  });
+
+test('a complete final record releases the spoken tail even if HTTP and cancel stay pending', async () => {
+  const text = "Let's take it slow, one step at a time.";
+  let reads = 0, cancelled = false;
+  const h = harness(async () => ({ ok: true, body: { getReader() { return {
+    read() {
+      reads++;
+      if (reads > 1) return new Promise(() => {});
+      return Promise.resolve({ value: new TextEncoder().encode(JSON.stringify(done(text)) + '\n') });
+    },
+    cancel() { cancelled = true; return new Promise(() => {}); }
+  }; } } }));
+  const result = await Promise.race([h.client.reply(base, 'work'), new Promise(resolve => setTimeout(resolve, 100))]);
+  assert.equal(result?.text, text);
+  assert.equal(reads, 1);
+  assert.equal(cancelled, true);
+});

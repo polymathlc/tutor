@@ -24,7 +24,7 @@ function harness(overrides = {}) {
     calls.push({ engine, prompt, opts });
     return overrides.run ? overrides.run(engine, prompt, opts) : Promise.resolve('Checked');
   };
-  const c = vm.createContext({
+  const c = vm.createContext({ studyUpdated: () => true,
     console: { warn() {} }, AbortController, Error, Promise,
     setTimeout(fn, ms) { timers.set(++id, { fn, ms }); return id; },
     clearTimeout(id) { timers.delete(id); },
@@ -220,6 +220,36 @@ if (tutor) {
     const h = keyHarness(async () => []);
     await assert.rejects(h.c.keyEnsureReady(), e => e.code === 'ANSWER_KEY_NOT_READY' && /could not read/.test(e.message));
     assert.equal(h.key.reading, false);
+  });
+  test('one failed read does not trigger a toast or a costly retry from every background consumer', async () => {
+    let reads = 0;
+    const h = keyHarness(async () => {
+      if (++reads === 1) throw new Error('KEY_FORMAT');
+      return [{ number: '2', answer: '42' }];
+    });
+    const notices = [];
+    h.c.toast = msg => notices.push(msg);
+    await h.c.keyRefreshRows(1, true);
+    await h.c.keyRefreshRows(1, true);
+    await assert.rejects(h.c.keyEnsureReady(), e => e.code === 'ANSWER_KEY_NOT_READY' && /incomplete/.test(e.message));
+    assert.equal(reads, 1);
+    assert.equal(notices.length, 1);
+    assert.equal(h.key.rows.length, 0);
+    await h.c.keyRefreshRows(); // explicit retry
+    await h.c.keyEnsureReady();
+    assert.equal(h.key.rows[0].answer, '42');
+    assert.equal(reads, 2);
+  });
+  test('failure suppression never follows a replaced key or a different learner', async () => {
+    let reads = 0;
+    const h = keyHarness(async () => { reads++; throw new Error('KEY_DOWNLOAD'); });
+    h.c.keyLocked = () => true;
+    const failed = () => assert.rejects(h.c.keyEnsureReady(), e => /downloaded.*teacher/.test(e.message) && !/Read the key again/.test(e.message));
+    await failed(); await failed();
+    h.key.revision = 1; await failed();
+    h.c.currentUser.uid = 'other'; await failed();
+    h.c.keyReadFailure.until = Date.now() - 1; await failed();
+    assert.equal(reads, 4);
   });
   test('changing key pages invalidates cached answers before the next teaching request', async () => {
     let reads = 0;
