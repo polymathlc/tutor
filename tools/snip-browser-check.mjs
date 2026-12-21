@@ -51,6 +51,7 @@ async function openWorksheet(viewport) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  await page.route('https://**/*', route => route.abort());
   await page.goto(FILE);
   await page.waitForTimeout(700);
   await page.evaluate(() => {

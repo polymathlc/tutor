@@ -203,12 +203,21 @@ try {
   await page.addInitScript(() => {
     if (location.search !== '?preview=1') return;
     localStorage.setItem('preview', 'true');
+    const auth = { currentUser: null, onAuthStateChanged: fn => { window.testSignedOut = () => fn(null); } };
+    window.firebase = { initializeApp() {}, auth: () => auth, firestore: () => null, storage: () => null };
+    window.pdfjsLib = { GlobalWorkerOptions: {} };
     const fetchLocal = window.fetch.bind(window);
     window.fetch = (url, init) => String(url).startsWith('https://firestore.googleapis.com/')
-      ? Promise.resolve(Response.json({error:{status:'NOT_FOUND'}}, {status:404}))
+      ? new Promise(resolve => { window.resumeReleaseRead = () => resolve(Response.json({error:{status:'NOT_FOUND'}}, {status:404})); })
       : fetchLocal(url, init);
   });
   await page.goto(address + '/?preview=1', { waitUntil: 'load' });
+  assert.equal(await page.evaluate(async () => {
+    const done = await Promise.race([window.testSignedOut().then(() => true),
+      new Promise(resolve => setTimeout(() => resolve(false), 2000))]);
+    window.resumeReleaseRead();
+    return done;
+  }), true, 'the signed-out listener must finish even when the release lookup is stalled');
   assert.equal(await page.evaluate(() => interfaceRelease.select(null, () => null)), 'classic');
   assert.equal(await page.locator('#cmToggle,#liveTextBtn,.liveStage').count(), 0);
   assert.equal(await page.locator('#liveTitle').textContent(), 'Let’s work it out together');

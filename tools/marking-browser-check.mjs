@@ -29,8 +29,9 @@ import fs from 'node:fs';
 const PW = process.env.PW || '/opt/node22/lib/node_modules/playwright/index.mjs';
 let chromium;
 try {
-  ({ chromium } = await import(PW));
+  ({ chromium } = await import(PW.startsWith('file:') ? PW : pathToFileURL(path.resolve(PW)).href));
 } catch (e) {
+  if (process.env.PW) throw e;
   console.log('marking-browser-check: no Playwright at ' + PW + ' — skipped.');
   console.log('  set PW=/path/to/playwright/index.mjs to run it.');
   process.exit(0);
@@ -52,6 +53,7 @@ async function openWorksheet(viewport) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  await page.route('https://**/*', route => route.abort());
   await withStudyUpdate(page);
   await page.goto(FILE);
   await waitForStudyUpdate(page);

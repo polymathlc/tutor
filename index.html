@@ -39067,7 +39067,11 @@ if (auth) auth.onAuthStateChanged(async function (user) {
     return;
   }
   if (authEpoch !== authChangeEpoch) return;
-  if (!await selectStudyInterface(user, authEpoch)) return;
+  // Never postpone signed-out cleanup on the release network request. A
+  // private handover is retired above. A later sign-in cancels this public
+  // lookup via the auth epoch, without resetting an already open worksheet.
+  if (!user) void selectStudyInterface(null, authEpoch);
+  else if (!await selectStudyInterface(user, authEpoch)) return;
   stopLiveTutor();
   liveTutor.transcript = [];
   renderLiveTutor();

@@ -33,6 +33,7 @@ let chromium;
 try {
   ({ chromium } = await import(PW.startsWith('file:') ? PW : pathToFileURL(path.resolve(PW)).href));
 } catch (e) {
+  if (process.env.PW) throw e;
   console.log('panel-fit-browser-check: no Playwright at ' + PW + ' — skipped.');
   process.exit(0);
 }
@@ -53,6 +54,7 @@ async function openWorksheet(width, height, extra) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  await page.route('https://**/*', route => route.abort());
   await withStudyUpdate(page);
   await page.goto(FILE);
   await waitForStudyUpdate(page);
@@ -267,6 +269,7 @@ for (const w of [768, 820]) {
   console.log('A student\'s header, ' + w + ' wide');
   const ctx = await browser.newContext({ viewport: { width: w, height: 1100 } });
   const page = await ctx.newPage();
+  await page.route('https://**/*', route => route.abort());
   await withStudyUpdate(page);
   await page.goto(FILE);
   await waitForStudyUpdate(page);
@@ -302,7 +305,10 @@ for (const w of [768, 820]) {
         const h = document.querySelector('#app > header');
         const bounds = h.querySelector('.studyTools > div').getBoundingClientRect();
         const visible = id => document.getElementById(id).getClientRects().length > 0;
-        return { fits:h.offsetHeight < 70 && h.scrollWidth <= innerWidth && bounds.left >= 0 &&
+        return { viewport:[innerWidth,innerHeight], header:[h.scrollWidth,h.offsetHeight],
+          panel:[bounds.left,bounds.top,bounds.right,bounds.bottom].map(Math.round),
+          controls:Array.from(h.children).filter(el => el.offsetWidth).map(el => [el.id || el.className,el.offsetWidth,el.offsetHeight]),
+          fits:h.offsetHeight < 70 && h.scrollWidth <= innerWidth && bounds.left >= 0 &&
           bounds.right <= innerWidth && bounds.bottom <= innerHeight,
           visible:['installAppBtn','peopleBtn','notesBtn','engineBtn','signOutBtn','appsBtn','mistakesBtn'].every(visible),
           original:window.originalSignOut === document.getElementById('signOutBtn') };

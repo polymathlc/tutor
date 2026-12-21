@@ -50,7 +50,7 @@
 .studyTools small { display: block; font-size: 12px; color: #076d60; padding: 8px 12px; }
 #app > header .studyTools #signOutBtn { color: #943534; }
 @media (min-width: 721px) and (max-width: 1199px) {
-  #app > header .brandText { display: flex; }
+  #app > header:has(#signOutBtn:not(.hidden)) .brandText { display: flex; }
   #app > header #whoAmI { max-width: 22vw; overflow: hidden; text-overflow: ellipsis; }
 }
 body.adventure-enabled #homeView, #mistakeView { background: #f4f7fa; }
@@ -203,7 +203,10 @@ body.adventure-enabled #wsList .wsCard:not(.booklet) { background: #fff; border-
 }
 @media (max-width: 720px) {
   #app > header { padding: 8px 10px; gap: 5px; }
-  #app > header .brand { gap: 7px; min-width: 0; }
+  #app > header:not(:has(.centrePracticeBanner)) { flex-wrap: nowrap; }
+  #app > header .brand { flex: 1 1 0; gap: 7px; min-width: 0; }
+  #app > header .studyTools { position: static; }
+  .studyTools > div { right: 10px; top: calc(100% + 2px); }
   #app > header .pwaInstallWord { display: none; }
   #app > header .studyTools summary { width: 36px; }
   .studyTools summary span { display: none; }
