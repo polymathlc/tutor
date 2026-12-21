@@ -22,7 +22,7 @@ function harness(count = 10, kinds = {}, options = {}) {
   const node = () => ({ style: {}, classList: { toggle() {}, add() {}, remove() {} }, setAttribute() {}, appendChild() {}, addEventListener() {} });
   dom.set('keyChip', node());
   dom.set('viewerArea', { ...node(), insertBefore(n) { dom.set(n.id, n); } });
-  const c = vm.createContext({ console, AbortController, Promise, Set, Number, JSON, Error,
+  const c = vm.createContext({ console, studyUpdated: () => true, AbortController, Promise, Set, Number, JSON, Error,
     setTimeout: (fn, ms) => setTimeout(fn, ms === 150 ? 0 : ms), clearTimeout,
     window: {}, document: { hidden: false, addEventListener() {}, createElement(kind) {
       if (kind !== 'canvas') return node();
@@ -244,4 +244,48 @@ test('new class copies inherit a completed teacher scan while legacy assignments
     assert.equal(h.c.wsKey.shared, true);
     assert.deepEqual(plain(h.c.wsKey.pages), [8, 9]);
   }
+});
+
+test('transcription rejects truncated/malformed batches and ignores labels with no answer or working', async () => {
+  const { c } = harness();
+  vm.runInContext(cut('function _jsonEndIndex(', 'function _repairAIJson(') + cut('function _mkStr(', 'var MARK_VERDICTS'), c);
+  const read = raw => { c.window.askGemini = async () => raw; return c.keyReadImages([{}], 'a key'); };
+  await assert.rejects(read('{"rows":{"answer":"0"}}'), /KEY_FORMAT/);
+  await assert.rejects(read('{"rows":[{"answer":"not complete"}'), /KEY_FORMAT/);
+  assert.deepEqual(plain(await read('{"rows":[{"number":"2"},{"answer":{}},{"number":3,"answer":0}]}')),
+    [{ number: '3', answer: '0', working: '', marks: '' }]);
+});
+
+test('a bad second batch cannot reuse the first four pages of an answer key', async () => {
+  const { c } = harness();
+  vm.runInContext(cut('function _jsonEndIndex(', 'function _repairAIJson(') + cut('function _mkStr(', 'var MARK_VERDICTS'), c);
+  const pages = Array.from({ length: 5 }, () => ({}));
+  const first = '{"rows":[{"number":"1","answer":"20"}]}';
+  for (const last of ['', '{"rows":[', '{"rows":oops}']) {
+    const replies = [first, last];
+    c.window.askGemini = async () => replies.shift();
+    await assert.rejects(c.keyReadImages(pages, 'a key'), /KEY_FORMAT/);
+    assert.equal(replies.length, 0);
+  }
+  const good = [first, '{"rows":[{"number":"19","answer":"42"}]}'];
+  c.window.askGemini = async () => good.shift();
+  assert.deepEqual(plain(await c.keyReadImages(pages, 'a key')).map(row => row.answer), ['20', '42']);
+});
+
+test('an attached key uses its private PDF, cleans up on success and failure and never adds it to the student pages', async () => {
+  const { c, renders } = harness(3);
+  let destroyed = 0, fail = false;
+  const canvases = [], create = c.document.createElement;
+  c.document.createElement = tag => { const result = create(tag); canvases.push(result); return result; };
+  c.pdfjsLib = { getDocument: () => ({ promise: Promise.resolve({ numPages: 2, getPage: async () => ({
+    getViewport: ({ scale }) => ({ width: 500 * scale, height: 700 * scale }),
+    render: () => ({ promise: fail ? Promise.reject(new Error('PDF failure')) : Promise.resolve(), cancel() {} })
+  }) }), destroy() { destroyed++; } }) };
+  assert.equal((await c.keyRenderPdfImages(new Uint8Array())).length, 2);
+  fail = true;
+  await assert.rejects(c.keyRenderPdfImages(new Uint8Array()), /PDF failure/);
+  assert.equal(destroyed, 2);
+  assert.equal(renders.length, 0);
+  assert.equal(c.pages.length, 3);
+  assert.ok(canvases.every(canvas => canvas.width === 0 && canvas.height === 0));
 });

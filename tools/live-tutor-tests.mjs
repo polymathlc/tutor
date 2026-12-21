@@ -149,7 +149,7 @@ function harness(options = {}) {
     addEventListener() {}
     removeEventListener() {}
   }
-  const c = {
+  const c = { studyUpdated: () => true,
     console: { log() {}, warn() {}, error() {} },
     document, $: element, RTCPeerConnection: PeerConnection,
     el(tag, attrs) { const result = node(tag); Object.entries(attrs || {}).forEach(([key, value]) => result.setAttribute(key, value)); return result; },
@@ -2727,4 +2727,254 @@ test('a hint opens the working line off what the hint actually said, and costs n
   h.c.mthClose();
   h.c.mthAfterHint(hint, h.c.wsEpoch - 1);
   assert.equal(h.c.mthPad.open, false);
+});
+
+const say = (ch, delta, start_ms, end_ms) => ch.receive({ type: 'session.input_transcript.delta', delta, start_ms, end_ms });
+const delegate = (ch, id) => ch.receive({ type: 'session.delegation.created', delegation: { id, target: 'client' } });
+
+test('late punctuation and a replay of the same timed fragment keep the final spoken words', async () => {
+  const s = stream(), h = await connected({ ai: s.ai }), ch = h.c.liveTutor.channel;
+  say(ch, 'Question two', 100, 550);
+  delegate(ch, 'one'); await flush();
+  s.chunk("We can do this in two steps. Let's take");
+  assert.equal(comments(ch).length, 1);
+  say(ch, '.', 550, 555);
+  say(ch, 'Question two', 100, 550);
+  await s.end("We can do this in two steps. Let's take it slow.");
+  assert.deepEqual(comments(ch).map(e => e.content), ['We can do this in two steps.', "Let's take it slow."]);
+  assert.equal(h.c.liveConversationParts()[0].text, 'Question two.');
+  h.c.stopLiveTutor();
+});
+
+test('repeated numbered requests keep the pending check and speak once to the latest delegation', async () => {
+  const answer = deferred(), h = await connected({ ai: () => answer.promise }), ch = h.c.liveTutor.channel;
+  say(ch, 'Question', 10, 100); say(ch, ' two', 110, 240); delegate(ch, 'first'); await flush();
+  say(ch, 'Question', 1200, 1400); say(ch, ' two.', 1400, 1550); delegate(ch, 'second'); await flush();
+  say(ch, 'Question two?', 2200, 2600); delegate(ch, 'third'); await flush();
+  assert.equal(h.calls.ai.length, 1);
+  assert.equal(h.calls.ai[0].config.signal.aborted, false);
+  assert.deepEqual(Array.from(h.c.liveConversationParts(), p => p.text), ['Question two', 'Question two.', 'Question two?']);
+  answer.resolve('Start with the left column.'); await flush();
+  assert.equal(comments(ch).length, 1);
+  assert.equal(comments(ch)[0].delegation_id, 'third');
+  assert.equal(h.c.liveTutor.working, false);
+  h.c.stopLiveTutor();
+});
+
+test('an actual change after a shared prefix cancels stale teaching, even if it finishes late', async () => {
+  const answer = deferred(), h = await connected({ ai: () => answer.promise }), ch = h.c.liveTutor.channel;
+  say(ch, 'Question two', 10, 80); delegate(ch, 'first'); await flush();
+  say(ch, 'Question', 100, 150); say(ch, ' three', 150, 200); await flush();
+  assert.equal(h.calls.ai[0].config.signal.aborted, true);
+  answer.resolve('Old answer.'); await flush();
+  assert.equal(comments(ch).length, 0);
+  assert.equal(h.c.liveConversationParts().at(-1).text, 'Question three');
+  h.c.stopLiveTutor();
+});
+
+test('a stalled first word and a server error release the turn and allow another question', async () => {
+  const answer = deferred(); let calls = 0;
+  const h = await connected({ ai: () => ++calls < 3 ? answer.promise : 'Look at the first row.' }), ch = h.c.liveTutor.channel;
+  say(ch, 'Question two', 10, 80); delegate(ch, 'first'); await flush();
+  const timer = [...h.calls.timers.values()].find(t => t.ms === 15000);
+  assert.ok(timer); timer.fn(); await flush();
+  assert.equal(h.c.liveTutor.working, false);
+  assert.equal(h.calls.ai[0].config.signal.aborted, true);
+  assert.match(comments(ch).at(-1).content, /try again|type/i);
+  delegate(ch, 'retry'); await flush();
+  ch.receive({ type: 'error' }); await flush();
+  assert.equal(h.c.liveTutor.working, false);
+  assert.match(h.c.liveTutor.message, /try asking/i);
+  answer.resolve('Old answer.'); await flush();
+  await h.c.runLiveDelegation('fresh', h.c.liveTutor.generation);
+  assert.equal(comments(ch).length, 2);
+  assert.equal(comments(ch).at(-1).content, 'Look at the first row.');
+  h.c.stopLiveTutor();
+});
+
+test('remote audio resumes after a pause and a blocked retry is visible until manually enabled', async () => {
+  const h = await connected(), t = h.c.liveTutor;
+  let played = 0;
+  t.audio.play = async () => { if (++played === 3) throw new Error('gesture required'); };
+  t.pc.ontrack({ streams: [h.stream], track: {} }); await flush();
+  t.audio.paused = true; t.audio.onpause(); await flush();
+  assert.equal(played, 2);
+  t.audio.onpause(); await flush();
+  assert.equal(h.element('livePlaybackBtn').hidden, false);
+  assert.match(h.element('liveStatus').textContent, /Enable sound/);
+  t.audio.onpause(); await flush();
+  assert.equal(played, 3, 'no automatic retry loop');
+  h.c.playLiveAudio(); await flush();
+  assert.equal(h.element('livePlaybackBtn').hidden, true);
+  assert.doesNotMatch(h.element('liveStatus').textContent, /Enable sound/);
+  const stale = t.audio.onpause;
+  h.c.stopLiveTutor(); stale(); await flush();
+  assert.equal(played, 4);
+});
+
+test('longer lessons respect the actual server reply, and stop at the displayed limit', async () => {
+  const h = await connected({ fetch: async () => ({ ok: true, json: async () => ({ sessionId: 'limit', sdp: 'v=0', maxDurationSeconds: 900, stopped: true }) }) });
+  const t = h.c.liveTutor, tick = h.calls.timers.get(t.tick).fn;
+  t.startedAt = Date.now() - 601000; tick();
+  assert.equal(t.phase, 'live');
+  assert.match(h.element('liveClock').textContent, /15:00/);
+  t.startedAt = Date.now() - 900010; tick(); await flush();
+  assert.equal(t.phase, 'idle');
+  assert.equal(h.track.stopped, 1);
+});
+
+test('a question without a delegation offers text, never an unsolicited model call', async () => {
+  const h = await connected(), t = h.c.liveTutor;
+  say(t.channel, 'Question two', 10, 500);
+  t.waitingSince = Date.now() - 6000;
+  h.calls.timers.get(t.tick).fn();
+  assert.equal(h.calls.ai.length, 0);
+  assert.equal(h.element('liveTextBtn').hidden, false);
+  assert.match(h.element('liveStatus').textContent, /switch to text/);
+  h.c.stopLiveTutor();
+});
+
+test('a streamed reply can speak while the last sentence is still being checked', async () => {
+  const s = stream(), h = await connected({ ai: s.ai }), t = h.c.liveTutor;
+  say(t.channel, 'Question two', 10, 150);
+  delegate(t.channel, 'd'); await flush();
+  s.chunk('Take a look at the first part. We can');
+  t.channel.receive({ type: 'session.output_transcript.delta', delta: 'Take a look', start_ms: 300 });
+  assert.equal(h.c.liveOrbState(), 'talking');
+  assert.match(h.element('liveStatus').textContent, /Speaking/);
+  assert.equal([...h.calls.timers.values()].some(x => x.ms === 15000), false);
+  await s.end('Take a look at the first part. We can do it together.');
+  assert.equal(comments(t.channel).length, 2);
+  h.c.stopLiveTutor();
+});
+
+test('a delegation between “Question” and “two” waits for the number, even without a leading space', async () => {
+  const h = await connected(), ch = h.c.liveTutor.channel;
+  say(ch, 'Question', 100, 190); delegate(ch, 'split');
+  await flush(); assert.equal(h.calls.ai.length, 0);
+  say(ch, 'two', 200, 250); await flush();
+  assert.equal(h.calls.ai.length, 1);
+  assert.match(h.calls.ai[0].prompt, /Student: Question two/);
+  assert.equal(comments(ch).length, 1);
+  assert.equal(comments(ch)[0].delegation_id, 'split');
+  h.c.stopLiveTutor(); await flush();
+  assert.equal(h.calls.timers.size, 0);
+});
+
+test('an initial number can also arrive as several speech fragments around a delegation', async () => {
+  const h = await connected(), ch = h.c.liveTutor.channel;
+  vm.runInContext(readFileSync(new URL('../functions/fast-tutor-intents.js', import.meta.url), 'utf8'), h.c);
+  h.c.window.FastTutorIntents = h.c.FastTutorIntents;
+  say(ch, 'Ques', 10, 40); delegate(ch, 'initial');
+  say(ch, 'tion t', 50, 120); await flush();
+  assert.equal(h.calls.ai.length, 0, 'do not ask the tutor about an incomplete label');
+  say(ch, 'wo', 130, 190); await flush();
+  assert.equal(h.calls.ai.length, 1);
+  assert.match(h.calls.ai[0].prompt, /Student: Question two/);
+  assert.equal(comments(ch).length, 1);
+  h.c.stopLiveTutor();
+});
+
+test('a reply landing mid-word waits until a split repeated number can be distinguished from a correction', async () => {
+  for (const [suffix, expected] of [['wo', 1], ['hree', 0]]) {
+    const s = stream(), h = await connected({ ai: s.ai }), ch = h.c.liveTutor.channel;
+    say(ch, 'Question two', 100, 190); delegate(ch, 'earlier'); await flush();
+    say(ch, 'Ques', 500, 550); say(ch, 'tion t', 550, 650);
+    await s.end('Look at the first column for the pattern.');
+    assert.equal(comments(ch).length, 0);
+    say(ch, suffix, 650, 740); await flush();
+    assert.equal(comments(ch).length, expected);
+    h.c.stopLiveTutor(); await flush();
+    assert.equal(h.calls.timers.size, 0);
+  }
+});
+
+test('a delegation mid-repeat keeps the first check alive until the new number is known', async () => {
+  for (const [word, same] of [['two', true], ['three', false]]) {
+    const first = deferred();
+    let attempts = 0;
+    const h = await connected({ ai: () => ++attempts === 1 ? first.promise : 'Find the third row.' });
+    const ch = h.c.liveTutor.channel;
+    say(ch, 'Question two', 100, 300); delegate(ch, 'original'); await flush();
+    const original = h.calls.ai[0].config.signal;
+    say(ch, 'Question', 480, 590); delegate(ch, 'between'); await flush();
+    assert.equal(original.aborted, false, 'a partial label gives no evidence of a correction yet');
+    first.resolve('Read the second row.'); await flush();
+    assert.equal(comments(ch).length, 0, 'wait until the number is known');
+    say(ch, word, 610, 760); await flush();
+    assert.equal(attempts, same ? 1 : 2);
+    assert.equal(comments(ch).length, 1);
+    assert.equal(comments(ch)[0].delegation_id, 'between');
+    assert.equal(comments(ch)[0].content, same ? 'Read the second row.' : 'Find the third row.');
+    assert.equal(h.c.liveTutor.working, false);
+    h.c.stopLiveTutor(); await flush();
+    assert.equal(h.calls.timers.size, 0);
+  }
+});
+
+test('a spoken and a numeric label match, but a request for more help gets its own response', async () => {
+  const answer = deferred(), h = await connected({ ai: () => answer.promise }), ch = h.c.liveTutor.channel;
+  vm.runInContext(readFileSync(new URL('../functions/fast-tutor-intents.js', import.meta.url), 'utf8'), h.c);
+  h.c.window.FastTutorIntents = h.c.FastTutorIntents;
+  say(ch, 'Question two', 50, 120); delegate(ch, 'd1'); await flush();
+  say(ch, 'Question 2.', 1500, 1900); delegate(ch, 'd2'); await flush();
+  assert.equal(h.calls.ai.length, 1);
+  say(ch, 'Another hint for question two', 2200, 2500); delegate(ch, 'd3'); await flush();
+  assert.equal(h.calls.ai.length, 2);
+  assert.equal(h.calls.ai[0].config.signal.aborted, true);
+  answer.resolve('Try the next step.'); await flush();
+  assert.equal(comments(ch).length, 1);
+  assert.equal(comments(ch)[0].delegation_id, 'd3');
+  h.c.stopLiveTutor();
+});
+
+test('input interruptions are visible and recovery restores the listening controls', async () => {
+  const h = await connected();
+  h.track.muted = true; h.track.onmute();
+  assert.match(h.element('liveStatus').textContent, /Microphone interrupted/);
+  assert.equal(h.element('liveTextBtn').hidden, false);
+  h.track.muted = false; h.track.onunmute();
+  assert.match(h.element('liveStatus').textContent, /Listening/);
+  assert.equal(h.element('liveTextBtn').hidden, true);
+  h.c.stopLiveTutor(); await flush();
+  assert.equal(h.track.onmute, null);
+});
+
+test('a remote input pause is visible and its release never unmutes the local device', async () => {
+  const h = await connected(), t = h.c.liveTutor;
+  t.channel.receive({ type: 'session.input_audio.muted' });
+  assert.match(h.element('liveStatus').textContent, /Voice input paused/);
+  assert.equal(h.element('liveTextBtn').hidden, false);
+  assert.equal(h.track.enabled, true);
+  assert.equal(h.c.liveOrbState(), 'muted');
+  h.c.muteLiveTutor();
+  t.channel.receive({ type: 'session.input_audio.unmuted' });
+  assert.equal(h.track.enabled, false);
+  assert.equal(h.element('liveTextBtn').hidden, true);
+  assert.match(h.element('liveStatus').textContent, /Microphone muted/);
+  h.c.muteLiveTutor();
+  assert.equal(h.c.liveOrbState(), 'listening');
+  h.c.stopLiveTutor(); await flush();
+  assert.equal(h.calls.timers.size, 0);
+});
+
+test('only sustained sound followed by silence without recognised words offers a fallback', async () => {
+  const h = await connected(), t = h.c.liveTutor;
+  const now = Date.now(), start = now - 7000;
+  h.c.liveInputLevel(0.01, start - 380);
+  h.c.liveInputLevel(0.35, start);
+  h.c.liveInputLevel(0, start + 190);
+  assert.equal(h.c.liveInputMissing(), false, 'ignore a brief knock');
+  for (let i = 0; i < 4; i++) h.c.liveInputLevel(.1, start + 600 + i * 100);
+  assert.equal(h.c.liveInputMissing(), true);
+  h.c.renderLiveTutor();
+  assert.match(h.element('liveStatus').textContent, /no words came through/);
+  assert.equal(h.element('liveTextBtn').hidden, false);
+  h.c.liveInputLevel(.14, now);
+  assert.equal(h.c.liveInputMissing(), false, 'do not interrupt someone still speaking');
+  say(t.channel, 'Question two', 100, 490);
+  assert.equal(t.inputPending, 0);
+  assert.equal(h.element('liveTextBtn').hidden, true);
+  assert.equal(h.calls.ai.length, 0);
+  h.c.stopLiveTutor();
 });

@@ -17,6 +17,29 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.105.0 — Live and optional page marking
+
+Until publication, only the verified owner can use the preview. Sign in
+directly with the owner account in Study Buddy. Centre practice, guests
+and other accounts keep the existing interface. The owner can publish
+both apps from the **Community** screen in CER. Reload Study Buddy to
+pick up a published version. A failed release check keeps the old interface.
+
+In **Marking**, turn on **Mark as I go** for the open booklet. Write or type an
+answer and move to the next page. Select a mark on the completed page to open
+its explanation. **Review page** takes you back to the latest result. Editing
+an answer clears that page’s provisional feedback. Turning the switch off or
+leaving the booklet ends the mode.
+
+Use **Mark my work** for a saved report, the final page and questions that span
+pages. It can reuse unchanged checks. Only the full marking workflow files
+mistakes and awards progress. The temporary feedback stays separate from the
+learner’s writing, exported pages and saved marks.
+
+The [Live panel](docs/live-tutoring.md) shows microphone activity on supported
+devices and offers recovery controls if playback or recognition stalls. Switching
+to Ask ends the voice session and leaves the question editable.
+
 ## v1.104.0 — 📂 My worksheets beside the page, and 🗑 delete always asks first
 
 **📂** beside ← on the worksheet toolbar slides out a side bar listing every worksheet you have: the one open now is

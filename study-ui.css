@@ -1,0 +1,330 @@
+/* Study Buddy. Shared navigation and type, with the paper left independent
+   of interface styling. Avoid changing sizing, pointer handling or ink. */
+:root {
+  --bg-soft: #f3f6f9; --ink: #162e41; --ink-soft: #465e71; --ink-faint: #617789;
+  --accent: #e4f6f1; --accent-strong: #acdace; --accent-deep: #087669;
+  --line: #dfe7ec; --font: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --shadow-card: 0 3px 12px #17354a08, 0 1px 3px #17354a06;
+  --shadow-btn: 0 1px 2px #14344709;
+}
+.studyIcon {
+  width: 18px; height: 18px; display: inline-block; flex: none; vertical-align: middle;
+  fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  pointer-events: none;
+}
+#app :is(button,summary,input,select,textarea,[tabindex="0"]):focus-visible {
+  outline: 3px solid #4597d3; outline-offset: 2px;
+}
+#app > header {
+  padding: 10px 20px; gap: 8px; background: #fff; color: var(--ink);
+  border: none; box-shadow: inset 0 -1px 0 var(--line);
+}
+#app > header .brandMark { width: 40px; height: 38px; }
+#app > header .brandTitle { color: var(--ink); font-size: 17px; letter-spacing: -.4px; }
+#app > header :is(.brandSub,#versionTag) { font-size: 11px; color: #546977; }
+#app > header #whoAmI { color: var(--ink-soft); font-size: 13px; margin-right: 10px; }
+#app > header .btn {
+  color: #29465a; background: #fff; border: 1px solid #d9e3ea; box-shadow: none;
+  min-height: 37px; font-size: 13px; font-weight: 520; border-radius: 10px; padding: 8px 12px;
+}
+#app > header .btn:hover { background: #f0f7f6; color: #075d54; border-color: #b6d8d1; }
+#app > header #signInBtn { background: #086b60; border-color: #086b60; color: white; font-weight: 650; }
+#app > header #signInBtn:hover { background: #05574e; }
+#app > header #signOutBtn { color: var(--ink-soft); border-color: transparent; background: transparent; }
+#app > header #signOutBtn:hover { color: #075d54; background: #eef7f5; }
+#app > header .appsPanel { color: var(--ink); border-color: var(--line); box-shadow: 0 16px 44px #15303d24; }
+#app > header .studyIcon { width: 16px; height: 16px; }
+#app > header .studyTools { position: relative; flex: none; }
+#app > header .studyTools:not(:has(button:not(.hidden,[hidden]))) { display: none; }
+#app > header .studyTools summary { display: grid; place-items: center; list-style: none; }
+.studyTools summary::-webkit-details-marker, .studyTools summary svg { display: none; }
+#app > header .studyTools[open] summary { background: #e4f6f1; color: #075d54; border-color: #b6d8d1; }
+.studyTools > div {
+  position: absolute; right: 0; top: calc(100% + 8px); width: min(238px, 88vw); max-height: calc(100vh - 100px);
+  max-height: calc(100dvh - 100px); padding: 6px; overflow-y: auto; overscroll-behavior: contain;
+  border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: 0 16px 44px #15303d24;
+}
+#app > header .studyTools div .btn {
+  width: 100%; min-height: 44px; text-align: left; padding: 10px 12px; font-size: 14px; border: none;
+}
+.studyTools small { display: block; font-size: 12px; color: #076d60; padding: 8px 12px; }
+#app > header .studyTools #signOutBtn { color: #943534; }
+@media (min-width: 721px) and (max-width: 1199px) {
+  #app > header:has(#signOutBtn:not(.hidden)) .brandText { display: flex; }
+  #app > header #whoAmI { max-width: 22vw; overflow: hidden; text-overflow: ellipsis; }
+}
+body.adventure-enabled #homeView, #mistakeView { background: #f4f7fa; }
+#homeView .sectionHead { gap: 9px; margin-bottom: 20px; }
+body.adventure-enabled #homeView .sectionHead h2,
+#mistakeView .sectionHead h2 { color: var(--ink); font-size: 24px; letter-spacing: -.7px; }
+body.adventure-enabled #homeView #signedOutCard {
+  background: radial-gradient(ellipse at 80% 100%,#d6f4ec,transparent 57%),linear-gradient(132deg,#fff 36%,#eaf6fb);
+  border: 1px solid #dce7eb; box-shadow: var(--shadow-card); padding: clamp(28px,5vw,70px);
+}
+#homeView #signedOutCard h2 { color: #102e3d; letter-spacing: -.042em; }
+#homeView #signedOutCard .sub { font-size: 15px; line-height: 1.65; color: #4c6576; max-width: min(62%,530px); }
+#signedOutCard .adventureEyebrow { color: #0c7367; }
+body.adventure-enabled #wsList .wsCard:not(.booklet) { background: #fff; border-color: var(--line); box-shadow: var(--shadow-card); }
+#homeView .shelfTitle { color: #18394a; }
+#app :is(.sectionHead, .buddyFoot, .buddyBody, .rowBtns) .btn { border-radius: 11px; font-weight: 560; }
+#app :is(.sectionHead, .buddyFoot, .buddyBody, .rowBtns) .btnPrimary, #app #buddyFab {
+  color: #fff; background: #086d62; border-color: #08675d; box-shadow: 0 2px 4px #03544a18;
+}
+#app :is(.sectionHead, .buddyFoot, .buddyBody, .rowBtns) .btnPrimary:hover, #app #buddyFab:hover { background: #06584f; }
+#wsTop, #app .filesHead, #app .wbHead { background: #fff; }
+#wsTop { padding: 7px 16px; gap: 7px; }
+#wsTop .toolGroup { gap: 2px; padding: 0 4px 0 9px; }
+#wsTop .toolBtn {
+  border: 1px solid transparent; color: #375266; background: transparent;
+  border-radius: 9px; font-weight: 530;
+}
+#wsTop .toolBtn:hover, #wsTop .btnGhost:hover { background: #f0f5f8; color: #0b665b; }
+#wsTop .toolBtn:is(.on,.active,[aria-pressed="true"]) { color: #056558; background: #def4ef; border-color: #bfe8dd; }
+#wsTop .toolBtn:disabled { color: #92a5b0; }
+#wsTop :is(.btn,.sizeInput) { font: 550 13px var(--font); color: #29465a; box-shadow: none; border-radius: 9px; }
+#wsTop .btn { min-height: 35px; }
+#wsTop #saveBtn:not(.saveBad) { background: #e4f7f1; border-color: #c4e8df; color: #076657; }
+#wsTop #saveBtn.saveBad { background: #ffe8e8; border-color: #edb1b4; color: #962736; }
+#wsTop #keyChip.on { background: #fff7e7; color: #865414; border-color: #f2dba7; }
+#wsTop #wsTitle { font-size: 15px; letter-spacing: -.3px; font-weight: 650; }
+#wsTop #colorGroup { gap: 5px; }
+#wsTop .swatch { border-radius: 50%; box-shadow: 0 0 0 1px #2137461a; }
+#wsTop .swatch.on { box-shadow: 0 0 0 2px var(--ink); }
+#wsTop .sizeStep { font-size: 11px; }
+#wsTop #zoomLabel { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+#wsTop .zoomTip { color: var(--ink-faint); }
+#viewerArea { background: #eaf0f4; }
+#viewerArea .pageWrap { border-radius: 4px; box-shadow: 0 1px 3px #1c425018, 0 10px 32px #1c42500a; }
+#buddy { color: var(--ink); border-color: #d8e2e9; }
+#buddy :is(.buddyHead,.buddyTabs,.buddyGrip) { background: white; border: 0; }
+#buddy .buddyHead { padding: 12px 17px 8px; gap: 10px; }
+#buddy .bWhoName { font-size: 16px; letter-spacing: -.3px; }
+#buddy .bWhoSub { color: var(--ink-faint); font-size: 12px; }
+#buddy .adventureTutorAccent { width: 34px; height: 34px; }
+#buddyClose { background: #f4f7fa; border: 1px solid #e7edf1; box-shadow: none; width: 34px; height: 34px; color: #415b6c; }
+#buddy .buddyTabs { margin: 4px 14px 0; padding: 4px; border-radius: 13px; gap: 2px; background: #eff4f7; }
+#buddy .bTab {
+  display: inline-flex; align-items: center; justify-content: center; flex: 1 1 auto; gap: 6px;
+  color: #4a6374; margin: 0; padding: 10px 6px; min-height: 37px;
+  border: 0; border-radius: 10px; font-size: 13px; font-weight: 580;
+}
+#buddy .bTab .studyIcon { width: 16px; height: 16px; }
+#buddy .bTab.on { background: #fff; color: #086b61; box-shadow: 0 1px 3px #17354a1a,0 0 0 1px #17354a08; }
+#buddy .bTab:hover:not(.on) { color: var(--ink); background: #ffffff75; }
+#buddy .buddyBody { padding: 14px 16px 18px; }
+#buddy .buddyFoot { box-shadow: 0 -3px 12px #16384a04; }
+#buddy .emptyPad { padding: 32px 12px; }
+#buddy .padTitle { letter-spacing: -.3px; }
+#buddy .padSub, #buddy .hint { color: var(--ink-soft); }
+#buddy #chatInput { border-color: #cedde4; border-radius: 13px; }
+
+/* The orb still shows the true listening/thinking/speaking states. The
+   session controls sit together, independent of the length of the log. */
+#pane-live .liveCard { background: transparent; padding: 0; border: 0; }
+.liveStage {
+  background: radial-gradient(ellipse at 50% 35%,#206e70 0,transparent 54%),
+    radial-gradient(ellipse at 96% 90%,#1d4b68,transparent 65%),#112e40;
+  isolation: isolate; padding: 17px 17px 18px; border-radius: 20px;
+  color: #f5fcff; box-shadow: inset 0 1px 0 #ffffff22, 0 5px 15px #12334412;
+}
+.liveStage .liveMeta {
+  margin: 0; align-items: center; color: #d5eaee; font-size: 12px; font-weight: 500; gap: 8px;
+}
+.liveStage #liveClock { margin-left: auto; color: #c6e6ea; font-variant-numeric: tabular-nums; }
+.liveVisual { position: relative; display: grid; place-items: center; min-height: 150px; margin: 8px -17px 0; }
+.liveWaves { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #88ede4; stroke-width: 1.15; opacity: .42; }
+.liveWaves path:nth-child(even) { stroke: #67b3dc; opacity: .92; }
+.liveWaves path:nth-child(n+3) { opacity: .6; stroke-width: .7; }
+#liveOrb { --u: 1.04px; margin: 0; }
+#liveOrb .orbGlass { background: radial-gradient(circle at 35% 23%,white 8%,#eefcfb 56%,#cfe8ec 95%); }
+#liveOrb::before,#liveOrb::after {
+  content: ""; position: absolute; inset: -10%; border: 1px solid #b8f7e933; border-radius: 50%;
+}
+#liveOrb::after { inset: -21%; border-color: #a9fee319; }
+#pane-live #liveTitle { text-align: center; color: #fff; font-size: 23px; font-weight: 640; line-height: 1.25; letter-spacing: -.65px; margin: 3px 0 0; }
+#pane-live #liveStatus { margin: 6px auto 0; padding: 0 5px; min-height: 1.5em; font-size: 14px; color: #d1eef0; line-height: 1.45; text-align: center; font-weight: 470; }
+#liveInputMeter:not([hidden]) {
+  display: flex; align-items: center; justify-content: center; gap: 9px; margin: 9px 0 0;
+  font-size: 12px; font-weight: 500; color: #c4e4e8;
+}
+#liveInputMeter span { height: 6px; width: 94px; background: #ffffff30; border-radius: 8px; overflow: hidden; }
+#liveInputFill { display: block; height: 100%; background: #90f7da; transform-origin: left; transform: scaleX(0); }
+#pane-live #livePreparation { font-size: 12px; color: #b5d6de; text-align: center; margin: 3px 0 0; }
+#pane-live .liveControls { margin: 17px 0 0; display: flex; gap: 8px; }
+#pane-live .liveControls .btn { flex: 1 1 auto; min-height: 46px; padding: 10px; border: 0; font-size: 14px; font-weight: 620; color: #172e3e; background: white; border-radius: 12px; }
+#app #pane-live #liveStartBtn { background: #a2f4df; color: #063730; box-shadow: 0 2px 6px #0c222a22; font-size: 15px; }
+#app #pane-live #liveStartBtn:hover { background: #c0f9eb; }
+#app #pane-live #liveEndBtn { color: #fff; background: #b73b47; }
+#app #pane-live #liveMuteBtn[aria-pressed="true"] { color: #423207; background: #ffdf9e; }
+#app #pane-live :is(#livePlaybackBtn,#liveTextBtn) { flex-basis: 100%; background: #ffffff12; border: 1px solid #ffffff59; color: #fff; }
+#pane-live #livePrivacy { display: flex; align-items: flex-start; gap: 7px; color: #546b7a; margin: 13px 4px; font-size: 12px; line-height: 1.5; }
+#livePrivacy .studyIcon { width: 15px; height: 15px; margin-top: 2px; }
+#pane-live .liveOptions { display: flex; gap: 8px; align-items: stretch; }
+#pane-live .liveOptions .btn { flex: 1 1 auto; min-height: 40px; border-radius: 11px; box-shadow: none; font-size: 12.5px; padding: 9px 8px; color: #445c70; }
+#pane-live .liveOptions [aria-pressed="true"] { background: #eef9f5; color: #066459; border-color: #c7e6df; }
+#pane-live .liveLog { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; }
+.liveLog h4 { font-size: 14px; font-weight: 660; }
+#liveTranscript { margin-top: 8px; max-height: 300px; line-height: 1.5; font-size: 14px; }
+#liveTranscript p { padding: 10px 12px; color: var(--ink); border-radius: 13px; background: #f1f5f8; margin: 0 18px 9px 0; }
+#liveTranscript .liveStudent { background: #e6f6f2; margin: 0 0 9px 18px; }
+#liveTranscript strong { color: #08665c; font-size: 12px; display: block; margin-bottom: 2px; }
+#liveTranscript:empty::before { content: 'Ask a question out loud, or say “Why?” to follow up. You can interrupt at any time.'; color: #546b7a; font-size: 13px; }
+#pane-live[data-phase="live"] #liveTitle { display: none; }
+#pane-live[data-phase="live"] .liveVisual { min-height: 125px; }
+#pane-live[data-phase="live"] #liveOrb { --u: .84px; }
+#toast { background: #102d3b; font-size: 14px; border: 1px solid #ffffff15; }
+
+@media (max-width: 1100px) {
+  #app > header { padding: 8px 12px; gap: 6px; }
+  #app > header .btn { padding: 7px 9px; font-size: 12px; min-height: 36px; }
+  #app > header .brandSub { display: none; }
+  #app > header #whoAmI { margin: 0; }
+  #wsTop { gap: 5px; padding: 6px 9px; }
+  #wsTop .toolGroup { padding: 0 4px; }
+}
+@media (max-width: 900px) {
+  #buddy .buddyHead { padding: 6px 14px; }
+  #buddy .buddyTabs { margin: 0 12px; }
+  #buddy .buddyBody { padding: 11px 12px; }
+  .liveStage { padding: 13px 15px 15px; border-radius: 17px; }
+  #pane-live .liveVisual { margin: 5px -15px 0; min-height: 114px; }
+  #pane-live #liveOrb { --u: .80px; }
+  #pane-live #liveTitle { font-size: 20px; margin: 1px 0; }
+  #pane-live .liveControls { margin-top: 11px; }
+  #pane-live #livePrivacy { margin: 10px 4px; }
+}
+@media (min-width: 641px) and (max-width: 1100px) and (orientation: portrait) {
+  #pane-live.on { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); gap: 18px; align-items: start; }
+  #pane-live .liveVisual { min-height: 88px; margin-top: 3px; }
+  #pane-live #liveOrb { --u: .62px; }
+  #pane-live .liveLog { border: none; padding: 4px; margin: 0; }
+  #pane-live #liveTitle { display: none; }
+  #pane-live #liveStatus { margin-top: 0; }
+}
+@media (max-width: 720px) {
+  /* The media query fires before JS moves the buttons when a tablet rotates.
+     Let them wrap in that interval, including during an open account dialog. */
+  #app > header { padding: 8px 10px; gap: 5px; flex-wrap: wrap; }
+  #app > header:has(.studyTools #signOutBtn):not(:has(.centrePracticeBanner)) { flex-wrap: nowrap; }
+  #app > header .brand { flex: 1 1 0; gap: 7px; min-width: 0; }
+  #app > header .studyTools { position: static; }
+  .studyTools > div { right: 10px; top: calc(100% + 2px); }
+  #app > header .pwaInstallWord { display: none; }
+  #app > header .studyTools summary { width: 36px; }
+  .studyTools summary span { display: none; }
+  .studyTools summary svg { display: block; }
+  #app > header .brandMark { width: 30px; height: 30px; }
+  #app > header .brandTitle { font-size: 15px; }
+  #app > header .btn { font-size: 12px; padding: 7px; min-height: 34px; }
+  #app > header :is(#mistakesBtn,#appsBtn) .studyIcon { display: none; }
+  #wsTop .toolGroup { flex-shrink: 0; }
+  #wsTop #wsTitle { font-size: 13px; max-width: 26vw; }
+  #buddy .bTab { padding: 8px 4px; font-size: 13px; gap: 4px; }
+  #homeView #signedOutCard .sub { max-width: 100%; }
+  #app #homeView #signedOutCard { padding: 26px 22px; }
+  #homeView .sectionHead h2 { width: 100%; }
+}
+@media (max-width: 370px) {
+  #buddy .bTab .studyIcon { display: none; }
+  #app > header { gap: 4px; padding-inline: 7px; }
+  #app > header .btn { padding-inline: 5px; }
+  #app > header .brandMark { width: 26px; height: 26px; }
+  #app > header .brand { gap: 4px; }
+}
+@media (max-height: 790px) {
+  .liveStage { padding-top: 13px; padding-bottom: 14px; }
+  #pane-live .liveVisual { min-height: 92px; margin-top: 4px; }
+  #pane-live #liveOrb { --u: .64px; }
+  #pane-live #liveTitle { font-size: 19px; }
+  #pane-live .liveControls { margin-top: 10px; }
+}
+@media (max-height: 560px) {
+  #pane-live .liveVisual, #pane-live #liveTitle { display: none; }
+  #pane-live #liveStatus { margin-top: 3px; }
+}
+@media print {
+  #app > header { box-shadow: none; }
+}
+
+/* The library keeps each subject row, shelf controls, snap scrolling and
+   drag-and-drop. Larger screens can compare several covers at a glance. */
+body.adventure-enabled #homeView > main { max-width: 1220px; }
+#homeSignedIn > .sectionHead { align-items: center; gap: 9px; margin: 0 4px 22px; }
+#homeSignedIn > .sectionHead .btn { font-size: 13px; padding: 10px 12px; min-height: 44px; }
+#homeSignedIn > .sectionHead #quickPracBtn { color: #075e55; background: #e4f7f0; border-color: #c7e9dd; }
+#homeSignedIn .adventureRewardLine { margin: -5px 4px 16px; }
+#homeSignedIn .shelf {
+  margin-bottom: 25px; padding: 0; background: transparent; border: 0; border-radius: 15px;
+  color: var(--ink); box-shadow: none;
+}
+#homeSignedIn .shelf::before, #homeSignedIn .shelf::after, #homeSignedIn .shelfPlank { display: none; }
+#homeSignedIn .shelfHead { flex-wrap: wrap; gap: 9px; margin: 0 4px 2px; }
+#homeSignedIn .shelfHead h3 {
+  padding: 0; font-size: 17px; font-weight: 650; color: var(--ink); letter-spacing: -.3px; overflow-wrap: anywhere;
+  white-space: normal; background: none; box-shadow: none;
+}
+#homeSignedIn .shelfCount { font-size: 12px; text-shadow: none; color: var(--ink-faint); }
+#homeSignedIn .shelfHead :is(.shelfBtn,.shelfTool) {
+  box-shadow: none; background: #fff; color: #385669; border: 1px solid #d9e3ea;
+  border-radius: 10px; width: 37px; height: 37px;
+}
+#homeSignedIn .shelfHead button:hover { background: #e1f5ef; color: #0b6056; }
+#homeSignedIn .shelfHead .shelfGrip::before {
+  background-image: radial-gradient(circle at 3.5px 3.5px, #647c89 1.7px, transparent 1.8px);
+}
+#homeSignedIn .shelfDrop { outline-color: #3c9d91; }
+#homeSignedIn .shelfEmpty { text-shadow: none; background: #fff; color: var(--ink-soft); border: 1px dashed #b1c7d5; }
+#homeSignedIn .shelf .wsCard {
+  background: #fff; color: var(--ink); border: 1px solid #dce5eb; border-radius: 16px;
+  box-shadow: var(--shadow-card); padding: 15px; gap: 10px; overflow-wrap: anywhere;
+}
+#homeSignedIn .shelf .wsCard::before,#homeSignedIn .shelf .wsCard::after { display: none; }
+#homeSignedIn .shelf .setCard { border-color: #9ecfca; }
+#homeSignedIn .shelf .wsCard h3 { color: var(--ink); font-size: 17px; letter-spacing: -.3px; }
+#homeSignedIn .shelf .wsCard .wsCover { margin: 0 0 10px; }
+#homeSignedIn .wsFace { aspect-ratio: 1.9; box-shadow: none; }
+#homeSignedIn .wsFaceNone { background: #f1f7fa; box-shadow: inset 0 -10px 32px #26789c05; }
+#homeSignedIn .wsSheet { height: 10px; bottom: -4px; background: #f4f7fa; border-color: #dfe8ef; }
+#homeSignedIn .wsSheet.s2 { bottom: -8px; background: #edf3f8; }
+#homeSignedIn .wsMeta .chip { font-weight: 520; font-size: 12px; padding: 4px 7px; }
+#homeSignedIn .wsCardFoot { margin-top: auto; padding-top: 6px; }
+#homeSignedIn .wsCardFoot .btn { font-size: 12px; padding: 7px 10px; min-height: 35px; box-shadow: none; }
+#homeSignedIn .wsCardFoot .btnPrimary { background: #086b60; color: white; border-color: #08665a; }
+#homeSignedIn .wsCardFoot .btnDanger { color: #a9343f; }
+#app > header .btn .studyIcon, #app #liveStartBtn .studyIcon { margin-right: 6px; }
+#app #liveStartBtn .studyIcon { margin-top: -2px; }
+#app #pane-marking .emptyPad { padding: 16px 12px; }
+#app #pane-marking .emptyPad .padIcon { display: none; }
+#app #pane-marking .padTitle { margin-top: 0; }
+#app #pane-marking .cmPanel:has(:checked) ~ #markList .emptyPad { display: none; }
+#app .cmPanel:has(:checked) { margin-bottom: 12px; }
+@media (min-width: 641px) {
+  #homeSignedIn .shelfRow { padding: 12px 4px 16px; scroll-padding-left: 4px; gap: 18px; perspective: none; }
+  #homeSignedIn .shelfItem {
+    flex-basis: clamp(263px,calc((100% - 54px) / 4),304px); scroll-snap-align: start;
+    transform: none !important; opacity: 1 !important;
+  }
+  #homeSignedIn .shelfItem.shelfDragging { opacity: .45 !important; }
+}
+@media (min-width: 641px) and (max-width: 1100px) {
+  #homeSignedIn > .sectionHead h2 { width: 100%; }
+  #homeSignedIn .shelfItem { flex-basis: clamp(270px,calc((100% - 36px) / 3),324px); }
+  #app > header .brand { gap: 7px; }
+}
+@media (max-width: 640px) {
+  #homeSignedIn > .sectionHead { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); margin-inline: 0; }
+  #homeSignedIn > .sectionHead :is(h2,#uploadBtn) { grid-column: 1 / -1; }
+  #homeSignedIn > .sectionHead .spacer { display: none; }
+  #homeSignedIn > .sectionHead #uploadBtn { grid-row: 2; }
+  #homeSignedIn > .sectionHead .btn { white-space: normal; padding: 8px 4px; }
+  #homeSignedIn .shelfHead h3 { font-size: 15px; }
+  #homeSignedIn .shelf .wsCardFoot { gap: 6px; }
+  #homeSignedIn .shelf .wsCardFoot .btn { padding: 6px 7px; }
+}
+@media (max-width: 360px) {
+  #app > header { padding-inline: 8px; gap: 3px; }
+  #app > header .btn { padding: 6px 5px; font-size: 11.5px; }
+}
+@media (max-width: 640px) {
+  body:has(#wsView.on #buddy.closed) #toast { bottom: calc(83px + env(safe-area-inset-bottom, 0px)); }
+}
