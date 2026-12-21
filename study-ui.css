@@ -202,8 +202,10 @@ body.adventure-enabled #wsList .wsCard:not(.booklet) { background: #fff; border-
   #pane-live #liveStatus { margin-top: 0; }
 }
 @media (max-width: 720px) {
-  #app > header { padding: 8px 10px; gap: 5px; }
-  #app > header:not(:has(.centrePracticeBanner)) { flex-wrap: nowrap; }
+  /* The media query fires before JS moves the buttons when a tablet rotates.
+     Let them wrap in that interval, including during an open account dialog. */
+  #app > header { padding: 8px 10px; gap: 5px; flex-wrap: wrap; }
+  #app > header:has(.studyTools #signOutBtn):not(:has(.centrePracticeBanner)) { flex-wrap: nowrap; }
   #app > header .brand { flex: 1 1 0; gap: 7px; min-width: 0; }
   #app > header .studyTools { position: static; }
   .studyTools > div { right: 10px; top: calc(100% + 2px); }
