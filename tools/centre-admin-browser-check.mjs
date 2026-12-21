@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { withStudyUpdate, waitForStudyUpdate } from './release-fixture.mjs';
 
 const root = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
 const modulePath = process.env.PW || '/opt/node22/lib/node_modules/playwright/index.mjs';
@@ -96,7 +97,9 @@ async function fixture() {
 }
 
 async function account() {
+  await page.locator('.studyTools summary').click();
   await page.locator('#peopleBtn').click();
+  assert.equal(await page.locator('.studyTools').evaluate(el => el.open), false, 'More closes after opening People');
   await page.locator('.peopleRow').filter({ hasText: 'Ben Fixture' }).click();
   await page.locator('.centreStudentRow').filter({ hasText: 'Ben Fixture' }).waitFor();
 }
@@ -217,7 +220,12 @@ try {
   assert.deepEqual(ending.slice(0, 4), ['stop', 'flush', 'save', 'signout'], 'ending practice saves student work before signing out');
   assert.ok(!ending.includes('custom-login'), 'ending practice never restores an admin credential');
 
-  await fixture(); await account();
+  // Exercise the same access checks from the updated mobile menu. This
+  // simulates publication only for the final local fixture after sign-out.
+  await withStudyUpdate(page);
+  await fixture();
+  await waitForStudyUpdate(page);
+  await account();
   await page.evaluate(() => { currentUser = { uid: 'ordinary-student', email: 'student@example.invalid' }; renderAuth(); });
   selectedRow = page.locator('.centreStudentRow').filter({ hasText: 'Ben Fixture' });
   await selectedRow.getByRole('button', { name: 'Edit access', exact: true }).click();
