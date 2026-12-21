@@ -54,6 +54,9 @@ function liveDuration(policy) {
 }
 const APP_ID = '1:165654161198:web:16c8bd60eb3a2aa7edbcbf';
 const MAX_SDP_BYTES = 64000;
+// The ONE place the voice model is named. The Live lesson and the public sample
+// worksheets both take it from sessionConfig, so they can never be on two models.
+const LIVE_MODEL = 'gpt-live-1.2';
 
 class LiveError extends Error {
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }
@@ -65,7 +68,7 @@ function allowedOrigin(origin) {
 
 function sessionConfig(teachingContext = {}) {
   return {
-    model: 'gpt-live-1',
+    model: LIVE_MODEL,
     store: false,
     audio: { output: { voice: 'marin' } },
     delegation: { type: 'client' },
@@ -225,4 +228,4 @@ function createLiveService({ auth, appCheck, repository, provider, now = Date.no
   return { handler, sweep };
 }
 
-module.exports = { APP_ID, DURATION_MAX, DURATION_MIN, LIMITS, LiveError, allowedOrigin, capOn, createLiveService, liveDuration, sessionConfig, validateBody };
+module.exports = { APP_ID, DURATION_MAX, DURATION_MIN, LIMITS, LIVE_MODEL, LiveError, allowedOrigin, capOn, createLiveService, liveDuration, sessionConfig, validateBody };

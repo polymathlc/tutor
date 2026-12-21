@@ -1,6 +1,9 @@
 # Live tutoring setup
 
-Study Buddy uses `gpt-live-1` for full-duplex speech through the OpenAI Live API. Its client
+Study Buddy uses `gpt-live-1.2` for full-duplex speech through the OpenAI Live API (`LIVE_MODEL`
+in `functions/live-service.js`, the one place it is named; the sample worksheets use it too).
+OpenAI shuts `gpt-live-1` down on 1 June 2027. The connection is sound only: no camera or screen
+video is offered, so sessions are billed at the audio rate. Its client
 delegation calls the app's existing Firebase teaching engine, so the visible worksheet page,
 teacher grounding, help ceiling, and answer-key rules also apply to spoken tutoring.
 

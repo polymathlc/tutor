@@ -2,6 +2,14 @@
 
 Guidance for Claude when working in this repo.
 
+## 🎧 THE LIVE TUTOR IS ON GPT-LIVE-1.2 (v1.104.1)
+
+`LIVE_MODEL` in `functions/live-service.js` is the ONE place the voice model is named: `sessionConfig` uses it and
+`sample-materials-service.js` builds on `sessionConfig`, so the Live lesson and the sample trials cannot drift apart.
+`gpt-live-1` is shut down on 1 June 2027. Voice (`marin`), client delegation and the event lists are unchanged. The
+browser offers audio only; adding a video track moves a session to the dearer video rate. It reaches students through
+the functions deploy, not Pages.
+
 ## 📂 MY WORKSHEETS BESIDE THE PAGE, and 🗑 EVERY DELETE ASKS (v1.104.0)
 
 Search `🗑 DELETING A WORKSHEET`, `🗑 ASK BEFORE ANYTHING IS DELETED` and `📂 MY WORKSHEETS, BESIDE THE PAGE` (all just

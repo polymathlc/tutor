@@ -17,6 +17,13 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.104.1 — 🎧 The live tutor speaks with GPT-Live-1.2
+
+The 🎧 Live tutor and the live tutor on the public sample worksheets now use OpenAI's newest voice
+model, GPT-Live-1.2, in place of GPT-Live-1 (which OpenAI switches off on 1 June 2027). The voice,
+the help levels, the answer-key rules and the teaching itself are unchanged, and the tutor still
+only listens: no camera or screen is shared.
+
 ## v1.104.0 — 📂 My worksheets beside the page, and 🗑 delete always asks first
 
 **📂** beside ← on the worksheet toolbar slides out a side bar listing every worksheet you have: the one open now is
