@@ -281,6 +281,43 @@ for (const w of [768, 820]) {
              last: document.getElementById('signOutBtn').getBoundingClientRect().right };
   });
   ok('one row, 🧭 Apps on one line, Sign out on screen', r.h < 70 && r.apps < 48 && !r.over && r.last <= w, JSON.stringify(r));
+  if (w === 768) {
+    const tools = page.locator('.studyTools summary');
+    await tools.click();
+    ok('consult and level controls are reachable and teacher actions stay hidden',
+      await page.locator('#consultLogBtn').isVisible() && await page.locator('#adventureNav').isVisible()
+      && !await page.locator('#peopleBtn').isVisible() && !await page.locator('#notesBtn').isVisible());
+    await page.keyboard.press('Escape');
+    ok('Escape closes More and returns focus to the disclosure',
+      await tools.evaluate(node => !node.parentNode.open && document.activeElement === node));
+    await page.evaluate(() => {
+      window.originalSignOut = document.getElementById('signOutBtn');
+      for (const id of ['peopleBtn','notesBtn','engineBtn']) document.getElementById(id).classList.remove('hidden');
+    });
+    for (const width of [390,320]) {
+      await page.setViewportSize({ width, height: 700 });
+      await page.waitForSelector('.studyTools #signOutBtn', { state:'attached' });
+      await tools.click();
+      const mobile = await page.evaluate(() => {
+        const h = document.querySelector('#app > header');
+        const bounds = h.querySelector('.studyTools > div').getBoundingClientRect();
+        const visible = id => document.getElementById(id).getClientRects().length > 0;
+        return { fits:h.offsetHeight < 70 && h.scrollWidth <= innerWidth && bounds.left >= 0 &&
+          bounds.right <= innerWidth && bounds.bottom <= innerHeight,
+          visible:['installAppBtn','peopleBtn','notesBtn','engineBtn','signOutBtn','appsBtn','mistakesBtn'].every(visible),
+          original:window.originalSignOut === document.getElementById('signOutBtn') };
+      });
+      ok('all teacher actions fit via More at ' + width, mobile.fits && mobile.visible && mobile.original, JSON.stringify(mobile));
+      await page.locator('#appsBtn').click();
+      ok('opening Apps dismisses More at ' + width, await tools.evaluate(node => !node.parentNode.open));
+      await page.keyboard.press('Escape');
+    }
+    await page.setViewportSize({ width: 1366, height: 950 });
+    await page.waitForSelector('#app > header > #signOutBtn');
+    ok('widening restores the original buttons and one copy of each', await page.evaluate(() =>
+      document.querySelectorAll('#signOutBtn').length === 1 && document.querySelector('#signOutBtn') === window.originalSignOut &&
+      document.querySelector('#app > header > #peopleBtn') && !document.querySelector('.studyTools')));
+  }
   await ctx.close();
 }
 

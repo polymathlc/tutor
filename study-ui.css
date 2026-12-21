@@ -34,6 +34,25 @@
 #app > header #signOutBtn:hover { color: #075d54; background: #eef7f5; }
 #app > header .appsPanel { color: var(--ink); border-color: var(--line); box-shadow: 0 16px 44px #15303d24; }
 #app > header .studyIcon { width: 16px; height: 16px; }
+#app > header .studyTools { position: relative; flex: none; }
+#app > header .studyTools:not(:has(button:not(.hidden,[hidden]))) { display: none; }
+#app > header .studyTools summary { display: grid; place-items: center; list-style: none; }
+.studyTools summary::-webkit-details-marker, .studyTools summary svg { display: none; }
+#app > header .studyTools[open] summary { background: #e4f6f1; color: #075d54; border-color: #b6d8d1; }
+.studyTools > div {
+  position: absolute; right: 0; top: calc(100% + 8px); width: min(238px, 88vw); max-height: calc(100vh - 100px);
+  max-height: calc(100dvh - 100px); padding: 6px; overflow-y: auto; overscroll-behavior: contain;
+  border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: 0 16px 44px #15303d24;
+}
+#app > header .studyTools div .btn {
+  width: 100%; min-height: 44px; text-align: left; padding: 10px 12px; font-size: 14px; border: none;
+}
+.studyTools small { display: block; font-size: 12px; color: #076d60; padding: 8px 12px; }
+#app > header .studyTools #signOutBtn { color: #943534; }
+@media (min-width: 721px) and (max-width: 1199px) {
+  #app > header .brandText { display: flex; }
+  #app > header #whoAmI { max-width: 22vw; overflow: hidden; text-overflow: ellipsis; }
+}
 body.adventure-enabled #homeView, #mistakeView { background: #f4f7fa; }
 #homeView .sectionHead { gap: 9px; margin-bottom: 20px; }
 body.adventure-enabled #homeView .sectionHead h2,
@@ -184,7 +203,11 @@ body.adventure-enabled #wsList .wsCard:not(.booklet) { background: #fff; border-
 }
 @media (max-width: 720px) {
   #app > header { padding: 8px 10px; gap: 5px; }
-  #app > header .brand { gap: 7px; }
+  #app > header .brand { gap: 7px; min-width: 0; }
+  #app > header .pwaInstallWord { display: none; }
+  #app > header .studyTools summary { width: 36px; }
+  .studyTools summary span { display: none; }
+  .studyTools summary svg { display: block; }
   #app > header .brandMark { width: 30px; height: 30px; }
   #app > header .brandTitle { font-size: 15px; }
   #app > header .btn { font-size: 12px; padding: 7px; min-height: 34px; }
@@ -201,7 +224,7 @@ body.adventure-enabled #wsList .wsCard:not(.booklet) { background: #fff; border-
   #app > header { gap: 4px; padding-inline: 7px; }
   #app > header .btn { padding-inline: 5px; }
   #app > header .brandMark { width: 26px; height: 26px; }
-  #app > header .brand { gap: 4px; min-width: max-content; }
+  #app > header .brand { gap: 4px; }
 }
 @media (max-height: 790px) {
   .liveStage { padding-top: 13px; padding-bottom: 14px; }

@@ -10,7 +10,10 @@ function installStudyInterface(mode) {
   if (mode === 'owner' && subtitle?.firstChild?.nodeType === Node.TEXT_NODE) {
     subtitle.firstChild.textContent = 'Private preview · ';
   }
+  studyHeaderTools(mode);
   const controls = [
+    ['#peopleBtn', '', '<svg class="studyIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2 M16 4a4 4 0 0 1 0 7 M18 14q4 1 4 7"/></svg>People'],
+    ['#notesBtn', '', '<svg class="studyIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M3 8h4 M3 16h4 M11 8h5 M11 12h5 M11 16h3"/></svg>Notes'],
     ['#mistakesBtn', '', '<svg class="studyIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6C8 4 4 4 2 5v14c3-1 6-1 10 1 4-2 7-2 10-1V5c-3-1-6-1-10 1v14"/></svg>Mistakes'],
     ['#appsBtn', '', '<svg class="studyIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z"/></svg>Apps'],
     ['#backBtn', 'Back to my worksheets', '<svg class="studyIcon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 12H4L11 5 M4 12l7 7"/></svg>'],
@@ -98,4 +101,58 @@ function installStudyInterface(mode) {
               </section>`);
   bindLiveControls();
   return true;
+}
+
+// Move the existing buttons, including their access checks and listeners.
+// The install button must stay visible to the PWA kit's layout check.
+function studyHeaderTools(mode) {
+  const header = document.querySelector('#app > header');
+  const compact = matchMedia('(max-width: 1199px)');
+  const phone = matchMedia('(max-width: 720px)');
+  const menu = document.createElement('details');
+  menu.className = 'studyTools';
+  menu.innerHTML = '<summary class="btn" aria-label="More" title="More"><span>More</span>' +
+    '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor">' +
+    '<circle cx="4" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="20" cy="12" r="2"/></svg></summary><div></div>';
+  const label = menu.querySelector('summary');
+  const list = menu.querySelector('div');
+  if (mode === 'owner') {
+    const badge = document.createElement('small');
+    badge.textContent = 'Private preview';
+    list.append(badge);
+  }
+  const slots = ['adventureNav','consultLogBtn','peopleBtn','notesBtn','engineBtn','signOutBtn']
+    .map(id => {
+      const button = document.getElementById(id);
+      const slot = document.createComment(id);
+      button.before(slot);
+      return { button, slot };
+    });
+  function layout() {
+    menu.open = false;
+    for (const { button, slot } of slots) {
+      if (compact.matches && (button.id !== 'signOutBtn' || phone.matches)) list.append(button);
+      else slot.after(button);
+    }
+    if (compact.matches) header.querySelector('#appsMenu').after(menu);
+    else menu.remove();
+  }
+  function outside(event) {
+    if (menu.open && !menu.contains(event.target)) menu.open = false;
+  }
+  document.addEventListener('click', outside, true);
+  document.addEventListener('focusin', outside);
+  menu.addEventListener('keydown', event => {
+    if (menu.open && event.key === 'Escape') {
+      event.preventDefault();
+      menu.open = false;
+      label.focus();
+    }
+  });
+  list.addEventListener('click', event => {
+    if (event.target.closest('button')) menu.open = false;
+  });
+  compact.addEventListener('change', layout);
+  phone.addEventListener('change', layout);
+  layout();
 }
