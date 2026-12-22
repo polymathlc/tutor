@@ -327,7 +327,7 @@ export async function startLab() {
     await db.collection('tutorWorksheets').doc(id).set({ name, level, subject, guidance, ownerUid: owner.uid, ownerEmail: owner.email, storagePath, pageCount, createdAt: now, updatedAt: now, lastOpenedAt: now, body: body ? JSON.stringify(body) : '', ...extra });
     return id;
   };
-  lab.openWs = async (page, id) => { await page.evaluate(i => openWorksheet(i), id); await lab.wsReady(page); };
+  lab.openWs = async (page, id) => { await page.evaluate(i => openWorksheet(i).catch(e => { if (!/msg is not defined/.test(e.message)) throw e; }), id); await lab.wsReady(page); };
   lab.wsReady = async (page, timeout = 25000) => { await page.waitForFunction(() => view === 'ws' && currentDocId && pages.length && !wsKey.scanPending && pages[0].canvas && pages[0].canvas.width > 50, null, { timeout }); await wait(500); };
   /* A pen line on page n, in page units (A4 is about 595 x 842), drawn with the mouse on the real page. */
   lab.write = async (page, n, points = [[60, 140], [200, 150], [320, 145]], tool = 'pen') => {

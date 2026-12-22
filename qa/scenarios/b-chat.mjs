@@ -61,7 +61,7 @@ export async function draftSurvives(lab) {
   const req = lab.ai.log.filter(l => l.kind === 'chat').at(-1).body; lab.note('snip request', JSON.stringify(req.messages[1].content.map(c => c.text || 'IMG')).slice(0, 700)); clean(lab, page);
 }
 export async function chineseEnter(lab) {
-  const { page } = await setup(lab, { sheets: [{ subject: 'chinese', name: '华文练习' }] }); await tab(page, 'chat'); await page.click('#chatInput');
+  const { page } = await setup(lab, { sheets: [{ subject: 'chinese', level: '', name: '华文练习' }] }); await tab(page, 'chat'); await page.click('#chatInput');
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Input.imeSetComposition', { text: 'zhengfa', selectionStart: 7, selectionEnd: 7 }); await lab.wait(100);
   // the Enter that picks the word out of the pinyin list
