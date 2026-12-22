@@ -4,10 +4,12 @@ import { mistake, openBook } from '../practice-help.mjs';
 const KEYED = { scanVersion: 2, scanned: true, pages: [], rows: [] }, body = a => ({ annotations: a, hints: [], marking: { items: [] }, chat: [], key: KEYED });
 /* One page of the worksheet is one sheet of paper, whatever its shape and however the printer is set. */
 export async function onePageOneSheet(lab) {
-  const kid = await lab.student(), page = await lab.page({ user: kid, size: 'laptop' }); await printing(page);
+  const kid = await lab.student(), ids = {};
   const shapes = { 'A4': [{ w: 595, h: 842 }, { w: 595, h: 842 }], 'a phone scan (1:2.15)': [{ w: 400, h: 860 }, { w: 400, h: 860 }], 'legal paper': [{ w: 612, h: 1008 }, { w: 612, h: 1008 }], 'all landscape': [{ w: 842, h: 595 }, { w: 842, h: 595 }], 'a 16:9 photo scan': [{ w: 450, h: 800 }, { w: 450, h: 800 }] };
-  for (const [k, p] of Object.entries(shapes)) {
-    const id = await lab.worksheet(kid, { name: k, pdf: makePdf(p), pageCount: 2, body: body([]) }); await page.evaluate(() => loadWorksheets()); await lab.openWs(page, id); const n = {};
+  for (const [k, p] of Object.entries(shapes)) ids[k] = await lab.worksheet(kid, { name: k, pdf: makePdf(p), pageCount: 2, body: body([]) });
+  const page = await lab.page({ user: kid, size: 'laptop' }); await printing(page);
+  for (const k of Object.keys(shapes)) {
+    await lab.openWs(page, ids[k]); const n = {};
     for (const [way, o] of [['upright', {}], ['sideways', { landscape: true }]]) { await page.evaluate(() => { window.__printed = null; }); await page.click('#printBtn'); await page.click('#printPlain'); await lab.until(page, () => window.__printed, null, 20000); const s = await sheets(page, o); n[way] = s.n; if (way === 'upright' && k !== 'A4') await paperShot(lab, page, s.buf, k); }
     lab.ok(k + ': two pages, two sheets', n.upright === 2 && (k !== 'all landscape' || n.sideways === 2), n); await page.click('#backBtn'); await lab.until(page, () => view === 'home');
   }
