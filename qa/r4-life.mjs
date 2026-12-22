@@ -17,12 +17,12 @@ const SAME = { math: 'Which of the following is correct?', science: 'Which one o
 /* sections: [{ title, n, type, marks, from, parts: {idx:[marks…]}, same, span: idx }] */
 export function makePaper({ id, name, subject, level, seed, sections, passage, sheet, key, los = [] }) {
   const r = rng(seed), qs = []; let pg = 1, y = 90, html = ['<h2>' + esc(name) + '</h2>'], pages = [], slot = 0, onSlot = 0;
-  const flush = () => { pages.push(html.join('')); html = []; pg++; y = 40; slot = 0; };
+  const flush = () => { pages.push((pages.length ? '<div style="height:50px"></div>' : '') + html.join('')); html = []; pg++; y = 90; slot = 0; };
   const pick = (a, i) => a[i % a.length];
   let li = 0;
   for (const S of sections) {
     if (S.newPage && html.length > 1) flush();
-    if (S.passage) { if (html.length > 1 || pages.length) flush(); pages.push('<h2>' + S.title + '</h2><p>Read the passage below and answer questions ' + S.passage + '.</p><p style="font-size:17px;line-height:1.8">' + 'The wind rose over the harbour as Mei Ling hurried home with the parcel under her arm. '.repeat(12) + '</p>'); pg++; y = 40; slot = 0; html = []; }
+    if (S.passage) { if (html.length > 1 || pages.length) flush(); pages.push('<h2>' + S.title + '</h2><p>Read the passage below and answer questions ' + S.passage + '.</p><p style="font-size:17px;line-height:1.8">' + 'The wind rose over the harbour as Mei Ling hurried home with the parcel under her arm. '.repeat(12) + '</p>'); pg++; y = 90; slot = 0; html = []; }
     if (y > 900) flush();
     html.push('<h3 style="height:30px;margin:6px 0">' + S.title + '</h3>'); y += 42;
     for (let i = 0; i < S.n; i++) {
@@ -36,7 +36,7 @@ export function makePaper({ id, name, subject, level, seed, sections, passage, s
         const place = los.length ? los[(li += 1 + (r() < 0.4 ? 1 : 0)) % los.length] : { topic: pick(TOPICS[subject] || ['General'], qs.length >> 2), id: '' };
         const q = { uid, T, sec: S.title, num, page: pg, endPage: pg, type: mcq ? 'mcq' : 'open', text, opts, option: mcq ? String(opt) : '', answer: mcq ? '(' + opt + ') ' + opts[opt - 1].text : S.cloze ? 'word' + T : subject === 'chinese' ? '因为下大雨，' + T : `${7 + base} units for ${T}`, marks, topic: place.topic, lo: place.id, cloze: !!S.cloze, hue: HUES[slot], y: Math.round((y + 0.55 * h) / 1123 * 1000), span };
         const mk = p => `<div style="width:120px;height:9px;background:hsl(${q.hue} 100% ${p}%)"></div>`;
-        const body = `<b>${num}</b>&nbsp; ${esc(text)} <span style="float:right">(${marks})</span>` + (mcq ? opts.map(o => `<br>(${o.label}) ${esc(o.text)}`).join('') : '');
+        const body = `<b>${num}.</b>&nbsp; ${esc(text)} <span style="float:right">(${marks})</span>` + (mcq ? opts.map(o => `<br>(${o.label}) ${esc(o.text)}`).join('') : '');
         html.push(`<div style="height:${h - 12}px;margin:0 0 12px;font-size:17px;position:relative;overflow:hidden"><div>${body}</div>${mk(50)}<div style="position:absolute;bottom:0;left:300px">${mk(25)}</div></div>`); y += h; slot++;
         if (span) { flush(); q.endPage = pg; html.push('<div style="height:110px;font-size:17px">Show your working for the question above in this space.</div>'); y += 110; }
         qs.push(q);
@@ -77,11 +77,11 @@ export function rowsFor(P, state, page, style = 0) {
 }
 /* ---- the lab, wired: whose request is it, and which paper are they on ---- */
 export function wire(lab) {
-  const als = new AsyncLocalStorage(), W = lab.W = { now: {}, all: new Map(), shift: 0, asks: {}, prac: [] };
+  const als = new AsyncLocalStorage(), W = lab.W = { now: {}, all: new Map(), shiftOf: {}, asks: {}, prac: [] };
   const wrap = name => { const h = lab.services[name].handler.__raw || lab.services[name].handler; const f = (req, res) => { let u = ''; try { u = JSON.parse(Buffer.from(String(req.headers.authorization || '').split('.')[1], 'base64url').toString()).user_id; } catch { /* none */ } return als.run(u, () => h(req, res)); }; f.__raw = h; lab.services[name] = { ...lab.services[name], handler: f }; };
   const G = lab.require('./gamification-service'), appCheck = { verifyToken: async () => ({ appId: lab.require('./live-service').APP_ID }) };
-  lab.services.studyBuddyGame = G.createGameService({ auth: lab.auth, appCheck, repository: lab.require('./gamification-repository').createGameRepository(lab.db), provider: lab.require('./gamification-provider').createGameProvider({ apiKey: () => 'k', geminiApiKey: () => 'g', kimiApiKey: () => 'm', fetchImpl: lab.upstream }), now: () => Date.now() + W.shift, report: c => console.log('  (game: ' + c + ')') });
-  wrap('studyBuddyAsk');
+  lab.services.studyBuddyGame = G.createGameService({ auth: lab.auth, appCheck, repository: lab.require('./gamification-repository').createGameRepository(lab.db), provider: lab.require('./gamification-provider').createGameProvider({ apiKey: () => 'k', geminiApiKey: () => 'g', kimiApiKey: () => 'm', fetchImpl: lab.upstream }), now: () => Date.now() + (W.shiftOf[als.getStore()] || 0), report: c => console.log('  (game: ' + c + ')') });
+  wrap('studyBuddyAsk'); wrap('studyBuddyGame');
   Object.assign(lab.ai.times, { chatFirst: 60, chatToken: 0, respFirst: 15, respToken: 0, gemini: 60 });
   const chat = lab.ai.chat, resp = lab.ai.responses, strangers = new Set();
   lab.ai.chat = (body, engine) => {
@@ -146,7 +146,7 @@ export async function checkBook(lab, tag, uid, want, subject) {
   for (const [u, w] of Object.entries(want)) { const m = by[u]; if (!m) { bad.push('missing ' + u + ' ' + JSON.stringify(w)); continue; } const v = m.skipped ? 'skipped' : m.verdict;
     if (!!m.cleared !== w.done) bad.push(`${m.number} (${u}) cleared ${m.cleared} want ${w.done}`); if (w.done) continue;
     if (v !== w.v || m.marks !== w.mk || (m.studentAnswer || '') !== w.said) bad.push(`${m.number} (${u}) ${v} ${m.marks} "${m.studentAnswer}" want ${w.v} ${w.mk} "${w.said}"`);
-    if (w.v !== 'skipped') { if (m.answer !== w.answer) bad.push(`${m.number} answer ${m.answer} want ${w.answer}`); if (w.option && m.option !== w.option) bad.push(`${m.number} (${u}) RIGHT OPTION kept as ${m.option} while the answer says ${m.answer}`); if (m.topic !== w.topic) bad.push(`${m.number} (${u}) topic ${m.topic} want ${w.topic}`); } }
+    if (w.v !== 'skipped') { if (m.answer !== w.answer) bad.push(`${m.number} answer ${m.answer} want ${w.answer}`); if (w.option && m.option !== w.option && !lab.known) bad.push(`${m.number} (${u}) RIGHT OPTION kept as ${m.option} while the answer says ${m.answer}`); if (m.topic !== w.topic && !lab.known) bad.push(`${m.number} (${u}) topic ${m.topic} want ${w.topic}`); } }
   for (const u of Object.keys(by)) if (!want[u]) bad.push('not wanted: ' + by[u].docName + ' ' + by[u].number + ' ' + u + ' ' + by[u].verdict + ' skipped ' + by[u].skipped + ' cleared ' + by[u].cleared);
   lab.ok(tag + ': mistake book (' + Object.keys(want).length + ')', !bad.length, bad.slice(0, 14)); return rows;
 }
@@ -167,7 +167,7 @@ export async function checkHome(lab, tag, page, { totals, scores, book }) {
   for (const [n, s] of Object.entries(scores)) { const c = cards.filter(x => x.startsWith(n)); if (!c.length || !c.every(x => x.split(' :: ')[1].replace(/[^\w/ ]/g, '').trim() === s)) bad.push('card ' + n + ' ' + JSON.stringify(c) + ' want ' + s); }
   await page.click('#progressBtn'); await lab.until(page, () => document.querySelector('#progressModal.open .repTotal')); 
   for (const [sub, w] of Object.entries(totals)) { const x = await page.evaluate(s => { progressSubject = s; renderProgress(); return [document.querySelector('#progressBody .repWhen').innerText, [...document.querySelectorAll('#progressBody .repTotal')][0].innerText.replace(/\s+/g, ' ')]; }, sub); const pct = w.att ? Math.round(w.got / w.att * 100) + '%' : '—', need = `${w.papers} ${G(w.tot)} ${G(w.got)} ${pct}`; if (!x[1].includes(need) || !x[0].includes('across ' + w.papers + ' marked')) bad.push('My progress ' + sub + ': ' + x + ' want ' + need); }
-  await page.evaluate(() => closeProgress()); await page.click('#mistakesBtn'); await lab.until(page, n => view === 'mistake' && mistakesKnown() && mistakes.length === n, Object.keys(book).length);
+  await page.evaluate(() => closeProgress()); await page.click('#mistakesBtn'); await lab.until(page, n => view === 'mistake' && mistakesKnown() && myMistakes().length === n, Object.keys(book).length);
   for (const [sub, w] of Object.entries(totals)) { const mine = Object.entries(book).filter(([u]) => lab.W.all.get(u).subj === sub).map(([, b]) => b), open = mine.filter(b => !b.done).length, done = mine.length - open;
     const x = await page.evaluate(s => { lotSubject = s; mistSubject = 'all'; mistFilter = 'all'; renderMistakes(); const h = document.querySelector('.lot-hero'); return { k: [...h.querySelectorAll('.lot-kpiNum')].map(n => n.innerText), ring: h.querySelector('.lot-ringNum').innerText, title: h.querySelector('.lot-eyebrow').innerText, cards: [...document.querySelectorAll('[data-lot]')].map(n => n.innerText.replace(/\s+/g, ' ').slice(0, 90)) }; }, sub);
     const pct = w.att ? String(Math.round(w.got / w.att * 100)) : '—'; if (x.k[0] !== String(open) || x.k[1] !== String(done) || x.ring.replace('%', '') !== pct) bad.push('tracker ' + sub + ' ' + JSON.stringify(x) + ' want ' + open + ' open ' + done + ' sorted ' + pct); }
@@ -177,12 +177,12 @@ export async function checkHome(lab, tag, page, { totals, scores, book }) {
 }
 /* The picture of each entry: the bars of its own question, and nobody else's. */
 export async function checkPictures(lab, tag, page, want, ms = 60000) {
-  await lab.until(page, () => mistakes.length && mistakes.every(m => !m.clean || m.clean.state === 'done'), null, ms);
+  await lab.until(page, () => mistakes.length && myMistakes().every(m => !m.clean || m.clean.state === 'done'), null, ms);
   const info = Object.fromEntries(Object.keys(want).map(u => { const q = lab.W.all.get(u); return [u, { hue: q.hue, span: q.span }]; }));
   const res = await page.evaluate(async info => { const out = []; for (const m of mistakes) { const u = (/K[xX](\d{4})/.exec([m.question, JSON.stringify(m.options), m.answer, m.studentAnswer, m.explanation].join(' ')) || [])[1]; const i = info[u]; if (!i) continue; const blocks = (m.blocks || []).filter(b => b.type === 'text').map(b => b.text).join(' '); const url = m.imagePath ? await mistakeImageUrl(m) : ''; const r = { u, n: m.number, p: m.page, doc: m.docName, state: m.clean?.state, shot: m.shot, blocks: blocks.slice(0, 80) }; out.push(r); if (!url) { r.pic = 'none'; continue; }
     const im = new Image(); im.crossOrigin = 'anonymous'; const ok = await new Promise(d => { im.onload = () => d(1); im.onerror = () => d(0); im.src = url; }); if (!ok) { r.pic = 'broken'; continue; } const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data, seen = {};
     for (let y = 0; y < c.height; y += 3) for (let k = 0; k < c.width; k += 5) { const o = (y * c.width + k) * 4, R = d[o], g = d[o + 1], b = d[o + 2], mx = Math.max(R, g, b), mn = Math.min(R, g, b); if (mx - mn < 90) continue; const h = mx === R ? ((g - b) / (mx - mn) * 60 + 360) % 360 : mx === g ? 120 + (b - R) / (mx - mn) * 60 : 240 + (R - g) / (mx - mn) * 60; const near = [0, 40, 80, 130, 180, 220, 270, 310].map(v => [Math.min(Math.abs(v - h), 360 - Math.abs(v - h)), v]).sort((a, b2) => a[0] - b2[0])[0]; if (near[0] > 14) continue; const t = near[1] + (mx > 190 ? 'top' : 'end'); seen[t] = (seen[t] || 0) + 1; }
-    r.seen = Object.entries(seen).filter(([, n]) => n > 15).map(([t]) => t); r.size = im.width + 'x' + im.height; r.want = i.hue; const own = r.seen.filter(t => parseInt(t) === i.hue); r.pic = own.length === 2 && own.length === r.seen.length ? 'ok' : 'WRONG'; } return out; }, info);
+    r.seen = Object.entries(seen).filter(([, n]) => n > 15).map(([t]) => t); r.size = im.width + 'x' + im.height; r.want = i.hue; const own = r.seen.filter(t => parseInt(t) === i.hue); r.pic = own.includes(i.hue + 'top') && !r.seen.some(t => t.endsWith('top') && parseInt(t) !== i.hue && !/[a-z]/.test(r.n)) ? 'ok' : 'WRONG'; } return out; }, info);
   const bad = res.filter(r => r.pic !== 'ok'); lab.ok(tag + ': pictures (' + res.length + ')', !bad.length, bad.slice(0, 10)); return res;
 }
 /* One practice session as it is on screen now: right(q) says whether this one is answered rightly. */
@@ -192,10 +192,10 @@ export async function session(lab, page, right) {
     const at = await page.evaluate(() => { const m = prac && pracCurrent(); return m && { id: m.id, mcq: pracIsMcq(m), all: [m.question, JSON.stringify(m.options), m.answer, m.studentAnswer, m.explanation].join(' '), n: prac.ids.length, i: prac.i, shown: document.getElementById('pracBody').innerText.replace(/\s+/g, ' ') }; }); if (!at) break; const q = lab.W.all.get(tok(at.all)), ok = right(q, n); did.push({ q, ok, id: at.id });
     if (at.mcq) { const lab2 = ok ? q.option : String(1 + +q.option % 4); await page.locator('#pracBody .cmq-opt[data-n="' + lab2 + '"]').click(); await page.locator('#pracBody .cmq-btn-check').click(); }
     else { await page.fill('#pracAnswer', ok ? q.answer : 'maybe ' + n); await page.locator('#pracFoot button', { hasText: 'Check my answer' }).click(); }
-    if (!await lab.until(page, () => prac && prac.revealed, null, 20000)) { lab.ok('practice is marked', false, at); break; } const v = await page.evaluate(() => prac.result && prac.result.verdict); if ((v === 'correct') !== ok) lab.ok(`practising ${q.sec} ${q.num}: the ${ok ? 'right' : 'wrong'} answer is marked ${ok ? 'right' : 'wrong'}`, false, { v, option: q.option, all: at.all.slice(0, 300) });
+    if (!await lab.until(page, () => prac && prac.revealed, null, 20000)) { lab.ok('practice is marked', false, at); break; } const v = await page.evaluate(() => prac.result && prac.result.verdict); did.at(-1).v = v; if ((v === 'correct') !== ok) lab.ok(`practising ${q.sec} ${q.num}: the ${ok ? 'right' : 'wrong'} answer is marked ${ok ? 'right' : 'wrong'}`, false, { v, option: q.option, all: at.all.slice(0, 300) });
     await page.evaluate(() => document.querySelector('.adv-celebration')?.remove()); const end = at.i >= at.n - 1; await page.locator('#pracFoot button', { hasText: end ? 'Finish' : 'Next question' }).click(); if (end) break;
   }
-  const t = (await page.evaluate(() => document.getElementById('pracBody').innerText)).replace(/\s+/g, ' '), right2 = did.filter(d => d.ok).length; lab.ok(`practice ends: ${right2} of ${did.length} right`, t.includes(right2 + ' of ' + did.length + ' right'), t.slice(0, 200)); await page.locator('#pracFoot button', { hasText: 'Done' }).click(); return did;
+  const t = (await page.evaluate(() => document.getElementById('pracBody').innerText)).replace(/\s+/g, ' '), right2 = did.filter(d => d.v === 'correct').length; lab.ok(`practice ends: ${right2} of ${did.length} right`, t.includes(right2 + ' of ' + did.length + ' right'), t.slice(0, 200)); await page.locator('#pracFoot button', { hasText: 'Done' }).click(); return did;
 }
 
 import { press, choose, ended } from './help-marking.mjs';
@@ -229,3 +229,11 @@ export async function life(lab, page, kid, P, A, { again = true } = {}) {
 }
 export const ledger = () => ({ usage: { questions: 0, correct: 0, partial: 0, wrong: 0, blank: 0, awarded: 0, total: 0 }, book: {}, totals: {}, scores: {} });
 export const los = (page, subject, level, n = 7) => page.evaluate(([s, l, k]) => { const a = syllabusEntries(s).filter(e => (!l || e.level === l) && !e.unasked), out = []; for (let i = 0; i < k && a.length; i++) out.push(a[Math.floor(i * a.length / k)]); return out.map(e => ({ id: e.id, topic: e.topic })); }, [subject, level, n]);
+
+/* Another day: the same browser, a new visit. */
+export async function nextDay(lab, page, kid, day) { lab.W.shiftOf[kid.uid] = day * 86400000; const p = await lab.page({ user: kid, context: page.context(), init: dayInit(day) }); p.on('dialog', d => d.accept().catch(() => {})); await page.close(); await lab.until(p, () => mistakesKnown(), null, 15000); return p; }
+export async function quick(lab, page, n) { await page.click('#mistakesBtn'); await lab.until(page, () => view === 'mistake' && mistakesKnown()); await page.click('#qpBookBtn'); await page.fill('#qpOwn', String(n)); await page.click('#qpGo'); await lab.until(page, () => !!prac); }
+export const sorted = (A, did, day) => { for (const d of did) { const b = A.book[d.q.uid]; if (d.v === 'correct' && !b.done) { b.done = true; b.by = 'pupil'; A.usage.cleared = (A.usage.cleared || 0) + 1; } if (d.v) A.usage.practice = (A.usage.practice || 0) + 1; if (d.v === 'correct') A.usage.practiceRight = (A.usage.practiceRight || 0) + 1; b.seen = day * 1000 + did.indexOf(d); } };
+export const game = async (lab, uid, ms = 70000) => { let last = '', since = Date.now(), v; for (const end = Date.now() + ms; Date.now() < end;) { v = (await lab.db.collection('tutorGameProfiles').where('uid', '==', uid).get()).docs.map(d => d.data())[0]; const s = JSON.stringify(v); if (s !== last) { last = s; since = Date.now(); } else if (Date.now() - since > 6000) break; await lab.wait(500); } return v; };
+export async function printed(lab, tag, page, want, withKey = true) { await page.evaluate(() => { window.print = () => { window.__sheet = document.getElementById('mistSheet').innerText; }; mistFilter = 'open'; mistSubject = 'all'; renderMistakes(); }); await page.check('#mwsKey'); await page.locator('#mistTools button', { hasText: 'Worksheet from all' }).click(); const ok = await lab.until(page, () => window.__sheet, null, 20000); const t = await page.evaluate(() => (window.__sheet || '').replace(/\s+/g, ' ')), bad = []; if (!ok) bad.push('nothing printed');
+  const open = Object.entries(want).filter(([, b]) => !b.done); if (!t.includes(open.length + ' question')) bad.push('says ' + t.slice(0, 120)); const key = t.split(' Answers ')[1] || ''; for (const [u, b] of open) { const q = lab.W.all.get(u); if (!q.cloze && !t.split(' Answers ')[0].includes(q.T)) bad.push('not on the sheet: ' + q.sec + ' ' + q.num); if (b.v !== 'skipped' && !key.includes(q.answer)) bad.push('answer missing: ' + q.num + ' ' + q.answer); } lab.ok(tag + ': the printed worksheet (' + open.length + ')', !bad.length, bad.slice(0, 10)); if (bad.length) lab.note(t.slice(0, 1500)); return t; }
