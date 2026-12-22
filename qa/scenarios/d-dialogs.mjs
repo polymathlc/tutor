@@ -22,9 +22,9 @@ export async function dialogsByKeyboard(lab) {
   };
   await lab.wait(800);
   await go('Upload a worksheet', '#uploadBtn', '#uploadModal'); await go('Find exam paper', '#findPaperBtn', '#uploadModal'); await go('My progress', '#progressBtn', '#progressModal'); await go('Quick practice', '#quickPracBtn', '#qpModal');
-  await go('Help level', 'text:Help level', '#gradeModal'); await go('Delete a worksheet', 'text:^Delete$', '#delModal'); await go('Adventure collection', '#adventureNav', '.adv-modal-backdrop'); await go('My answers', '#consultLogBtn', '#caLog, .caWin, .caBack'); await go('Apps menu', '#appsBtn', '#appsPanel');
+  await go('Help level', 'text:Help level', '#gradeModal'); await go('Delete a worksheet', 'text:^Delete$', '#delModal'); await go('Adventure collection', '#adventureNav', '.adv-modal-backdrop'); await go('My answers', '#consultLogBtn', '.caLogBack'); await go('Apps menu', '#appsBtn', '#appsPanel');
   await page.evaluate(() => { document.querySelector('#mistakesBtn').click(); }); await lab.wait(800);
-  await go('Start fresh', '#mistFresh', '#freshModal'); await go('Tracker topic', '.lot-open', '#lotFocus'); await go('Practise', 'text:Practise all', '#pracModal');
+  await go('Start fresh', '#mistFresh', '#freshModal'); await go('Tracker topic', 'text:^Open', '#lotFocus'); await go('Practise', 'text:Practise all', '#pracModal');
   await page.evaluate(() => { document.querySelectorAll('.modalBack.open').forEach(m => m.classList.remove('open')); });
   await lab.openWs(page, id); await lab.wait(3000);
   await go('My worksheets side bar', '#filesBtn', '#filesPanel'); await go('Answer key', '#keyChip', '#keyModal'); await go('Print', '#printBtn', '#printModal'); await go('Model suite', '#barModelBtn', '#msModal');
