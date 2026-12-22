@@ -212,7 +212,10 @@
     return '';
   }
   function marked(items, c) {
-    if (!c || !current(c)) return;
+    // Whoever is on screen by now: a brother or sister chosen while the paper was
+    // being marked does not cost the child their rewards. They wait under the
+    // child's own name (`isReady`).
+    if (!c || !user() || c.uid !== user().uid) return;
     var pictures = Object.create(null);
     (items || []).forEach(function (item) {
       // "Treat blanks as wrong" marks an empty space: there is no answer in it to check.

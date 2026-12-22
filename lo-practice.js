@@ -138,7 +138,8 @@
   }
   function lowerId(v) { return str(v, 60).toLowerCase(); }
   function topicWord(v) {
-    return str(v, 120).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    // Letters of every script: kept to a-z, 语文应用 was an empty name, and an empty name was no filter at all.
+    return str(v, 120).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   }
   function stamp(v) {
     if (!v) return 0;
@@ -361,7 +362,7 @@
     var los = (sel.los || []).map(lowerId);
     var tkeys = (sel.tkeys || []).map(function (t) { return str(t, 80); });
     var topics = (sel.topics || []).map(topicWord).filter(Boolean);
-    if (!los.length && !tkeys.length && !topics.length) return true;
+    if (!los.length && !tkeys.length && !topics.length) return !(sel.topics || []).some(function (t) { return str(t); });
     if (m.lo) return los.indexOf(lowerId(m.lo)) >= 0;
     if (m.tkey && tkeys.indexOf(m.tkey) >= 0) return true;
     return !!m.topic && topics.indexOf(topicWord(m.topic)) >= 0;
