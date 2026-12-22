@@ -1,4 +1,2 @@
-wreck-back
-wreck-child
-wreck-more
-wreck-zmore
+wreck-reload
+wreck-seed
