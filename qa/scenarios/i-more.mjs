@@ -6,7 +6,7 @@ const COMMITS = /:8080\/.*:commit/;
 export async function savedWhileAnotherPaperIsStuck(lab) {
   const kid = await lab.student(), a = await lab.worksheet(kid, { name: 'Apple', body: KEYED, pageCount: 1 }), b = await lab.worksheet(kid, { name: 'Banana', body: KEYED, pageCount: 1 }), page = await lab.page({ user: kid }); await words(page); await lab.openWs(page, a); await lab.until(page, i => worksheets.some(w => w.id === i), b);
   const n = await line(page, COMMITS); n.set('dead'); await lab.write(page, 1, [[60, 140], [240, 150]]); await lab.until(page, () => /⚠/.test(document.getElementById('saveBtn').textContent), null, 14000); await page.click('#backBtn'); await page.locator('.wsCard', { has: page.locator('h3', { hasText: 'Banana' }) }).locator('button', { hasText: /^(Open|Carry on)$/ }).first().click();
-  lab.ok('the second paper opens', await lab.until(page, i => view === 'ws' && currentDocId === i, b, 30000)); await lab.wait(500); await lab.write(page, 1, [[60, 240], [240, 250]]); const seen = []; for (let i = 0; i < 12; i++) { seen.push(await label(page)); await lab.wait(1000); } const have = await ids(lab, b);
+  lab.ok('the second paper opens', await lab.until(page, i => view === 'ws' && currentDocId === i, b, 30000), { said: await said(page), st: await page.evaluate(() => [view, currentDocId, dirty, savingNow, saveStuck, !!wsOpening]) }); await lab.wait(500); await lab.write(page, 1, [[60, 240], [240, 250]]); const seen = []; for (let i = 0; i < 12; i++) { seen.push(await label(page)); await lab.wait(1000); } const have = await ids(lab, b);
   lab.ok('the button does not say ✓ Saved about a stroke that is not', !(seen.some(t => /✓ Saved/.test(t)) && !have.length), { seen, onServer: have.length }); await lab.shot(page, 'saved-but-not'); n.set('ok'); lab.ok('both land in the end', await until(lab, async () => (await ids(lab, a)).length === 1 && (await ids(lab, b)).length === 1, 30000)); noErrors(lab, page);
 }
 savedWhileAnotherPaperIsStuck.limit = 120000;
@@ -31,11 +31,12 @@ export async function theHelpLevelOnADeadLine(lab) {
   await page.evaluate(() => openGradeModal(null)); await page.locator('#gradeGrid button, #gradeGrid .gradeCard, #gradeGrid > *').first().click(); await lab.shot(page, 'grade'); await page.evaluate(() => { saveGrade(); }); await lab.wait(15000); const now = await page.evaluate(() => [wsMeta.guidance, gradePick]); lab.ok('the choice shows, or something is said', now[0] === now[1] || (await said(page)).some(t => /save|connection|offline/i.test(t)), { before, now, said: await said(page) }); n.set('ok'); noErrors(lab, page);
 }
 /* The clock on the pupil's iPad is a day slow. */
-export async function aCallFromAnIpadWithTheWrongClock(lab) {
-  await lab.teacher(); const kid = await lab.student({ name: 'Caius Tan' }), id = await lab.worksheet(kid, { name: 'Beads paper', body: KEYED, pageCount: 1 }), off = -26 * 36e5;
+const wrongClock = (name, off) => Object.assign(async lab => {
+  await lab.teacher(); const kid = await lab.student({ name: 'Caius Tan' }), id = await lab.worksheet(kid, { name: 'Beads paper', body: KEYED, pageCount: 1 });
   const p = await lab.page({ user: kid, init: `(() => { const off = ${off}, R = Date; class D extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } } window.Date = D; })()` }), t = await lab.page({ user: lab.TEACHER, size: 'laptop' });
-  await lab.openWs(p, id); await p.click('#consultBtn'); await p.locator('#consultPanel button', { hasText: 'Ask for help' }).first().click(); lab.ok('the teacher sees Join', await t.locator('.consultAlert button', { hasText: 'Join' }).first().waitFor({ timeout: 15000 }).then(() => true, () => false)); await lab.shot(t, 'wrong-clock-teacher'); await lab.shot(p, 'wrong-clock-pupil'); noErrors(lab, p); noErrors(lab, t);
-}
+  await lab.openWs(p, id); await p.click('#consultBtn'); await p.locator('#consultPanel button', { hasText: 'Ask for help' }).first().click(); lab.ok(name + ': the teacher sees Join', await t.locator('.consultAlert button', { hasText: 'Join' }).first().waitFor({ timeout: 15000 }).then(() => true, () => false)); await lab.shot(t, 'wrong-clock-teacher'); await lab.shot(p, 'wrong-clock-pupil'); noErrors(lab, p); noErrors(lab, t);
+}, { limit: 90000 });
+export const aCallFiveMinutesSlow = wrongClock('5 min slow', -5 * 6e4); export const aCallFiveMinutesFast = wrongClock('5 min fast', 5 * 6e4); export const aCallADayFast = wrongClock('a day fast', 864e5);
 /* A heavy paper, offline, closed, opened again. */
 export async function aVeryHeavyPaper(lab) {
   const kid = await lab.student(), strokes = Array.from({ length: 3000 }, (_, i) => ({ id: 'h' + i, page: 1 + i % 3, type: 'pen', color: '#1A1A1A', width: 3, points: Array.from({ length: 24 }, (_, k) => ({ x: 40 + (i * 13 + k * 3) % 500, y: 40 + (i * 7 + k) % 760, p: 0.5 })) })), photos = Array.from({ length: 6 }, (_, i) => ({ id: 'photo' + i, page: 1 + i % 3, type: 'image', x: 50, y: 400, w: 200, h: 100, src: 'data:image/png;base64,' + 'A'.repeat(500000) }));

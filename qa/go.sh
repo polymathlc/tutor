@@ -3,6 +3,7 @@
 # Pictures land in ./qa/out/<run>/  (git-ignored).  Log in ./qa/out/<run>/log.txt
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
+if [[ -n ${RUN:-} ]]; then id=$RUN; else   # RUN=<id>: only read the log of a run that was not waited for
 b=$(git branch --show-current); [[ $b == qa/* ]] || { echo "not a qa/ branch"; exit 1; }
 git add -A; git commit -qm "${1:-qa run}" --allow-empty
 for i in 1 2 3 4 5 6 7 8; do git push -q -f origin "$b" 2>/tmp/push.$$ && break || { sleep $((i*3+RANDOM%5)); [[ $i == 8 ]] && { cat /tmp/push.$$; exit 1; }; }; done
@@ -10,7 +11,8 @@ sha=$(git rev-parse HEAD); id=""
 for i in $(seq 40); do id=$(gh api "repos/polymathlc/tutor/actions/runs?head_sha=$sha&per_page=5" --jq '[.workflow_runs[]|select(.name=="QA lab")][0].id // empty' 2>/dev/null || true); [[ $id =~ ^[0-9]+$ ]] && break; id=""; sleep 3; done
 [[ -n $id ]] || { echo "no run appeared for $sha"; exit 1; }
 echo "run $id"
-for i in $(seq 85); do s=$(gh api "repos/polymathlc/tutor/actions/runs/$id" --jq .status 2>/dev/null || true); [[ $s == completed ]] && break; sleep 6; done
+fi
+for i in $(seq ${WAITS:-140}); do s=$(gh api "repos/polymathlc/tutor/actions/runs/$id" --jq .status 2>/dev/null || true); [[ $s == completed ]] && break; sleep 6; done
 out="qa/out/$id"; mkdir -p "$out"; : > "$out/raw.txt"
 for job in $(gh api "repos/polymathlc/tutor/actions/runs/$id/jobs" --jq '.jobs[].id'); do for i in 1 2 3 4 5; do gh api "repos/polymathlc/tutor/actions/jobs/$job/logs" > "$out/part.txt" 2>/dev/null && [[ -s $out/part.txt ]] && break; sleep 4; done; cat "$out/part.txt" >> "$out/raw.txt"; echo >> "$out/raw.txt"; done
 python3 -I - "$out" <<'P'

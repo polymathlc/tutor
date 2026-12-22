@@ -28,13 +28,13 @@ export const storm = (seed, { engine, big = 0, steps = 70, limit = 230000, tabs 
     if (!res) return; res.after.filter(i => !res.before.includes(i)).forEach(i => { drawn[res.doc].add(i); erased[res.doc].delete(i); }); res.before.filter(i => !res.after.includes(i)).forEach(i => erased[res.doc].add(i));
   }
   const server = async id => { for (let k = 0; k < 4; k++) { try { return (await lab.saved(id)).body.annotations.map(a => a.id); } catch { await lab.wait(120); } } return null; };
-  const look = d => d.p.evaluate(() => ({ label: document.getElementById('saveBtn').textContent, shown: view === 'ws', doc: currentDocId, ids: annotations.map(a => a.id), edit: editCount, uid: currentUser && currentUser.uid, opening: !!wsOpening })).catch(() => null);
+  const look = d => d.p.evaluate(() => ({ label: document.getElementById('saveBtn').textContent, shown: view === 'ws', doc: currentDocId, ids: annotations.map(a => a.id), edit: editCount, uid: currentUser && currentUser.uid, opening: !!wsOpening, st: { dirty, savingNow, saveFlightId, saveFails, saveStuck, dirtySince: !!dirtySince, view, epoch: wsEpoch, strays: Object.keys(strays), sync: wsSync && { ids: wsSync.ids.slice(-6), path: wsSync.path, sent: wsSync.sent.length }, gone: wsGone.slice(-8), toast: document.getElementById('toast').textContent } })).catch(() => null);
   async function check(d) {
     const s = await look(d); if (!s || !s.doc || !s.uid) return;
     if (s.uid !== owner[s.doc]) fail('nobody is shown another account’s paper', s);
     const alien = s.ids.filter(i => !drawn[s.doc].has(i)); if (alien.length) fail('no ink from another paper is on the page', { alien, paper: nameOf[s.doc] });
     if (s.shown && /✓ Saved/.test(s.label)) { const have = await server(s.doc); if (!have) return; let miss = s.ids.filter(i => !have.includes(i) && !erased[s.doc].has(i)); if (!miss.length) return;
-      await lab.wait(400); const s2 = await look(d), h2 = await server(s.doc); miss = miss.filter(i => h2 && !h2.includes(i)); if (s2 && s2.edit === s.edit && s2.doc === s.doc && /✓ Saved/.test(s2.label) && miss.length) fail('“✓ Saved” is true', { miss, paper: nameOf[s.doc], server: h2 }); }
+      await lab.wait(400); const s2 = await look(d), h2 = await server(s.doc); miss = miss.filter(i => h2 && !h2.includes(i)); if (s2 && s2.edit === s.edit && s2.doc === s.doc && /✓ Saved/.test(s2.label) && miss.length) fail('“✓ Saved” is true', { miss, paper: nameOf[s.doc], server: h2, first: s.st, then: s2.st, doc: await lab.saved(s.doc).then(x => ({ path: x.bodyPath, gone: x.body.gone })) }); }
   }
   async function gone(d, how) {      // what was never sent nor kept on the device may go with a crash, and with nothing else
     const s = await d.p.evaluate(() => ({ doc: currentDocId, ids: annotations.map(a => a.id), kept: Object.keys(localStorage).filter(k => /unsaved/.test(k)).flatMap(k => { try { return JSON.parse(JSON.parse(localStorage.getItem(k)).body).annotations.map(a => a.id); } catch { return []; } }) })).catch(() => null);
@@ -68,6 +68,7 @@ export const storm = (seed, { engine, big = 0, steps = 70, limit = 230000, tabs 
   for (const id of all) { const have = await server(id) || [], must = [...drawn[id]].filter(i => !erased[id].has(i) && !excused.has(i)), lost = must.filter(i => !have.includes(i)), alien = have.filter(i => !drawn[id].has(i)), twice = have.filter((i, k) => have.indexOf(i) !== k); strokes += must.length;
     if (lost.length) fail('nothing written is missing from ' + nameOf[id], { lost, whole: log.join(' | ') }); if (alien.length) fail('nothing is in the wrong paper', { alien, paper: nameOf[id] }); if (twice.length) fail('nothing is there twice', { twice, paper: nameOf[id] }); }
   for (const d of dev) { const left = await d.p.evaluate(() => [Object.keys(localStorage).filter(k => /unsaved/.test(k)), Object.keys(strays), [...document.querySelectorAll('button')].filter(b => b.checkVisibility() && /…$/.test(b.innerText)).map(b => b.innerText)]); if (left.some(x => x.length)) fail('nothing is left waiting on the device', left); errors.push(...d.p.errors); }
+  for (let i = errors.length; i--;) if (/access control checks/.test(errors[i])) errors.splice(i, 1);   // WebKit's word for a request the lab refused
   if (errors.length) fail('no script errors', errors.slice(0, 3));
   lab.ok('seed ' + seed + (engine ? ' ' + engine : '') + (big ? ' heavy' : '') + ': ' + log.length + ' steps, ' + strokes + ' strokes, ' + excused.size + ' lost in a crash', !bad.size, [...bad]); lab.engine = null;
 }, { limit });
