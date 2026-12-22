@@ -14,6 +14,9 @@ Guidance for Claude when working in this repo.
 - **`score.last` and the kept `diagnostic`** are the last go while a new one has no marks (`marksForDoc`, `lastGoKeep`).
 - **Marking**: `markFromSheet` is the only code that removes a row (Optical Answer Sheets). `markRefPages` sends the words
   of an earlier page as reference only; `markDropReferred` drops a question listed from it. "Not read" is a verdict of its own.
+- **`keyClassSync(drop, found)`**: with `found` (a check says it, not his hand) the class's answer pages are only added to.
+- **An answer sheet's row whose question's page was not read** is not filed in the book, and is that question once the page
+  is in (`markSheetMoved`): never kept beside it, never counted again.
 - **`p.unit`**: how big a new mark is on a very large page. Exactly 1 on A4, Letter and A3. Saved ink is never scaled.
 - **Pictures for the AI** come from `pageSharpen` when the page on screen is small. Three are kept, print only.
 - **`question-band.js`**: `QB_V` 3; old pictures are cut again a few at a time, never one cropped by hand.
