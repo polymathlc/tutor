@@ -1,1 +1,7 @@
-work
+more
+lesson:classicIpad
+lesson:theDevice
+lesson2:theWorkingCanBeSeen
+lesson2:leavingInTheMiddle
+lesson2:smallWordsAndBrokenReplies
+lesson2:theScreenGoesToSleep
