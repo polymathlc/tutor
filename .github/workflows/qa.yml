@@ -32,6 +32,9 @@ jobs:
             ~/.cache/ms-playwright
             ~/.cache/firebase/emulators
           key: qa-tools-2
+      # The system packages Safari's engine needs, kept from one run to the next: the mirror is slow on some days.
+      - uses: actions/cache/restore@v4
+        with: { path: ~/debs, key: "qa-debs-1-${{ github.run_id }}", restore-keys: qa-debs-1- }
       - name: Tools
         timeout-minutes: 13
         run: |
@@ -41,8 +44,13 @@ jobs:
           again 'mkdir -p $RUNNER_TEMP/t && cd $RUNNER_TEMP/t && npm init -y >/dev/null && npm i --ignore-scripts --no-audit --no-fund playwright@1.62.1 firebase-tools@14' & b=$!
           wait $a; wait $b
           # A mirror that stops answering in the middle of a file: 15 seconds, then again from where it was.
-          printf 'Acquire::http::Timeout "15";\nAcquire::Retries "6";\nDPkg::Lock::Timeout "60";\n' | sudo tee /etc/apt/apt.conf.d/99qa >/dev/null
+          printf 'Acquire::http::Timeout "15";\nAcquire::Retries "6";\nDPkg::Lock::Timeout "60";\nAPT::Keep-Downloaded-Packages "true";\n' | sudo tee /etc/apt/apt.conf.d/99qa >/dev/null
+          mkdir -p ~/debs; sudo cp -n ~/debs/*.deb /var/cache/apt/archives/ 2>/dev/null || true
+          trap 'cp -n /var/cache/apt/archives/*.deb ~/debs/ 2>/dev/null || true' EXIT
           again 'cd $RUNNER_TEMP/t && npx playwright install --with-deps chromium webkit'
+      - uses: actions/cache/save@v4
+        if: always()
+        with: { path: ~/debs, key: "qa-debs-1-${{ github.run_id }}" }
       - name: Run
         env:
           PW: ${{ runner.temp }}/t/node_modules/playwright/index.mjs
