@@ -29,7 +29,7 @@ export async function startLab() {
   const auth = getAuth(), db = getFirestore(), bucket = getStorage().bucket();
   const { chromium, webkit } = await import(pathToFileURL(process.env.PW).href);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'qa-'));
-  const lab = { auth, db, bucket, FieldValue, Timestamp, wait, TEACHER, SIZES, root, shots: [], score: { pass: 0, fail: 0 }, open: [] };
+  const lab = { require, auth, db, bucket, FieldValue, Timestamp, wait, TEACHER, SIZES, root, shots: [], score: { pass: 0, fail: 0 }, open: [] };
 
   /* ---------------- checks and pictures ---------------- */
   lab.ok = (name, cond, note) => { if (cond) { lab.score.pass++; console.log('  ok   ' + name); } else { lab.score.fail++; console.log('  FAIL ' + name + (note !== undefined ? '\n         ' + (typeof note === 'string' ? note : JSON.stringify(note)) : '')); } return !!cond; };
@@ -327,7 +327,8 @@ export async function startLab() {
     await db.collection('tutorWorksheets').doc(id).set({ name, level, subject, guidance, ownerUid: owner.uid, ownerEmail: owner.email, storagePath, pageCount, createdAt: now, updatedAt: now, lastOpenedAt: now, body: body ? JSON.stringify(body) : '', ...extra });
     return id;
   };
-  lab.openWs = async (page, id) => { await page.evaluate(i => openWorksheet(i), id); await lab.wsReady(page); };
+  // (SIGNIN: openWorksheet() throws "msg is not defined" after every opening, see h-open.mjs. Swallowed here, so other checks can go on.)
+  lab.openWs = async (page, id) => { await page.evaluate(i => openWorksheet(i).catch(e => { if (!/msg is not defined/.test(e.message)) throw e; }), id); await lab.wsReady(page); };
   lab.wsReady = async (page, timeout = 25000) => { await page.waitForFunction(() => view === 'ws' && currentDocId && pages.length && !wsKey.scanPending && pages[0].canvas && pages[0].canvas.width > 50, null, { timeout }); await wait(500); };
   /* A pen line on page n, in page units (A4 is about 595 x 842), drawn with the mouse on the real page. */
   lab.write = async (page, n, points = [[60, 140], [200, 150], [320, 145]], tool = 'pen') => {

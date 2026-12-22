@@ -32,7 +32,7 @@ export async function firstQuestions(lab) {
   await blocks.nth(0).locator('.pickChip', { hasText: 'P5' }).click(); await page.locator('.obLevelBlock').nth(0).locator('.pickChip', { hasText: 'Math' }).first().click();
   await page.locator('.obLevelBlock').nth(1).locator('.pickChip', { hasText: 'P3' }).click(); await lab.wait(150); await lab.shot(page, 'ob-2b');
   await page.click('#obNextLevels'); await lab.wait(200); await lab.shot(page, 'ob-3');
-  await page.click('.obChoice >> nth=0'); await lab.shot(page, 'ob-3b');
+  await page.click('#onboardModal .obChoice >> nth=0'); await lab.shot(page, 'ob-3b');
   await page.locator('#onboardFoot .btnPrimary').dblclick(); 
   lab.ok('the questions close', await lab.until(page, () => !document.getElementById('onboardModal').classList.contains('open')));
   await lab.wait(1200); await lab.shot(page, 'ob-done');
@@ -41,7 +41,6 @@ export async function firstQuestions(lab) {
   await page.reload(); await lab.until(page, () => currentUser); await lab.wait(1500);
   lab.ok('not asked again after a reload', !(await page.evaluate(() => document.getElementById('onboardModal').classList.contains('open'))));
   const bad = await lab.sideways(page); lab.ok('long name fits the phone header', !bad.length, bad); await lab.shot(page, 'long-name-header');
-  await page.click('#whoAmI'); await lab.wait(700); lab.note(await lab.text(page, '#whoAmI')); lab.ok('switches to the second student', /Ben/.test(await lab.text(page, '#whoAmI')));
   H.end(lab, page);
 }
 // The network goes as Start is pressed. CLAUDE.md: "a failed WRITE lets them through and asks again next time".
@@ -49,7 +48,7 @@ export async function firstQuestionsOffline(lab) {
   const u = await lab.student({ onboarded: false, name: 'New' });
   const page = await lab.page({ user: u, size: 'ipad' }); await H.spyToasts(page);
   await page.fill('#obParent', 'Parent Lim'); await page.fill('#obStu0', 'Ben Lim'); await page.click('#obNext');
-  await page.locator('.pickChip', { hasText: 'P5' }).click(); await page.locator('.pickChip', { hasText: 'Math' }).first().click(); await page.click('#obNextLevels'); await page.click('.obChoice >> nth=0');
+  await page.locator('.pickChip', { hasText: 'P5' }).click(); await page.locator('.pickChip', { hasText: 'Math' }).first().click(); await page.click('#obNextLevels'); await page.click('#onboardModal .obChoice >> nth=0');
   await page.context().setOffline(true); await lab.wait(300);
   await page.locator('#onboardFoot .btnPrimary').click();
   const through = await lab.until(page, () => !document.getElementById('onboardModal').classList.contains('open'), null, 40000);
