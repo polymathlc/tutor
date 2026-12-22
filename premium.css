@@ -151,7 +151,12 @@ body.adventure-enabled #app > header .brandTitle {
 #app > header .btn.btnPrimary:hover:not(:disabled) { background: var(--ui-accent-hover); color: #fff; }
 #app > header .btn.adventureNav { background: var(--ui-accent-wash); color: var(--ui-accent); }
 #app > header .btn.adventureNav:hover:not(:disabled) { background: #E6E0F6; color: var(--ui-accent-hover); }
-#app > header .morePanel .btn { font-weight: 500; }
+:is(#app > header, #wsTop) .morePanel .btn { font-weight: 500; }
+#wsTop .morePanel .btn { border-color: transparent; box-shadow: none; color: var(--ui-ink); }
+#wsTop .morePanel .btn:hover:not(:disabled) { background: var(--ui-sunken); }
+#wsTop .morePanel .btn .uiIcon { width: 18px; height: 18px; margin-right: 10px; flex: none; }
+#wsTop .morePanel .btn[aria-pressed="true"] { background: var(--ui-accent-wash); color: var(--ui-accent); }
+#wsTop .morePanel #inkToggleBtn::after { display: none; }
 #app > header .morePanel .btn.adventureNav { background: transparent; color: var(--ui-ink); }
 #app > header .morePanel .btn:hover:not(:disabled) { background: var(--ui-sunken); }
 #moreBtn[aria-expanded="true"] { background: var(--ui-sunken); }
@@ -356,9 +361,11 @@ body.adventure-enabled #signedOutCard .btnPrimary:hover { background: var(--ui-a
 }
 #homeSignedIn .shelfRow { padding: 8px 0 4px; scroll-padding-left: 0; gap: 16px; perspective: none; scroll-snap-type: x proximity; }
 #homeSignedIn .shelfItem {
-  flex: 0 0 clamp(248px, calc((100% - 48px) / 4), 280px); width: auto; scroll-snap-align: start;
+  flex: 0 0 clamp(248px, calc((100% - 48px) / 4), 280px); width: auto; min-width: 0; scroll-snap-align: start;
   transform: none !important; opacity: 1 !important;
 }
+/* A scanner's file name has no space in it: it breaks inside its card, never stretches it. */
+#homeSignedIn .wsCard h3 { overflow-wrap: anywhere; }
 #homeSignedIn .shelfItem.shelfDragging { opacity: .45 !important; }
 #homeSignedIn .shelf.shelfDrop, #homeSignedIn .shelf.shelfOrderBefore, #homeSignedIn .shelf.shelfOrderAfter { outline-color: var(--ui-accent); }
 #homeSignedIn .shelfEmpty {
@@ -429,7 +436,7 @@ body.adventure-enabled #homeView .wsCard.booklet::before, body.adventure-enabled
 .toolBtn:hover { background: var(--ui-sunken); color: var(--ui-ink); }
 .toolBtn.active, .nudgeBtn.nudgeHeld { background: var(--ui-accent-wash); border-color: transparent; color: var(--ui-accent); }
 #stylusBtn.active { color: var(--ui-accent); }
-#wsTop .sizeInput { border-color: var(--ui-line-strong); font-weight: 550; }
+#wsTop .sizeInput { border-color: var(--ui-line-strong); font-weight: 550; font-size: 16px; }   /* 16px: under it an iPhone zooms the whole app */
 #wsTop .sizeLabel, #wsTop #zoomLabel, #wsTop .zoomTip { font-size: 12px; color: var(--ui-ink-3); }
 .swatch { border-radius: 50%; }
 #wsTop > .btn { border-color: transparent; background: transparent; color: var(--ui-ink-2); font-size: 13px; min-height: 38px; }
@@ -584,6 +591,7 @@ body.adventure-enabled #homeView .wsCard.booklet::before, body.adventure-enabled
 .filesGroup, .delListHead { text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 13px; color: var(--ui-ink-3); }
 .filesTools input, .filesTools select { border-color: var(--ui-line-strong); min-height: 44px; font-size: 16px; }
 .filesRow.filesNow { background: var(--ui-accent-wash); box-shadow: none; }
+.filesRow.filesNow .filesMeta { color: var(--ui-ink-2); }
 .filesGo:focus-visible, .filesDel:focus-visible { outline-color: var(--ui-accent); }
 
 /* ---------- Dialogs ---------- */
@@ -721,6 +729,14 @@ body:has(.modalBack.open, .lpBack.open) #toast { bottom: auto; top: calc(14px + 
   #wsTop .toolGroup { gap: 1px; padding: 0 3px; }
   #wsTop > .btn { padding-left: 7px; padding-right: 7px; }
 }
+/* ⋯ folded as far as it goes (an iPad standing up): the marks in hand stand on the
+   first row, everything about them on the second. */
+#wsTop[data-fold="4"] #wsTitle { max-width: 76px; }
+#wsTop[data-fold="4"] > #saveBtn { padding-left: 4px; padding-right: 4px; }
+#wsTop[data-fold="4"] #zoomLabel { display: none; }
+#wsTop[data-fold="4"] > :is(#snipBtn, #consultBtn, #keyChip):has(> .uiIcon) { font-size: 0; min-width: 40px; }
+#wsTop[data-fold="4"] > :is(#snipBtn, #consultBtn, #keyChip):has(> .uiIcon) > .uiIcon { width: 19px; height: 19px; margin: 0; vertical-align: middle; }
+#wsTop[data-fold="4"] > :is(#colorGroup, #sizeGroup, #undoTools, #nudgeTools, #nudgeTools ~ *:not(#saveBtn)) { order: 1; }
 /* The narrowest iPad: Save stands where there is room for it, not on a row of its own. */
 @media (min-width: 641px) and (max-width: 800px) {
   #wsTop > #nudgeTools ~ * { order: 1; }
@@ -819,8 +835,8 @@ body:has(.modalBack.open, .lpBack.open) #toast { bottom: auto; top: calc(14px + 
   /* A finger's worth of button, everywhere a finger goes. */
   .toolBtn { width: 40px; height: 40px; }
   .sizeStep { width: 32px; }
-  .swatch { position: relative; margin: 0 3px; }
-  .swatch::after { content: ''; position: absolute; inset: -9px -5px; }
+  .swatch { position: relative; width: 32px; height: 32px; margin: 0 2px; }
+  .swatch::after { content: ''; position: absolute; inset: -6px -4px; }
   #wsTop > .btn, .btnSm, .progChip, .qpChip, .lmChip, .shelfYearChip { min-height: 40px; }
   .kwqClose, .mthClose, .tutorFocusCard .focusClose, .snipChip button, #buddyClose { min-width: 44px; min-height: 44px; }
   .tutorFocusCard .focusShow { min-height: 40px; }

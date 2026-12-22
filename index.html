@@ -166,8 +166,9 @@
   #moreBtn.hasNews::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--accent-deep); vertical-align: 2px; }
   .morePanel { position: absolute; right: 0; top: calc(100% + 8px); width: 236px; max-width: calc(100vw - 24px); background: #fff; border: 1px solid var(--line);
     border-radius: 14px; box-shadow: 0 12px 32px rgba(20, 18, 16, 0.16); padding: 8px; z-index: 80; }
-  #app > header .morePanel .btn { display: flex; align-items: center; width: 100%; min-height: 44px; padding: 8px 12px; text-align: left; font-size: 14px; background: transparent; color: var(--ink); }
-  #app > header .morePanel .btn.hidden, #app > header .morePanel .btn[hidden] { display: none !important; }
+  :is(#app > header, #wsTop) .morePanel .btn { display: flex; align-items: center; width: 100%; min-height: 44px; padding: 8px 12px; text-align: left; font-size: 14px; background: transparent; color: var(--ink); }
+  :is(#app > header, #wsTop) .morePanel .btn.hidden, :is(#app > header, #wsTop) .morePanel .btn[hidden] { display: none !important; }
+  .moreMenu[hidden] { display: none; }
   /* A menu taller than the screen scrolls inside itself: on a phone held
      sideways the last apps could not be reached at all. */
   .appsPanel, .morePanel { max-height: calc(var(--app-h, 100vh) - 76px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
@@ -500,6 +501,8 @@
   #keyScanShow { margin-top: 12px; }
   #keyScanShow.slow { animation: keyShowSoon 1ms linear 8s both; }
   @keyframes keyShowSoon { from { visibility: hidden; } to { visibility: visible; } }
+  .sub + .keyState { margin-top: 16px; }
+  .sub + .obField { margin-top: 18px; }
   .keyState {
     background: var(--bg-soft); border: 1px solid var(--line); border-radius: 12px;
     padding: 13px 15px; font-size: 0.88rem; line-height: 1.7;
@@ -1053,7 +1056,9 @@
     background: var(--accent); border: 1px solid var(--accent-deep);
   }
   .hintCardHead .hQ { font-size: 0.86rem; font-weight: 700; flex: 1; min-width: 0; line-height: 1.45; }
-  .hintCardHead .hDel { border: none; background: none; cursor: pointer; color: var(--ink-faint); font-size: 0.9rem; padding: 2px 5px; }
+  .hintCardHead .hDel { border: none; background: none; cursor: pointer; color: var(--ink-faint); font-size: 0.9rem; padding: 2px 5px; position: relative; }
+  /* As small as they were to look at, 40px and more to a finger. */
+  .hintCardHead .hDel::after, .kwqClueBtn::after { content: ''; position: absolute; inset: 50% auto auto 50%; width: 42px; height: 42px; transform: translate(-50%, -50%); }
   .rung {
     border-top: 1px solid var(--line); padding: 13px 0 3px;
   }
@@ -1535,6 +1540,13 @@
   }
   .authWait { text-align: center; padding: 22vh 16px 0; opacity: 0; animation: authWaitIn .3s .5s forwards; }
   @keyframes authWaitIn { to { opacity: 1; } }
+  .peopleFind { padding: 16px 24px 0; }
+  .peopleFind label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--ink-soft); margin-bottom: 6px; }
+  .peopleFind input {
+    display: block; width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 14px; font: inherit; font-size: 16px; color: var(--ink);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 12px; appearance: none; -webkit-appearance: none;
+  }
+  .peopleFind input:focus-visible { outline: 2px solid var(--accent-deep); outline-offset: 1px; }
   .obAccount { margin: 0; padding: 0 24px; overflow-wrap: anywhere; }
   .obAccount .linkish { font: inherit; color: inherit; background: none; border: 0; padding: 12px 0; min-height: 44px; text-decoration: underline; cursor: pointer; }
   /* Neither route is preselected and neither is louder than the other: an
@@ -1939,7 +1951,12 @@
     .printPage {
       width: 100%; max-width: 100%; break-inside: avoid; page-break-inside: avoid;
       break-after: page; page-break-after: always;
+      /* A page taller than the paper (a phone's scan, legal paper) is made to fit it,
+         never cut over two sheets. 100vh is the sheet; 264mm is A4 inside our margin. */
+      height: auto; max-height: min(calc(100vh - 2px), 264mm); object-fit: contain;
     }
+    /* Safari measures vh by the screen even on paper. */
+    @supports (font: -apple-system-body) { .printPage { max-height: 264mm; } }
     .printPage:last-child { break-after: auto; page-break-after: auto; }
     /* The ONE element being printed carries `.printMe`. Naming the report by
        its id worked while it was the only printable thing in the app and
@@ -1976,6 +1993,8 @@
      `kbUp` and `--kb` are `appFitSync`'s. */
   html.kbUp :is(.modalBack, .adv-modal-backdrop, .lpBack, .centreModalBack) { bottom: var(--kb, 0px); padding-top: 8px; padding-bottom: 8px; }
   html.kbUp :is(.modalBack, .adv-modal-backdrop, .centreModalBack) > * { max-height: 100% !important; }
+  /* On a phone held sideways that is about 180px: the heading and the buttons draw in, so the box being typed in is seen. */
+  @media (max-height: 500px) { html.kbUp .modalHead, html.kbUp .modalFoot { padding-top: 6px; padding-bottom: 6px; } }
   html.kbUp .consultPanel { bottom: calc(var(--kb, 0px) + 8px); max-height: calc(var(--app-h, 100vh) - 16px); }
   .modalCard {
     background: var(--bg); border-radius: var(--radius); box-shadow: var(--shadow-modal);
@@ -2132,7 +2151,10 @@
        has only the right half of the screen to be wide in, and on a phone a
        sentence stood in a column. Every floating box below does the same. */
     position: fixed; left: 16px; right: 16px; margin: 0 auto; width: fit-content;
-    bottom: calc(28px + env(safe-area-inset-bottom, 0px) + var(--kb, 0px)); transform: translateY(14px);
+    /* Over the page, never over the panel's own button or the box being typed in:
+       `floatBoxLayout` says how high that is, and how wide a panel beside it. */
+    right: calc(16px + var(--side-w, 0px));
+    bottom: calc(var(--toast-b, 28px) + env(safe-area-inset-bottom, 0px) + var(--kb, 0px)); transform: translateY(14px);
     z-index: 400; max-width: 560px;
     background: var(--ink); color: #fff; font-size: 0.86rem; line-height: 1.55;
     padding: 13px 20px; border-radius: 13px; box-shadow: var(--shadow-modal);
@@ -2166,7 +2188,7 @@
        what is left, so its tabs and ✕ cannot be pushed off the top. */
     #buddy {
       position: fixed; left: 0; right: 0; bottom: 0; bottom: var(--kb, 0px); top: auto; width: auto; z-index: 90;
-      height: 72vh; height: min(var(--buddy-h, 72vh), calc(var(--app-h, 100vh) - 40px));
+      height: 70vh; height: min(var(--buddy-h, 70vh), calc(var(--app-h, 100vh) - 40px));
       border-left: none; border-top: 1px solid var(--line);
       border-radius: 20px 20px 0 0; box-shadow: 0 -4px 24px rgba(0,0,0,.14); overflow: hidden;
     }
@@ -2191,6 +2213,28 @@
   }
   @media (max-height: 500px) and (max-width: 900px) {
     #buddy { height: min(var(--buddy-h, 84vh), calc(var(--app-h, 100vh) - 40px)); }
+  }
+  /* …AND ITS PANEL STANDS BESIDE THE PAGE. As a sheet it covered every line of
+     the worksheet: the question a hint was about, and the page it asked to be
+     tapped or cut. The page and the panel share the width instead. The same query
+     is `BUDDY_BESIDE_Q` in the script. */
+  @media (min-width: 560px) and (max-width: 900px) and (max-height: 500px) and (orientation: landscape) {
+    #buddy {
+      position: relative; left: auto; right: auto; top: auto; bottom: auto; z-index: 5;
+      width: auto; height: auto; flex: 0 0 45%; border-top: none; border-left: 1px solid var(--line);
+      border-radius: 0; box-shadow: none;
+    }
+    .buddyGrip { display: none; }
+    #buddy .buddyTabs { margin-top: 6px; }
+    #buddy .buddyHead { top: 7px; }
+    #buddyFab { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+    /* The keyboard leaves about 180px. The panel then has all of them, on its
+       own side, and its tabs wait: what is being typed is what matters. */
+    html.kbUp #buddy {
+      position: fixed; right: 0; top: 0; z-index: 95; width: 45%; height: var(--app-h, 100vh);
+    }
+    html.kbUp #buddy .buddyTabs { display: none; }
+    html.kbUp #wsMain:has(#buddy:not(.closed)) #viewerArea { margin-right: 45%; }
   }
 
   /* ▤ AN iPAD STANDING UP — THE PANEL DOCKS UNDER THE PAGE (v1.93.0).
@@ -2429,7 +2473,7 @@
   .kwqBlank.right { border-color: #4E9E56; background: #EFF8EF; }
   .kwqBlank.wrong { border-color: #D9534F; background: #FDF0EF; }
   .kwqBlank:disabled { color: var(--ink); opacity: 1; }
-  .kwqClueBtn { border: none; background: none; cursor: pointer; font-size: 0.85rem; color: var(--ink-faint); padding: 0 6px 0 2px; }
+  .kwqClueBtn { border: none; background: none; cursor: pointer; font-size: 0.85rem; color: var(--ink-faint); padding: 0 6px 0 2px; position: relative; }
   .kwqClueBtn:hover { color: var(--ink); }
   .kwqClues { font-size: 0.8rem; color: var(--ink-soft); margin-top: 8px; line-height: 1.55; }
   .kwqFoot { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
@@ -2456,6 +2500,8 @@
     box-shadow: var(--shadow-modal); padding: 18px 20px 16px;
   }
   #mthPad.on { display: block; }
+  /* "Tap the page where the model should go": the box steps aside while it waits. */
+  body.mthPlacing #mthPad { display: none; }
   .mthHead { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
   .mthTitle { font-weight: 700; font-size: 0.95rem; flex: 1; min-width: 0; }
   .mthClose { border: none; background: none; cursor: pointer; color: var(--ink-faint); font-size: 1rem; padding: 2px 6px; min-height: 32px; }
@@ -2537,7 +2583,7 @@
      box. Now it is the foot of one sheet: the box at the bottom, the panel
      standing on it, and the page above both. `floatBoxLayout` decides which:
        padUp      the two are stacked
-       padBeside  a phone held sideways: the box on the left, the panel right
+       padBeside  a phone held sideways: the box over the page, beside the panel
        padAlone   the keyboard leaves room for one, and it is the box in use
        padAway    …or the one in use is the panel's own Ask box */
   body:is(.padUp, .padAlone, .padBeside) :is(#kwQuiz, #mthPad) {
@@ -2548,8 +2594,7 @@
   body.padUp #buddy { bottom: calc(var(--pad-h, 0px) + var(--kb, 0px)); height: auto; max-height: min(46vh, calc(var(--app-h, 100vh) - var(--pad-h, 0px) - 120px)); }
   body.padAlone #buddy { display: none; }
   body.padAway :is(#kwQuiz, #mthPad) { visibility: hidden; }
-  body.padBeside :is(#kwQuiz, #mthPad) { right: 50%; top: auto; max-height: calc(var(--app-h, 100vh) - 48px); border-radius: 0 18px 0 0; }
-  body.padBeside #buddy { left: 50%; border-radius: 18px 0 0 0; }
+  body.padBeside :is(#kwQuiz, #mthPad) { right: var(--side-w, 45%); top: auto; max-height: calc(var(--app-h, 100vh) - 48px); border-radius: 0 18px 0 0; }
   body.padUp #pane-live :is(h3, p:not(#liveStatus), .liveOrb, .liveVisual, #liveTranscript) { display: none; }
   /* Room for both: the panel's own heading goes, and its ✕ joins the tabs. */
   body.padUp #buddy .buddyHead { position: absolute; right: 8px; top: 14px; z-index: 2; padding: 0; background: none; border: 0; }
@@ -3044,7 +3089,7 @@
           <button class="toolBtn sizeStep" id="sizeUp" title="Bigger ( ] )">▲</button>
         </div>
 
-        <div class="toolGroup">
+        <div class="toolGroup" id="undoTools">
           <button class="toolBtn" id="undoBtn" title="Undo (Ctrl+Z, or a two-finger double tap)">↶</button>
           <button class="toolBtn" id="redoBtn" title="Redo (Ctrl+Shift+Z, or a three-finger double tap)">↷</button>
         </div>
@@ -3096,7 +3141,7 @@
 
         <!-- 📂 THE SIDE BAR (v1.104.0). Painted by filesRender(); 🗑 asks first, always. -->
         <div class="filesScrim" id="filesScrim" hidden></div>
-        <aside class="filesPanel" id="filesPanel" aria-labelledby="filesTitle" hidden>
+        <aside class="filesPanel" id="filesPanel" role="dialog" aria-labelledby="filesTitle" hidden>
           <div class="filesHead">
             <h2 id="filesTitle">📂 My worksheets <span class="filesCount" id="filesCount"></span></h2>
             <button class="btn btnSm btnGhost" id="filesClose" type="button" aria-label="Close my worksheets">✕</button>
@@ -3621,7 +3666,7 @@
 <div class="modalBack" id="peopleModal">
   <div class="modalCard tnWide">
     <div class="modalHead"><h2>👥 Students and accounts</h2></div>
-    <div style="padding:0 20px"><label for="peopleSearch">Find a student or account</label><input id="peopleSearch" type="search" placeholder="Student, parent or email" style="display:block;width:100%;font:inherit;padding:10px;margin-top:6px"></div>
+    <div class="peopleFind"><label for="peopleSearch">Find a student or account</label><input id="peopleSearch" type="search" placeholder="Student, parent or email"></div>
     <div class="modalBody" id="peopleBody"></div>
     <div class="modalFoot">
       <button class="btn btnPrimary" id="peopleAddStudent">+ Add centre student</button>
@@ -4442,6 +4487,17 @@ if (typeof pdfjsLib === 'undefined') {
   pdfjsLib.GlobalWorkerOptions.workerSrc =
     'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 }
+/* THE ONE WAY A PDF IS OPENED. A Chinese paper often names one of Adobe's own
+   character maps instead of carrying it, and a tick-box or a Greek letter is often
+   in a font every printer is expected to have. pdf.js keeps both as files of its
+   own; without being told where they are it left the Chinese off the page, with
+   nothing on any screen to say so. Fetched only by a file that needs them, and a
+   network that refuses them opens the paper as before. Same version as the reader. */
+var PDFJS_FILES = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/';
+function pdfOpen(bytes) {
+  return pdfjsLib.getDocument({ data: bytes, cMapUrl: PDFJS_FILES + 'cmaps/', cMapPacked: true,
+    standardFontDataUrl: PDFJS_FILES + 'standard_fonts/' });
+}
 
 var db = null, auth = null, storage = null;
 /* Each part of Firebase is a file of its own, and a blocker can refuse just
@@ -4480,9 +4536,10 @@ function escHtml(s) {
 var toastTimer = null;
 function toast(msg, ms) {
   var t = $('toast');
+  clearTimeout(toastTimer);
+  if (!msg) { t.classList.remove('show'); return; }    // '' takes the last one away, not an empty box
   t.textContent = msg;
   t.classList.add('show');
-  clearTimeout(toastTimer);
   toastTimer = setTimeout(function () { t.classList.remove('show'); }, ms || 2800);
 }
 function prettyDate(v) {
@@ -6426,7 +6483,7 @@ function setDirty(v) {
 async function loadPdf(bytes, name, still) {
   bytes = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   // pdf.js transfers (detaches) the buffer it is given — hand it a copy.
-  var doc = await pdfjsLib.getDocument({ data: bytes.slice() }).promise, ready = [];
+  var doc = await pdfOpen(bytes.slice()).promise, ready = [];
   for (var i = 1; i <= doc.numPages && (!still || still()); i++) ready.push(await doc.getPage(i));
   if (!still || still()) await leaveWorksheet();
   if (still && !still()) { try { doc.destroy(); } catch (e) {} return false; }
@@ -6593,13 +6650,38 @@ function renderPageCanvas(p) {
   if (p._rasterAt === want && p.canvas.width) return;
   if (p.renderTask) { try { p.renderTask.cancel(); } catch (e) {} }
   var viewport = p.page.getViewport({ scale: want });
-  p.canvas.width = Math.floor(viewport.width);
-  p.canvas.height = Math.floor(viewport.height);
+  var w = Math.floor(viewport.width), h = Math.floor(viewport.height);
+  /* THE PAPER DOES NOT BLINK. Giving a canvas a new size wipes it, so a page
+     being read went white at every zoom until it was drawn again. A page that is
+     on the screen with a picture on it keeps that picture, a little soft, while
+     the sharp one is drawn on a spare canvas, and the two change places in one
+     go. A page nobody can see is drawn where it stands: a second canvas is
+     memory, and an iPad has little of it. */
+  var spare = null;
+  if (p.canvas.width && pageOnScreen(p)) {
+    spare = document.createElement('canvas');
+    spare.width = w; spare.height = h;
+    if (!spare.getContext('2d')) spare = null;
+  }
+  if (!spare) { p.canvas.width = w; p.canvas.height = h; }
   p._rasterAt = want;
-  var ctx = p.canvas.getContext('2d');
-  p.renderTask = p.page.render({ canvasContext: ctx, viewport: viewport });
-  p.renderTask.promise.then(function () { p.renderTask = null; })
-                      .catch(function () { /* cancelled — fine */ });
+  var task = p.page.render({ canvasContext: (spare || p.canvas).getContext('2d'), viewport: viewport });
+  p.renderTask = task;
+  // This `then` is the first on the promise, so whoever waits for the drawing
+  // finds the new picture already in place.
+  task.promise.then(function () {
+    if (p.renderTask === task) p.renderTask = null;
+    if (!spare) return;
+    if (p._rasterAt === want) {
+      p.canvas.width = w; p.canvas.height = h;
+      p.canvas.getContext('2d').drawImage(spare, 0, 0);
+    }
+    spare.width = 0; spare.height = 0;
+  }).catch(function () { if (spare) { spare.width = 0; spare.height = 0; } /* cancelled — fine */ });
+}
+function pageOnScreen(p) {
+  var a = $('viewerArea').getBoundingClientRect(), r = p.wrap.getBoundingClientRect();
+  return r.height > 0 && r.bottom > a.top && r.top < a.bottom;
 }
 
 /* The marking and the mistake crops read a page's pixels, and a page that
@@ -6643,6 +6725,10 @@ function fitWidth() {
   fittedWidth = true;
   applyScale();
   wsSpotRestore();
+  // One wide page anywhere makes the whole sheet as wide as that page, with the
+  // upright ones in its middle: a fit shows the middle, or page 1 opens cut off.
+  area.scrollLeft = (area.scrollWidth - area.clientWidth) / 2;
+  if (wsSpotPut) wsSpotPut.left = area.scrollLeft;
 }
 
 /* THE PLACE ON THE PAPER IS KEPT. Turning an iPad re-fits the page, and the
@@ -6681,6 +6767,7 @@ function wsRoomSet(px) {
 function wsAreaMoved() {
   var area = $('viewerArea');
   if (!area || view !== 'ws' || !pages.length || !area.offsetWidth) return;
+  if (typeof toolbarFit === 'function') toolbarFit(true);     // the bar above it takes its own shape first
   var w = area.offsetWidth, top = area.getBoundingClientRect().top;
   if (w !== wsArea.w) {
     // Never under a pen that is down: wait for it to lift.
@@ -7568,6 +7655,10 @@ function setTool(t) {
     b.setAttribute('aria-pressed', b.getAttribute('data-tool') === t ? 'true' : 'false');
   });
   updateToolCursor();
+  if (document.body && document.body.classList && document.body.classList.contains('mthPlacing') !== (t === 'model')) {
+    document.body.classList.toggle('mthPlacing', t === 'model');
+    if (typeof floatBoxLayout === 'function') floatBoxLayout();
+  }
   renderMicBtns();
   syncSizeCtl();
 }
@@ -7731,37 +7822,102 @@ function syncSizeCtl() {
   }
 }
 
-/* Stroke eraser: drag across ink to delete whole annotations. */
+/* Stroke eraser: drag across ink to delete whole annotations.
+   What it takes is worked out from the INK ITSELF, not by asking the screen what
+   lies under a few points of the way: a quick rub went between those points and
+   left most of a word standing, and the inside of a drawn box answered for the
+   box, so rubbing out a sum in a frame took the frame. The way the eraser went is
+   measured against each mark's own line, and a box or a circle is its OUTLINE.
+   The page's marks are measured once as the rub begins, so three thousand strokes
+   cost one comparison of four numbers each. */
+var ERASE_PX = 8;     // how near the eraser must pass, in screen pixels
+function segDistance(ax, ay, bx, by, cx, cy, dx, dy) {
+  function off(px, py, qx, qy, rx, ry) {       // a point to a stretch of line
+    var wx = rx - qx, wy = ry - qy, len = wx * wx + wy * wy;
+    var t = len ? Math.max(0, Math.min(1, ((px - qx) * wx + (py - qy) * wy) / len)) : 0;
+    return Math.hypot(px - qx - t * wx, py - qy - t * wy);
+  }
+  var d1 = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax), d2 = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax);
+  var d3 = (dx - cx) * (ay - cy) - (dy - cy) * (ax - cx), d4 = (dx - cx) * (by - cy) - (dy - cy) * (bx - cx);
+  if (d1 * d2 < 0 && d3 * d4 < 0) return 0;    // they cross
+  return Math.min(off(ax, ay, cx, cy, dx, dy), off(bx, by, cx, cy, dx, dy), off(cx, cy, ax, ay, bx, by), off(dx, dy, ax, ay, bx, by));
+}
+/* What the eraser can touch of one mark: its line, or (words and a pasted
+   picture) the areas it covers. Page units. */
+function eraseShape(a, p) {
+  var s = { id: a.id, line: null, areas: null, half: (a.width || 2) / 2 }, i;
+  if (a.type === 'pen' || a.type === 'highlight') s.line = a.points || [];
+  else if (a.type === 'line' || a.type === 'arrow') s.line = [{ x: a.x1, y: a.y1 }, { x: a.x2, y: a.y2 }];
+  else if (a.type === 'rect') s.line = [{ x: a.x, y: a.y }, { x: a.x + a.w, y: a.y }, { x: a.x + a.w, y: a.y + a.h }, { x: a.x, y: a.y + a.h }, { x: a.x, y: a.y }];
+  else if (a.type === 'ellipse') {
+    s.line = [];
+    for (i = 0; i <= 32; i++) s.line.push({ x: a.x + a.w / 2 * (1 + Math.cos(i * Math.PI / 16)), y: a.y + a.h / 2 * (1 + Math.sin(i * Math.PI / 16)) });
+  } else {
+    s.half = 0;
+    var fr = annFrame(a), div = a.type === 'text' && p.svg.querySelector('g[data-id="' + a.id + '"] .annText');
+    if (div && div.firstChild) {               // the words, not the empty end of their box
+      var pr = p.svg.getBoundingClientRect(), range = document.createRange();
+      range.selectNodeContents(div);
+      s.areas = Array.prototype.map.call(range.getClientRects(), function (r) {
+        return { x: (r.left - pr.left) * p.baseW / pr.width, y: (r.top - pr.top) * p.baseH / pr.height,
+                 x2: (r.right - pr.left) * p.baseW / pr.width, y2: (r.bottom - pr.top) * p.baseH / pr.height };
+      });
+    }
+    if (!s.areas || !s.areas.length) s.areas = [{ x: fr.x, y: fr.y, x2: fr.x + fr.w, y2: fr.y + fr.h }];
+  }
+  var pts = s.line || [];
+  if (s.areas) s.areas.forEach(function (r) { pts.push({ x: r.x, y: r.y }, { x: r.x2, y: r.y2 }); });
+  s.x = Infinity; s.y = Infinity; s.x2 = -Infinity; s.y2 = -Infinity;
+  for (i = 0; i < pts.length; i++) {
+    s.x = Math.min(s.x, pts[i].x); s.y = Math.min(s.y, pts[i].y);
+    s.x2 = Math.max(s.x2, pts[i].x); s.y2 = Math.max(s.y2, pts[i].y);
+  }
+  return s;
+}
+function eraseTouches(s, from, to, reach) {
+  var r = reach + s.half, i;
+  if (Math.max(from.x, to.x) < s.x - r || Math.min(from.x, to.x) > s.x2 + r ||
+      Math.max(from.y, to.y) < s.y - r || Math.min(from.y, to.y) > s.y2 + r) return false;
+  if (s.areas) return s.areas.some(function (q) {
+    if (to.x >= q.x && to.x <= q.x2 && to.y >= q.y && to.y <= q.y2) return true;
+    return segDistance(from.x, from.y, to.x, to.y, q.x, q.y, q.x2, q.y2) === 0 ||
+           segDistance(from.x, from.y, to.x, to.y, q.x, q.y2, q.x2, q.y) === 0;
+  });
+  var l = s.line;
+  if (l.length === 1) return segDistance(from.x, from.y, to.x, to.y, l[0].x, l[0].y, l[0].x, l[0].y) <= r;
+  for (i = 1; i < l.length; i++) {
+    if (segDistance(from.x, from.y, to.x, to.y, l[i - 1].x, l[i - 1].y, l[i].x, l[i].y) <= r) return true;
+  }
+  return false;
+}
 function eraseAlong(x1, y1, x2, y2) {
   if (!erasing) return;
-  var dist = Math.hypot(x2 - x1, y2 - y1);
-  // Each step is a hit-test that forces layout, so a fast flick must not be
-  // allowed to fire dozens of them in one move event.
-  var steps = Math.min(12, Math.max(1, Math.ceil(dist / 10)));
-  var changed = false;
-  for (var i = 0; i <= steps; i++) {
-    var x = x1 + (x2 - x1) * i / steps;
-    var y = y1 + (y2 - y1) * i / steps;
-    var elt = document.elementFromPoint(x, y);
-    if (!elt || !elt.closest) continue;
-    var host = elt.closest('g[data-id]');
-    if (!host) continue;
-    var id = host.getAttribute('data-id');
-    if (!annotations.some(function (q) { return q.id === id; })) continue;
-    /* 📎 A LOCKED picture is part of the page now. Rubbing out a stroke drawn
-       on top of one must not take the picture with it — that is the accident
-       locking exists to prevent, and by the time it is noticed the picture has
-       gone. */
-    if (annLockedId(id)) continue;
-    annotations = annotations.filter(function (q) { return q.id !== id; });
-    if (selectedId === id) selectedId = null;
-    erasing.removed = true;
-    // Drop the node now so the remaining hit-tests in this loop do not see
-    // it; the authoritative rebuild happens once, after the loop.
-    if (host.parentNode) host.parentNode.removeChild(host);
-    changed = true;
+  var p = erasing.page, rect = p.svg.getBoundingClientRect();
+  if (!erasing.shapes) {
+    erasing.shapes = annotations.filter(function (a) {
+      /* 📎 A LOCKED picture is part of the page now. Rubbing out a stroke drawn
+         on top of one must not take the picture with it — that is the accident
+         locking exists to prevent, and by the time it is noticed the picture has
+         gone. */
+      return a.page === p.num && !annLocked(a);
+    }).map(function (a) { return eraseShape(a, p); });
   }
-  if (changed) renderOverlay(erasing.page);
+  var from = eventPoint({ clientX: x1, clientY: y1 }, p, rect), to = eventPoint({ clientX: x2, clientY: y2 }, p, rect);
+  var reach = ERASE_PX * p.baseW / rect.width, gone = {};
+  erasing.shapes = erasing.shapes.filter(function (s) {
+    if (!eraseTouches(s, from, to, reach)) return true;
+    gone[s.id] = true;
+    return false;
+  });
+  if (!Object.keys(gone).length) return;
+  annotations = annotations.filter(function (q) { return !gone[q.id]; });
+  if (gone[selectedId]) selectedId = null;
+  erasing.removed = true;
+  // Only the rubbed-out marks leave the page now; the whole of it is drawn again
+  // once, when the eraser lifts.
+  Array.prototype.forEach.call(p.svg.querySelectorAll('g[data-id]'), function (g) {
+    if (gone[g.getAttribute('data-id')]) g.remove();
+  });
 }
 
 /* Read the live editor without blurring it or rebuilding its caret/keyboard.
@@ -7836,6 +7992,7 @@ function bindTextEditNode(div, id) {
     // Every letter is a change nobody has saved yet. The words themselves are
     // read off the box when the save comes (`syncActiveTextEditValue`).
     setDirty(true);
+    textBoxKeepOn(pages.find(function (q) { return q.num === a.page; }), a, div);
     var want = Math.max(div.scrollHeight, a.h || 0, (a.fontSize || 16) * 1.8);
     if (Math.abs(want - (a.h || 0)) < 0.5) return;
     a.h = round2(want);
@@ -7997,6 +8154,9 @@ function editTextBox(p, a, cx, cy) {
 
 function startTextBox(p, pt) {
   textEdit = { snap: snapshot(), text: null };
+  // At the very edge of the paper there is no room for a letter: the caret then
+  // starts as near the tap as a letter fits.
+  pt = { x: Math.min(pt.x, p.baseW - TEXT_EDGE - TEXT_BOX_LEAST + ANN_TEXT_PAD_X), y: pt.y };
   // The estimate first, so a browser that will not hand back a computed
   // style still lands within a pixel rather than half a line out.
   var x = pt.x - ANN_TEXT_PAD_X;
@@ -8028,16 +8188,48 @@ function startTextBox(p, pt) {
         fo.setAttribute('width', Math.max(a.w, 40));
       }
     }
+    textBoxKeepOn(p, a, div);
     div.focus();
   }
   setDirty(true);
 }
 
-/* How wide a new box is. It has a FLOOR: `baseW - x - 12` goes to nothing —
-   and then negative — within a few centimetres of the right-hand edge, and a
-   box with a negative width wraps every single word onto its own line. */
+/* How wide a new box is: what is left of the paper, and never more. It had a
+   floor of 80 that ran off the right-hand edge, taking the end of the answer
+   with it, off the screen and out of the picture the marking reads. */
+var TEXT_EDGE = 6;            // paper left between a typed answer and the edge
+var TEXT_BOX_LEAST = 40;      // the narrowest box there is (see the foreignObject)
+var TEXT_BOX_ROOM = 140;      // a box started near the edge may slide left to be this wide
 function textBoxWidth(p, x) {
-  return round2(Math.max(80, Math.min(320, p.baseW - x - 12)));
+  return round2(Math.max(TEXT_BOX_LEAST, Math.min(320, p.baseW - x - TEXT_EDGE)));
+}
+/* THE WORDS STAY ON THE PAPER. A box started near the right-hand edge has room
+   for a letter or two. It starts where the tap was, and slides left as the words
+   need the room, up to `TEXT_BOX_ROOM`; after that they wrap. A box that has
+   grown past the foot of the page moves up by what does not fit. Only the frame
+   is moved: the node being typed in, its caret and the keyboard are not touched. */
+var textRoomCtx = null;
+function textBoxKeepOn(p, a, div) {
+  var fo = div && div.parentNode;
+  if (!p || !fo || !fo.setAttribute) return;
+  var room = p.baseW - (a.x || 0) - TEXT_EDGE;
+  if ((a.w || 0) < TEXT_BOX_ROOM && a.w >= room - 1) {
+    textRoomCtx = textRoomCtx || document.createElement('canvas').getContext('2d');
+    textRoomCtx.font = (a.fontSize || 16) + 'px ' + ANN_TEXT_FONT;
+    var need = 0;
+    String(div.innerText || '').split('\n').forEach(function (l) { need = Math.max(need, textRoomCtx.measureText(l).width); });
+    need = Math.min(TEXT_BOX_ROOM, Math.ceil(need) + ANN_TEXT_PAD_X * 2 + 3);
+    if (need > a.w) {
+      a.w = round2(need);
+      a.x = round2(Math.max(0, p.baseW - TEXT_EDGE - need));
+      fo.setAttribute('x', a.x);
+      fo.setAttribute('width', a.w);
+    }
+  }
+  var tall = Math.max((a.fontSize || 16) * 1.8, div.scrollHeight || 0);
+  if (Math.abs(tall - (a.h || 0)) > 0.5 && tall > (a.h || 0)) { a.h = round2(tall); fo.setAttribute('height', a.h); }
+  var y = Math.max(0, Math.min(a.y || 0, p.baseH - tall - 2));
+  if (y < (a.y || 0)) { a.y = round2(y); fo.setAttribute('y', a.y); }
 }
 
 /* =====================================================================
@@ -8290,7 +8482,8 @@ function commitTouchStrokeForNav() {
 }
 
 /* ---- Touch navigation: one finger pans, two pan and pinch ---- */
-var nav = { mode: null, pts: new Map(), cx: 0, cy: 0, dist: 0, vx: 0, vy: 0, lastT: 0 };
+var nav = { mode: null, pts: new Map(), cx: 0, cy: 0, dist: 0, vx: 0, vy: 0, lastT: 0,
+            trail: [], from: 0, zoomed: false };
 var navMomentum = null;
 
 function navCenterDist() {
@@ -8306,6 +8499,30 @@ function navCenterDist() {
 
 function stopNavMomentum() {
   if (navMomentum) { cancelAnimationFrame(navMomentum); navMomentum = null; }
+}
+
+/* HOW FAST THE FINGERS WERE GOING, from the last tenth of a second of their
+   travel. It used to be worked out move by move, and with two fingers down each
+   sends its own move with the SAME time on it: a distance over no time at all,
+   and the page flew off for most of a screen when they lifted. So the travel is
+   kept (`nav.trail`), the moves of one moment are one step, and the speed is
+   distance over the time it really took. Fingers that had stopped before they
+   lifted, and fingers that were zooming, leave the page exactly where it is. */
+var NAV_TRAIL_MS = 100, NAV_STILL_MS = 60;
+function navTrailStart(t) { nav.trail = [{ t: t, dx: 0, dy: 0 }]; nav.vx = 0; nav.vy = 0; nav.lastT = t; }
+function navTrailAdd(t, dx, dy) {
+  var last = nav.trail[nav.trail.length - 1];
+  if (last && t - last.t < 1) { last.dx += dx; last.dy += dy; }
+  else nav.trail.push({ t: t, dx: dx, dy: dy });
+  nav.lastT = t;
+  while (nav.trail.length > 2 && t - nav.trail[1].t >= NAV_TRAIL_MS) nav.trail.shift();
+}
+function navSpeed(t) {
+  nav.vx = 0; nav.vy = 0;
+  var tr = nav.trail, took = tr.length ? tr[tr.length - 1].t - tr[0].t : 0;
+  if (nav.zoomed || took < 8 || t - nav.lastT > NAV_STILL_MS) return;
+  for (var i = 1; i < tr.length; i++) { nav.vx += tr[i].dx; nav.vy += tr[i].dy; }
+  nav.vx /= took; nav.vy /= took;
 }
 
 /* A flick carries on with decaying velocity after the finger lifts. Without
@@ -8353,17 +8570,26 @@ function endNavZoom() {
 function zoomAt(clientX, clientY, factor) {
   var area = $('viewerArea');
   if (!area) return;
-  var rect = area.getBoundingClientRect();
   var next = Math.min(4, Math.max(0.25, scale * factor));
-  var f = next / scale;
-  if (f === 1) return;
-  var ox = clientX - rect.left + area.scrollLeft;
-  var oy = clientY - rect.top + area.scrollTop;
+  if (next === scale) return;
+  /* THE PAPER is what stays under the fingers. Only the pages grow: the gaps
+     between them and the margin above do not, so scaling the whole scroll slid
+     page 11 most of a screen away. The page nearest the fingers is held, and the
+     same spot of it is put back under them. */
+  var held = null, best = Infinity;
+  pages.forEach(function (p) {
+    var r = p.wrap.getBoundingClientRect();
+    if (!r.width || !r.height) return;          // a hidden answer-key page
+    var away = Math.max(r.top - clientY, clientY - r.bottom, 0);
+    if (away < best) { best = away; held = { p: p, x: (clientX - r.left) / r.width, y: (clientY - r.top) / r.height }; }
+  });
   scale = next;
   fittedWidth = false;   // a pinch is a decision; the next resize must not undo it
   applyScale();
-  area.scrollLeft = ox * f - (clientX - rect.left);
-  area.scrollTop = oy * f - (clientY - rect.top);
+  if (!held) return;
+  var now = held.p.wrap.getBoundingClientRect();
+  area.scrollLeft += now.left + held.x * now.width - clientX;
+  area.scrollTop += now.top + held.y * now.height - clientY;
 }
 
 /* The engine is bound in CAPTURE on the scroller, so it sees a touch before
@@ -8406,14 +8632,16 @@ function navBind() {
         nav.mode = 'pinch';
         var c = navCenterDist();
         nav.cx = c.cx; nav.cy = c.cy; nav.dist = c.dist;
-        nav.vx = 0; nav.vy = 0; nav.lastT = e.timeStamp;
+        nav.from = c.dist; nav.zoomed = false;
+        navTrailStart(e.timeStamp);
       }
     } else if (nav.pts.size === 1 && stylusOnly && isDrawTool(tool) && !editingId &&
                e.target.closest && e.target.closest('svg.overlay')) {
       // Pencil-only mode: one finger on the page pans it.
       nav.mode = 'pan';
       nav.cx = e.clientX; nav.cy = e.clientY;
-      nav.vx = 0; nav.vy = 0; nav.lastT = e.timeStamp;
+      nav.zoomed = false;
+      navTrailStart(e.timeStamp);
     }
   }, true);
 
@@ -8433,13 +8661,13 @@ function navBind() {
     var c = navCenterDist();
     var dx = c.cx - nav.cx;
     var dy = c.cy - nav.cy;
-    var dt = Math.max(1, e.timeStamp - nav.lastT);
     area.scrollLeft -= dx;
     area.scrollTop -= dy;
-    nav.vx = 0.75 * (dx / dt) + 0.25 * nav.vx;
-    nav.vy = 0.75 * (dy / dt) + 0.25 * nav.vy;
-    nav.lastT = e.timeStamp;
+    navTrailAdd(e.timeStamp, dx, dy);
     if (nav.mode === 'pinch' && nav.dist > 0 && c.dist > 0) {
+      // Two fingers never keep quite the same distance as they scroll; a real
+      // pinch has moved them by more than a hair.
+      if (nav.from > 0 && Math.abs(c.dist / nav.from - 1) > 0.06) nav.zoomed = true;
       navZoom.ratio *= c.dist / nav.dist;
       navZoom.x = c.cx;
       navZoom.y = c.cy;
@@ -8460,6 +8688,7 @@ function navBind() {
     if (!nav.mode) return;
     if (nav.mode === 'pinch') endNavZoom();   // land exactly where the fingers left it
     if (nav.pts.size === 0) {
+      navSpeed(e.timeStamp);
       if (e.type !== 'pointercancel') startNavMomentum();
       nav.mode = null;
       scheduleRaster();     // the pages sharpen up now the gesture is over
@@ -8715,9 +8944,7 @@ function attachOverlayHandlers(p) {
       return;
     }
     if (erasing && erasing.page === p) {
-      eraseAlong(erasing.lastX, erasing.lastY, e.clientX, e.clientY);
-      erasing.lastX = e.clientX;
-      erasing.lastY = e.clientY;
+      eraseSamples(e);
       return;
     }
     if (resizingPic && resizingPic.page === p) {
@@ -8753,6 +8980,19 @@ function attachOverlayHandlers(p) {
     scheduleInkPreview();
   });
 
+  // Every bend of a quick rub, not only where it was when the screen was drawn.
+  function eraseSamples(e) {
+    var samples = [];
+    try { if (e.getCoalescedEvents) samples = e.getCoalescedEvents(); } catch (err) {}
+    Array.prototype.slice.call(samples || []).concat([e]).forEach(function (s) {
+      if (!Number.isFinite(s.clientX) || !Number.isFinite(s.clientY)) return;
+      if (s.clientX === erasing.lastX && s.clientY === erasing.lastY) return;
+      eraseAlong(erasing.lastX, erasing.lastY, s.clientX, s.clientY);
+      erasing.lastX = s.clientX;
+      erasing.lastY = s.clientY;
+    });
+  }
+
   function endStroke(e) {
     // A palm or a stray finger LIFTING OFF must not end the stroke the
     // pencil is still drawing.
@@ -8771,6 +9011,7 @@ function attachOverlayHandlers(p) {
     activePointerTarget = null;
     try { if (svg.hasPointerCapture(e.pointerId)) svg.releasePointerCapture(e.pointerId); } catch (err) {}
     if (erasing && erasing.page === p) {
+      if (e.type === 'pointerup') eraseSamples(e);
       if (erasing.removed) { pushUndo(erasing.snap); setDirty(true); }
       erasing = null;
       renderOverlay(p);
@@ -9894,7 +10135,7 @@ function keyReset() {
   keyScanJob = null;
   wsKey = { pages: [], rows: [], path: '', name: '', scanned: false, reading: false, shared: false,
     scanVersion: 0, scanCursor: 0, scanFound: [], scanPending: true, scanHoldFrom: 1, manualShown: [],
-    scanOpen: false, scanOffline: false, scanUnsure: [], scanUnchecked: null, textFlagged: null, wholeKey: false };
+    scanOpen: false, scanOffline: false, scanUnsure: [], scanUnchecked: null, textFlagged: null, textMaybe: [], wholeKey: false };
 }
 function keyHasAnything() { return !!(wsKey.rows.length || wsKey.pages.length || wsKey.path); }
 function pageIsKey(n) { return wsKey.pages.indexOf(n) !== -1; }
@@ -10072,8 +10313,10 @@ function renderKeyChip() {
     chip.title = wsKey.scanOpen ? 'The answer-key check has not finished yet. It tries again by itself.'
       : 'Unverified pages stay hidden until the answer-key check finishes.';
     chip.classList.add('on');
+    if (typeof toolbarFit === 'function') toolbarFit();
     return;
   }
+  if (typeof toolbarFit === 'function') toolbarFit();
   var n = wsKey.pages.length;
   var bits = [];
   if (n) bits.push(n + ' page' + (n === 1 ? '' : 's') + ' hidden');
@@ -10129,18 +10372,43 @@ var KEY_TITLE_LINES = 8;
    is very much a key. */
 var KEY_MIN_INK = 4;
 
-function keyPageLooksLikeKey(text) {
+/* WHAT ONE LINE NEAR THE TOP SAYS: 'key' when it is plainly a heading, 'maybe'
+   when it only talks about a key, '' when it is neither.
+   Singapore papers print "Shade your answer on the Optical Answer Sheet" above
+   question 1, and Chinese ones "选出正确的答案": both were read as headings, and the
+   first page of questions left the paper. So the OAS is taken out of the line
+   first; "answer sheet" and 答案 count only as a heading that stands by itself; and
+   any other key word inside a sentence is a 'maybe', which the AI is asked about. */
+var KEY_ANSWER_SHEET_RE = /answer\s*sheets?/i;
+function keyTitleSays(line, before) {
+  if (line.length > KEY_TITLE_MAX_LINE) return '';
+  var l = line.replace(/optical\s+answer\s+sheets?|\bO\.?A\.?S\b\.?/gi, ' ').trim();
+  if (!KEY_TITLE_RE.test(l)) return '';
+  var sheet = KEY_ANSWER_SHEET_RE.test(l), prev = String(before || '');
+  // The line above has not finished its sentence, and this one goes on with it.
+  var midway = (/(?:^|\s)[a-z][\w'’-]*,?$|,$/.test(prev) || /\boptical$/i.test(prev)) && (sheet || /^[a-z]/.test(l));
+  var sentence = midway || /\S+\s+\S+\s+\S+.*[.。]$/.test(l) || (sheet && /[.,;]/.test(l)) ||
+    /\b(?:is|are|see|your|you|until|refer|turn|provided|use|using|write|shade|shaded|transfer|copy|hand|attach|look|on\s+(?:page|p\.))\b/i.test(l) ||
+    (sheet && /\b(?:on|in|the|into|separate)\b/i.test(l)) || /[选選填写寫把將将请請圈找]|正确|正確|适当|適當/.test(l);
+  if (!sentence) return 'key';
+  // What is left once the two everyday phrases are gone is what the line really claims.
+  return KEY_TITLE_RE.test(l.replace(KEY_ANSWER_SHEET_RE, ' ').replace(/答\s*案/g, ' ')) ? 'maybe' : '';
+}
+function keyPageLooksLikeKey(text) { return !!keyPageSays(text); }
+function keyPageSays(text) {
   var t = String(text || '').replace(/\r/g, '');
-  if (t.replace(/\s+/g, '').length < KEY_MIN_INK) return false;   // a blank page is not a key
+  if (t.replace(/\s+/g, '').length < KEY_MIN_INK) return '';   // a blank page is not a key
   var heads = t.split('\n').map(function (l) { return l.trim(); })
                .filter(Boolean).slice(0, KEY_TITLE_LINES);
-  if (heads.some(function (l) { return l.length <= KEY_TITLE_MAX_LINE && KEY_TITLE_RE.test(l); })) return true;
+  var said = heads.map(function (l, i) { return keyTitleSays(l, heads[i - 1]); });
+  if (said.indexOf('key') >= 0) return 'key';
+  var maybe = said.indexOf('maybe') >= 0 ? 'maybe' : '';
   KEY_ROW_RE.lastIndex = 0;
   var rows = 0;
   while (KEY_ROW_RE.exec(t)) rows++;
-  if (rows < KEY_MIN_ROWS) return false;
+  if (rows < KEY_MIN_ROWS) return maybe;
   var lines = t.split('\n').filter(function (l) { return l.trim(); }).length;
-  return lines > 0 && rows / lines >= KEY_ROW_SHARE;
+  return lines > 0 && rows / lines >= KEY_ROW_SHARE ? 'key' : maybe;
 }
 
 /* pdf.js hands back the text with no line breaks of its own, so the items
@@ -10296,7 +10564,8 @@ var PAPER_READ_SYS =
   'NUMBERS, as labelled beside ' +
   'each picture, of the pages that are the ANSWER KEY rather than questions for the student to answer: an ' +
   'answer key, answer sheet, marking scheme, model answers, suggested answers, 参考答案 or 答案 — a list of ' +
-  'answers to questions printed elsewhere. A page of questions is NOT a key page even when answers have ' +
+  'answers to questions printed elsewhere. A page that tells the student to shade the Optical Answer Sheet ' +
+  '(OAS) is a page of questions. A page of questions is NOT a key page even when answers have ' +
   'been filled in by hand: handwriting is the student\'s work, not the paper\'s key. If you are not sure ' +
   'about a page, LEAVE IT OUT — a question page wrongly called a key disappears out of the student\'s ' +
   'worksheet. Return "keyPages":[] when none of the pages shown is a key.';
@@ -10517,15 +10786,35 @@ function paperApplyRead(read, chosen) {
      • it will never hide a page the student has already written on — ink on
        a page is proof it was theirs to answer, whatever it looks like. */
 async function keyTextCheck(check) {
-  var key = wsKey, list = pages, flagged = [];
+  var key = wsKey, list = pages, flagged = [], maybe = [];
   for (var i = list.length - 1; i >= 0; i--) {
     check();
     var t = await pageText(list[i]);
     check();
-    if (keyPageLooksLikeKey(t)) flagged.push(list[i].num);
+    var says = keyPageSays(t);
+    if (says) flagged.push(list[i].num);
+    if (says === 'maybe') maybe.push(list[i].num);
   }
-  key.textFlagged = flagged;
+  key.textFlagged = flagged; key.textMaybe = maybe;
   return flagged;
+}
+/* A page whose words only TALK about a key is looked at before it is put away.
+   Held back while the look is waited for, and put away for good if the AI does not
+   say, with confidence, that it is a page of questions. With no AI in reach it
+   stays held, and is asked about again on the next try. */
+async function keyMaybeCheck(found, options) {
+  var key = wsKey, left = [];
+  for (var i = 0; i < (key.textMaybe || []).length; i++) {
+    var n = key.textMaybe[i];
+    if (found.indexOf(n) >= 0) continue;
+    var look = await keyInspectPage(n, options, []);
+    if (options.check) options.check();
+    if (look.kind === 'question') key.textFlagged = (key.textFlagged || []).filter(function (x) { return x !== n; });
+    else if (look.kind === 'offline') left.push(n);
+    else found.push(n);
+  }
+  key.textMaybe = left;
+  return left;
 }
 async function keyScanPdf(read, options) {
   if (!pdfDoc || !pages.length) return [];
@@ -10536,13 +10825,19 @@ async function keyScanPdf(read, options) {
   // A text heading can confirm a key, but a missing heading cannot rule one out.
   // Once for each opening: `scanOpen` may show nothing before it has run.
   if (!options.cursor || !wsKey.textFlagged) {
-    (await keyTextCheck(options.check || function () {})).forEach(function (n) { if (!inked[n] && visible.indexOf(n) < 0 && found.indexOf(n) < 0) found.push(n); });
+    (await keyTextCheck(options.check || function () {})).forEach(function (n) {
+      if ((wsKey.textMaybe || []).indexOf(n) < 0 && !inked[n] && visible.indexOf(n) < 0 && found.indexOf(n) < 0) found.push(n);
+    });
+    wsKey.textMaybe = (wsKey.textMaybe || []).filter(function (n) { return !inked[n] && visible.indexOf(n) < 0; });
   }
   if (!options.cursor) {
     var readPages = (read && Array.isArray(read.keyPages)) ? read.keyPages : [];
     readPages.forEach(function (n) { if (n >= 1 && n <= pages.length && !inked[n] && visible.indexOf(n) < 0 && found.indexOf(n) < 0) found.push(n); });
   }
+  var doubt = await keyMaybeCheck(found, options);
   found = await keyWalkBack(found, options);
+  // The walk got through and the look did not: the page is held to be the key, as its words say.
+  if (found.scanComplete && doubt.length) { doubt.forEach(function (n) { if (found.indexOf(n) < 0) found.push(n); }); wsKey.textMaybe = []; }
   var complete = found.scanComplete, cursor = found.scanCursor, paused = found.scanPaused, boundary = found.scanBoundary;
   var offline = found.scanOffline, unsure = found.scanUnsure, unchecked = found.scanUnchecked, whole = false;
   found = found.filter(function (n) { return wsKey.pages.indexOf(n) >= 0 || (!inked[n] && visible.indexOf(n) < 0); });
@@ -10615,6 +10910,7 @@ var KEY_INSPECT_SYS =
   'marking points, model responses, and continuations of solutions even WITHOUT an Answer Key heading. ' +
   'Q8 and Q9 followed by completed arithmetic and final values, from sgexam or another publisher, are ' +
   'worked solutions, not questions. A repeated question followed by a printed completed solution is key. ' +
+  'An instruction to shade an answer on the Optical Answer Sheet (OAS) is printed on QUESTION pages. ' +
   'A question page has exercises to answer, blank working space or answer blanks. Student handwriting ' +
   'on a question page does NOT make it a key. Publisher footers, page numbers, blank back covers and ' +
   'scan artefacts alone are blank, never a question boundary. Do not solve anything. Only say question ' +
@@ -10918,7 +11214,7 @@ async function keyEnsureReady(signal, background) {
 async function keyRenderPdfImages(bytes, signal) {
   if (!studyUpdated()) return classicKeyRenderPdfImages(bytes, signal);
   aiThrowIfAborted(signal);
-  var task = pdfjsLib.getDocument({ data: bytes.slice() });
+  var task = pdfOpen(bytes.slice());
   var imgs = [];
   function check() { aiThrowIfAborted(signal); }
   try {
@@ -10967,6 +11263,20 @@ async function attachKeyPdf(file, defer) {
   toast('Uploading the answer key…', 15000);
   try {
     var buf = await file.arrayBuffer();
+    /* IT IS OPENED BEFORE ANYTHING IS CHANGED. The new file goes over the old one,
+       here and for the class, so a locked or cut-short one used to take a good key
+       with it and leave nothing. */
+    var task = pdfOpen(new Uint8Array(buf.slice(0)));
+    try {
+      if (!((await task.promise).numPages > 0)) throw new Error('no pages');
+    } catch (e) {
+      console.warn('🔑 That answer key could not be opened', e);
+      if (epoch !== wsEpoch) return;
+      toast((e && e.name === 'PasswordException' ? 'That PDF has a password. Save a copy without one and attach that.'
+        : 'That PDF could not be opened, so it was not attached.') + (wsKey.rows.length || wsKey.path ? ' The answer key you had is still here.' : ''), 7000);
+      return;
+    } finally { try { await task.destroy(); } catch (e) { /* nothing was opened */ } }
+    if (epoch !== wsEpoch) return;
     var path = STORAGE_DIR + '/' + currentDocId + '.key.pdf';
     await storage.ref(path).put(new Blob([buf], { type: 'application/pdf' }));
     if (epoch !== wsEpoch) return;
@@ -11118,6 +11428,7 @@ function toggleKeyPage(n, on) {
     // The other pages keep what is known about them: a key page the text check
     // found must not come back because a different page was ticked.
     if (wsKey.textFlagged) wsKey.textFlagged = wsKey.textFlagged.filter(function (x) { return x !== n; });   // null: not looked at yet
+    wsKey.textMaybe = (wsKey.textMaybe || []).filter(function (x) { return x !== n; });
     wsKey.scanFound = (wsKey.scanFound || []).filter(function (x) { return x !== n; });
     wsKey.scanUnsure = (wsKey.scanUnsure || []).filter(function (x) { return x !== n; });
   }
@@ -12021,7 +12332,7 @@ function floatBoxLayout() {
   var seen = appVisibleHeight(), wide = window.innerWidth || 1200, active = document.activeElement;
   // ▤ On a phone the box and the panel share the screen. See the stylesheet.
   var both = kind === 'sheet' && open && h > 0;
-  var beside = both && seen <= 500 && wide >= 600;
+  var beside = h > 0 && open && buddyBeside();
   var room = seen - h, typing = !!(active && /^(TEXTAREA|INPUT)$/.test(active.tagName) && b.contains(active));
   on.toggle('padBeside', beside);
   on.toggle('padUp', both && !beside && room >= 300);
@@ -12047,6 +12358,15 @@ function floatBoxLayout() {
     else foot = h ? h + (open ? 12 : 90) : 78;
     stepAt = subsAt = foot;
   }
+  // A message stands over whatever is at the foot: the panel's button or box, a
+  // panel whose buttons are in its middle (Live), "Open control panel" on a phone.
+  var foot2 = $('buddyFoot'), footH = foot2 && !foot2.hidden ? foot2.offsetHeight : 0, toastAt;
+  if (view !== 'ws') toastAt = 28;
+  else if (!open && (wide <= 900 || kind === 'dock')) toastAt = h ? h + 90 : 83;     // the button is at the foot there
+  else if (kind === 'side') toastAt = h ? h + 36 : 28;
+  else if (on.contains('padAlone')) toastAt = h + 12;
+  else toastAt = (footH || b.offsetHeight) + 12 + (both ? h : 0);
+  root.style.setProperty('--toast-b', Math.max(12, Math.min(toastAt, seen - 90)) + 'px');
   // A small phone with the working line up has no room for the chip as well. It
   // is back when the line is closed.
   var tight = both && seen - foot < 150;
@@ -12282,7 +12602,7 @@ function kwQuizTellTutor(text) {
 function kwQuizAfterHint(h, epoch) {
   if (!kwQuizPref.on || !kwQuizAllowed()) return;
   // On a phone it would open over the hint itself; the card's own button is there for it.
-  if (typeof buddyCoversPage === 'function' && buddyCoversPage()) return;
+  if (typeof buddyOnPhone === 'function' && buddyOnPhone()) return;
   kwQuizForHint(h.id, { quiet: true, epoch: epoch }).catch(function () { /* the hint stands on its own */ });
 }
 async function kwQuizForHint(id, opts) {
@@ -13304,6 +13624,9 @@ function mthArmPlace() {
   if (!mthPad.model) return;
   if (tool !== 'model') mthPad.prevTool = tool;
   setTool('model');
+  // The page is what is tapped now, so nothing may lie over it. The box comes
+  // back with the next tool, which the tap itself brings.
+  if (typeof buddyCoversPage === 'function' && buddyCoversPage() && !$('buddy').classList.contains('closed')) closeBuddy();
   toast('Tap the page where the model should go.', 6000);
 }
 
@@ -13317,7 +13640,7 @@ function mthAfterHint(h, epoch) {
   if (typeof epoch === 'number' && epoch !== wsEpoch) return;
   if (mthPad.open && mthPad.busy) return;
   // On a phone the pad would open over the hint that has just landed; the card has its own button.
-  if (typeof buddyCoversPage === 'function' && buddyCoversPage()) return;
+  if (typeof buddyOnPhone === 'function' && buddyOnPhone()) return;
   var shown = (h.rungs || []).slice(0, h.shown);
   mthShow({
     from: 'hint', hintId: h.id, number: h.number, detail: h.number ? 'Q' + h.number : '',
@@ -14257,6 +14580,11 @@ function printKeyAllowed() {
    are text rather than paper. */
 function printHasKeyPages() { return wsKey.pages.length > 0; }
 
+/* One job at a time, built apart and put on the sheet in one go. Two presses used
+   to empty and fill one sheet between them, and it printed with pages missing.
+   Pressing again for the same thing waits for the first; asking for something
+   else (another worksheet, with the key, more written since) takes over. */
+var printJob = null;
 async function printWorksheet(withKey) {
   if (!pages.length) { toast('Open a worksheet first.'); return; }
   if (withKey && !printKeyAllowed()) { toast(keyLockedNote(), 6000); return; }
@@ -14265,34 +14593,42 @@ async function printWorksheet(withKey) {
   $('printModal').classList.remove('open');
   commitActiveTextEdit();
   toast('Getting the pages ready…', 20000);
+  var job = { sig: [!!withKey, wsEpoch, editCount, wsInkHidden, wanted.length].join('|') }, epoch = wsEpoch;
+  if (printJob && printJob.sig === job.sig) return;
+  printJob = job;
+  function mine() { return printJob === job && epoch === wsEpoch; }
   /* 📎 Every pasted picture decoded FIRST. `drawAnnsOnCtx` is synchronous, so a
      picture that has not finished decoding is simply left out of the page it
      composites — recoverable everywhere else, and on paper a gap nobody
      notices until the sheet is in front of them. */
   try { await annPicsReady(); } catch (e) {}
-  var sheet = $('printSheet');
-  sheet.innerHTML = '';
+  var sheet = $('printSheet'), ready = [];
   try {
     for (var i = 0; i < wanted.length; i++) {
+      if (!mine()) return;
       var p = wanted[i];
       var data = await printPageData(p);
-      if (!data) continue;
+      if (!data) throw new Error('page ' + p.num + ' could not be drawn. Please try again.');
       var img = document.createElement('img');
       img.className = 'printPage';
       img.alt = 'Page ' + p.num;
       img.src = 'data:image/jpeg;base64,' + data;
-      sheet.appendChild(img);
+      ready.push(img);
       // Decoded, not merely assigned: an undecoded picture prints as a gap.
       try { await img.decode(); } catch (e) { await new Promise(function (r) { img.onload = img.onerror = r; }); }
     }
-    if (!sheet.firstChild) { toast('Those pages could not be prepared for printing.', 5000); return; }
+    if (!mine()) return;
+    // A page the answer-key check has put away since the first press stays away.
+    if (!withKey) ready = ready.filter(function (img, i) { return studentPages().indexOf(wanted[i]) >= 0; });
+    if (!ready.length) { toast('There are no pages to print.'); return; }
+    sheet.replaceChildren.apply(sheet, ready);
     toast('');
     usageNote('paper', docName || '');
     printThis(sheet);
   } catch (e) {
     console.error(e);
-    toast('Could not print: ' + ((e && e.message) || e), 6000);
-  }
+    if (mine()) toast('Could not print: ' + ((e && e.message) || e), 6000);
+  } finally { if (printJob === job) printJob = null; }
 }
 
 function openPrintModal() {
@@ -19073,7 +19409,7 @@ async function qbDocLoad(docId) {
     var resp = await fetch(url);
     if (!resp.ok) throw new Error('HTTP ' + resp.status);
     var buf = await resp.arrayBuffer();
-    var pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+    var pdf = await pdfOpen(new Uint8Array(buf)).promise;
     return { pdf: pdf };
   })();
   _qbDocs.push({ id: docId, job: job });
@@ -20173,7 +20509,12 @@ function placeSpokenAnswer(p, pt, text) {
     h: fontSize * 1.8,
     text: text, color: color, fontSize: fontSize
   };
-  a.w = round2(Math.max(140, Math.min(360, live.baseW - a.x - 12)));
+  // Near the right-hand edge the box starts further left, so no word runs off.
+  var fit = function () {
+    a.w = round2(Math.max(TEXT_BOX_ROOM, Math.min(360, live.baseW - a.x - TEXT_EDGE)));
+    a.x = round2(Math.max(0, Math.min(a.x, live.baseW - a.w - TEXT_EDGE)));
+  };
+  fit();
   annotations.push(a);
   selectedId = a.id;
   renderOverlay(live);
@@ -20183,7 +20524,7 @@ function placeSpokenAnswer(p, pt, text) {
     if (d && (Math.abs(d.dx) > 0.01 || Math.abs(d.dy) > 0.01)) {
       a.x = round2(a.x + d.dx);
       a.y = round2(a.y + d.dy);
-      a.w = round2(Math.max(140, Math.min(360, live.baseW - a.x - 12)));
+      fit();
       // The correction is put on the LIVE box before its height is read.
       // `scrollHeight` is how many lines the words take AT A WIDTH, so
       // measuring it against the width the box no longer has is a height
@@ -20197,6 +20538,7 @@ function placeSpokenAnswer(p, pt, text) {
       }
     }
     if (div.scrollHeight) a.h = Math.max(fontSize * 1.8, div.scrollHeight);
+    a.y = round2(Math.max(0, Math.min(a.y, live.baseH - a.h - 2)));
     renderOverlay(live);
   }
   setDirty(true);
@@ -20528,8 +20870,7 @@ function snipStart() {
   }
   // On a phone the panel sits over the page; it is put away while the box is
   // drawn and comes back with the part in it (or as it was, on Cancel).
-  var narrow = window.matchMedia && window.matchMedia('(max-width: 760px)').matches &&
-    !(typeof buddyDocked === 'function' && buddyDocked());
+  var narrow = typeof buddyCoversPage === 'function' && buddyCoversPage();
   var buddyWasOpen = !$('buddy').classList.contains('closed');
   var hideBuddy = narrow && buddyWasOpen;
   if (hideBuddy) $('buddy').classList.add('closed');
@@ -22095,7 +22436,7 @@ function wbSnipStart() {
     return;
   }
   if (!currentUser) { toast('Sign in first — your whiteboards are kept with your account.'); return; }
-  var narrow = window.matchMedia && window.matchMedia('(max-width: 760px)').matches;
+  var narrow = typeof buddyCoversPage === 'function' && buddyCoversPage();
   var buddyWasOpen = !$('buddy').classList.contains('closed');
   var hideBuddy = narrow && buddyWasOpen;
   if (hideBuddy) $('buddy').classList.add('closed');
@@ -24752,6 +25093,8 @@ function showView(v) {
    `typeof buddyCoversPage === 'function'` first.
    ===================================================================== */
 var BUDDY_DOCK_Q = '(min-width: 641px) and (max-width: 1100px) and (orientation: portrait)';
+// A phone held sideways: the panel stands beside the page. The stylesheet's query, word for word.
+var BUDDY_BESIDE_Q = '(min-width: 560px) and (max-width: 900px) and (max-height: 500px) and (orientation: landscape)';
 var BUDDY_H_KEY = 'polymath.tutorPanelH';
 var BUDDY_H_MIN = 170;           // px — the head, the tabs and two lines of a hint
 var BUDDY_PAGE_MIN = 120;        // px of worksheet a docked panel always leaves
@@ -24760,12 +25103,18 @@ var BUDDY_SHEET_TOP = 40;        // px of page a phone sheet always leaves above
 function buddyDocked() {
   try { return !!(window.matchMedia && window.matchMedia(BUDDY_DOCK_Q).matches); } catch (e) { return false; }
 }
+function buddyBeside() {
+  try { return !!(window.matchMedia && window.matchMedia(BUDDY_BESIDE_Q).matches); } catch (e) { return false; }
+}
 /* True when an open panel sits OVER the worksheet — a phone's sheet. */
 function buddyCoversPage() {
   var w = (typeof window !== 'undefined' && window.innerWidth) || 1200;
   if (w > 900) return false;
-  return !buddyDocked();
+  return !buddyDocked() && !buddyBeside();
 }
+/* A phone, whichever way it is held: a worksheet opens on its page alone, and a
+   box that would open by itself waits to be asked for. */
+function buddyOnPhone() { return buddyCoversPage() || buddyBeside(); }
 function buddyLayoutName() {
   if (buddyDocked()) return 'dock';
   return buddyCoversPage() ? 'sheet' : 'side';
@@ -24930,7 +25279,7 @@ function buddyGripBind() {
   if (typeof ResizeObserver === 'function') {
     try {
       var floats = new ResizeObserver(function () { buddyDockSync(); });
-      ['buddy', 'kwQuiz', 'mthPad', 'workStep'].forEach(function (id) { if (document.getElementById(id)) floats.observe(document.getElementById(id)); });
+      ['buddy', 'buddyFoot', 'kwQuiz', 'mthPad', 'workStep'].forEach(function (id) { if (document.getElementById(id)) floats.observe(document.getElementById(id)); });
     } catch (e) { /* the share still applies */ }
   }
   appFitSync();
@@ -34262,7 +34611,7 @@ async function openWorksheet(id) {
     });
     // 🎬 Its video solutions — and, on a copy, the teacher's list followed live.
     lessonVideosOpen(w);
-    if (!buddyCoversPage()) openBuddy('hints'); else closeBuddy();
+    if (!buddyOnPhone()) openBuddy('hints'); else closeBuddy();
     // 🔬 An old Science-portal photograph says so — after the "Opening…" toast has had its turn.
     if (cerPhotoIsOld(w)) setTimeout(function () { if (currentDocId === id) toast(CER_PHOTO_OLD_MSG, 14000); }, 1800);
     // 🕒 WHEN IT WAS LAST OPENED, for the recently-opened shelf. `updatedAt`
@@ -35082,6 +35431,17 @@ function filesBind() {
   btn.addEventListener('click', filesToggle);
   $('filesClose').addEventListener('click', function () { filesClose(); });
   $('filesScrim').addEventListener('click', function () { filesClose(); });
+  // It lies over the page, so Tab goes round inside it. It is part of the app, not a
+  // window over it, which is why `dialogSync` cannot do this one.
+  $('filesPanel').addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab') return;
+    var all = Array.prototype.filter.call(this.querySelectorAll('button:not(:disabled), input, select, a[href], [tabindex="0"]'),
+      function (n) { return n.getClientRects().length; });
+    var end = e.shiftKey ? all[0] : all[all.length - 1];
+    if (document.activeElement !== end) return;
+    e.preventDefault();
+    (e.shiftKey ? all[all.length - 1] : all[0]).focus();
+  });
   $('filesHome').addEventListener('click', function () {
     filesClose(false);
     $('backBtn').click();
@@ -35772,7 +36132,7 @@ async function uploadQuietly(file, s, name) {
   var owner = currentUser && currentUser.uid;
   if (!owner) return;
   var bytes = new Uint8Array(await file.arrayBuffer());
-  var doc = await pdfjsLib.getDocument({ data: bytes.slice() }).promise, count = doc.numPages;
+  var doc = await pdfOpen(bytes.slice()).promise, count = doc.numPages;
   try { doc.destroy(); } catch (e) {}
   usageNote('upload', name);
   if (await uploadRecord(bytes, count, name, s, owner)) {
@@ -35883,7 +36243,7 @@ async function uploadOne(file, s, keyFile, solo) {
   // nothing. The batch goes back to the shelf when the last one is done.
   showView('ws');
   if (solo) {
-    if (!buddyCoversPage()) openBuddy('hints'); else closeBuddy();
+    if (!buddyOnPhone()) openBuddy('hints'); else closeBuddy();
     loadWorksheets();
     toast('Checking the pages — they will show in a moment…', 8000);
   }
@@ -36568,7 +36928,7 @@ function renderEngineBody() {
   if (st) {
     h += '<div class="field" style="margin-top:16px">' +
          '<label>Which to try first <span class="hint">(everyone’s devices)</span></label>' +
-         '<select id="engPrefer">' +
+         '<select id="engPrefer" aria-label="Which AI answers first">' +
          st.engines.map(function (e) {
            return '<option value="' + escHtml(e) + '"' + (e === st.preferred ? ' selected' : '') + '>' +
                   escHtml(st.names[e] || e) + ', with the others behind it</option>';
@@ -42967,7 +43327,7 @@ function classicKeyRefreshRows(epoch) {
   return job.promise;
 }
 async function classicKeyRenderPdfImages(bytes) {
-  var doc = await pdfjsLib.getDocument({ data: bytes.slice() }).promise;
+  var doc = await pdfOpen(bytes.slice()).promise;
   var imgs = [];
   var max = Math.min(doc.numPages, 12);
   for (var n = 1; n <= max; n++) {
@@ -44094,10 +44454,16 @@ $('pushCancel').addEventListener('click', function () { $('pushModal').classList
    ===================================================================== */
 var dialogStack = [];            // { el, back }, the top one last
 var dialogPressed = null;        // the last control pressed: Safari does not focus a button it taps
+/* The windows that are not `.modalBack`s: the objective report, My answers and its
+   player, and Install. The first is opened by its class, the others are made when
+   they open and thrown away when they shut. */
+var DIALOG_BY_CLASS = '.modalBack, .lpBack', DIALOG_WHILE_THERE = '.caLogBack, .caPlayBack, .pwa-sheet-backdrop';
+var DIALOG_OPEN = '.modalBack.open, .lpBack.open, ' + DIALOG_WHILE_THERE;
+function dialogIsOpen(m) { return m.isConnected && (m.classList.contains('open') || m.matches(DIALOG_WHILE_THERE)); }
 function dialogTop() {
   var open = document.querySelectorAll('.modalBack.open');
   var last = dialogStack[dialogStack.length - 1];
-  return last && last.el.classList.contains('open') ? last.el : open[open.length - 1] || null;
+  return last && dialogIsOpen(last.el) ? last.el : open[open.length - 1] || null;
 }
 function dialogClose(m) {
   if (m.id === 'pracModal') pracClose();
@@ -44117,10 +44483,10 @@ function dialogDress(m) {
   box.setAttribute('aria-labelledby', head.id);
 }
 function dialogSync() {
-  var shut = dialogStack.filter(function (d) { return !d.el.isConnected || !d.el.classList.contains('open'); });
+  var shut = dialogStack.filter(function (d) { return !dialogIsOpen(d.el); });
   dialogStack = dialogStack.filter(function (d) { return shut.indexOf(d) < 0; });
   var at = document.activeElement, opened = null;
-  document.querySelectorAll('.modalBack.open').forEach(function (m) {
+  document.querySelectorAll(DIALOG_OPEN).forEach(function (m) {
     if (dialogStack.some(function (d) { return d.el === m; })) return;
     dialogDress(m);
     var back = at && at !== document.body && !m.contains(at) ? at : dialogPressed;
@@ -44153,12 +44519,12 @@ function dialogSync() {
   var watch = new window.MutationObserver(function (list) {
     list.forEach(function (r) {
       Array.prototype.forEach.call(r.addedNodes || [], function (n) {
-        if (n.classList && n.classList.contains('modalBack')) watch.observe(n, { attributes: true, attributeFilter: ['class'] });
+        if (n.matches && n.matches(DIALOG_BY_CLASS)) watch.observe(n, { attributes: true, attributeFilter: ['class'] });
       });
     });
     dialogSync();
   });
-  document.querySelectorAll('.modalBack').forEach(function (m) { watch.observe(m, { attributes: true, attributeFilter: ['class'] }); });
+  document.querySelectorAll(DIALOG_BY_CLASS).forEach(function (m) { watch.observe(m, { attributes: true, attributeFilter: ['class'] }); });
   watch.observe(document.body, { childList: true });
   document.addEventListener('click', function (e) {
     dialogPressed = (e.target.closest && e.target.closest('button, a, summary, select, input, textarea, [tabindex]')) || null;
@@ -44342,7 +44708,8 @@ document.addEventListener('keydown', function (e) {
     // One window at a time, the top one first, each through its own way out:
     // taking the class off ▶ Practise left the practice running behind it.
     var top = dialogTop();
-    if (top && top.matches('.modalBack.open:not(#onboardModal):not(.freshBusy):not(.delBusy):not(#delModal)')) dialogClose(top);
+    if (top && top.matches('.caLogBack, .caPlayBack')) top.querySelector('.caClose').click();   // the focus had left it
+    else if (top && top.matches('.modalBack.open:not(#onboardModal):not(.freshBusy):not(.delBusy):not(#delModal)')) dialogClose(top);
     commitActiveTextEdit();
     return;
   }
@@ -44462,6 +44829,84 @@ var headerFitStop = function () {};
     if (stopped) return;
     stopped = true; watch.disconnect(); place(0); menu.remove(); header.removeAttribute('data-fold');
     slots.forEach(function (s) { s.slot.remove(); });
+  };
+  layout();
+})();
+
+/* ⋯ THE WORKSHEET'S TOOLBAR IS TWO ROWS AT MOST. It took three on a small laptop
+   and four on an iPad standing up, all of it off the page. What a pupil needs
+   least while writing goes into a ⋯ of its own, a step at a time and only as far
+   as the width asks: `data-fold` 1 is To whiteboard and Print, 2 the answer key,
+   3 Workings, and 4 gives up the words beside ✂ and 🙋 (their icons stay, and
+   their names for a screen reader). The buttons are MOVED, never copied, as the
+   header's are. A phone keeps its one row that swipes. Once folded it stays so
+   until the width changes: a button must not come and go under a finger. */
+var toolbarFit = function () {};     // asked by the 🔑 chip as the key check begins and ends
+(function toolbarFitBind() {
+  var bar = $('wsTop');
+  if (!bar || typeof window.ResizeObserver !== 'function' || !window.matchMedia) return;
+  var STEPS = { wsBoardBtn: 1, printBtn: 1, keyChip: 2, inkToggleBtn: 3 }, ROWS = 2;
+  var slots = Object.keys(STEPS).map(function (id) {
+    var button = $(id), slot = document.createComment(id);
+    button.before(slot);
+    return { at: STEPS[id], button: button, slot: slot };
+  });
+  var menu = document.createElement('div');
+  menu.className = 'moreMenu'; menu.id = 'wsMore'; menu.hidden = true;
+  menu.innerHTML = '<button class="toolBtn" id="wsMoreBtn" type="button" aria-expanded="false" aria-controls="wsMorePanel" aria-label="More tools" title="More: print, whiteboard, answer key">' +
+    '<svg class="toolIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button>' +
+    '<div class="morePanel" id="wsMorePanel" hidden></div>';
+  $('saveBtn').before(menu);
+  var more = menu.firstChild, panel = menu.lastChild, fold = 0, width = 0;
+  function open(yes) {
+    panel.hidden = !yes; more.setAttribute('aria-expanded', yes ? 'true' : 'false');
+    // It hangs from whichever edge of ⋯ has the room.
+    var left = yes && menu.getBoundingClientRect().right < panel.offsetWidth + 12;
+    panel.style.left = left ? '0' : ''; panel.style.right = left ? 'auto' : '';
+  }
+  function place() {
+    bar.setAttribute('data-fold', fold);
+    slots.forEach(function (s) {
+      // While pages are held back for the key check, 🔑 is what the line above them says to tap.
+      var inside = fold >= s.at && !(s.button.id === 'keyChip' && wsKey.scanPending);
+      if (inside !== (s.button.parentNode === panel)) { if (inside) panel.appendChild(s.button); else s.slot.after(s.button); }
+    });
+    menu.hidden = !fold;
+    if (!fold) open(false);
+  }
+  function rows() {
+    var n = 0, foot = -1;
+    Array.prototype.forEach.call(bar.children, function (c) {
+      if (!c.offsetWidth) return;
+      if (c.offsetTop >= foot) n++;
+      foot = Math.max(foot, c.offsetTop + c.offsetHeight);
+    });
+    return n;
+  }
+  function layout() {
+    if (!bar.clientWidth) return;
+    var held = bar.contains(document.activeElement) ? document.activeElement : null, was = fold;
+    if (bar.clientWidth !== width) { width = bar.clientWidth; fold = 0; place(); }
+    // The one row that swipes, in the stylesheet's own words.
+    if (window.matchMedia('(max-width: 640px), (max-height: 500px)').matches) return;
+    while (fold < 4 && rows() > ROWS) { fold++; place(); }
+    if (held && was !== fold && document.activeElement !== held && held.isConnected) held.focus({ preventScroll: true });
+  }
+  new window.ResizeObserver(layout).observe(bar);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { width = 0; layout(); });
+  more.addEventListener('click', function () { open(panel.hidden); });
+  panel.addEventListener('click', function (e) { if (e.target.closest('button')) { open(false); more.focus({ preventScroll: true }); } }, true);
+  document.addEventListener('pointerdown', function (e) { if (!panel.hidden && !menu.contains(e.target)) open(false); }, true);
+  document.addEventListener('focusin', function (e) { if (!panel.hidden && !menu.contains(e.target)) open(false); });
+  menu.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || panel.hidden) return;
+    e.preventDefault(); e.stopPropagation(); open(false); more.focus();
+  });
+  var checking = null;
+  toolbarFit = function (now) {
+    if (now) { layout(); return; }
+    if (checking === wsKey.scanPending) return;
+    checking = wsKey.scanPending; width = 0; layout();
   };
   layout();
 })();

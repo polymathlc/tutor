@@ -7014,7 +7014,7 @@ ok('the pages are rasterised through the one door', /await ensurePageRaster\(p\)
 ok('…and composited, so what the student wrote prints with them',
    /compositeJpeg\(p, PRINT_MAX_SIDE/.test(PRINT));
 ok('a sheet that came out empty says so rather than opening a blank dialog',
-   /if \(!sheet\.firstChild\)/.test(PRINT));
+   /if \(!ready\.length\) \{ toast\(/.test(PRINT));
 ok('the box being typed in is committed first', /commitActiveTextEdit\(\)/.test(PRINT));
 
 /* printThis hides `body > *:not(.printMe)`, so a sheet nested anywhere in
@@ -7440,7 +7440,7 @@ ok('the row itself is transparent to taps', /fo\.style\.pointerEvents = 'none';/
 /* 🔒 LOCKED IN POSITION. Five surfaces ask one predicate. */
 ok('a lock is one flag, read in one place',
    /function annLocked\(a\) \{ return !!\(a && a\.locked\); \}/.test(html));
-ok('the eraser steps over a locked picture', /if \(annLockedId\(id\)\) continue;/.test(html),
+ok('the eraser steps over a locked picture', /function eraseAlong[\s\S]{0,1200}return a\.page === p\.num && !annLocked\(a\);/.test(html),
    'rubbing a stroke off a picture must not take the picture with it');
 ok('the select tool selects it and does not pick it up',
    /if \(annLockedId\(id\)\) return;/.test(html));
