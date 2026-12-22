@@ -15280,9 +15280,12 @@ function lastGoKeep(w) {
 /* What a save says of the marks: this go's, or the last one's while this one has none. */
 function marksForDoc() {
   var d = diagSummary(), m = markForSave();
-  if (d || m.runAt || _lastGo.epoch !== wsEpoch) return { score: scoreOf(), diagnostic: d };
+  // `last` is always said: a save is MERGED into the document, so one left out stayed as it was,
+  // and the marks of the new go read "Last go" for good.
+  var now = Object.assign(scoreOf(), { last: false });
+  if (d || m.runAt || _lastGo.epoch !== wsEpoch) return { score: now, diagnostic: d };
   var s = _lastGo.score;
-  return { score: s && s.attempted ? { correct: s.correct, attempted: s.attempted, last: true } : scoreOf(), diagnostic: _lastGo.diagnostic };
+  return { score: s && s.attempted ? { correct: s.correct, attempted: s.attempted, last: true } : now, diagnostic: _lastGo.diagnostic };
 }
 function scoreWords(s) { return (s.last ? 'Last go ' : '') + '✅ ' + s.correct + '/' + s.attempted; }
 
@@ -20589,7 +20592,7 @@ function myMistakes() {
   papers.forEach(function (w) { ownIds[w.id] = true; });
   var kids = myStudents.map(function (s) {
     var subs = studentSubjectList(s), ids = {};
-    papers.forEach(function (w) { if (w.child ? w.child === s.name : w.level && w.level === s.level && (!w.subject || subs.indexOf(w.subject) !== -1)) ids[w.id] = true; });
+    papers.forEach(function (w) { if (w.child ? w.child === s.name : w.children ? w.children.indexOf(s.name) !== -1 : w.level && w.level === s.level && (!w.subject || subs.indexOf(w.subject) !== -1)) ids[w.id] = true; });
     return { st: s, subs: subs, ids: ids };
   });
   function isFor(m, k) { return mistakeIsFor(m, k.st, k.subs, k.ids, ownIds, names); }
@@ -26879,7 +26882,7 @@ async function versionLook() {
 }
 document.addEventListener('visibilitychange', function () { if (!document.hidden) versionLook(); });
 $('newVersionGo').addEventListener('click', function () {
-  if (dirty || savingNow || marking.running || Object.keys(strays).length || uploadsGoing.length || _freshBusy) {
+  if (dirty || savingNow || marking.running || Object.keys(strays).length || uploadsGoing.length || uploadJob || _freshBusy) {
     toast('Your work is still being saved or marked. Try again in a moment.', 5000);
     return;
   }
@@ -36034,7 +36037,7 @@ async function takeTheirs(job, d) {
   var was = job.base.meta, m = bodyMerge(bodyParse(job.body), theirs, syncHashes(job.base));
   SAVE_META.forEach(function (k) { if (job.meta[k] === was[k]) { delete job.payload[k]; job.meta[k] = d[k] || ''; } });
   job.payload.attempts = Math.max(Number(job.payload.attempts) || 1, Number(d.attempts) || 1);
-  if (m.fromThem.marking) { delete job.payload.score; delete job.payload.diagnostic; }
+  if (m.fromThem.marking || (d.diagnostic && !job.payload.diagnostic)) { delete job.payload.score; delete job.payload.diagnostic; }
   if (m.key) {
     job.payload.keyPages = m.key.pages || [];
     job.payload.keyPath = m.key.path || '';
@@ -36084,6 +36087,7 @@ function mergeIntoPage(theirs, d, raw) {
   if (m.fromThem.hints) hints = m.hints;
   if (m.fromThem.chat) chat = m.chat;
   if (m.fromThem.marking) applyMarkingBody(m.marking);
+  if (d.diagnostic) lastGoKeep(d);                 // marked and done again over there: those marks are on no page, only on the document
   if (m.fromThem.key) {
     applyKeyBody(m.key || {}, { sharedPdf: wsKey.shared });
     // The teacher's word is newer than another device's copy of it.
@@ -36714,7 +36718,7 @@ async function readWorksheets(seq) {
         });
       });
     }
-    ownSheets = out.map(function (w) { return { id: w.id, level: w.level || '', subject: w.subject || '', child: w.child || '' }; });   // 👧👦 whose mistake is whose
+    ownSheets = out.map(function (w) { return { id: w.id, level: w.level || '', subject: w.subject || '', child: w.child || '', children: w.children || null }; });   // 👧👦 whose mistake is whose
     papersName(out, uid);
     worksheets = out.filter(canSeeWorksheet);
     worksheetsLoaded = true;
@@ -37978,7 +37982,7 @@ function freshPick(sheets, book, st, subs, many, uid, names) {
       // 👧👦 A paper that says whose it is goes with that child, whatever its level. One of a child
       // who is not on the sign-in any more is nobody's to delete.
       if (w.child && (names || []).filter(function (n) { return n === w.child; }).length < 2) return w.child === st.name;
-      if (!w.level || w.level !== st.level) return false;
+      if (w.children || !w.level || w.level !== st.level) return false;       // it may be the other child's work
       return !w.subject || subs.indexOf(w.subject) !== -1;
     });
   }
@@ -38978,7 +38982,7 @@ async function handleUpload(files) {
      PDFs into the one viewer and each ends up holding the other's pages. It
      waits until the first is safely on the shelf (`free`), not until it has
      been read and checked. */
-  var before = uploadJob, free = null, owner = currentUser.uid;
+  var before = uploadJob, free = null, owner = currentUser.uid, asked = openSeq;
   var turn = uploadJob = new Promise(function (r) { free = r; });
   s.free = solo ? free : null;
   try {
@@ -38986,6 +38990,8 @@ async function handleUpload(files) {
       toast('“' + pdfBaseName(pdfs[0]) + '”' + (solo ? ' goes' : ' and the rest go') + ' up next, as soon as the one before is in.', 6000);
       await before;
       if (!currentUser || currentUser.uid !== owner) return;
+      // Something else was opened, or another child chosen, while it waited: it goes in behind that.
+      s.moved = openSeq !== asked && !(uploadLast && uploadLast.seq === openSeq);
     }
     await uploadPile(pdfs, s, solo, skipped, over, owner);
     // On the shelf under the name the read may have given it, wherever the
@@ -39011,7 +39017,7 @@ async function uploadPile(pdfs, s, solo, skipped, over, owner) {
       // scheme over ten papers would key nine of them wrongly.
       // (Another paper asked for since the last one? Then this pile no longer
       // has the screen, and none of it may take the page back.)
-      var out = n && s.seq !== undefined && openSeq !== s.seq ? null
+      var out = (n ? s.seq !== undefined && openSeq !== s.seq : s.moved) ? null
         : await uploadOne(pdfs[n], s, n === 0 ? s.keyFile : null, solo);
       if (!out) {
         var at = s.landed.length + failed.length;          // how far the pile really got
@@ -39024,8 +39030,8 @@ async function uploadPile(pdfs, s, solo, skipped, over, owner) {
         // Another paper was opened: it stays open, and the rest of the pile
         // goes onto the shelf behind it.
         quiet = pdfs.length - at;
-        s.keyNow = null;
         for (n = at; n < pdfs.length; n++) {
+          s.keyNow = n ? null : s.keyFile;
           try { await uploadQuietly(pdfs[n], s, uploadName(pdfs[n], s, solo).name); }
           catch (e) { console.error(e); failed.push(pdfBaseName(pdfs[n])); }
           if (!currentUser || currentUser.uid !== owner) return;
@@ -40335,6 +40341,11 @@ function paperIsFor(w, st, kids) {
     if (named.length === 1) return named[0] === st;
     if (!named.length) return true;
   }
+  // Two were in one level when one was moved up, and nobody can say which: both (see `nameFamilyPapers`).
+  if (w.children) {
+    var some = kids.filter(function (k) { return w.children.indexOf(k.name) !== -1; });
+    return !some.length || some.indexOf(st) !== -1;
+  }
   if (!w.level) return true;           // uploaded before papers had one
   var could = kids.filter(function (k) { return k.level === w.level; });
   var takes = could.filter(function (k) { return !w.subject || studentSubjectList(k).indexOf(w.subject) !== -1; });
@@ -40381,7 +40392,7 @@ function papersOfSiblings() {
 function papersToName(papers, kids, now) {
   kids = kids || [];
   if (kids.length < 2) return [];
-  var bare = (papers || []).filter(function (w) { return w && w.id && !w.child && w.level; });
+  var bare = (papers || []).filter(function (w) { return w && w.id && !w.child && !w.children && w.level; });
   if (bare.some(function (w) { return !kids.some(function (k) { return k.level === w.level; }); })) return [];
   var year = new Date(now).getFullYear(), out = [];
   bare.forEach(function (w) {

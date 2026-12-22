@@ -7,7 +7,9 @@ Guidance for Claude when working in this repo.
 - **`child` on a worksheet** (`paperIsFor`, `paperCreate`): whose paper it is, on sign-ins with 2+ children. One child sees
   every paper the sign-in owns, whatever its level; the level only decides which set papers are offered. The teacher's
   Edit access names a family's old papers on the server before it changes a level (`nameFamilyPapers`). `paperChild()` is
-  who a marking run is filed for, never the child on screen.
+  who a marking run is filed for, never the child on screen. **`children`** (written by the server only) is on an old paper
+  of two children who were in one level when one of them was moved up: both see it, and it is never named after one.
+- **`score.last` is always written**, true or false: a save is `set(…, { merge: true })`, which keeps what is left out of a map.
 - **`setOwed` on a teacher's paper** is a promise to set it, written with the paper and taken off only by the transaction
   that sets it. `owedWork` finishes it behind the screen. The key helpers take `options.on`, meaning which paper.
 - **`openLetGo()`** must be called by anything that chooses another screen or child: a paper still opening lets go.

@@ -3063,7 +3063,8 @@ ok('…and the fold is told the subject and level, or nothing is filed',
    /_markFoldRows\(rows, \[num\], out, ctx\);/.test(assembleSrc));
 ok('the reply shape asks for the objective id', /"lo":"the learning objective/.test(html));
 const saveSrc = html.slice(html.indexOf('async function performSave('), html.indexOf('function applyWorksheetBody('));
-ok('the summary rides every save beside the score', /score: marks\.score,[\s\S]{0,300}diagnostic: marks\.diagnostic,/.test(saveSrc) && /return \{ score: scoreOf\(\), diagnostic: d \};/.test(html));
+ok('the summary rides every save beside the score', /score: marks\.score,[\s\S]{0,300}diagnostic: marks\.diagnostic,/.test(saveSrc) && /return \{ score: now, diagnostic: d \};/.test(html));
+ok('…and always says whether it is the last go’s: a save is merged, and one left out stays', /var now = Object\.assign\(scoreOf\(\), \{ last: false \}\);/.test(html));
 ok('a filed mistake carries its objective', /lo: it\.lo \|\| '',\s*sylTopic: it\.sylTopic \|\| '',/.test(html));
 ok('the report draws the table', /body\.appendChild\(diagTableNode\(dg\.groups/.test(html));
 ok('…and the copy prints it', /DIAGNOSTIC — BY TOPIC AND LEARNING OBJECTIVE/.test(html));
@@ -4711,6 +4712,8 @@ ok('a P3 student stored as "both" does NOT get the maths worksheet the class was
   eq('a level nobody is in: everybody\'s, never nobody\'s', whose({ level: 'P3', subject: 'science' }), 'Mei,Jun');
   eq('a name nobody has any more: everybody\'s', whose({ child: 'Mei Ling', level: 'P5', subject: 'math' }), 'Mei,Jun');
   eq('a subject nobody in that level takes stays with the level', whose({ level: 'P5', subject: 'science' }), 'Jun');
+  eq('two were in its level when one moved up: both, not the one left behind', whose({ children: ['Mei', 'Jun'], level: 'P5', subject: 'math' }), 'Mei,Jun');
+  eq('…and a third child does not see it', [mei, jun, { name: 'Ann', level: 'P5', subject: 'math' }].filter((k, i, all) => S.paperIsFor({ children: ['Mei', 'Jun'], level: 'P5' }, k, all)).map(k => k.name).join(), 'Mei,Jun');
   ok('with one child everything is theirs', S.paperIsFor({ child: 'Somebody else', level: 'P1' }, mei, [mei]));
   const now = Date.UTC(2026, 11, 22), at = Date.UTC(2026, 8, 1), p = (id, level, o) => ({ id, level, createdAt: at, ...o });
   const named = (papers, k = kids, t = now) => S.papersToName(papers, k, t).map(x => x.id + ':' + x.child);
@@ -4718,6 +4721,7 @@ ok('a P3 student stored as "both" does NOT get the maths worksheet the class was
   eq('…never when two are in it', named([p('a', 'P5')], [{ ...mei, level: 'P5' }, jun]), []);
   eq('…never when a paper shows that somebody has already been moved up', named([p('a', 'P5'), p('b', 'P4')]), []);
   eq('…never a paper of another school year', named([p('a', 'P5')], kids, Date.UTC(2027, 0, 5)), []);
+  eq('…never one that is kept for two', named([p('a', 'P5', { children: ['Mei', 'Jun'] })]), []);
   eq('…and not with one child', named([p('a', 'P5')], [jun]), []);
 }
 /* Hiding somebody's own work with no explanation is worse than showing it,

@@ -35,15 +35,22 @@ function selectStudent(profile, index, expected) {
   return entry;
 }
 // Whose paper each one is, going by the children's levels as they stand: `child` on a worksheet is the
-// name on the sign-in (see WHOSE PAPER IS IT in index.html). Only where there is no doubt.
+// name on the sign-in (see WHOSE PAPER IS IT in index.html). Only where there is no doubt. Where two are in
+// that level both see it today, and `children` says so: with one of them moved up, the level alone would make
+// it the other's, and at that one's move it would have been given their name for good.
 function papersToName(profile, papers) {
   const kids = studentEntries(profile).map(entry => entry.student);
-  const bare = papers.filter(paper => !paper.child && paper.level);
+  const bare = papers.filter(paper => !paper.child && !paper.children && paper.level);
   // A paper of a level nobody is in: somebody was moved up before this was kept, so levels prove nothing.
   if (kids.length < 2 || bare.some(paper => !kids.some(kid => kid.level === paper.level))) return [];
   return bare.flatMap(paper => {
     const who = kids.filter(kid => kid.level === paper.level);
-    return who.length === 1 && kids.filter(kid => kid.name === who[0].name).length === 1 ? [{ ...paper, child: who[0].name }] : [];
+    if (who.length > 1) {
+      // As the shelf shows it: those of them who take its subject, if any does.
+      const take = who.filter(kid => !paper.subject || kid.subject === paper.subject || (kid.subject === 'both' && /^(math|science)$/.test(paper.subject)));
+      return [{ ...paper, children: (take.length ? take : who).map(kid => kid.name) }];
+    }
+    return kids.filter(kid => kid.name === who[0].name).length === 1 ? [{ ...paper, child: who[0].name }] : [];
   });
 }
 function rejectProtectedProfile(profile) {
@@ -110,8 +117,8 @@ function createCentreRepository(db, auth) {
   async function nameFamilyPapers(targetUid, profile) {
     try {
       if (studentEntries(profile).length < 2) return;
-      const papers = (await db.collection('tutorWorksheets').where('ownerUid', '==', targetUid).select('level', 'child').get()).docs;
-      await Promise.allSettled(papersToName(profile, papers.map(doc => ({ ref: doc.ref, ...doc.data() }))).map(paper => paper.ref.update({ child: paper.child })));
+      const papers = (await db.collection('tutorWorksheets').where('ownerUid', '==', targetUid).select('level', 'subject', 'child', 'children').get()).docs;
+      await Promise.allSettled(papersToName(profile, papers.map(doc => ({ ref: doc.ref, ...doc.data() }))).map(paper => paper.ref.update(paper.child ? { child: paper.child } : { children: paper.children })));
     } catch (error) { console.warn('centre_papers_not_named'); }
   }
   async function updateStudent(actorUid, targetUid, index, student, expected, time) {

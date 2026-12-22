@@ -167,7 +167,10 @@ test('moving a child up a level names the family\'s old papers first, while the 
   assert.deepEqual(papers, { old: { level: 'P5', child: 'Ada' }, hers: { level: 'P4', child: 'Grace' }, named: { level: 'P4', child: 'Ada' }, none: {} });
   assert.equal(h.records.get('studentProfiles/parent').tutorOnboard.students[0].level, 'P6');
   const of = (students, list) => papersToName({ tutorOnboard: { students } }, list).map(p => p.child);
-  assert.deepEqual(of([student, { ...second, level: 'P5' }], [{ level: 'P5' }]), [], 'two in one level: nobody can say');
+  const both = (students, list) => papersToName({ tutorOnboard: { students } }, list).map(p => [p.child, p.children]);
+  assert.deepEqual(both([student, { ...second, level: 'P5' }], [{ level: 'P5' }]), [[undefined, ['Ada', 'Grace']]], 'two in one level: nobody can say, so it is kept for both');
+  assert.deepEqual(both([student, { ...second, level: 'P5' }], [{ level: 'P5', subject: 'math' }]), [[undefined, ['Ada']]], '…of those who take its subject, as the shelf has it');
+  assert.deepEqual(both([{ ...student, level: 'P6' }, { ...second, level: 'P5' }], [{ level: 'P5', children: ['Ada', 'Grace'] }]), [], 'with one of them moved up it is not the other\'s');
   assert.deepEqual(of([student, second], [{ level: 'P5' }, { level: 'P3' }]), [], 'somebody has been moved up before');
   assert.deepEqual(of([student], [{ level: 'P5' }]), []);
 });
