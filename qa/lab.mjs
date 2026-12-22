@@ -243,7 +243,8 @@ export async function startLab() {
     const init = firebase.initializeApp.bind(firebase); let done = false;
     firebase.initializeApp = (c, n) => { const app = init(c, n); if (done) return app; done = true;
       const a = firebase.auth(); a.useEmulator('http://127.0.0.1:9099', { disableWarnings: true });
-      if (!/Chrom/.test(navigator.userAgent)) firebase.firestore().settings({ experimentalForceLongPolling: true, merge: true }); firebase.firestore().useEmulator('127.0.0.1', 8080, { merge: true }); firebase.storage().useEmulator('127.0.0.1', 9199); firebase.functions().useEmulator('127.0.0.1', ${apiPort});
+      firebase.firestore().useEmulator('127.0.0.1', 8080, { merge: true }); firebase.storage().useEmulator('127.0.0.1', 9199); firebase.functions().useEmulator('127.0.0.1', ${apiPort});
+      if (!/Chrom/.test(navigator.userAgent)) firebase.firestore().settings({ experimentalForceLongPolling: true, experimentalAutoDetectLongPolling: false, merge: true });  /* Playwright's WebKit holds a streamed reply back until it ends */
       const go = () => { const u = window.__qaUser; if (!u) return Promise.reject(Object.assign(new Error('closed'), { code: 'auth/popup-closed-by-user' }));
         return a.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(JSON.stringify({ sub: u.sub, email: u.email, email_verified: true, name: u.name }))); };
       a.signInWithPopup = go; a.signInWithRedirect = go; return app; };
