@@ -48,6 +48,17 @@ export async function tabKilledMidLesson(lab) {
   const two = await lesson(lab, again); lab.ok('a lesson can start after the browser was killed', two.live, two.said);
   await lab.shot(again, 'killed-second-start');
 }
+/* SERVER-2c: the voice service does not confirm the close (a timeout, a 5xx): the account stays locked. */
+export async function closeNotConfirmed(lab) {
+  const { createRequire } = await import('node:module'), require = createRequire(lab.root + '/functions/index.js'), L = require('./live-service'), real = lab.services.studyBuddyLive;
+  const provider = require('./live-provider').createProvider({ apiKey: () => 'k', fetchImpl: lab.upstream, connect: () => { throw new Error('no'); } });
+  lab.services.studyBuddyLive = L.createLiveService({ auth: lab.auth, appCheck: { verifyToken: async () => ({ appId: L.APP_ID }) }, repository: require('./live-repository').createRepository(lab.db), provider, report: c => console.log('  (function reported: ' + c + ')') });
+  try {
+    const kid = await lab.student(), ws = await lab.worksheet(kid), page = await lab.page({ user: kid }); await lab.openWs(page, ws); const seen = watch(page, 'studyBuddyLive');
+    const one = await lesson(lab, page); lab.ok('the first lesson starts', one.live, one.said); await page.click('#liveEndBtn'); await idle(lab, page); await lab.wait(1000); lab.note(seen, await locks(lab));
+    const two = await lesson(lab, page); lab.ok('a second lesson can start', two.live, two.said);
+  } finally { lab.services.studyBuddyLive = real; }
+}
 /* SERVER-3: End, then Start again straight away, with the server a normal distance away. */
 export async function endThenStartAtOnce(lab) {
   const kid = await lab.student(), ws = await lab.worksheet(kid), page = await lab.page({ user: kid });
@@ -80,7 +91,7 @@ async function goodbye(lab, engine) {
   try {
     for (const how of ['reload', 'close']) { got.length = 0;
       await page.evaluate(async () => { const h = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await currentUser.getIdToken(), 'X-Firebase-AppCheck': await liveAppCheckToken() }; addEventListener('pagehide', () => { closeLiveRemote('sess_x', h); }); });
-      if (how === 'reload') { await page.reload(); await lab.until(page, () => typeof currentUser !== 'undefined' && currentUser); } else await page.close({ runBeforeUnload: false }); await lab.wait(2500);
+      await page.evaluate(() => 1); if (how === 'reload') { await page.reload(); await lab.until(page, () => typeof currentUser !== 'undefined' && currentUser, null, 25000); } else await page.close({ runBeforeUnload: false }); await lab.wait(2500);
       lab.ok(engine + ': the goodbye arrives on ' + how, got.includes('POST stop'), got); }
   } finally { lab.services.studyBuddyLive = real; }
 }

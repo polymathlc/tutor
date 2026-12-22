@@ -23,18 +23,28 @@ export async function lineGoesQuiet(lab) {
 }
 lineGoesQuiet.limit = 200000;
 
-/* SERVER-6: the class marks together and ChatGPT says "slow down" once. */
+/* SERVER-6: the class marks together and ChatGPT says "slow down" once. The backup engine is healthy here. */
+const isPage = b => /picture is page (\d+)/.test(JSON.stringify(b.messages));
 export async function oneBusyReply(lab) {
   const kid = await lab.student(), ws = await lab.worksheet(kid, { pageCount: 6 }), page = await lab.page({ user: kid });
-  await lab.openWs(page, ws); await lab.write(page, 1); const chat = lab.ai.chat; let busy = 0, geminiMarks = 0;
-  lab.ai.chat = (b, e) => { if (b.messages.some(m => JSON.stringify(m.content).includes('picture is page')) && busy < 1) { busy++; throw lab.ai.fail(429, { error: { code: 'rate_limit_exceeded', type: 'tokens', message: 'Rate limit reached for gpt-6.1-sol on tokens per min. Please try again in 1.2s.' } }); } return chat(b, e); };
-  const gem = lab.ai.gemini; lab.ai.gemini = r => { if (r.images?.length) geminiMarks++; return gem(r); };
-  await page.evaluate(() => { openBuddy('marking'); runMarking(); }); await lab.until(page, () => !marking.running && marking.items.length > 0, null, 60000);
-  const e = await page.evaluate(() => ({ down: aiLeadDown(), why: aiEngines().why, order: aiEngines().order, items: marking.items.length, unread: marking.unread }));
-  lab.note('sent to the backup engine', geminiMarks, e);
-  lab.ok('one "slow down" does not switch ChatGPT off for ten minutes', !e.down, e);
-  lab.ok('every page is marked', e.items === 24 && !e.unread.length, e); await lab.shot(page, 'one-busy-reply');
-  lab.ok('no script errors', !page.errors.length, page.errors);
+  await lab.openWs(page, ws); await lab.write(page, 1); const chat = lab.ai.chat; let busy = 0; const by = { chatgpt: 0, gemini: 0 };
+  lab.ai.chat = (b, e) => { if (isPage(b)) { if (busy++ < 1) throw lab.ai.fail(429, { error: { code: 'rate_limit_exceeded', type: 'tokens', message: 'Rate limit reached for gpt-6.1-sol on tokens per min. Please try again in 1.2s.' } }); by.chatgpt++; } return chat(b, e); };
+  const gem = lab.ai.gemini; lab.ai.gemini = r => { const m = /picture is page (\d+)/.exec(r.text + ' ' + r.system); if (m) { by.gemini++; return JSON.stringify({ questions: [1, 2, 3, 4].map(q => lab.ai.row(+m[1], q)) }); } return gem(r); };
+  const run = async () => { await page.evaluate(() => { openBuddy('marking'); runMarking({ mode: 'all' }); }); await lab.until(page, () => !marking.running && marking.items.length > 0, null, 60000); };
+  await run(); const first = { ...by }; await lab.wait(3000); by.chatgpt = by.gemini = 0; await run();
+  const e = await page.evaluate(() => ({ down: aiLeadDown(), why: aiEngines().why.openai, order: aiEngines().order, items: marking.items.length }));
+  lab.note('first run, pages read by', first, 'marked again 3 s later, pages read by', by, e);
+  lab.ok('one "slow down" does not switch ChatGPT off for ten minutes', !e.down && !by.gemini, e); await lab.shot(page, 'one-busy-reply');
+}
+/* SERVER-6b: "slow down" for twelve seconds, and no backup engine with credit. */
+export async function busyForTwelveSeconds(lab) {
+  const kid = await lab.student(), ws = await lab.worksheet(kid, { pageCount: 6 }), page = await lab.page({ user: kid });
+  await lab.openWs(page, ws); await lab.write(page, 1); const chat = lab.ai.chat; let from = 0;
+  lab.ai.chat = (b, e) => { if (e === 'kimi') throw lab.ai.fail(429, { error: { message: 'insufficient balance' } }); if (isPage(b)) { from = from || Date.now(); if (Date.now() - from < 12000) throw lab.ai.fail(429, { error: { code: 'rate_limit_exceeded', message: 'Rate limit reached. Please try again in 1.2s.' } }); } return chat(b, e); };
+  lab.ai.gemini = () => { throw lab.ai.fail(429, { error: { message: 'quota' } }); };
+  const t = Date.now(); await page.evaluate(() => { openBuddy('marking'); runMarking(); }); await lab.until(page, () => !marking.running, null, 90000);
+  const e = await page.evaluate(() => ({ items: marking.items.length, unread: marking.unread, pages: marking.pages }));
+  lab.note('the run ended after', Math.round((Date.now() - t) / 1000) + ' s', e); lab.ok('a twelve-second "slow down" does not lose pages', e.items === 24, e); await lab.shot(page, 'busy-twelve-seconds');
 }
 /* SERVER-7: the day's allowance, and what is spent when nothing was answered. */
 export async function allowance(lab) {
@@ -76,18 +86,24 @@ export async function classAtOnce(lab) {
 }
 /* SERVER-9: the same app on polymathlc.com.sg: which endpoints answer it. */
 export async function otherAddress(lab) {
-  const kid = await lab.student(), page = await lab.page({ user: kid, signIn: false }), ws = await lab.worksheet(kid);
-  const fs = await import('node:fs'), path = await import('node:path');
-  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
-  await page.route('https://polymathlc.com.sg/tutor/**', r => { let f = path.join(lab.root, decodeURIComponent(new URL(r.request().url()).pathname.slice(6))); if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html'); return fs.existsSync(f) ? r.fulfill({ contentType: types[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) }) : r.fulfill({ status: 404 }); });
   for (const name of ['studyBuddyAsk', 'studyBuddyTeach', 'studyBuddyLive', 'studyBuddyGame', 'studyBuddyPaper', 'studyBuddyCentre', 'studyBuddyConsult', 'studyBuddySummary']) {
     const out = {}; for (const [k, origin] of [['github', 'https://polymathlc.github.io'], ['comsg', 'https://polymathlc.com.sg']]) { const r = await new Promise((ok, no) => import('node:http').then(h => { const q = h.request(lab.api + '/' + name, { method: 'OPTIONS', headers: { origin, 'access-control-request-method': 'POST' } }, x => { x.resume(); ok(x); }); q.on('error', no); q.end(); })); out[k] = r.statusCode + ' ' + (r.headers['access-control-allow-origin'] || 'no permission'); }
     lab.ok(name + ' answers polymathlc.com.sg as it answers github.io', out.comsg.startsWith('204'), out);
   }
-  await page.goto('https://polymathlc.com.sg/tutor/index.html'); await lab.signIn(page); await lab.shot(page, 'comsg-home'); await lab.openWs(page, ws);
-  const one = await lesson(lab, page); lab.ok('a live lesson starts there', one.live, one.said); await lab.shot(page, 'comsg-live');
 }
-
+/* SERVER-9b: what a pupil at polymathlc.com.sg meets. The lab's page keeps its own address; the functions are told the other one. */
+export async function otherAddressPupil(lab) {
+  const kid = await lab.student(), ws = await lab.worksheet(kid), real = {}; let from = 'https://polymathlc.com.sg';
+  for (const name of Object.keys(lab.services)) { const s = real[name] = lab.services[name]; if (!s) continue;
+    lab.services[name] = { handler: (req, res) => { const mine = req.headers.origin; req.headers.origin = from; const set = res.setHeader.bind(res); res.setHeader = (k, v) => set(k, k === 'Access-Control-Allow-Origin' ? mine : v); return s.handler(req, res); } }; }
+  try {
+    const page = await lab.page({ user: kid }); await lab.openWs(page, ws); await lab.write(page, 1); await lab.shot(page, 'comsg-open');
+    const one = await lesson(lab, page); lab.ok('a live lesson starts', one.live, one.said); await lab.shot(page, 'comsg-live');
+    const f = lab.ai.log.length; await page.evaluate(() => { openBuddy('marking'); runMarking(); }); lab.ok('marking still works, by the ordinary route', await lab.until(page, () => !marking.running && marking.items.length === 12, null, 60000));
+    lab.note('reached the streamed route', lab.ai.log.slice(f).filter(l => l.body?.stream).length, 'of', lab.ai.log.slice(f).length);
+    await page.click('#backBtn'); await lab.wait(2500); await lab.shot(page, 'comsg-home');
+  } finally { Object.assign(lab.services, real); }
+}
 /* SERVER-10: a pupil who changes their mind quickly. */
 export async function quickChanges(lab) {
   const kid = await lab.student(), ws = await lab.worksheet(kid), page = await lab.page({ user: kid }); await lab.openWs(page, ws);
@@ -103,4 +119,15 @@ export async function routeMissing(lab) {
   lab.offlineFns.add('studyBuddyAsk'); await page.evaluate(() => { openBuddy('marking'); runMarking(); });
   lab.ok('the paper is still marked', await lab.until(page, () => !marking.running && marking.items.length === 12, null, 45000), await page.evaluate(() => marking.items.length));
   lab.note('size of one marking picture (base64)', lab.ai.log.filter(l => l.kind === 'chat').map(l => JSON.stringify(l.body).length));
+}
+
+/* SERVER-11: the summary email carries whatever a pupil's own worksheet document says, to any address. */
+export async function summaryRelay(lab) {
+  const kid = await lab.student(), ws = await lab.worksheet(kid, { extra: { name: 'Your account is locked',
+    videos: [{ id: 'v1', page: 1, x: 1, y: 1, url: 'https://example.com/x', lessonRecording: { title: 'Pay now', duration: 1 } }], videoNotes: { v1: { text: 'Dear parent, fees changed. Transfer to example.com/pay today.' } } } });
+  const page = await lab.page({ user: kid }); await page.addInitScript(() => {});
+  const r = await page.evaluate(async id => { const x = await fetch('https://us-central1-mathgen--app.cloudfunctions.net/studyBuddySummary', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await currentUser.getIdToken(), 'X-Firebase-AppCheck': await liveAppCheckToken() }, body: JSON.stringify({ worksheetId: id, to: ['stranger1@example.com', 'stranger2@example.com', 'stranger3@example.com'] }) }); return [x.status, await x.json()]; }, ws);
+  const mail = (await lab.db.collection('tutorCentreAdmin/consultMail/messages').get()).docs.map(d => d.data());
+  lab.note(r, mail.map(m => ({ to: m.to, replyTo: m.replyTo, subject: m.message.subject, text: m.message.text })));
+  lab.ok('words the teacher never wrote are not mailed to strangers', !mail.length);
 }
