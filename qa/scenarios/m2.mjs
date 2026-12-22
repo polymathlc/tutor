@@ -6,7 +6,7 @@ const subj = async (lab, o) => { const kid = await lab.student({ subject: o.subj
 /* Shapes a marker sometimes sends. */
 export async function oddFields(lab) {
   table(lab, { 1: [Q('1', 'partial', '1/1'), Q('2', 'Correct', '2 / 2', { y: 1 }), Q('3', 'incorrect', '0/2', { y: 2 }), Q('4', 'wrong', '0/2', { y: 3, studentAnswer: '(blank)', feedback: 'You left this blank.' }), Q('5', 'correct', '2/2 marks', { y: 4 }), Q('6', 'correct', '1½/1½', { y: 5 }), Q('7', 'partial', '½/1', { y: 6 })] });
-  const { kid, page } = await start(lab, { pages: 1 }); await press(page); await ended(lab, page); await lab.wait(1200); lab.note(await shown(page), await line(page)); lab.note((await book(lab, kid.uid)).map(m => m.number + m.verdict)); await lab.shot(page, 'odd'); quiet(lab, page);
+  const { kid, page } = await start(lab, { pages: 1 }); await press(page); await ended(lab, page); await lab.wait(1200); lab.note(await shown(page), await line(page)); lab.note((await book(lab, kid.uid)).map(m => m.number + m.verdict)); const it = await shown(page); lab.ok('"Almost" never stands beside full marks', it[0][4] !== '1/1', it[0]); lab.ok('"incorrect" is wrong: it is in the counts and in the book', it[2][3] === 'wrong' && (await book(lab, kid.uid)).some(m => m.number === '3'), it[2]); lab.ok('"(blank)" is a blank', it[3][3] === 'blank', it[3]); lab.ok('"2/2 marks" is 2/2', it[4][4] === '2/2', it[4]); await lab.shot(page, 'odd'); quiet(lab, page);
 }
 /* Exam conditions: what is counted, filed and rewarded. */
 export async function examConditions(lab) {
