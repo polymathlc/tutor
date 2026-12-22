@@ -1,0 +1,44 @@
+import { crowd, Walk, LONG, ZH, NAMES, KEY } from '../r3-look.mjs';
+import { box, free } from '../look-kit.mjs';
+import { ask, join, linked, pupil } from '../class-help.mjs';
+const quiet = (lab, ...ps) => ps.forEach(p => lab.ok('no script errors', !p.errors.length, p.errors));
+/* A lesson on a phone held sideways, with the working line up: every word of the subtitles is on the screen. */
+export async function theSubtitlesOnASidewaysPhone(lab) {
+  const kid = await lab.student({ name: 'Ana Lim' }), id = await lab.worksheet(kid, { pageCount: 1 });
+  for (const release of ['classic', 'published']) for (const size of [[844, 390], [667, 375], [932, 430]]) {
+    lab.release = release; const p = await lab.page({ user: kid, size }); await lab.openWs(p, id); await p.evaluate(() => openBuddy('live')); await p.click('#liveStartBtn'); await lab.until(p, () => liveTutor.phase === 'live', null, 15000); await lab.voice.ask('Why is it divide?'); await lab.until(p, () => document.getElementById('mthPad').checkVisibility(), null, 9000); await lab.voice.say('Look at how many beads there are altogether. What could you do to share them equally into three groups?'); await lab.wait(1200);
+    const s = await box(p, '#liveSubs'), m = await box(p, '#mthPad'); lab.ok(release + ' ' + size[0] + ': the subtitles are on the screen', s && s.t >= 0, { subs: s, pad: m }); if (release === 'classic') await lab.shot(p, 'subs-' + size[0]); await p.evaluate(() => document.getElementById('liveEndBtn').click()); await lab.until(p, () => liveTutor.phase === 'idle'); quiet(lab, p); await p.context().close();
+  }
+}
+theSubtitlesOnASidewaysPhone.limit = 200000;
+/* Every list to choose from has its arrow. */
+export async function everyListLooksLikeOne(lab) {
+  await lab.teacher(); const kid = await crowd(lab, { mistakes: 8, papers: 4 }), P = await lab.page({ user: kid, size: 'ipad', engine: 'webkit' }), T = await lab.page({ user: lab.TEACHER, size: 'laptop' }), bad = [];
+  const look = async (p, what) => bad.push(...(await p.evaluate(() => [...document.querySelectorAll('select')].filter(s => s.checkVisibility() && getComputedStyle(s).appearance === 'none' && getComputedStyle(s).backgroundImage === 'none').map(s => s.id || s.className || s.getAttribute('aria-label')))).map(x => what + ': ' + x));
+  await look(P, 'home'); await P.evaluate(() => openProgress()); await lab.wait(300); await look(P, 'My progress'); await P.locator('.progPractise').click(); await lab.wait(600); await look(P, 'Practise / print mistakes'); await P.keyboard.press('Escape'); await P.evaluate(() => { closeProgress(); openUploadModal(); }); await look(P, 'Upload'); await P.evaluate(() => { document.getElementById('uploadModal').classList.remove('open'); document.getElementById('mistakesBtn').click(); }); await lab.wait(800); await look(P, 'Mistake book');
+  await T.evaluate(() => openPeople()); await lab.wait(600); await T.click('#peopleAddStudent'); await lab.wait(300); await look(T, 'Add centre student'); await lab.shot(T, 'lists-centre'); await T.keyboard.press('Escape'); await T.evaluate(() => { document.getElementById('peopleClose').click(); }); const id = await lab.worksheet(lab.TEACHER, { pageCount: 1 }); await T.reload(); await lab.until(T, () => currentUser && worksheets.length); await lab.openWs(T, id); await T.click('#lessonRecordBtn'); await lab.wait(700); await look(T, 'Record a video'); await lab.shot(T, 'lists-record');
+  lab.ok('every list has its arrow', !bad.length, bad); quiet(lab, P, T);
+}
+/* The new look on an upright iPad: two rows of tools, with a long name and a short one. */
+export async function twoRowsOfToolsInTheNewLook(lab) {
+  const kid = await lab.student({ name: 'Ana Lim' }), a = await lab.worksheet(kid, { pageCount: 1, name: 'Ratio' }), b = await lab.worksheet(kid, { pageCount: 1, name: NAMES[0] }), out = {};
+  for (const release of ['classic', 'published']) for (const size of [[820, 1180], [768, 1024], [834, 1194], [1024, 1366]]) { lab.release = release; const p = await lab.page({ user: kid, size, engine: 'webkit' }); for (const [n, id] of [['short', a], ['long', b]]) { await lab.openWs(p, id); await lab.wait(300); const r = await p.evaluate(() => { let n = 0, foot = -1; for (const c of [...document.getElementById('wsTop').children].filter(c => c.offsetWidth).sort((x, y) => x.offsetTop - y.offsetTop)) { if (c.offsetTop >= foot) n++; foot = Math.max(foot, c.offsetTop + c.offsetHeight); } return n; }); if (r > 2) out[release + ' ' + size[0] + ' ' + n] = r; } if (release === 'published') await lab.shot(p, 'rows-' + size[0], { clip: { x: 0, y: 0, width: size[0], height: 220 } }); await p.context().close(); }
+  lab.ok('two rows at most', !Object.keys(out).length, out);
+}
+/* People on a phone: a figure says what it counts. */
+export async function peopleOnAPhone(lab) {
+  await lab.teacher(); await lab.db.collection('studentProfiles').doc('st').set({ name: 'Caius Tan', email: 'c@example.com', tutorLastSeen: lab.Timestamp.now(), tutorOnboard: { v: 2, parent: 'Parent Tan', enrolled: true, students: [{ name: 'Caius Tan', level: 'P5', subject: 'both' }] }, tutorUsage: { worksheets: 30, questions: 1240, correct: 700, wrong: 300, hints: 88, rungs: 190, activeDays: 41 } });
+  const T = await lab.page({ user: lab.TEACHER, size: 'phone' }); await T.evaluate(() => openPeople()); await lab.wait(900); const r = await T.evaluate(() => [...document.querySelectorAll('.peopleRow .repMarks')].filter(c => c.checkVisibility()).map(c => [c.textContent, getComputedStyle(c, '::before').content])); const heads = await T.evaluate(() => [...document.querySelectorAll('#peopleBody th')].some(h => h.checkVisibility())); await lab.shot(T, 'people-phone'); lab.ok('each number has its name beside it, or the headings are on the screen', heads || r.every(x => x[1] !== 'none' && x[1] !== 'normal' && x[1] !== '""'), { heads, r: r.slice(0, 7) }); quiet(lab, T);
+}
+/* The consults: the log and the pupil's shelf when they are full, and a call on every size. */
+export async function consultsWithSomethingInThem(lab) {
+  await lab.teacher(); const { P, kid } = await pupil(lab, LONG, { size: 'phone' }), now = Date.now(), T0 = lab.Timestamp, w = new Walk(lab, () => true), who = [LONG, ZH, 'Caius Tan', 'Nur Aisyah Binte Mohammad'];
+  await Promise.all(Array.from({ length: 14 }, (_, i) => { const st = ['question', 'answered', 'ended', 'cancelled', 'question'][i % 5], ref = lab.db.collection('tutorConsults').doc(('consult' + i + 'abcdefghijklmnopqrst').slice(0, 20)), t = T0.fromMillis(now - i * 7e6 - 1e6); return ref.set({ status: st, studentUid: kid.uid, studentName: who[i % 4], worksheetName: NAMES[i % 10], worksheetId: 'w' + i, level: 'P5', subject: i % 2 ? 'science' : 'math', at: t, createdAt: t, ...(i % 5 < 2 || i % 5 === 4 ? { question: { ws: 'w' + i, page: 1 + i % 3, text: 'I do not understand why it is divide and not times. '.repeat(1 + i % 4), at: now - i * 7e6 } } : {}), ...(st === 'ended' && i % 2 ? { joinedAt: t } : {}), ...(st === 'answered' ? { answeredAt: t, reply: { url: 'https://firebasestorage.googleapis.com/v0/b/mathgen--app.firebasestorage.app/o/tutor-worksheets%2Flesson-consult-x.mp4?alt=media', path: 'tutor-worksheets/lesson-consult-' + ref.id + '-1700000000.mp4', duration: 65000, note: 'Have a look at the second line again.', at: now } } : {}) }); }));
+  const Ts = await Promise.all([['laptop', [1366, 768]], ['ipad', [820, 1180]], ['phone', [390, 844]]].map(async ([n, size]) => [n, await lab.page({ user: lab.TEACHER, size })]));
+  for (const [n, p] of Ts) await w.go(p, n, [['log', async q => { await q.evaluate(() => document.getElementById('consultLogBtn').click()); }, { wait: 1200 }], ['log-all', async q => { await q.locator('.caChip', { hasText: 'All' }).click(); }]]);
+  await w.go(P, 'pupil', [['shelf', async q => { await q.evaluate(() => { showView('home'); document.getElementById('consultLogBtn').click(); }); }, { wait: 1200 }]]); await P.keyboard.press('Escape'); for (const [, p] of Ts) await p.keyboard.press('Escape');
+  await lab.openWs(P, await P.evaluate(() => worksheets[0].id)); lab.ok('asked', await ask(lab, P)); await w.go(P, 'pupil', [['waiting', async () => {}, { wait: 600 }]]); for (const [n, p] of Ts) await w.go(p, n, [['ringing', async () => {}, { wait: 900 }]]);
+  await join(Ts[1][1], 'Muhammad'); lab.ok('the call connects', await linked(lab, P)); await w.go(Ts[1][1], 'ipad', [['room', async () => {}, { wait: 2000 }]]); await w.go(P, 'pupil', [['on-call', async () => {}, { wait: 900 }]]);
+  await Ts[1][1].setViewportSize({ width: 390, height: 844 }); await w.go(Ts[1][1], 'phone', [['room', async () => {}, { wait: 900 }]]); await P.setViewportSize({ width: 844, height: 390 }); await w.go(P, 'pupil-side', [['on-call', async () => {}, { wait: 900 }]]); w.say(); quiet(lab, P, ...Ts.map(x => x[1]));
+}
+consultsWithSomethingInThem.limit = 200000;

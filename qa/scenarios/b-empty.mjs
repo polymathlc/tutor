@@ -16,3 +16,14 @@ export async function aNewAccount(lab) {
   w.say();
 }
 aNewAccount.limit = 300000;
+
+/* The line is gone, the paper's file is gone, the AI is gone. */
+export async function whenThingsFail(lab) {
+  const w = new Walk(lab, () => true), kid = await lab.student({ name: 'Ana Lim' }); const id = await lab.worksheet(kid, { pageCount: 1, body: { annotations: [], hints: [], chat: [], marking: { items: [] }, key: KEY } }), lost = await lab.worksheet(kid, { name: 'A paper whose file is gone', pageCount: 1 }); await lab.bucket.file('tutor-worksheets/' + lost + '.pdf').delete();
+  lab.ai.chat = () => { throw lab.ai.fail(429, { error: { code: 'insufficient_quota' } }); }; lab.ai.gemini = () => { throw lab.ai.fail(429, {}); }; lab.ai.responses = () => { throw lab.ai.fail(500, {}); };
+  await Promise.all([['phone', [390, 844], 'webkit'], ['ipadWide', [1180, 820], 'chromium']].map(async ([n, size, engine]) => { const p = await lab.page({ user: kid, size, engine });
+    await w.go(p, n, [['gone', async q => { await q.evaluate(i => { openWorksheet(i); }, lost); }, { wait: 3500 }], ['ai-ask', async q => { await lab.openWs(q, id); await q.evaluate(() => openBuddy('chat')); await q.fill('#chatInput', 'What is question 1 asking me to do?'); await q.keyboard.press('Enter'); await lab.until(q, () => chat.length > 1 && !chat.at(-1).pending, null, 18000); }], ['ai-mark', async q => { await lab.write(q, 1); await q.evaluate(() => openBuddy('marking')); await q.click('#buddyFoot .btnPrimary'); await lab.until(q, () => !marking.running && !document.querySelector('.busy'), null, 16000); }, { wait: 2500 }], ['ai-live', async q => { lab.voice.refuse = 429; await q.evaluate(() => openBuddy('live')); await q.click('#liveStartBtn'); }, { wait: 4000 }],
+      ['offline-write', async q => { await q.context().setOffline(true); await q.evaluate(() => closeBuddy()); await lab.write(q, 1, [[60, 500], [200, 505]]); }, { wait: 9000 }], ['offline-home', async q => { await q.evaluate(() => leaveWorksheet ? document.getElementById('backBtn').click() : 0); }, { wait: 5000 }], ['offline-book', async q => { await q.evaluate(() => document.getElementById('mistakesBtn').click()); }, { wait: 2500 }], ['offline-people', async q => { await q.evaluate(() => { showView('home'); document.getElementById('consultLogBtn').click(); }); }, { wait: 2500 }]]); await p.context().setOffline(false); }));
+  w.say();
+}
+whenThingsFail.limit = 200000;

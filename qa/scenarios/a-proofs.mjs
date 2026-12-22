@@ -33,3 +33,9 @@ export async function theNextQuestionOpensAtItsTop(lab) {
   }
 }
 theNextQuestionOpensAtItsTop.limit = 200000; theMarkQuestionOnASidewaysPhone.limit = 240000;
+
+/* The drawing tools leave room for the question, on a phone held sideways. */
+export async function theDrawingToolsLeaveRoomForTheQuestion(lab) {
+  const kid = await lab.student({ name: 'Ana Lim' }); await mistake(lab, kid.uid, { id: 'm0', question: 'Look at the figure.', pic: '<b>1.</b> Look at the figure.<svg width=300 height=160><rect x=10 y=10 width=200 height=120 fill=none stroke=black /></svg>' });
+  for (const size of [[844, 390], [667, 375], [932, 430]]) { const page = await lab.page({ user: kid, size, engine: 'webkit' }); await page.click('#mistakesBtn'); await lab.until(page, () => mistakes.length === 1); await page.evaluate(() => pracStart(['m0'])); await lab.wait(900); await page.evaluate(() => { const b = document.getElementById('pracBody'), i = b.querySelector('img.pracShot, .pdPic img, img'); b.scrollTop += i.getBoundingClientRect().top - b.getBoundingClientRect().top - 60; }); await lab.wait(150); const r = await page.evaluate(() => { const b = document.getElementById('pracBody').getBoundingClientRect(), t = document.querySelector('#pracBody .pdBar').getBoundingClientRect(); return { window: Math.round(b.height), tools: Math.round(t.height), left: Math.round(b.bottom - Math.max(b.top, t.bottom)) }; }); await lab.shot(page, 'tools-' + size[0]); lab.ok(size[0] + ': at least half of the window is question', r.left >= r.window / 2, r); quiet(lab, page); await page.context().close(); }
+}
