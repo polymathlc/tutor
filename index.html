@@ -39490,6 +39490,10 @@ if (auth) auth.onAuthStateChanged(async function (user) {
   mistakes = [];
   mistUnread = false;
   mcReset();
+  /* Nor may the last pupil's search or filters hide the next one's book. */
+  mistAnyWhen();
+  mistFilter = 'open'; mistSort = 'topic'; mistSubject = 'all'; mistTopic = 'all'; mistLo = 'all'; mistGap = 'all'; mistQuery = '';
+  pracSel = {};
   // One account's students must never decide what the next person to sign in
   // on the same device is shown — and the list must WAIT for whoever this
   // account turns out to be rather than painting itself against nobody.
