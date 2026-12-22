@@ -5,6 +5,11 @@ const { TeachError, POLICY, hash, LEVELS, clip } = require('./fast-tutor-core');
 const { dayKey } = require('./live-repository');
 const { normalizeLevel } = require('./learner-guidance');
 
+/* One spoken question can hold two of these at once: the look for a prepared
+   hint and, when that is slow, the full check started beside it. A pupil who
+   corrects themselves then needs two more before the first pair is given back. */
+const REPLIES_AT_ONCE = 4;
+
 function createTeachRepository(db) {
   const root = uid => db.collection('studyBuddyLiveLimits').doc(hash(uid));
   const packRef = (uid, worksheetId, page) => root(uid).collection('teachingPacks').doc(hash(worksheetId) + '_' + page);
@@ -53,7 +58,7 @@ function createTeachRepository(db) {
     await db.runTransaction(async tx => {
       const snap = await tx.get(ref), data = snap.data() || {};
       const active = Object.fromEntries(Object.entries(data.active || {}).filter(([, v]) => v.at > now - POLICY.leaseMs));
-      if (Object.values(active).filter(v => v.kind === kind).length >= (kind === 'prepare' ? 1 : 2)) throw new TeachError(409, 'teaching_busy', 'The tutor is already preparing guidance.');
+      if (Object.values(active).filter(v => v.kind === kind).length >= (kind === 'prepare' ? 1 : REPLIES_AT_ONCE)) throw new TeachError(409, 'teaching_busy', 'The tutor is already preparing guidance.');
       const day = dayKey(now), minute = Math.floor(now / 60000);
       const dayCount = data.day === day ? Number(data.dayCount || 0) : 0;
       const prepCount = data.day === day ? Number(data.prepCount || 0) : 0;
