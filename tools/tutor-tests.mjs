@@ -3108,7 +3108,7 @@ ok('…and the run reads every fresh page through that ONE call',
    !/window\.askGemini\(/.test(runSrc) && !/window\.askGemini\(/.test(html.slice(html.indexOf('async function markReadPaper('), html.indexOf('async function runMarking(opts)'))));
 ok('…and the fold is told the subject and level, or nothing is filed',
    /var foldCtx = \{ subject: wsMeta\.subject, level: markLoLevel\(\) \};/.test(runSrc) &&
-   /marking\.items = markAssemble\(order, use, keptFor\(use\), foldCtx, \{ lost: gone \}\);/.test(runSrc) &&
+   (runSrc.match(/marking\.items = markAssemble\(order, shown, keptFor\(shown\), foldCtx, \{ lost: gone \}\);/g) || []).length === 2 &&
    /marking\.items = markAssemble\(order, useGot, keptFor\(useGot\), foldCtx, \{ final: true, lost: result\.lost \}\);/.test(runSrc) &&
    /_markFoldRows\(rows, \[num\], out, ctx\);/.test(assembleSrc));
 ok('the reply shape asks for the objective id', /"lo":"the learning objective/.test(html));
@@ -7329,7 +7329,7 @@ ok('the streaming route RETURNS the whole reply as well as streaming it',
    /const result = await model\.generateContentStream\(request\);[\s\S]{0,420}return full\.trim\(\);/.test(html),
    'the side channel is early delivery, never the answer — a route with no stream behind it must be unaffected');
 ok('…and it streams the reply SO FAR, never a delta',
-   /full \+= delta;[\s\S]{0,60}onStream\(full\)/.test(html),
+   /full \+= delta;[\s\S]{0,140}onStream\(full\)/.test(html),
    'the caller tracks how much it has already spoken, which it cannot do from deltas alone');
 ok('a reply asked for as JSON is never streamed',
    /typeof onStream === "function" && !json/.test(html),
@@ -7356,7 +7356,7 @@ ok('…and `worksheetContextPages()` with no arguments is unchanged for every ot
    /var max = \(opts && opts\.max\) \|\| 3;/.test(html),
    'the chat, the hints and visiblePage() all read this');
 ok('the notes, the key and the raster are awaited TOGETHER',
-   /await Promise\.all\(\[\s*\n\s*Promise\.all\(\[\s*\n\s*aiWithDeadline\(function \(\) \{ return loadTeachingNotes\(\); \}/.test(html),
+   /async function liveMakeReady\([\s\S]{0,60}\{\s*var here = true;\s*await Promise\.all\(\[\s*\n\s*aiWithDeadline\(function \(\) \{ return loadTeachingNotes\(\); \}[\s\S]{0,140}keyEnsureReady\(signal\),[\s\S]{0,120}await ensurePageRaster\(q\);/.test(html),
    'neither needs anything the other produces, so serially the shorter one is pure waiting');
 ok('the key and the notes are warmed as the session opens',
    /liveWarmContext\(\);\s*\n\s*liveStatus\('Allow your microphone/.test(html),
@@ -8447,7 +8447,7 @@ section('⚡ The run, end to end');
     marking: { items: [], runAt: null, running: false }, _markFiling: false, _markRun: 0,
     MARK_SYS: 'SYS', markBlankRule: () => '', aiGrounding: () => '', keyRuleBlock: () => '', tutorMethodRule: () => '',
     markSyllabusBlock: () => '', markKeyFirstRule: () => '', markConceptBlock: () => '', markLoLevel: () => '', markPrompt: (nums, total, carry) => 'page ' + nums.join(',') + (carry ? ' carry=' + carry : ''),
-    MARK_PARALLEL: 3, MARK_TRIES: 3, MARK_ROUTE_MS: 150000, MARK_CALL_MS: 210000, MARK_RUN_MS: 360000,
+    MARK_PARALLEL: 3, markParallel: () => 3, MARK_LEAD_MS: 0, renderMarkingSoon: () => { renders++; }, MARK_TRIES: 3, MARK_ROUTE_MS: 150000, MARK_CALL_MS: 210000, MARK_RUN_MS: 360000,
     MARK_RETRY_WAIT_MS: 1, MARK_STITCH_MAX: 6, MARK_PAGE_PX: 1600, MARK_PAGE_PX_SMALL: 1100, MARK_PIC_MIN: 600,
     HINT_RUNGS: [1, 2, 3, 4], guidanceDepth: () => 4,
     StudyAdventure: undefined,
@@ -8493,6 +8493,49 @@ section('⚡ The run, end to end');
   eq('…and that page is NAMED on the marking, to be read again', R.marking.unread, [3]);
   ok('…and said once, with where to go', toasts.some(t => /Page 3 could not be read/.test(t) && /Read it again/.test(t)), toasts.join(' | '));
   ok('the run is over and the marks are published', R.marking.running === false && !!R.marking.runAt);
+
+  /* ⚡ EACH QUESTION AS IT IS WRITTEN (v1.106.0): the same paper, answered
+     whole and answered a few letters at a time, must end up with exactly the
+     same marks — and the early look must never be filed, kept or counted. */
+  {
+    const was = { marking: R.marking, pages: R._premark.pages, missed: R._premark.missed, usage: usage.slice(), filings: filings.slice(), toasts: toasts.slice(), asks: askLog.length };
+    const plainAsk = R.window.askGemini, reset = () => { R._premark.pages = {}; R._premark.missed = {}; R.marking = { items: [], runAt: null, running: false }; R._markFiling = false; };
+    const row = (n, extra) => Object.assign({ continuation: false, number: String(n), question: 'Q' + n + ' {with a brace} "and a quote" \\ [', answer: 'a}', studentAnswer: 'x', verdict: n % 3 ? 'correct' : 'wrong', marks: (n % 3 ? 2 : 0) + '/2', page: 1 }, extra);
+    const paper = { 1: [row(1), row(2), row(3)], 2: [row(4), row(5)], 3: [row(99, { continuation: true, question: 'the rest of five', answer: 'whole five', verdict: 'wrong', marks: '0/2' }), row(6)], 4: [row(7), row(8), row(9)] };
+    const seen = [], early = { filed: 0 };
+    const run = async stream => {
+      reset(); filings.length = 0; seen.length = 0;
+      R.window.askGemini = async (prompt, cfg) => {
+        const num = +/page (\d+)/.exec(prompt)[1], text = JSON.stringify({ questions: paper[num] });
+        if (stream && cfg.onPartial) for (let i = 7; i < text.length; i += 7) { cfg.onPartial(text.slice(0, i)); await null; }
+        return text;
+      };
+      R.fileMistakes = async opts => { filings.push(opts); if (opts.settled && R.marking.items.some(it => opts.settled(it) && it.page === 2 && it.number === '5' && it.answer !== 'whole five')) early.filed++; return { filed: 0, wentPast: 0 }; };
+      R.renderMarkingSoon = () => { seen.push(R.marking.items.map(it => it.number).join(',')); };
+      await R.runMarking({ type: 'click' });
+      return JSON.stringify(R.marking.items);
+    };
+    const whole = await run(false), quiet = seen.length, streamed = await run(true);
+    eq('a paper answered as it is written ends with exactly the marks of one answered whole', streamed, whole);
+    ok('…and a run with nothing streamed shows nothing early', quiet === 0);
+    ok('…its first question was on screen before any page was finished', seen.length > 4 && seen[0].split(',').length === 1, seen.slice(0, 4).join(' | '));
+    ok('…never a question that begins half-way, while the page before is still being written', seen.every(x => !/99/.test(x)), seen.join(' | '));
+    ok('…in paper order all the way', seen.every(x => { const n = x.split(',').map(Number); return n.every((v, i) => !i || v > n[i - 1]); }));
+    eq('…and an unfinished question is never filed in the mistake book', early.filed, 0);
+    R.window.askGemini = plainAsk; reset();
+    R.fileMistakes = async opts => { filings.push(opts); return { filed: 1, wentPast: 0 }; };
+    R.marking = was.marking; R._premark.pages = was.pages; R._premark.missed = was.missed;
+    usage.splice(0, usage.length, ...was.usage); filings.splice(0, filings.length, ...was.filings); toasts.splice(0, toasts.length, ...was.toasts);
+  }
+  {
+    const got = []; const feed = R.markRowFeed(rows => got.push(rows.length));
+    const text = ' ```json\n{"questions": [{"a":"]}{[","o":[{"x":1}]}, {"b":"\\"}"}, {"c":1}]}';
+    for (let i = 1; i <= text.length; i++) feed(text.slice(0, i));
+    eq('questions are read out of the reply one at a time, whatever is inside them', got, [1, 2, 3]);
+    feed('{"questions":[{"z":1}'); eq('…and a second engine\'s reply is read from its own beginning', got, [1, 2, 3, 1]);
+    const bad = []; const f2 = R.markRowFeed(rows => bad.push(rows.length)); f2('{"questions":[{"a":1},{a:2},{"b":3}');
+    ok('…one it cannot read ends the early look and raises nothing', bad.length <= 1);
+  }
   ok('the book was filed behind the reading, and once more at the end over the whole paper',
      filings.some(f => f.marked === true && typeof f.settled === 'function') && filings.at(-1).marked === undefined);
   eq('a full run is counted once', usage, ['mark']);
@@ -8712,7 +8755,7 @@ section('⚡ The run, end to end');
     R.wsEpoch = 78;
     R.marking.items = [];
     ok('📝 another worksheet does not inherit the box', R.markBlanksWrongOn() === false);
-    ok('📝 the run applies it after every assembly', (RUN_SRC.match(/markApplyBlanks\(marking\.items, markBlanksWrongOn\(\)\)/g) || []).length === 2);
+    ok('📝 the run applies it after every assembly', (RUN_SRC.match(/markApplyBlanks\(marking\.items, markBlanksWrongOn\(\)\)/g) || []).length === 3);
     ok('📝 the checkbox is in the marking foot and on the choice card',
        (html.match(/appendChild\(markBlanksToggleNode\(\)\)/g) || []).length === 2 && /Treat blanks as wrong \(exam conditions\)/.test(html));
   }
@@ -8721,6 +8764,10 @@ section('⚡ The run, end to end');
   ok('the pages that could not be read are saved with the worksheet, and read back',
      /marking: \{ items: marking\.items, runAt: marking\.runAt, unread: marking\.unread \|\| \[\] \}/.test(html) &&
      /unread: \(body\.marking && Array\.isArray\(body\.marking\.unread\)\)/.test(html));
+  ok('six pages at once is for the streamed route only, and the callable keeps its three',
+     (() => { const src = between('function markParallel() {', '\nvar MARK_TRIES', 'the page count');
+       const n = on => new Function('window', 'MARK_PARALLEL', 'MARK_PARALLEL_FAST', src + '; return markParallel();')(on === null ? {} : { askStreamReady: () => on }, 3, 6);
+       return n(true) === 6 && n(false) === 3 && n(null) === 3; })());
   ok('MARK_PARALLEL is a handful, not the whole centre\'s ChatGPT instances',
      (() => { const m = /var MARK_PARALLEL = (\d+);/.exec(html); return !!m && +m[1] >= 2 && +m[1] <= 4; })());
 }

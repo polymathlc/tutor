@@ -118,6 +118,7 @@ function installContinuousMarking(root) {
         s.queue.delete(p);
         var job = check(s, p, ink);
         _premark.busy = job;
+        _premark.num = p.num;      // the page a full run waits for; the others go ahead
         try {
           await job;
         } catch (e) {
@@ -126,7 +127,7 @@ function installContinuousMarking(root) {
               'Page ' + p.num + ' could not be checked. Try Mark my work when you’re ready.');
           }
         } finally {
-          if (_premark.busy === job) _premark.busy = null;
+          if (_premark.busy === job) { _premark.busy = null; _premark.num = 0; }
           if (current(s) && !marking.running && status.dataset.checking === 'yes') {
             say('The page changed. Move on again to check the latest answer.');
           }

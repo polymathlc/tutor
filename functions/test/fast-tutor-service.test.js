@@ -17,7 +17,7 @@ const RAW = { questions: [{ label: '1', summary: 'Three boxes hold 12 apples.', 
 ] }] };
 function setup() {
   let cached = null;
-  const calls = { prep: 0, selector: 0, fresh: 0, reserves: 0, releases: 0, resolves: 0 };
+  const calls = { prep: 0, selector: 0, fresh: 0, reserves: 0, releases: 0, resolves: 0, revocation: 0 };
   const context = { uid: 'child', learner: 'learner', ceiling: 'method', authority: { ceiling: 'method', level: 'P5', subject: 'math', keyRows: [] } };
   const repository = {
     async resolve() { calls.resolves++; return structuredClone(context); },
@@ -31,7 +31,7 @@ function setup() {
     async select(ctx, body, question, choices) { calls.selector++; return { responseId: choices[0].id, confidence: 0.98 }; },
     async fresh(ctx, body, delta) { calls.fresh++; delta('Look at '); delta('Look at the groups.'); return 'Look at the groups.'; }
   };
-  const auth = { async verifyIdToken(token, revoked) { assert.equal(revoked, true); return { uid: 'child', firebase: { sign_in_provider: 'google.com' } }; } };
+  const auth = { async verifyIdToken(token, revoked) { if (revoked) calls.revocation++; return { uid: 'child', firebase: { sign_in_provider: 'google.com' } }; } };
   const appCheck = { async verifyToken() { return { appId: APP_ID }; } };
   const service = createTeachService({ auth, appCheck, repository, provider, now: () => 1000000 });
   const run = (body, emit = () => {}, signal = new AbortController().signal) => service.run('child', validate(body), emit, signal);
@@ -302,3 +302,37 @@ test('ordinary full replies continue to select or freshly reason after a prepare
   }
   assert.throws(() => validate({ ...BODY, allowDecision: true, preparedOnly: true }), TeachError);
  });
+
+test('a revoked sign-in hears nothing and starts no paid call, although its worksheet is read beside the check', async () => {
+  const s = setup(); s.auth.verifyIdToken = async (token, revoked) => {
+    if (revoked) { await new Promise(r => setTimeout(r, 15)); throw new Error('revoked'); }
+    return { uid: 'child', firebase: { sign_in_provider: 'google.com' } };
+  };
+  const io = request({ ...BODY, action: 'reply', message: 'Check my answer' }); await s.service.handler(io.req, io.res);
+  assert.equal(io.res.statusCode, 401); assert.equal(io.res.chunks.length, 0);
+  assert.equal(s.calls.fresh, 0); assert.equal(s.calls.reserves, 0);
+});
+test('every signed request asks whether the sign-in was revoked', async () => {
+  const s = setup(), io = request({ ...BODY, action: 'reply', message: 'Check my answer' }); await s.service.handler(io.req, io.res);
+  assert.equal(s.calls.revocation, 1); assert.equal(io.res.statusCode, 200);
+});
+test('a lease taken while the worksheet turned out to have changed is given back and nothing is asked', async () => {
+  const s = setup(); let looks = 0;
+  s.repository.resolve = async () => { if (++looks > 1) throw new TeachError(403, 'worksheet_not_owned', 'Open one of your saved worksheets to use the tutor.'); return structuredClone(s.context); };
+  s.repository.reserve = async () => { await new Promise(r => setTimeout(r, 15)); s.calls.reserves++; return { id: 'late' }; };
+  const io = request({ ...BODY, action: 'reply', message: 'Check my answer' }); await s.service.handler(io.req, io.res);
+  assert.equal(io.res.statusCode, 403); assert.equal(s.calls.fresh, 0); assert.equal(s.calls.reserves, 1); assert.equal(s.calls.releases, 1);
+});
+test('the finished reply reaches the page before the lease goes back, and the request ends after it', async () => {
+  const s = setup(), order = [], io = request({ ...BODY, action: 'reply', message: 'Check my answer' });
+  const write = io.res.write; io.res.write = function (v) { order.push(JSON.parse(v).type); return write.call(this, v); };
+  s.repository.release = async () => { order.push('release'); }; const end = io.res.end; io.res.end = function () { order.push('end'); end.call(this); };
+  await s.service.handler(io.req, io.res);
+  assert.deepEqual(order, ['delta', 'delta', 'done', 'release', 'end']);
+});
+test('a warm-up checks the caller, answers empty and touches no worksheet', async () => {
+  const s = setup(), io = request({ action: 'warm' }); await s.service.handler(io.req, io.res);
+  assert.equal(io.res.statusCode, 204); assert.equal(s.calls.resolves + s.calls.reserves + s.calls.fresh, 0);
+  assert.equal(io.res.headers['Access-Control-Max-Age'], '7200');
+  const out = request({ action: 'warm' }, { authorization: '' }); await s.service.handler(out.req, out.res); assert.equal(out.res.statusCode, 401);
+});

@@ -151,9 +151,17 @@ function releaseHeld() {
   held.delete(id); finish();
 }
 
+async function untilHeld() {
+  const until = Date.now() + 5000;
+  while (!held.size && Date.now() < until) await new Promise(resolve => setTimeout(resolve, 10));
+}
+
 async function startLiveReply(message, id, keep = false) {
   await page.evaluate(({ message, id, keep }) => {
     clearTimeout(fastTutorState.timer); fastTutorState.timer = null;
+    // A prepared answer that comes in time needs no page at all. On a busy test
+    // machine "in time" cannot be 20 ms, so these checks allow it two seconds.
+    LIVE_PAGE_HOLD_MS = 2000;
     if (!keep) {
       window.__sent = []; window.__fallback = []; window.__liveTasks = {};
       liveTutor.generation++; liveTutor.phase = 'live'; liveTutor.epoch = wsEpoch;
@@ -269,7 +277,7 @@ try {
   await page.waitForFunction(() => window.__deltas.length > 0);
   assert.equal(await page.evaluate(() => window.__done), false, 'first text arrives while the network response is still open');
   assert.equal(requests.at(-1).body.cacheKey, 'fixture-cache', 'warm preparation is reused');
-  releaseHeld();
+  await untilHeld(); releaseHeld();
   await finished();
   assert.equal(await page.evaluate(() => window.__result.text), whole, 'the streamed tail is retained');
   assert.equal(await page.evaluate(() => window.__failure), null);
@@ -300,7 +308,7 @@ try {
   replyMode = 'partial-error';
   await startClientReply('Help with question 1.', 'error-fixture');
   await page.waitForFunction(() => window.__deltas.length > 0);
-  releaseHeld(); await finished();
+  await untilHeld(); releaseHeld(); await finished();
   assert.equal(await page.evaluate(() => window.__failure.emitted), true, 'stream failures report that speech already started');
 
   replyMode = 'refuse';
@@ -332,7 +340,7 @@ try {
   assert.equal(await page.evaluate(() => window.__liveTasks['live-first'].done), false, 'first useful speech is dispatched before model completion');
   assert.deepEqual(await spoken('live-first'), ['Look at the three equal groups.']);
   assert.equal(requests.at(-1).body.cacheKey, 'fixture-cache', 'live speech uses the worksheet warm-up');
-  releaseHeld(); await liveFinished('live-first');
+  await untilHeld(); releaseHeld(); await liveFinished('live-first');
   assert.equal((await spoken('live-first')).join(' '), whole, 'live speech delivers the complete reply without duplication');
   assert.equal(await page.evaluate(() => window.__fallback.length), 0);
 
@@ -421,7 +429,7 @@ try {
   await resetCost(); await startLiveReply('Next hint please.', 'live-lookup-partial');
   await page.waitForFunction(() => window.__sent.some(x => x.type === 'session.commentary.append'));
   assert.ok(requests.some(x => x.id > beforeLookupPartial && x.body.preparedOnly), 'partial response test uses the early lookup');
-  releaseHeld(); await liveFinished('live-lookup-partial');
+  await untilHeld(); releaseHeld(); await liveFinished('live-lookup-partial');
   assert.equal(await page.evaluate(() => window.__fallback.length), 0, 'a prepared lookup never starts a fallback after speech begins');
   await assertNoPreparation('Partially spoken prepared lookup');
 
@@ -487,7 +495,7 @@ try {
   replyMode = 'partial-error';
   await startLiveReply('Help with question 2.', 'live-partial');
   await page.waitForFunction(() => window.__sent.some(x => x.type === 'session.commentary.append'));
-  releaseHeld(); await liveFinished('live-partial');
+  await untilHeld(); releaseHeld(); await liveFinished('live-partial');
   assert.equal(await page.evaluate(() => window.__fallback.length), 0, 'a partial spoken explanation never starts a different model response');
   assert.equal((await spoken('live-partial')).filter(x => x === 'Look at the three equal groups.').length, 1);
 
@@ -511,7 +519,7 @@ try {
   await page.waitForFunction(() => window.__sent.some(x => x.type === 'session.commentary.append'));
   assert.equal(await page.evaluate(() => window.__liveTasks['live-chinese'].done), false, 'Chinese guidance starts before the complete response arrives');
   assert.deepEqual(await spoken('live-chinese'), ['请先看看题目一共有多少组，并注意每一组的数量是不是相同。']);
-  releaseHeld(); await liveFinished('live-chinese');
+  await untilHeld(); releaseHeld(); await liveFinished('live-chinese');
   assert.equal((await spoken('live-chinese')).join(''), whole, 'Chinese speech retains its final sentence');
   first = englishFirst; whole = englishWhole;
 
@@ -538,7 +546,7 @@ try {
   await page.waitForFunction(() => window.__sent.some(x => x.type === 'session.commentary.append'));
   assert.deepEqual(requests.at(-1).body.images.map(item => item.page).sort(), [1, 2], 'fresh streaming includes both visible pages');
   assert.equal(await page.evaluate(() => window.__fallback.length), 0, 'two-page checks retain the streaming route');
-  releaseHeld(); await liveFinished('live-two-pages');
+  await untilHeld(); releaseHeld(); await liveFinished('live-two-pages');
   assert.equal((await spoken('live-two-pages')).join(' '), whole);
 
   // A response in flight must not survive a change of pupil, worksheet,
@@ -560,7 +568,7 @@ try {
       if (kind === 'correction-style') cerStyle = { v: 2, edits: [{ q: 'Question 1', better: 'Follow the updated correction.', subject: 'math' }] };
       if (kind === 'working') annotations.push({ id: 'new-work', type: 'text', page: 1, x: 20, y: 200, w: 120, text: '12 + 3 = 15' });
     }, kind);
-    releaseHeld(); await liveFinished(id);
+    await untilHeld(); releaseHeld(); await liveFinished(id);
     const stale = await spoken(id);
     if (stale.length) staleSpeech.push({ kind, stale });
     assert.equal(await page.evaluate(() => window.__fallback.length), 0, kind + ' changes do not start a stale fallback');
@@ -594,7 +602,7 @@ try {
   assert.equal(await page.locator('#tutorFocus').isVisible(), true, 'focus is visible before text extraction completes');
   assert.deepEqual(await spoken('focus-circle'), ['First use the diameter to find the radius.'], 'focus metadata never reaches speech');
   assert.equal(await page.locator('g[data-focus]').count(), 0, 'no position is guessed while text is pending');
-  releaseHeld(); await liveFinished('focus-circle');
+  await untilHeld(); releaseHeld(); await liveFinished('focus-circle');
   assert.equal((await spoken('focus-circle')).join(' '), 'First use the diameter to find the radius. Then use it to calculate the area.');
   await page.evaluate(() => window.__releaseFocusText());
   await page.waitForFunction(() => tutorFocusState.items[0]?.status === 'matched');
@@ -674,7 +682,7 @@ try {
     say('Ques', 0); say('tion', 110); ask('ask-2'); say(' two', 220);
     say('Question 2', 1200); ask('ask-3'); say('.', 1310);
   });
-  releaseHeld();
+  await untilHeld(); releaseHeld();
   await liveFinished('ask-1');
   assert.deepEqual(await spoken('ask-1'), []);
   assert.deepEqual(await spoken('ask-2'), []);

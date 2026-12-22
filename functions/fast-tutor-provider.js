@@ -25,9 +25,15 @@ function teachingInstructions(context) {
 }
 function inputData(context, body) {
   const guidance = learnerGuidance.resolve(context.authority.level, context.authority.studentLevel);
-  return { page: body.page, attachedPages: body.images?.length ? body.images.map(x => x.page) : [body.page], level: guidance.level, levelSource: guidance.source, subject: context.authority.subject,
-    helpCeiling: context.ceiling, serverAnswerKey: context.authority.keyRows,
-    references: body.grounding, currentStudentWork: body.workContext,
+  /* THE PART THAT DOES NOT CHANGE GOES FIRST. The provider keeps the opening of
+     a request it has just read and charges a twentieth for reading it again, and
+     it is quicker to start answering. The key and the reference notes are by far
+     the longest part and are the same for every question on a worksheet, so they
+     stand in front of the page number, the work and the question. */
+  return { level: guidance.level, levelSource: guidance.source, subject: context.authority.subject,
+    helpCeiling: context.ceiling, serverAnswerKey: context.authority.keyRows, references: body.grounding,
+    page: body.page, attachedPages: body.images?.length ? body.images.map(x => x.page) : [body.page],
+    currentStudentWork: body.workContext,
     recentConversation: body.history, studentRequest: body.message };
 }
 const responseSchema = { type: 'object', additionalProperties: false, properties: {

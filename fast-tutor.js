@@ -28,8 +28,9 @@
       var headers = await options.headers();
       check(signal);
       var response = await requestFetch(options.endpoint, {
-        method: 'POST', headers: headers, body: JSON.stringify(body), signal: signal,
-        credentials: 'omit', cache: 'no-store'
+        // No `cache: 'no-store'`: a POST is never cached, and with it the browser
+        // also forgets the permission it was just given and asks again.
+        method: 'POST', headers: headers, body: JSON.stringify(body), signal: signal, credentials: 'omit'
       });
       if (!response.ok) {
         var data = await response.json().catch(function () { return {}; });

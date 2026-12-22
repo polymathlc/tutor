@@ -1,6 +1,7 @@
 'use strict';
 const { isSupportedStudent, isCentrePractice, matchesCentreStudent } = require('./centre-auth');
 const learnerGuidance = require('./learner-guidance');
+const { openTo, isWarm } = require('./cors');
 
 /* ⏱ THE RATIONS ARE OFF, AND `0` IS HOW THAT IS WRITTEN.
    ------------------------------------------------------------------
@@ -54,6 +55,9 @@ function liveDuration(policy) {
 }
 const APP_ID = '1:165654161198:web:16c8bd60eb3a2aa7edbcbf';
 const MAX_SDP_BYTES = 64000;
+// The ONE place the voice model is named. The Live lesson and the public sample
+// worksheets both take it from sessionConfig, so they can never be on two models.
+const LIVE_MODEL = 'gpt-live-1';
 
 class LiveError extends Error {
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }
@@ -65,7 +69,7 @@ function allowedOrigin(origin) {
 
 function sessionConfig(teachingContext = {}) {
   return {
-    model: 'gpt-live-1',
+    model: LIVE_MODEL,
     store: false,
     audio: { output: { voice: 'marin' } },
     delegation: { type: 'client' },
@@ -129,9 +133,11 @@ function createLiveService({ auth, appCheck, repository, provider, now = Date.no
     const appToken = req.get('x-firebase-appcheck');
     if (!match) throw new LiveError(401, 'sign_in_required', 'Sign in again before starting a live lesson.');
     if (!appToken) throw new LiveError(403, 'app_check_required', 'App verification failed. Refresh Study Buddy and try again.');
-    let user;
-    try { user = await auth.verifyIdToken(match[1], true); }
-    catch { throw new LiveError(401, 'sign_in_required', 'Sign in again before starting a live lesson.'); }
+    // Asked together: neither answer changes the other's question.
+    const [user, app] = await Promise.all([
+      auth.verifyIdToken(match[1], true).catch(() => null), appCheck.verifyToken(appToken).catch(() => null)
+    ]);
+    if (!user) throw new LiveError(401, 'sign_in_required', 'Sign in again before starting a live lesson.');
     // Ending a paid call remains possible after the centre practice window.
     // The signed, revocation-checked identity still owns the lease; this
     // exception authorizes cleanup only, never a new lesson.
@@ -139,10 +145,7 @@ function createLiveService({ auth, appCheck, repository, provider, now = Date.no
     if (!isSupportedStudent(user, now()) && !centreCleanup) {
       throw new LiveError(403, 'sign_in_required', 'Sign in with Google or ask your teacher to start centre practice.');
     }
-    try {
-      const claims = await appCheck.verifyToken(appToken);
-      if (claims.appId !== APP_ID) throw new Error('wrong app');
-    } catch { throw new LiveError(403, 'app_check_required', 'App verification failed. Refresh Study Buddy and try again.'); }
+    if (app?.appId !== APP_ID) throw new LiveError(403, 'app_check_required', 'App verification failed. Refresh Study Buddy and try again.');
     return user;
   }
 
@@ -183,14 +186,13 @@ function createLiveService({ auth, appCheck, repository, provider, now = Date.no
     res.set('Vary', 'Origin');
     const origin = req.get('origin');
     if (!allowedOrigin(origin)) return res.status(403).json({ error: { code: 'origin_not_allowed', message: 'Open live tutoring from Study Buddy.' } });
-    res.set('Access-Control-Allow-Origin', origin);
-    res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
-    res.set('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Firebase-AppCheck');
+    openTo(res, origin);
     if (req.method === 'OPTIONS') return res.status(204).send('');
     if (req.method !== 'POST') return res.status(405).json({ error: { code: 'method_not_allowed', message: 'Use POST for live lessons.' } });
     try {
       if (!/^application\/json(?:;|$)/i.test(req.get('content-type') || '')) throw new LiveError(415, 'invalid_request', 'Send a JSON live request.');
       if (req.rawBody && req.rawBody.length > MAX_SDP_BYTES + 4096) throw new LiveError(413, 'invalid_request', 'The live request is too large.');
+      if (isWarm(req.body)) { await identify(req); return res.status(204).send(''); }
       const body = validateBody(req.body);
       const user = await identify(req, body.action === 'stop'), uid = user.uid;
       if (body.action === 'start' && isCentrePractice(user, now())) {
@@ -225,4 +227,4 @@ function createLiveService({ auth, appCheck, repository, provider, now = Date.no
   return { handler, sweep };
 }
 
-module.exports = { APP_ID, DURATION_MAX, DURATION_MIN, LIMITS, LiveError, allowedOrigin, capOn, createLiveService, liveDuration, sessionConfig, validateBody };
+module.exports = { APP_ID, DURATION_MAX, DURATION_MIN, LIMITS, LIVE_MODEL, LiveError, allowedOrigin, capOn, createLiveService, liveDuration, sessionConfig, validateBody };
