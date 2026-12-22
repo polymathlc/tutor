@@ -77,7 +77,7 @@
       quests: (data.quests || []).map(function (q) { return { id: q.id, title: q.label, description: q.description || descriptions[q.id] || '', current: q.progress, target: q.target, xp: q.xp || 0 }; }),
       leaderboard: { entries: board.rows || [], available: board.status === 'ready', approved: board.status === 'ready',
         reason: board.status === 'approval_required' ? 'Your teacher needs to approve this learner’s level and subject before you can join the weekly league.' : '',
-        groupLabel: [board.level, board.subject === 'math' ? 'Mathematics' : board.subject === 'science' ? 'Science' : board.subject].filter(Boolean).join(' · '),
+        groupLabel: [board.level, board.subject === 'math' ? 'Mathematics' : board.subject === 'science' ? 'Science' : typeof global.subjectLabel === 'function' && global.subjectLabel(board.subject) || board.subject].filter(Boolean).join(' · '),
         weekEndsAt: board.resetsAt, myRank: board.myRank, totalParticipants: board.totalParticipants || 0 } };
   }
   function paint() {
@@ -115,8 +115,8 @@
     await work;
     if (refreshPromise === work) refreshPromise = null;
   }
-  /* `keep`: the account is the same and only the child is not known yet. */
-  function reset(keep) { generation++; pending = keep === true ? ofThisAccount() : []; identity = ''; learner = ''; state = null; profileOwner = null; lastAward = ''; refreshPromise = null; selectedSubject = ''; acceptedSequence = 0; acceptedServerTime = 0; preferencePending = false; if (ui && ui.close) ui.close(); paint(); }
+  /* `same`: the account is the same and only the child is not known yet. */
+  function reset(same) { generation++; pending = same === true ? ofThisAccount() : []; if (same !== true) restoredFor = ''; identity = ''; learner = ''; state = null; profileOwner = null; lastAward = ''; refreshPromise = null; selectedSubject = ''; acceptedSequence = 0; acceptedServerTime = 0; preferencePending = false; if (ui && ui.close) ui.close(); paint(); }
   function sync() {
     mount();
     var c = context(), next = key(c), host = document.getElementById('adventureHome'), bar = document.getElementById('adventureSubjectBar');
@@ -140,14 +140,70 @@
     if (select) { select.replaceChildren(); subjects().forEach(function (s) { var option = document.createElement('option'); option.value = s; option.textContent = global.subjectLabel(s); select.appendChild(option); }); select.value = c.subject; }
     refresh();
     drain();
+    restore(c.uid);
   }
   function ofThisAccount() { var u = user(); return pending.filter(function (p) { return u && p.context.uid === u.uid; }); }
   // Is it the child on screen's? The context it was made in may be an earlier visit's.
   function isReady(entry) { var now = context(entry.context.subject); return !!now && key(now) === key(entry.context); }
-  function done(entry) { pending = pending.filter(function (p) { return p !== entry; }); }
+  function done(entry) { pending = pending.filter(function (p) { return p !== entry; }); keep(entry, true); }
+  /* What waits to be checked is also written down on this device, under its
+     account and child, so that a reload or a flat battery does not lose the
+     reward. In a database of its own, never localStorage: the pictures would
+     fill the room the worksheets' own writing is kept in. Sending one twice is
+     harmless: the server gives each question's reward once. */
+  var WAIT_MS = 14 * 86400000, waitDb = null, restoredFor = '';
+  function waitStore(mode, work) {
+    if (!global.indexedDB) return Promise.resolve(null);
+    waitDb = waitDb || new Promise(function (ok) {
+      try {
+        var open = global.indexedDB.open('studyBuddyAdventure', 1);
+        open.onupgradeneeded = function () { open.result.createObjectStore('waiting', { keyPath: 'id' }); };
+        open.onsuccess = function () { open.result.onclose = function () { waitDb = null; }; ok(open.result); };
+        open.onerror = function () { ok(null); };
+      } catch (e) { ok(null); }
+    });
+    return waitDb.then(function (db) {
+      return db && new Promise(function (ok) {
+        try {
+          var t = db.transaction('waiting', mode), got = work(t.objectStore('waiting'));
+          t.oncomplete = function () { ok(got && got.result); };
+          t.onerror = t.onabort = function () { ok(null); };
+        } catch (e) { waitDb = null; ok(null); }
+      });
+    });
+  }
+  function keep(entry, over) {
+    var pic = entry.body.questionImage || '', id = entry.context.uid + '\n' + entry.fingerprint + '\n' + pic.length + pic.slice(-24);
+    waitStore('readwrite', function (all) { return over ? all.delete(id) : all.put({ id: id, at: entry.at, context: entry.context, fingerprint: entry.fingerprint, body: entry.body }); });
+  }
+  function restore(uid) {
+    if (restoredFor === uid) return;
+    restoredFor = uid;
+    waitStore('readonly', function (all) { return all.getAll(global.IDBKeyRange.bound(uid + '\n', uid + '\n\uffff')); }).then(function (rows) {
+      if (!rows || !rows.length || !user() || user().uid !== uid) return;
+      rows.sort(function (a, b) { return a.at - b.at; }).forEach(function (r) {
+        var entry = { context: r.context, fingerprint: r.fingerprint, body: r.body, at: r.at };
+        if (!(r.at > Date.now() - WAIT_MS)) { keep(entry, true); return; }
+        if (!pending.some(function (p) { return p.fingerprint === r.fingerprint && (p.body.questionImage || '') === (r.body.questionImage || ''); })) pending.push(entry);
+      });
+      paint(); drain();
+    });
+  }
+  /* A check that failed is tried again by itself: when the connection returns,
+     and now and then while anything waits. */
+  var retryTimer = 0, retries = 0;
+  function retryLater() {
+    clearTimeout(retryTimer);
+    if (pending.some(isReady)) retryTimer = setTimeout(drain, Math.min(300000, 15000 * Math.pow(2, retries++)));
+  }
+  if (global.addEventListener) global.addEventListener('online', function () {
+    retries = 0;
+    if (state && state.error && !state.profile) refresh();
+    drain();
+  });
   async function drain() {
     if (draining) return;
-    draining = true;
+    draining = true; clearTimeout(retryTimer);
     try {
       for (;;) {
         var entry = pending.find(isReady);
@@ -155,7 +211,7 @@
         var c = Object.assign({}, entry.context, { generation: generation });
         try {
           var data = await request(Object.assign({ action: 'attempt' }, entry.body), c);
-          done(entry);
+          done(entry); retries = 0;
           if (!current(c)) continue;
           // Nothing read before this (the first connection failed): nobody can say which badges are new.
           var known = state && state.profile ? (state.profile.badges || []).map(function (b) { return b.id; }) : null;
@@ -173,10 +229,12 @@
         } catch (e) {
           if (!current(c)) continue;                  // another child now: it waits under its own name
           if (e.status === 400 || e.status === 422 || (e.status === 409 && e.code !== 'already_checking')) done(entry);
+          // The server's own trouble with one answer must not hold up those behind it.
+          else if (e.status) { pending = pending.filter(function (p) { return p !== entry; }); pending.push(entry); }
           state = Object.assign({}, state || {}, { loading: false, error: e.message }); paint(); break;
         }
       }
-    } finally { draining = false; }
+    } finally { draining = false; retryLater(); }
   }
   function questionText(item) {
     var q = String(item.question || '').trim();
@@ -193,7 +251,8 @@
     if (pending.some(function (p) { return p.fingerprint === fingerprint && (p.body.questionImage || '') === picture; })) return;
     var body = { question: q.slice(0, 6000), answer: a.slice(0, 3000), kind: kind };
     if (picture) body.questionImage = picture;
-    pending.push({ context: Object.assign({}, c), fingerprint: fingerprint, body: body });
+    var entry = { context: Object.assign({}, c), fingerprint: fingerprint, body: body, at: Date.now() };
+    pending.push(entry); keep(entry);
     paint(); drain();
   }
   function compressedPicture(source) {
@@ -212,7 +271,10 @@
     return '';
   }
   function marked(items, c) {
-    if (!c || !current(c)) return;
+    // Whoever is on screen by now: a brother or sister chosen while the paper was
+    // being marked does not cost the child their rewards. They wait under the
+    // child's own name (`isReady`).
+    if (!c || !user() || c.uid !== user().uid) return;
     var pictures = Object.create(null);
     (items || []).forEach(function (item) {
       // "Treat blanks as wrong" marks an empty space: there is no answer in it to check.

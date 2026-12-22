@@ -25,7 +25,7 @@ const S = { console, wsMeta: { subject: 'math' }, mistakes: [], localStorage: {
   setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } } };
 vm.createContext(S);
 vm.runInContext([fn('_mkStr'), part('var MARK_VERDICTS = {', '/* "Q7" for a question'), fn('markQNo'), 'var MARK_TOTAL_MAX = 100;', fn('_markPair'), fn('markCarriesOn'),
-  fn('markQText'), fn('markSameQuestion'), fn('markSameWords'), fn('markAlike'), fn('markTwin'), fn('markDedupe'), fn('markPairs'), fn('markItemCopy'), fn('markKeepMarked'), fn('markNewlyMarked'),
+  fn('markQText'), fn('markSameQuestion'), fn('markSameWords'), fn('markAlike'), fn('markTwin'), fn('markDedupe'), fn('markPairs'), fn('markItemCopy'), fn('markKeepMarked'), fn('markSheetIs'), fn('markSheetMoved'), fn('markNewlyMarked'),
   fn('textHash'), fn('mistakeKey'), fn('mistakeKeys'), fn('mistSameAnswer'), fn('mistakePatch'), fn('mistakeCopies'), fn('mistakeIsFor'),
   part('var MIST_OWED_KEY', 'function mistOwedSoon')].join('\n'), S);
 const plain = v => JSON.parse(JSON.stringify(v));
@@ -39,7 +39,7 @@ test('one number, however it is written; two numbers stay two', () => {
 });
 
 test('a verdict in other words, a blank in words, and marks in other forms', () => {
-  assert.deepEqual(['Correct', 'incorrect', 'partially correct', 'almost', '错', ''].map(S._markVerdict), ['correct', 'wrong', 'partial', '', 'wrong', '']);
+  assert.deepEqual(['Correct', 'incorrect', 'partially correct', 'almost', '错', '', 'Correct.', 'wrong!', '**partial**', 'see feedback'].map(S._markVerdict), ['correct', 'wrong', 'partial', 'partial', 'wrong', '', 'correct', 'wrong', 'partial', '']);
   for (const t of ['(blank)', 'left blank', 'Not attempted', 'no answer given', '未作答']) assert.ok(S.MARK_BLANK_ANSWER.test(t), t);
   for (const t of ['none', 'nil', '0', 'blank cheque', 'empty']) assert.ok(!S.MARK_BLANK_ANSWER.test(t), t);
   const p = (v, verdict) => { const m = S._markPair(v, verdict, true); return m && m.awarded + '/' + m.total; };

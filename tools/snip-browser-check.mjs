@@ -263,7 +263,9 @@ await page.waitForTimeout(150);
 ok('a box over the panel finds no worksheet', await page.evaluate(() => snipPending() === null && !document.querySelector('.snipVeil')));
 ok('…and says so', /not over the worksheet/.test(await page.evaluate(() => (document.getElementById('toast') || document.body).textContent)));
 
-const leaks = await page.evaluate(() => window.__canvases.filter(c => c.width * c.height > 0 && !c.isConnected).length);
+// The page drawn to be read (`p._sharp`) is kept for the next question on purpose, three at the most.
+const leaks = await page.evaluate(() => window.__canvases.filter(c => c.width * c.height > 0 && !c.isConnected && !pages.some(p => p._sharp === c)).length);
+ok('no more than three pages are kept drawn to be read', await page.evaluate(() => pages.filter(p => p._sharp).length <= 3));
 ok('every canvas made for a cut is given back', leaks === 0, leaks + ' still hold pixels');
 
 console.log('\n✂️ Another worksheet opened');

@@ -338,7 +338,8 @@ test('the student sees the region the teacher saw — fitted to their screen, ne
   assert.equal(c.lessonFitZoom(1.5, null, 600, 400, 300), 1.5, 'no viewer size remembered: the teacher\'s own zoom, as Ans Key replays it');
   assert.equal(c.lessonFitZoom(1.5, { w: 1000, h: 700 }, 600, 0, 300), 1.5, 'a viewer that measures nothing is not fitted to');
   assert.equal(c.lessonFitZoom(0.25, { w: 100000, h: 100000 }, 600, 300, 300), 0.25, 'bounded below');
-  assert.match(RECORDING, /var z = raw \? v\.zoom : lessonFitZoom\(v\.zoom, pb && pb\.viewport, p\.baseW, area\.clientWidth, area\.clientHeight\);/,
+  assert.equal(c.lessonFitZoom(0.25, { w: 100000, h: 100000 }, 600, 300, 300, 0.1), 0.1, '…by what a page as big as a photo needs');
+  assert.match(RECORDING, /var z = raw \? v\.zoom : lessonFitZoom\(v\.zoom, pb && pb\.viewport, p\.baseW, area\.clientWidth, area\.clientHeight, zoomFloor\(\)\);/,
     'the replay fits every view; the student\'s own view comes back as it was');
   assert.match(RECORDING, /viewport: lessonExportViewport\(manifest\.viewport\)/, 'the viewer size is read through the export\'s own validator');
   assert.match(RECORDING, /if \(lessonPlayback\) \{ lessonPlayback\.viewKey = ''; lessonReplayFrame\(\); \}/, 'a resized window is fitted again');
@@ -864,7 +865,8 @@ test('a video watched is counted — by the worksheet\'s own name and the questi
 
 test('the set paper carries its list to every copy, and the markup the code reaches for is all there — once', () => {
   const push = fnSrc('pushWorksheet');
-  const setCall = push.slice(push.indexOf('.doc(w.id).set({'), push.indexOf('active: true', push.indexOf('.doc(w.id).set({')));
+  // Both records are written in one transaction since round 3, so the class's is `tx.set`.
+  const setCall = push.slice(push.indexOf('tx.set(theirs, {'), push.indexOf('active: true', push.indexOf('tx.set(theirs, {')));
   assert.match(setCall, /videos: lessonVideosClean\(w\.videos\),/, 'the assignment is a whole `set`: a list left out here is a list wiped');
   assert.ok(push.indexOf('var fresh = await db.collection(COLLECTION).doc(id).get();') < push.indexOf('videos: lessonVideosClean(w.videos)'),
     'read off the worksheet read LIVE, never a stale row of the list');

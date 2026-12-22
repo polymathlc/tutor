@@ -551,6 +551,8 @@ body.consultPicking .pageWrap { outline: 2px dashed rgba(216, 27, 96, 0.55); out
 }
 .consultAlertAll.btn {
   align-self: flex-end;
+  background: var(--bg);                       /* it lies over the page: words on words could not be read */
+  border: 1px solid var(--line);
   border-radius: 999px;
   box-shadow: var(--shadow-modal);
   pointer-events: auto;

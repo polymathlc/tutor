@@ -178,7 +178,7 @@ vm.runInContext(SRC_DEADLINES + '\n' + SRC_CORE + '\n' + SRC_ANN + '\n' + SRC_PI
                 '\n' + SRC_SIZE + '\n' + SRC_BODY + '\n' + SRC_STAMP + '\n' + SRC_JOIN + '\n' + SRC_SAVE +
                 '\n' + SRC_PRAC + '\n' + SRC_PEOPLE + '\n' + SRC_COVER + '\n' + SRC_GUIDE +
                 '\n' + SRC_REBUILD + '\n' + SRC_TIERS + '\n' + SRC_MIRROR + '\n' + SRC_QNODES + '\n' + SRC_PALM +
-                '\n' + SRC_RULER,
+                '\n' + SRC_RULER + '\n' + between('function pageUnitOf(', 'var _pdfDraws', 'the size of a page\'s own point'),
                 sandbox, { filename: 'index.html' });
 const S = sandbox;
 
@@ -784,7 +784,7 @@ eq('a read the cleaner would refuse fills nothing', [ap.level, ap.subject, ap.fi
    backwards, and the whole-paper eye stands down when the read saw it all. */
 ok('the scan UNIONS the read\'s key pages with what the text found',
    /readPages\.forEach[\s\S]{0,220}found\.push\(n\)/.test(scanSrc));
-ok('…and retains the cursor\'s provisional key labels when resuming', /wsKey\.pages\.concat\(wsKey\.scanFound \|\| \[\]\)/.test(scanSrc));
+ok('…and retains the cursor\'s provisional key labels when resuming', /key\.pages\.concat\(key\.scanFound \|\| \[\]\)/.test(scanSrc));
 ok('…and walks the key backwards even when metadata found no key', /found = await keyWalkBack\(found, options\);/.test(scanSrc));
 // 'offline' since the paper is shown (with its likely key pages held) when no AI can be asked; answer-key-tests.mjs drives it.
 ok('the page classifier pauses safely when AI is unavailable', /!aiAvailable\(true\)[^\n]*\) return \{ kind: 'offline' \}/.test(scanSrc));
@@ -1319,7 +1319,7 @@ ok('the LAST pass waits for the line, and is the one that sees the whole paper',
    /var sheet = markSheetNow\(\);\n\s*mistOwe\(sheet\);[\s\S]{0,900}var endGot = await markFileSheet\(filer, sheet\);/.test(MARKRUN),
    '🕳 where the skipped blanks are judged');
 ok('ONE toast a paper, over everything the batches filed as well',
-   /mistFiled \+= endGot\.filed;[\s\S]{0,200}if \(mistFiled\) \{[\s\S]{0,120}added to your mistake book/.test(MARKRUN));
+   /mistFiled \+= endGot\.filed;[\s\S]{0,200}if \(mistFiled\) \{[\s\S]{0,120}added to ' \+ \(paperOfAnother\(\) \? 'the' : 'your'\) \+ ' mistake book/.test(MARKRUN));
 ok('…and the skipped ones are still named separately in it',
    /mistPast \? ' — ' \+ mistPast \+ ' you skipped past' : ''/.test(MARKRUN));
 
@@ -1462,7 +1462,9 @@ eq('a row carries the question, what they put and the answer',
 /* THE CENSUS. Everything here is a decision about a child's privacy, so the
    row is pinned BY NAME and a field nobody decided to send fails the run. */
 eq('…and nothing else at all', Object.keys(mrow).sort(),
-   ['ans', 'at', 'doc', 'done', 'figs', 'id', 'img', 'lo', 'lvl', 'mine', 'mk', 'n', 'q', 'sh', 'sub', 'tg', 'top', 'v', 'why']);
+   ['ans', 'at', 'doc', 'done', 'figs', 'id', 'img', 'kid', 'lo', 'lvl', 'mine', 'mk', 'n', 'q', 'sh', 'sub', 'tg', 'top', 'v', 'why']);
+/* `kid` (round 3): which of the children on one login it is, by the name the row's own list already has.
+   Empty for an account with one child. */
 /* 🎯 v1.76.0 decided to send three more: the concept tag, its one-line
    reason and the mistake's id, which is how Ans Key's gap view links a
    tagged slip back to this row. */
@@ -1936,9 +1938,9 @@ ok('“is this maths” is decided in exactly ONE place',
 ok('…and every door asks THAT function',
    /if \(mathWorksheet\(\)\) return 'maths';/.test(html) &&      // the keyword check standing down
    /function mthAllowed\(\) \{ return mathWorksheet\(\); \}/.test(mthSrc) &&
-   /qline\.className = mathWorksheet\(\) \? 'hintMathLine'/.test(html) &&   // the hints line
+   /var maths = mathWorksheet\(\);[\s\S]{0,200}?qline\.className = maths \? 'hintMathLine'/.test(html) &&   // the hints line
    /var mathsHere = mathWorksheet\(\);/.test(html) &&                        // the live card's switch
-   /if \(mathWorksheet\(\)\) toggleMthPref\(\); else toggleKwQuizPref\(\);/.test(html));
+   /if \(maths\) toggleMthPref\(\); else toggleKwQuizPref\(\);/.test(html));
 
 /* THE WIRING. Both hooks are one line each and neither is reachable from
    the harness that runs the pad, so a hook quietly deleted is a feature
@@ -2158,7 +2160,7 @@ const startA = html.slice(html.indexOf('async function startAssignmentNow'),
                           html.indexOf('async function pushWorksheet'));
 ok('Start it checks the PDF exists before a copy is written',
    /getDownloadURL\(\)/.test(startA) &&
-   startA.indexOf('getDownloadURL()') < startA.indexOf('db.collection(COLLECTION).doc(docId).set('),
+   startA.indexOf('getDownloadURL()') < startA.indexOf('paperCreate(db.collection(COLLECTION).doc(docId)'),
    'the check has to come before the write');
 ok('…and a missing file is said in words, naming the teacher',
    /pdfMissingError\(e\)[\s\S]{0,400}setterName\(\)[\s\S]{0,200}return;/.test(startA));
@@ -3061,7 +3063,8 @@ ok('…and the fold is told the subject and level, or nothing is filed',
    /_markFoldRows\(rows, \[num\], out, ctx\);/.test(assembleSrc));
 ok('the reply shape asks for the objective id', /"lo":"the learning objective/.test(html));
 const saveSrc = html.slice(html.indexOf('async function performSave('), html.indexOf('function applyWorksheetBody('));
-ok('the summary rides every save beside the score', /score: scoreOf\(\),[\s\S]{0,300}diagnostic: diagSummary\(\),/.test(saveSrc));
+ok('the summary rides every save beside the score', /score: marks\.score,[\s\S]{0,300}diagnostic: marks\.diagnostic,/.test(saveSrc) && /return \{ score: now, diagnostic: d \};/.test(html));
+ok('…and always says whether it is the last go’s: a save is merged, and one left out stays', /var now = Object\.assign\(scoreOf\(\), \{ last: false \}\);/.test(html));
 ok('a filed mistake carries its objective', /lo: it\.lo \|\| '',\s*sylTopic: it\.sylTopic \|\| '',/.test(html));
 ok('the report draws the table', /body\.appendChild\(diagTableNode\(dg\.groups/.test(html));
 ok('…and the copy prints it', /DIAGNOSTIC — BY TOPIC AND LEARNING OBJECTIVE/.test(html));
@@ -3281,7 +3284,7 @@ ok('…and it is drawn UNDER the student\'s own ink',
    /svg\.insertBefore\(g, svg\.firstChild\);/.test(POINT_SRC) && !/svg\.appendChild\(g\);/.test(POINT_SRC),
    'a finger over a child\'s answer covers the work it is meant to be helping with');
 ok('…and the zoom is part of what it is, because the stroke width is baked in',
-   /mine\[0\]\.made \+ ':' \+ mine\.length \+ ':' \+ group\.length \+ ':' \+ Math\.round\(Math\.max\(0\.25, scale\) \* 100\)/.test(POINT_SRC));
+   /mine\[0\]\.made \+ ':' \+ mine\.length \+ ':' \+ group\.length \+ ':' \+ Math\.round\(Math\.max\(0\.01, scale\) \* 1000\)/.test(POINT_SRC));
 /* ONE NODE FOR EVERY MARK ON THE PAGE. A node per mark is a fade-in per
    mark, and the wipe that steps over `g[data-point]` would then be stepping
    over several — so a pair would blink in one at a time rather than arriving
@@ -3332,7 +3335,7 @@ ok('the epoch is checked before it is painted',
    /m\.epoch === wsEpoch/.test(POINT_SRC) && /m\.page === p\.num/.test(POINT_SRC),
    'a gesture about the last worksheet standing over this one is the fault every floating box here guards against');
 ok('the ink is sized in screen pixels over the zoom, like the pins',
-   /3\.6 \/ Math\.max\(0\.25, scale\)/.test(POINT_SRC),
+   /3\.6 \/ Math\.max\(0\.01, scale\)/.test(POINT_SRC),
    'a finger that grew with the zoom would cover the question at 400%');
 ok('it is painted from renderOverlay, the one function every rebuild goes through',
    /renderPinsOn\(p\);\n\s*renderMarksOn\(p\);\n\s*renderTutorPointOn\(p\);/.test(html));
@@ -3348,17 +3351,19 @@ ok('asking for a new hint takes it off BEFORE the new one is built',
    html.indexOf('hints.push(h);', html.indexOf('async function askHintAt')),
    'a finger on the last question while "Thinking…" is up points at the wrong thing');
 ok('and a new spoken question takes it off too',
-   /liveStatus\('Thinking…'\);[\s\S]{0,400}?tutorMarksClear\(\);/.test(html));
+   (html.match(/liveStatus\('Thinking…'\);[\s\S]{0,500}?liveMarksTurn\((?:question|askedQuestion)\);/g) || []).length === 2 &&
+   /function liveMarksTurn\(question\) \{[\s\S]{0,900}?tutorMarksClear\(keep\);\n\}/.test(html),
+   'the working alone may stay, while the child is asking about that very question');
 /* ONE clear for BOTH marks, and every one of those five call sites reaches it.
    Two clear functions with five call sites each is ten chances to forget one,
    and what is forgotten is silent. */
 ok('…and that ONE clear takes the finger, working and verified focus down',
-   /function tutorMarksClear\(\) \{\n\s*tutorMarksFrom = '';\n\s*tutorPointClear\(\);\n\s*tutorWorkClear\(\);\n\s*tutorFocusClear\(\);\n\}/.test(html),
+   /function tutorMarksClear\(keepWork\) \{\n\s*if \(!keepWork\) tutorMarksFrom = '';\n\s*tutorPointClear\(\);\n\s*if \(!keepWork\) tutorWorkClear\(\);[^\n]*\n\s*tutorFocusClear\(\);\n\}/.test(html),
    'a note about a step, left standing beside a question nobody is on any more');
-ok('…and nothing but that one function calls either half',
+ok('…and nothing but that one function calls either half, bar the ✕ on the working',
    (html.match(/tutorPointClear\(\)/g) || []).length === 2 &&
-   (html.match(/tutorWorkClear\(\)/g) || []).length === 2,
-   'one declaration and exactly one caller each — the shared clear');
+   (html.match(/tutorWorkClear\(\)/g) || []).length === 3 && /mthPad\.waiting = null; tutorWorkClear\(\); \}/.test(html),
+   'one declaration and one caller each — the shared clear — and the button that puts the note away');
 
 /* THE TWO PRODUCERS. A hint carries its gesture in the JSON it already asks
    for; the live tutor opens its spoken reply with a marker. Both are told
@@ -4015,7 +4020,7 @@ ok('the band takes its mark as an OPTIONAL argument, so every older caller is un
 /* THE PICTURES A HINT IS ASKED ABOUT. */
 const HIMG_SRC = between('function hintImagesFor(p, pt)', '/* WHAT THE TEACHER\'S EXEMPLARS', 'hintImagesFor');
 ok('the close-up carries the crosshair',
-   /bandJpeg\(p, Math\.max\(0, pt\.y - 220\), Math\.min\(p\.baseH, pt\.y \+ 320\), pt\)/.test(HIMG_SRC),
+   /bandJpeg\(p, Math\.max\(0, pt\.y - 220 \* u\), Math\.min\(p\.baseH, pt\.y \+ 320 \* u\), pt\)/.test(HIMG_SRC),
    'a band with no mark on it leaves the model guessing which of the two questions in it was tapped');
 ok('the whole page carries the grid AND the crosshair',
    /pageJpegForModel\(p, 1400, null, pt\)/.test(HIMG_SRC));
@@ -4143,7 +4148,7 @@ ok('…while the top rung may finish the sum',
 ok('an empty block is nothing at all', wkJoin([], true) === '' && wkJoin(null, true) === '');
 ok('blank rows are dropped rather than drawn',
    wkJoin(['3 units = 12', '   ', '1 unit = ?'], false) === '3 units = 12 | 1 unit = ?');
-ok('a line longer than the cap is cut to it',
+ok('a line longer than the cap, with nowhere to break it, is cut to it',
    S.tutorWorkLines(['x'.repeat(200) + ' ?'], true)[0].length === S.WORK_CHARS_MAX);
 const wkMany = S.tutorWorkLines(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h ?'], false);
 ok('past the line cap the FIRST rows and the LAST one are kept',
@@ -4201,19 +4206,42 @@ section('The tutor\'s working, one step at a time');
 ok('the note is drawn smaller than it was',
    S.WORK_SIZE < 0.032 && S.WORK_LEAD < 1.5 && S.WORK_PAD < 0.7,
    'the text height, the line step and the padding all came down');
-ok('…and holds fewer, shorter lines',
-   S.WORK_LINES_MAX < 6 && S.WORK_CHARS_MAX < 44,
+ok('…and holds fewer lines, none of them a sentence',
+   S.WORK_LINES_MAX < 6 && S.WORK_CHARS_MAX <= 44,       // 34 cut "125 + 125 + 125 + 125 + 1250" through its last number
    'four short steps is a margin note; six long ones is the whole solution');
 ok('…and can never run across the page',
    S.WORK_MAX_W <= 0.6 && /Math\.min\(W \* WORK_MAX_W,/.test(WORK_SRC),
    'a generous character width and a long line between them drew a note nearly the width of the paper');
-/* THE CAP IS A GUARD, NOT A SQUEEZE: a full-length line at the shipped size
-   has to come out INSIDE it, or every note in the app is clipped. */
-const wkWidest = S.tutorWorkGeom(
-  S.tutorWorkMake({ at: [100, 20], lines: ['x'.repeat(S.WORK_CHARS_MAX - 2) + ' ?'] }, 1, true), 1000, 1400);
-ok('…and a full-length line still fits inside that cap',
-   wkWidest.w < 1000 * S.WORK_MAX_W - 0.001,
-   'the cap must bite only on a page narrower than these worksheets, or every note clips: ' + wkWidest.w);
+/* THE CAP IS A GUARD, NOT A SQUEEZE: a line as long as the tutor is asked for
+   (34) comes out INSIDE it at the full size. A longer one is written smaller, so
+   that it fits its box: nothing is ever clipped. */
+const wkWide = n => S.tutorWorkGeom(S.tutorWorkMake({ at: [100, 20], lines: ['x'.repeat(n - 2) + ' ?'] }, 1, true), 1000, 1400);
+const wkWidest = wkWide(34), wkLongest = wkWide(S.WORK_CHARS_MAX);
+ok('…and a line of the length that is asked for fits inside that cap at the full size',
+   wkWidest.w < 1000 * S.WORK_MAX_W - 0.001 && wkWidest.size === 1000 * S.WORK_SIZE, wkWidest.w);
+ok('…and a longer one is written smaller, never out of its box',
+   wkLongest.w <= 1000 * S.WORK_MAX_W + 0.001 && wkLongest.size < wkWidest.size && wkLongest.size > wkWidest.size * 0.75 &&
+   S.WORK_CHARS_MAX * wkLongest.size * S.WORK_CHAR_W + wkLongest.pad * 2 <= wkLongest.w + 0.001, JSON.stringify(wkLongest));
+ok('a line that must be cut is cut between numbers, and says so',
+   S.tutorWorkFit('Total = 125 + 125 + 125 + 125 + 1250') === 'Total = 125 + 125 + 125 + 125 + 1250' &&
+   S.tutorWorkFit('Total cost of the pens = 1250 + 1250 + 12500 + 125') === 'Total cost of the pens = 1250 + 1250 +…' &&
+   S.tutorWorkFit('Total cost of all pens = 1250 + 1250 + 1250 + 12') === 'Total cost of all pens = 1250 + 1250 + 1250…',
+   [S.tutorWorkFit('Total cost of the pens = 1250 + 1250 + 12500 + 125'), S.tutorWorkFit('Total cost of all pens = 1250 + 1250 + 1250 + 12')].join(' | '));
+
+/* THE NOTE IS KEPT OFF THE PRINT AND THE INK, and beside its own question. */
+const wkNote = { at: { x: 100, y: 200 }, lines: ['3 units = 12', '1 unit = 12 ÷ 3', '5 units = ?'] };
+const wkWas = S.tutorWorkGeom(wkNote, 600, 850), wkHits = (g, b) => b.x2 > g.x && b.x < g.x + g.w && b.y2 > g.y && b.y < g.y + g.h;
+const wkLine = { x: 40, y: wkWas.y + 10, x2: 560, y2: wkWas.y + 24 };
+const wkBig = S.tutorWorkGeom({ at: wkNote.at, lines: wkNote.lines }, 3000, 4250);
+ok('a note with nothing under it stays where it was asked for', S.tutorWorkSpot(wkNote, 600, 850, [{ x: 40, y: 10, x2: 560, y2: 30 }]) === null);
+const wkMoved = S.tutorWorkGeom({ ...wkNote, spot: S.tutorWorkSpot(wkNote, 600, 850, [wkLine]) }, 600, 850);
+ok('a note over a printed line slides just clear of it', !wkHits(wkMoved, wkLine) && Math.hypot(wkMoved.x - wkWas.x, wkMoved.y - wkWas.y) <= 120, JSON.stringify(wkMoved));
+ok('…and it is the WHOLE note that is clear, not only the lines showing yet',
+   !wkHits(S.tutorWorkGeom({ ...wkNote, step: 3, spot: S.tutorWorkSpot(wkNote, 600, 850, [{ x: 40, y: wkWas.y + wkWas.h - 6, x2: 560, y2: wkWas.y + wkWas.h + 6 }]) }, 600, 850),
+     { x: 40, y: wkWas.y + wkWas.h - 6, x2: 560, y2: wkWas.y + wkWas.h + 6 }));
+ok('a page as big as a photo moves it as far, in its own bigger points',
+   !wkHits(S.tutorWorkGeom({ ...wkNote, step: 3, spot: S.tutorWorkSpot(wkNote, 3000, 4250, [{ x: wkBig.x, y: wkBig.y, x2: wkBig.x + wkBig.w, y2: wkBig.y + 300 }]) }, 3000, 4250), { x: wkBig.x, y: wkBig.y, x2: wkBig.x + wkBig.w, y2: wkBig.y + 300 }));
+ok('a page with no clear place keeps it where it was asked for', S.tutorWorkSpot(wkNote, 600, 850, [{ x: 0, y: 0, x2: 600, y2: 850 }]) === null);
 /* AND IT REALLY IS SMALLER ON THE PAGE, measured rather than asserted. */
 const wkNow = S.tutorWorkGeom(
   S.tutorWorkMake({ at: [100, 100], lines: ['3 units = 12', '1 unit = 12 ÷ 3', '5 units = ?'] }, 1, true), 1000, 1400);
@@ -4664,15 +4692,41 @@ S.currentUser = { email: 'kid@example.com' };
 S.myStudents = [{ name: 'Ana', level: 'P5', subject: 'science' }];
 S.setActiveIdx(0);
 ok('a P5 Science worksheet is theirs', S.canSeeWorksheet({ level: 'P5', subject: 'science' }));
-ok('a P4 Science worksheet is not', !S.canSeeWorksheet({ level: 'P4', subject: 'science' }));
-ok('a P5 Maths worksheet is not', !S.canSeeWorksheet({ level: 'P5', subject: 'math' }));
+/* One child on the sign-in sees every paper it owns (round 3): by level alone, a
+   child moved up in January lost sight of everything they had ever written. */
+ok('with one child on the sign-in, last year\'s paper is still theirs', S.canSeeWorksheet({ level: 'P4', subject: 'science' }));
+ok('…and so is one of a subject they have stopped', S.canSeeWorksheet({ level: 'P5', subject: 'math' }));
+const TWO_KIDS = [{ name: 'Ana', level: 'P5', subject: 'science' }, { name: 'Ben', level: 'P4', subject: 'both' }];
+S.myStudents = TWO_KIDS;
+ok('with two, a P4 Science worksheet is the brother\'s', !S.canSeeWorksheet({ level: 'P4', subject: 'science' }));
 S.myStudents = [{ name: 'Ana', level: 'P5', subject: 'both' }];
 ok('a "both" student gets the maths one', S.canSeeWorksheet({ level: 'P5', subject: 'math' }));
 ok('…and the science one', S.canSeeWorksheet({ level: 'P5', subject: 'science' }));
 S.myStudents = [{ name: 'Ken', level: 'P3', subject: 'both' }];
-ok('a P3 student stored as "both" does NOT get the maths worksheet',
-   !S.canSeeWorksheet({ level: 'P3', subject: 'math' }),
+ok('a P3 student stored as "both" does NOT get the maths worksheet the class was set',
+   !S.canSeeAssignment({ level: 'P3', subject: 'math' }),
    'the centre teaches no P3 maths — reading the stored word raw is what hands it over');
+{
+  /* 👧👦 `child` says whose it is; the level is only for papers from before it. */
+  const kids = [{ name: 'Mei', level: 'P6', subject: 'math' }, { name: 'Jun', level: 'P5', subject: 'math' }], [mei, jun] = kids;
+  const whose = w => kids.filter(k => S.paperIsFor(w, k, kids)).map(k => k.name).join();
+  eq('a paper with a name goes with the name, whatever its level', whose({ child: 'Mei', level: 'P5', subject: 'math' }), 'Mei');
+  eq('one without goes by level', whose({ level: 'P5', subject: 'math' }), 'Jun');
+  eq('a level nobody is in: everybody\'s, never nobody\'s', whose({ level: 'P3', subject: 'science' }), 'Mei,Jun');
+  eq('a name nobody has any more: everybody\'s', whose({ child: 'Mei Ling', level: 'P5', subject: 'math' }), 'Mei,Jun');
+  eq('a subject nobody in that level takes stays with the level', whose({ level: 'P5', subject: 'science' }), 'Jun');
+  eq('two were in its level when one moved up: both, not the one left behind', whose({ children: ['Mei', 'Jun'], level: 'P5', subject: 'math' }), 'Mei,Jun');
+  eq('…and a third child does not see it', [mei, jun, { name: 'Ann', level: 'P5', subject: 'math' }].filter((k, i, all) => S.paperIsFor({ children: ['Mei', 'Jun'], level: 'P5' }, k, all)).map(k => k.name).join(), 'Mei,Jun');
+  ok('with one child everything is theirs', S.paperIsFor({ child: 'Somebody else', level: 'P1' }, mei, [mei]));
+  const now = Date.UTC(2026, 11, 22), at = Date.UTC(2026, 8, 1), p = (id, level, o) => ({ id, level, createdAt: at, ...o });
+  const named = (papers, k = kids, t = now) => S.papersToName(papers, k, t).map(x => x.id + ':' + x.child);
+  eq('old papers are named after the one child in their level', named([p('a', 'P6'), p('b', 'P5'), p('c', 'P5', { child: 'Mei' })]), ['a:Mei', 'b:Jun']);
+  eq('…never when two are in it', named([p('a', 'P5')], [{ ...mei, level: 'P5' }, jun]), []);
+  eq('…never when a paper shows that somebody has already been moved up', named([p('a', 'P5'), p('b', 'P4')]), []);
+  eq('…never a paper of another school year', named([p('a', 'P5')], kids, Date.UTC(2027, 0, 5)), []);
+  eq('…never one that is kept for two', named([p('a', 'P5', { children: ['Mei', 'Jun'] })]), []);
+  eq('…and not with one child', named([p('a', 'P5')], [jun]), []);
+}
 /* Hiding somebody's own work with no explanation is worse than showing it,
    and every new upload is tagged, so this case dies out. */
 S.myStudents = [{ name: 'Ana', level: 'P5', subject: 'science' }];
@@ -4942,7 +4996,8 @@ ok('THE RECORD IS KEPT, NEVER DELETED: `worksheetReadByClass` reads whether it E
 ok('📌 SETTING a paper reloads the list before it repaints the bookcase too, or the card it ' +
    'has just set goes on reading “Not set for the class”',
    /await loadAssignments\(\);\n\s*renderWorksheets\(\);/.test(
-     between('await db.collection(COLLECTION).doc(w.id).update({ pushed: true });',
+     // (both records are written in one transaction since round 3; the repaint comes after it)
+     between('\n    w.pushed = true;',
              'var shelfOf =', 'the push’s repaint')));
 
 /* =====================================================================
@@ -5159,9 +5214,11 @@ ok('…and a non-admin still gets nothing, before any of it',
    asgRender.indexOf("$('assignCount')"));
 const startGate = html.slice(html.indexOf('async function startAssignmentNow'),
                              html.indexOf('async function startAssignmentNow') + 900);
+// A copy already begun opens first (round 3): it is theirs, whatever class it was for. Nothing NEW is started without the rule.
 ok('Start it asks the strict rule again in the handler, before anything is written',
    /if \(!canSeeAssignment\(a\)\) \{ toast\(assignmentNotMineText\(a\), 8000\); return; \}/.test(startGate) &&
-   startGate.indexOf('canSeeAssignment(a)') < startGate.indexOf('myCopyOf(a)'),
+   startGate.indexOf('myCopyOf(a)') < startGate.indexOf('canSeeAssignment(a)') &&
+   startGate.indexOf('canSeeAssignment(a)') < startGate.indexOf('++openSeq'),
    'a hidden card is never the lock');
 ok('openWorksheet says so when the id is not in the list, instead of returning in silence',
    /var w = worksheets\.find\(function \(x\) \{ return x\.id === id; \}\);[\s\S]{0,300}if \(!w\) \{ toast\('That worksheet is not in your list\.'/.test(html));
@@ -5183,6 +5240,8 @@ ok('…nor a worksheet of the student\'s own', !S.blankStarterCopy(c('x', { assi
 /* newest first, as loadWorksheets sorts them */
 eq('of three blank copies of one assignment the two newer ones go and the oldest stays',
    S.duplicateBlankCopies([c('n3'), c('n2'), c('n1')]).map(w => w.id), ['n2', 'n3']);
+eq('a brother\'s blank copy is not a duplicate of his sister\'s',
+   S.duplicateBlankCopies([c('n2', { child: 'Jun' }), c('n1', { child: 'Mei' })]), []);
 eq('a sole blank copy is never dropped', S.duplicateBlankCopies([c('n1')]), []);
 eq('a newer copy WITH work on it stays, whatever came before it',
    S.duplicateBlankCopies([c('n2', { body: inkedBody }), c('n1')]), []);
@@ -6129,7 +6188,7 @@ section('The bookshelf');
      /setData\('text\/plain', SHELF_DRAG_PREFIX \+ g\.shelf\)/.test(html));
   ok('ONE dispatcher decides which drag it is, and asks about the shelf FIRST',
      /shelf\.addEventListener\('dragover', function \(e\) \{\n\s*if \(_shelfOrderDragId\) \{/.test(html) &&
-     /shelf\.addEventListener\('drop', function \(e\) \{[\s\S]{0,200}?if \(_shelfOrderDragId\) \{/.test(html));
+     /shelf\.addEventListener\('drop', function \(e\) \{[\s\S]{0,400}?if \(_shelfOrderDragId\) \{/.test(html));
   /* A shelf may not be dropped on the unsorted shelf (always last by rule)
      or on itself, and `shelfOrderSlot` returning '' is what withholds the
      `preventDefault` that would make either a drop target. */
@@ -6192,7 +6251,7 @@ section('The bookshelf');
   ok('the upload dialog ticks "put it on my students\' shelves" for the teacher by default',
      /if \(push\) push\.checked = isAdmin\(currentUser\);/.test(html));
   ok('…and the upload sets it only once the level AND the subject are known, after the read and the key scan',
-     /if \(got\.level && got\.subject\) \{\n[\s\S]{0,700}var res = await pushWorksheet\(id, undefined, true, \{ quiet: !solo \}\);/.test(html) &&
+     /if \(got\.level && got\.subject\) \{\n[\s\S]{0,700}var res = await pushWorksheet\(id, undefined, true, \{ quiet: !solo, owed: true \}\);/.test(html) &&
      html.indexOf('await keyAutoScan(true, read);') < html.indexOf('if (got.level && got.subject) {'));
   /* IT COUNTED THE ASK, NOT THE ANSWER. `pushed = true` used to be set the
      moment pushWorksheet had been CALLED, so a refused write — the rules
@@ -7368,7 +7427,7 @@ ok('…and `worksheetContextPages()` with no arguments is unchanged for every ot
    /var max = \(opts && opts\.max\) \|\| 3;/.test(html),
    'the chat, the hints and visiblePage() all read this');
 ok('the notes, the key and the raster are awaited TOGETHER',
-   /async function liveMakeReady\([\s\S]{0,60}\{\s*var here = true;\s*await Promise\.all\(\[\s*\n\s*aiWithDeadline\(function \(\) \{ return loadTeachingNotes\(\); \}[\s\S]{0,140}keyEnsureReady\(signal\),[\s\S]{0,120}await ensurePageRaster\(q\);/.test(html),
+   /async function liveMakeReady\([\s\S]{0,60}\{\s*var here = true;\s*await Promise\.all\(\[\s*\n\s*aiWithDeadline\(function \(\) \{ return loadTeachingNotes\(\); \}[\s\S]{0,140}keyEnsureReady\(signal\),[\s\S]{0,120}await ensurePageRaster\(q, 250\);/.test(html),
    'neither needs anything the other produces, so serially the shorter one is pure waiting');
 ok('the key and the notes are warmed as the session opens',
    /liveWarmContext\(\);\s*\n\s*liveStatus\('Allow your microphone/.test(html),
@@ -7487,7 +7546,7 @@ ok('…and a text annotation being written', /if \(editingId\) return false;/.te
 ok('text on the clipboard is never claimed at all',
    /if \(!hasImage\) return;   \/\/ text on the clipboard is not this feature's/.test(html));
 ok('a picture DROPPED on the page goes through the same door',
-   /area\.addEventListener\('drop'[\s\S]{0,260}?pasteImagesFromClipboard\(e\.dataTransfer\)/.test(html));
+   /area\.addEventListener\('drop'[\s\S]{0,500}?pasteImagesFromClipboard\(e\.dataTransfer\)/.test(html));
 ok('…and its `dragover` preventDefaults, or the browser refuses the drop',
    /area\.addEventListener\('dragover'[\s\S]{0,220}?e\.preventDefault\(\);/.test(html));
 /* The harnesses run slices of this file in a vm with a mock document. */
@@ -7497,7 +7556,7 @@ ok('the drop wiring is defensive about the document',
 /* ---------- the geometry and the resize, run for real ---------- */
 const PIC_SRC = between('var PASTE_IMG_MAX_PX = 1600;', '/* THE TWO QUESTIONS, ASKED IN ONE PLACE EACH.', 'paste constants') +
   SRC_PIC +
-  between('function pastePicBox(page, ratio, index) {', '/* WHERE A PASTE BELONGS,', 'pastePicBox') +
+  between('function pastePicBox(page, ratio, index, of) {', '/* WHERE A PASTE BELONGS,', 'pastePicBox') +
   between('function applyPicHandle(a, h, pt) {', "/* `delete` rather than `= false`", 'applyPicHandle');
 const pmod = new Function(`
   var annotations = [];
@@ -7509,6 +7568,12 @@ const A4 = { num: 1, baseW: 595, baseH: 842 };
 
 /* THE BOX **IS** THE PICTURE: nothing is added for a heading, so the box's own
    shape has to be the picture's. */
+for (const of of [2, 3, 5, 8]) {
+  const all = Array.from({ length: of }, (_, k) => pmod.pastePicBox(A4, [0.75, 2, 1][k % 3], k, of));
+  ok(of + ' pictures pasted at once: each in a place of its own, on the paper',
+     all.every((a, i) => a.x >= 0 && a.y >= 0 && a.x + a.w <= 595 && a.y + a.h <= 842 &&
+       all.every((b, j) => i === j || a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y)), JSON.stringify(all));
+}
 const wide = pmod.pastePicBox(A4, 16 / 9, 0);
 const tall = pmod.pastePicBox(A4, 3 / 4, 0);
 ok('a wide picture gets a wide box', wide.w > wide.h, JSON.stringify(wide));
@@ -7678,7 +7743,7 @@ section('⏩ Marking ahead');
     MARK_SYS: 'SYS', markBlankRule: () => '', aiGrounding: () => '[G]', keyRuleBlock: () => '', tutorMethodRule: () => '',
     markSyllabusBlock: () => '', markKeyFirstRule: () => '', markConceptBlock: () => '', markLoLevel: () => 'P5',
     MARK_CALL_MS: 210000, MARK_ROUTE_MS: 150000,
-    aiAvailable: () => true, loadTeachingNotes: async () => [], keyEnsureReady: async () => true,
+    aiAvailable: () => true, loadTeachingNotes: async () => [], keyEnsureReady: async () => true, markRefsReady: async () => {}, markDropReferred: rows => rows,
     _parseAIJson: raw => JSON.parse(raw), _mkStr: (v) => String(v || ''),
     _jsonEndIndex: s => { try { JSON.parse(s); return s.length; } catch (e) { return -1; } },
     window: {}
@@ -8034,7 +8099,7 @@ S.console = { warn() {}, info() {}, log() {}, error() {} };
     { number: '2', question: 'How many apples did Ali buy in all?', page: 1, marked: false },
     { number: '2', question: 'How many apples did Ali buy in all?', page: 2, marked: true, verdict: 'correct', studentAnswer: '24', marks: '2/2' }]);
   ok('a twin\'s marking is kept when the first copy had none', twin.length === 1 && twin[0].verdict === 'correct' && twin[0].studentAnswer === '24');
-  ok('markAssemble always returns the paper through markDedupe', /return markDedupe\(out\);/.test(html.slice(html.indexOf('function markAssemble('), html.indexOf('function markCarryBefore('))));
+  ok('markAssemble always returns the paper through markDedupe', /return markFromSheet\(markDedupe\(out\), !!how\.final\);/.test(html.slice(html.indexOf('function markAssemble('), html.indexOf('function markCarryBefore('))));
   ok('a saved paper is cleaned of v1.72.0\'s twins when it is opened', /function applyMarkingBody\(m\) \{[\s\S]{0,200}markDedupe\(m\.items\)/.test(html) && /applyMarkingBody\(body\.marking\);/.test(html));
 
   /* The carry a page that starts mid-question is asked again under. */
@@ -8475,8 +8540,9 @@ section('⚡ The run, end to end');
     renderMarking: () => { renders++; }, renderMarkPagesOnly: () => {},
     markProgress: (d, t, text) => progress.push(text), aiEngineName: () => 'Chung GPT',
     aiFailText: e => e.message,
-    aiWithDeadline: fn => fn(), loadTeachingNotes: async () => [], keyEnsureReady: async () => true,
-    paperLevelEnsure: async () => '', loSheetSync: () => null,
+    aiWithDeadline: fn => fn(), loadTeachingNotes: async () => [], keyEnsureReady: async () => true, markRefsReady: async () => {}, markDropReferred: rows => rows,
+    paperLevelEnsure: async () => '', loSheetSync: () => null, paperOfAnother: () => '',
+    _markFields: S._markFields, markUnsure: S.markUnsure, MARK_SHEET_WORDS: S.MARK_SHEET_WORDS,
     usageNote: (k) => usage.push(k), usageAdd: () => {},
     markTally: () => ({ correct: 0, partial: 0, wrong: 0, blank: 0 }), markMarkTally: () => ({ has: false }),
     setDirty: () => {}, scheduleRaster: () => {},
@@ -8836,7 +8902,7 @@ section('⚡ The run, end to end');
     fresh(); verdicts = { 1: 'correct', 2: 'wrong', 3: '', 4: '' }; await R.runMarking({ type: 'click' });
     for (const k in totals) delete totals[k];
     verdicts = { 1: 'correct', 2: 'wrong', 3: 'correct', 4: 'wrong' }; R._premark.pages = {}; await R.runMarking({ mode: 'remaining' });
-    eq('✅ Mark remaining adds the marks as well as the questions', totals, { questions: 2, correct: 1, partial: 0, wrong: 1, blank: 0, awarded: 2, total: 4 });
+    eq('✅ Mark remaining adds the marks as well as the questions', totals, { questions: 0, correct: 1, partial: 0, wrong: 1, blank: -2, awarded: 2, total: 4 });   // its 4 questions were counted the first time, 2 of them blank
 
     /* 📝 the box survives 🔁 Remark all, which starts from no marks at all. */
     fresh(); verdicts = { 1: 'correct', 2: 'wrong', 3: '', 4: '' }; await R.runMarking({ type: 'click' });
@@ -9047,7 +9113,7 @@ section('🔑 Key-first marking and 🎯 concept tags');
      /tutorLos: out,/.test(loSrc) && /\}, \{ merge: true \}\);/.test(loSrc) && /isAdmin\(currentUser\)/.test(loSrc) && /peopleRef\(uid\)/.test(loSrc));
   ok('…bounded, the oldest deleted in the same write', /LoMarks\.pruneIds\(_loSeen\.map, LoMarks\.SHEETS_MAX\)/.test(loSrc) && /FieldValue\.delete\(\)/.test(loSrc));
   ok('…and a catch-up that writes nothing when every paper is there', /if \(!Object\.keys\(out\)\.length\) return null;/.test(loSrc) &&
-     /Number\(had\.at\) === Number\(x\.entry\.at\)/.test(loSrc));
+     /onlyMissing && had && sameData\(had, x\.entry\)/.test(loSrc));
   ok('the catch-up runs once the shelf has loaded', /loadWorksheets\(\)\.then\(function \(x\) \{[\s\S]{0,300}loSheetCatchUp\(\);/.test(html));
   ok('My progress draws the dense table', /LoMarks\.mount\(host, \{\s*sheets: loSheets/.test(html));
   ok('lo-marks.js and its CSS are loaded, versioned with the app', (function () {
@@ -9176,6 +9242,9 @@ section('🔑 Key-first marking and 🎯 concept tags');
   eq('…their mistakes: from their papers, or a gone paper at their level', ids(p.book), ['m1', 'm3']);
   p = ctx.freshPick(sheets, book, { level: 'P5', subject: 'math' }, ['math'], true, 'u1');
   eq('…a subject they do not take stays', ids(p.sheets), ['a']);
+  p = ctx.freshPick([{ id: 'old', ownerUid: 'u1', level: 'P4', subject: 'math', child: 'Ann' }, { id: 'his', ownerUid: 'u1', level: 'P5', subject: 'math', child: 'Ben' }, { id: 'left', ownerUid: 'u1', level: 'P5', subject: 'math', child: 'Cat' }], [],
+    { name: 'Ann', level: 'P5', subject: 'math' }, ['math'], true, 'u1', ['Ann', 'Ben']);
+  eq('two in one level: only what is hers goes, never a brother\'s, nor a paper of a child who has left', [ids(p.sheets), p.left], [['old'], 2]);
   eq('nothing in, nothing out', JSON.parse(JSON.stringify(ctx.freshPick(null, null, null, null, false, 'u1'))), { sheets: [], book: [], left: 0 });
 
   const del = () => '<del>', stamp = () => '<now>';

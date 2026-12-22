@@ -17,6 +17,43 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.110.0 — The third round of testing, fixed
+
+Eight new testers. No worksheet stroke was lost in forty rough runs. About 55 faults found, half as many as last time.
+
+**Moving up a level.** A child who moves from P5 to P6 keeps every worksheet they have worked on, with this year's shelves on top.
+
+**Brothers and sisters on one sign-in** each have their own worksheets, even in the same level. Marking is filed for the
+child whose paper it is, whoever is chosen while it runs, and the teacher's lists say which child made each mistake. The
+button to change child is on the home screen of every device.
+
+**Setting papers.** A paper uploaded with “Put it on my students' shelves” always reaches the class, even if another is
+uploaded or opened straight after, or the page is closed. It never goes out before its answer pages are known; if it has
+to wait, its card says why. A change made on the phone is no longer put back by the laptop.
+
+**Marking.** Answers shaded on an Optical Answer Sheet are joined to their questions. Questions on a passage or table on an
+earlier page are marked with its words in hand. Pages already marked are saved while the rest are being read. An answer
+nobody could read is shown as that and left out of the score. After ↻ Practise again the last go stays in My progress
+until the new one is marked. Chinese topics open on their own mistakes.
+
+**Pictures of questions** no longer include the next one when that starts with a number, a dollar sign, a fraction or
+Chinese, and questions side by side are cut apart.
+
+**The page.** A PDF made from phone photos is written on like any other. “👉 Show me where to look” brings the mark into
+view. A child who tries to write with a finger is told how to turn that on. What the AI is shown is always large enough to read.
+A PDF can be dropped on the app to upload it.
+
+**The live tutor** knows what was typed in the working box and what it wrote itself. A television in the room no longer
+stops it answering. Closing the panel keeps the lesson, with a red dot while the microphone is on. Its working keeps clear
+of the print and can be put away. A lesson with nobody there ends after ten quiet minutes.
+
+**Nothing pops up late.** ← or another screen lets go of a paper still opening. Writing corrected on a bad line stays
+corrected. A question sent in Ask is kept. A class link waits for a new family's first questions, then opens the paper.
+
+**Smaller things.** Practise opens each question at its first line. A phone held sideways has room for the question. Undo on the PSLE
+page belongs to its own page and the last line is saved on closing. Adventure rewards wait on the device until the
+connection is back. An app left open for hours offers the newer version.
+
 ## v1.109.0 — The second round of testing, fixed
 
 New testers went through everything again. No worksheet writing was lost in 34 rough runs (dropped lines, two devices,

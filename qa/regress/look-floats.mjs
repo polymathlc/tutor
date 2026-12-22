@@ -44,11 +44,11 @@ export async function messagesAreReadable(lab) {
   const t = await box(page, '#toast'); lab.ok('a message is wide on a phone', t.w > 390 * .8 && t.l >= 8 && t.r <= 382, t);
   await page.evaluate(() => openPrintModal()); await lab.wait(100); const a = await box(page, '#toast'), f = await box(page, '#printModal .modalFoot'); lab.ok('over a window it leaves the buttons alone', !over(a, f), { a, f }); quiet(lab, page);
 }
-/* The reward card: at the top, taps go through it, two are one, and it waits for a window to close. */
+/* The reward card: at the top, under the tools, taps go through it, two are one, and it waits for a window to close. */
 export async function rewardsStayOutOfTheWay(lab) {
   const { page } = await paper(lab, { size: 'phone' }); await page.evaluate(() => { document.getElementById('printModal').classList.add('open'); StudyAdventureUI.celebrate({ xp: 5, message: 'Your practice paid off!' }); StudyAdventureUI.celebrate({ xp: 10, message: 'Your practice paid off!' }); }); await lab.wait(200);
   lab.ok('not over a window', !(await page.locator('.adv-celebration').count())); await page.evaluate(() => { document.getElementById('printModal').classList.remove('open'); toast('Saved.', 9000); });
   lab.ok('then one card for both', await lab.until(page, () => document.querySelectorAll('.adv-celebration').length === 1 && /\+15 XP/.test(document.querySelector('.adv-celebration').textContent)));
-  await lab.wait(500); const c = await box(page, '.adv-celebration'), t = await box(page, '#toast'); lab.ok('it is at the top, clear of the message', c.t < 60 && !over(c, t), { c, t });
+  await lab.wait(500); const c = await box(page, '.adv-celebration'), t = await box(page, '#toast'); const bar = await box(page, '#wsTop'); lab.ok('it is under the tools, clear of the message', c.t >= bar.b && c.t < bar.b + 60 && !over(c, t), { c, t, bar });
   lab.ok('a tap goes through it', await page.evaluate(([x, y]) => !document.elementFromPoint(x, y).closest('.adv-celebration'), [(c.l + c.r) / 2, (c.t + c.b) / 2])); await page.click('.adv-toast-close'); lab.ok('✕ takes it away', !(await page.locator('.adv-celebration').count())); quiet(lab, page);
 }

@@ -46,12 +46,14 @@ function harness(options = {}) {
   const students = options.students || [{ name: 'Alice', level: 'P5', subject: 'both' }, { name: 'Ben', level: 'P4', subject: 'science' }];
   const nodes = new Map(['adventureHome', 'adventureSubjectBar', 'adventureSubject', 'adventureNav', 'adventureRewardStatus', 'adventureRetry', 'wsList'].map(id => [id, element('div', true)]));
   const makeUser = uid => ({ uid, getIdToken: async () => 'token:' + uid });
-  const context = { console, setTimeout, clearTimeout, AbortController, TextEncoder, Uint8Array,
+  // A reward still waiting is tried again by a slow timer, which must not keep the test run alive.
+  const timer = (fn, ms) => { const t = setTimeout(fn, ms); if (ms >= 5000) t.unref(); return t; };
+  const context = { console, setTimeout: timer, clearTimeout, AbortController, TextEncoder, Uint8Array,
     crypto: webcrypto, currentUser: makeUser('parent'), myStudents: students, _activeIdx: options.activeIdx || 0,
     liveAppCheckToken: async () => 'app-check', isAdmin: () => h.teacher,
     activeStudent() { return this.myStudents[this._activeIdx] || this.myStudents[0] || null; },
     studentSubjectList(st) { return st.level === 'P3' ? ['science'] : st.subject === 'both' ? ['math', 'science'] : st.subject ? [st.subject] : []; },
-    subjectLabel: sub => ({ math: 'Mathematics', science: 'Science' })[sub] || sub,
+    subjectLabel: sub => ({ math: 'Mathematics', science: 'Science', chinese: 'Chinese' })[sub] || sub,
     showView() {}, renderMistakes() {}, openPeople() { h.peopleOpened = true; },
     document: { getElementById: id => nodes.get(id) || null, querySelectorAll: () => [], createElement: tag => element(tag) },
     StudyAdventureUI: { mount(config) { h.action = config.onAction; }, render(state) { h.renders.push(structuredClone(state)); }, celebrate(reward) { h.celebrations.push(structuredClone(reward)); }, close() { h.closeCount++; }, open() {} },
@@ -63,6 +65,7 @@ function harness(options = {}) {
       return { ok: true, status: 200, json: async () => structuredClone(result) };
     }
   };
+  Object.assign(context, options.globals);
   context.window = context;
   h.snapshot = (index = 0, subject = 'math', values = {}) => {
     const st = students[index] || students[0], profile = { ...initialProfile({ uid: context.currentUser.uid, learnerKey: learnerKey(context.currentUser.uid, st.name) }), ...values };
@@ -128,7 +131,7 @@ test('late sibling rewards cannot overwrite the active sibling or celebrate in t
   h.api.marked([task], oldContext);
   await until(() => h.calls.some(c => c.body.action === 'attempt'));
   h.switchStudent(1); await until(() => h.last()?.profile?.learnerKey === learnerKey('parent', 'Ben'));
-  h.api.marked([task], oldContext); // A marking call that finished after switching is also stale.
+  h.api.marked([task], oldContext); // The same answer again: still on its way, so it is not sent twice.
   h.api.marked([task], h.api.capture('science'));
   old.resolve({ ...h.snapshot(0, 'math', { xp: 15, completed: 1 }), award: { xp: 15, kind: 'practice' } });
   await until(() => h.celebrations.length === 1);
@@ -137,6 +140,16 @@ test('late sibling rewards cannot overwrite the active sibling or celebrate in t
   assert.equal(attempts[1].body.learnerKey, learnerKey('parent', 'Ben'));
   assert.equal(h.last().profile.learnerKey, learnerKey('parent', 'Ben'));
   assert.ok(h.closeCount >= 2, 'switching learners dismisses the previous private modal');
+});
+
+test('a paper marked after a sibling was chosen is rewarded under the name of the child who did it', async () => {
+  const h = harness(); await h.ready(); const amy = h.api.capture('math');
+  h.handler = body => { const data = h.snapshot(body.studentIndex, body.subject, {}); if (body.action === 'attempt') data.award = { xp: 15, kind: 'practice' }; return data; };
+  h.switchStudent(1); await until(() => h.last()?.profile?.learnerKey === learnerKey('parent', 'Ben'));
+  h.api.marked([task], amy); await new Promise(resolve => setTimeout(resolve, 30));
+  assert.equal(h.calls.filter(c => c.body.action === 'attempt').length, 0, 'nothing is sent while the sibling is on screen');
+  h.switchStudent(0); await until(() => h.celebrations.length === 1);
+  assert.deepEqual(h.calls.filter(c => c.body.action === 'attempt').map(c => c.body.studentIndex), [0]);
 });
 
 test('changing account while authentication is pending prevents the old attempt from being sent', async () => {
@@ -360,4 +373,34 @@ test('an answer drawn on the picture is checked with the ink, and never on a pla
   await h.api.practice({ ...task, question: 'Which way does the heat flow here?' }, '', h.api.capture(), [{ mimeType: 'image/jpeg', data: 'SU5L', withPicture: true }]);
   await new Promise(r => setTimeout(r, 20));
   assert.equal(h.calls.filter(c => c.body.action === 'attempt').length, 1, 'no picture and no words: nothing to check');
+});
+
+/* A connection that fails and returns, and the store the waiting answers are kept in. */
+function waitingStore() {
+  const rows = new Map();
+  const later = fn => setTimeout(fn, 0);
+  const db = { transaction() { const t = {}; const ask = result => { later(() => t.oncomplete && t.oncomplete()); return { result }; };
+    t.objectStore = () => ({ put: r => { rows.set(r.id, structuredClone(r)); return ask(); }, delete: id => { rows.delete(id); return ask(); },
+      getAll: range => ask([...rows.values()].filter(r => r.id >= range.lo && r.id <= range.hi).map(r => structuredClone(r))) }); return t; } };
+  return { rows, indexedDB: { open() { const q = { result: db }; later(() => q.onsuccess()); return q; } }, IDBKeyRange: { bound: (lo, hi) => ({ lo, hi }) } };
+}
+test('a reward that could not be sent goes by itself when the connection is back, and is then forgotten', async () => {
+  const on = {}, store = waitingStore(), h = harness({ globals: { addEventListener: (t, f) => { on[t] = f; }, ...store } }); await h.ready();
+  let down = true; h.handler = body => { if (body.action !== 'attempt') return h.snapshot(0, body.subject); if (down) return { status: 503, data: {} }; return { ...h.snapshot(0, 'math', { xp: 15, completed: 1 }), award: { xp: 15, kind: 'practice' } }; };
+  h.api.marked([task], h.api.capture('math')); await until(() => h.last()?.error && store.rows.size === 1); down = false; on.online(); await until(() => h.celebrations.length === 1); await until(() => store.rows.size === 0);
+  assert.equal(h.calls.filter(c => c.body.action === 'attempt').length, 2);
+});
+test('what waited at the last visit is sent at the next, for its own account and child only, once', async () => {
+  const store = waitingStore(), row = (uid, i, name, level, subject, q, at) => { const context = { uid, studentIndex: i, subject, studentName: name, level, generation: 3 }; store.rows.set(uid + '\n' + q, { id: uid + '\n' + q, at, context, fingerprint: q, body: { question: q, answer: '12', kind: 'practice' } }); };
+  row('parent', 0, 'Alice', 'P5', 'math', 'Q1', Date.now()); row('parent', 1, 'Ben', 'P4', 'science', 'Q2', Date.now()); row('other', 0, 'Alice', 'P5', 'math', 'Q3', Date.now()); row('parent', 0, 'Alice', 'P5', 'math', 'Q4', Date.now() - 30 * 86400000);
+  const h = harness({ globals: store }), sent = () => h.calls.filter(c => c.body.action === 'attempt').map(c => c.body.question); h.handler = body => body.action === 'attempt' ? { ...h.snapshot(body.studentIndex, body.subject, { xp: 15, completed: 1 }), award: { xp: 15, kind: 'practice' } } : h.snapshot(body.studentIndex, body.subject);
+  await until(() => h.celebrations.length === 1); await new Promise(r => setTimeout(r, 20)); assert.deepEqual(sent(), ['Q1']); h.switchStudent(1); await until(() => sent().length === 2); assert.deepEqual(sent(), ['Q1', 'Q2']);
+});
+test('one answer the service cannot take does not hold up those behind it', async () => {
+  const on = {}, h = harness({ globals: { addEventListener: (t, f) => { on[t] = f; } } }); await h.ready(); const other = { ...task, question: 'Why does a puddle dry up?' };
+  h.handler = body => { if (body.action !== 'attempt') return h.snapshot(0, body.subject); if (body.question === task.question) return { status: 500, data: {} }; return { ...h.snapshot(0, 'math', { xp: 15, completed: 1 }), award: { xp: 15, kind: 'practice' } }; };
+  h.api.marked([task, other], h.api.capture('math')); await until(() => h.last()?.error); await new Promise(r => setTimeout(r, 5)); on.online(); await until(() => h.celebrations.length === 1);
+});
+test('a league is named in words, whatever its subject', async () => {
+  const h = harness({ students: [{ name: 'Alice', level: 'P4', subject: 'chinese' }] }); await h.ready(); assert.equal(h.last().leaderboard.groupLabel, 'P4 · Chinese');
 });

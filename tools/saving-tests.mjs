@@ -153,6 +153,19 @@ test('one tab\'s save does not throw away another tab\'s unsaved work', () => {
   c.localBackupClear('w1'); assert.deepEqual([...store.values()], [newer], 'what that tab wrote since is not ours to clear');
 });
 
+test('a save that landed without its answer is known on the next opening: what was rubbed out or put right since stays so', () => {
+  store.clear();
+  const base = body([pen('a')]), sent = body([pen('a'), pen('b'), text('t', '72 / 3 = 23')]), raw = JSON.stringify(sent), now = body([pen('a'), text('t', '72 / 3 = 24')]);
+  c.wsSync = c.syncMake('w1', {}, JSON.stringify(base), ['a'], {}); c.wsSync.sent.push({ mark: c.bodyMark(raw), ids: [], gone: [] });
+  c.worksheetBody = () => JSON.stringify(now); c.localBackupWrite('w1');
+  const put = c.joinDeviceCopies('w1', sent, {}, raw).body;
+  assert.deepEqual(ids(put), ['a', 't']); assert.equal(put.annotations[1].text, '72 / 3 = 24'); assert.ok(put.gone.includes('b'));
+  // Somebody else's writing on the server is not ours: joined, never rubbed out.
+  const other = body([pen('a'), pen('theirs')]);
+  assert.deepEqual(ids(c.joinDeviceCopies('w1', other, {}, JSON.stringify(other)).body).sort(), ['a', 't', 'theirs']);
+  store.clear();
+});
+
 test('a copy belongs to the account that wrote it', () => {
   store.clear();
   const was = body([pen('a')]), base = c.bodyHashes(was);

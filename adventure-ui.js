@@ -480,7 +480,11 @@
     const close = button('', () => { clearTimeout(toastTimer); toast?.remove(); toast = null; won = null; }, 'adv-toast-close', 'close'); close.setAttribute('aria-label', 'Dismiss celebration'); toast.append(close);
     const confetti = node('div', 'adv-confetti'); confetti.setAttribute('aria-hidden', 'true');
     for (let i = 0; i < 12; i++) { const piece = node('i'); piece.style.setProperty('--i', text(i)); confetti.append(piece); }
-    toast.append(confetti); document.body.append(toast);
+    toast.append(confetti);
+    // Under the worksheet's tools, never over them: the pen in hand is not to be hidden by a prize. (Its picture stands up out of the card.)
+    const tools = document.getElementById('wsTop'), foot = tools && tools.offsetHeight ? tools.getBoundingClientRect().bottom : 0;
+    if (foot > 0) toast.style.top = Math.round(foot + 24) + 'px';
+    document.body.append(toast);
     toastTimer = setTimeout(() => { toast?.remove(); toast = null; won = null; }, 6500);
   }
   function destroy() {

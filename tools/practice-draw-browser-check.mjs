@@ -130,7 +130,7 @@ function fixtures() {
       answer: '3 × 10 → 10 + 10 + 10; 5 × 7 → 7 + 7 + 7 + 7 + 7', studentAnswer: '',
       imagePath: 'tutor-mistakes/u/m1.jpg', shot: 'page' },
     { ...base, id: 'm2', key: 'm2', docId: 'ws2', page: 2, number: '3', question: 'How long is the bar in metres?',
-      answer: '3.2 m', studentAnswer: '32 m', imagePath: 'tutor-mistakes/u/m2.jpg', shot: 'question', cropV: 2 }
+      answer: '3.2 m', studentAnswer: '32 m', imagePath: 'tutor-mistakes/u/m2.jpg', shot: 'question', cropV: 3 }
   ];
 }
 
@@ -208,7 +208,7 @@ try {
     assert.deepEqual(before, { tier: 'page', wants: true }, 'a whole-page mistake wants cutting again');
 
     await page.evaluate(() => pracStart(['m1', 'm2'], { quick: { n: 2, subject: 'math' } }));
-    await page.waitForFunction(() => mistakeById('m1').cropV === 2, null, { timeout: 8000 });
+    await page.waitForFunction(() => mistakeById('m1').cropV === QB_V, null, { timeout: 8000 });
     await page.waitForTimeout(300);
     let s = await state(page);
     assert.equal(s.m1.shot, 'question', 'cut down to the question');
@@ -216,7 +216,7 @@ try {
     const files = await page.evaluate(() => Object.keys(__files));
     assert.ok(!files.includes('tutor-mistakes/u/m1.jpg'), 'the whole page is deleted once the cut is saved');
     const w = await page.evaluate(() => __writes.find(x => x.id === 'm1'));
-    assert.equal(w.patch.cropV, 2);
+    assert.equal(w.patch.cropV, 3);
     assert.deepEqual(w.o, { merge: true });
     assert.ok(s.img, 'the question picture is on screen');
     /* The band runs from the "10." line (570/842 of the page) to above the
@@ -342,7 +342,7 @@ try {
   {
     const { ctx, page } = await open({ width: 1180, height: 820 });
     await page.evaluate(() => { _qbSwept = 0; _qbTried = {}; renderMistakes(); });
-    await page.waitForFunction(() => mistakeById('m1').cropV === 2, null, { timeout: 8000 });
+    await page.waitForFunction(() => mistakeById('m1').cropV === QB_V, null, { timeout: 8000 });
     assert.equal(await page.evaluate(() => mistakeById('m1').shot), 'question', 'opening the book cut it');
     await ctx.close();
   }
@@ -351,7 +351,7 @@ try {
   {
     const { ctx, page } = await open({ width: 390, height: 844 });
     await page.evaluate(() => pracStart(['m1']));
-    await page.waitForFunction(() => mistakeById('m1').cropV === 2, null, { timeout: 8000 });
+    await page.waitForFunction(() => mistakeById('m1').cropV === QB_V, null, { timeout: 8000 });
     await page.waitForTimeout(300);
     const s = await state(page);
     assert.ok(s.bar);

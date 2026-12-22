@@ -73,7 +73,7 @@
   const state = {
     pdf: null, sheet: null, pages: [], index: 0, zoom: Number(local('zoom')) || 1,
     tool: 'pen', ink: new Map(), chats: new Map(), working: new Map(), marks: new Map(), showMarks: local('showMarks') !== '0', marking: false,
-    asking: false, rendering: false, renderAgain: false
+    asking: false, thinking: 0, rendering: false, renderAgain: false
   };
   const canvas = $('pdfCanvas'), ink = $('inkCanvas'), markCanvas = $('markCanvas'), paper = $('paper');
   let stroke = null, saveTimer = null;
@@ -110,33 +110,71 @@
   }
 
   /* ---------- ink (kept per sheet, per page, on this device) ---------- */
-  function loadInk() {
-    const saved = localJson('ink:' + sheetId, {});
-    Object.keys(saved).forEach(p => { if (Array.isArray(saved[p])) state.ink.set(Number(p), saved[p]); });
-    const chats = localJson('chat:' + sheetId, {});
-    Object.keys(chats).forEach(p => { if (Array.isArray(chats[p])) state.chats.set(Number(p), chats[p].slice(-30)); });
-    const work = localJson('work:' + sheetId, {});
-    Object.keys(work).forEach(p => { if (typeof work[p] === 'string') state.working.set(Number(p), work[p]); });
-    const marks = localJson('marks:' + sheetId, {});
-    Object.keys(marks).forEach(p => { const m = cleanResult(marks[p]); if (m) state.marks.set(Number(p), m); });
+  const round = n => Math.round(n * 10000) / 10000;
+  const list = v => (Array.isArray(v) ? v : null);
+  // What this device keeps of a sheet, each under its own name: how a page is written down, and how it is read back.
+  const KEPT = {
+    ink: { map: state.ink, out: lines => (lines.length ? lines.map(l => ({ tool: l.tool, points: l.points.map(pt => [round(pt[0]), round(pt[1])]) })) : undefined), read: list },
+    chat: { map: state.chats, out: chat => (chat.length ? chat.slice(-30) : undefined), read: v => (Array.isArray(v) ? v.slice(-30) : null) },
+    work: { map: state.working, out: text => text || undefined, read: v => (typeof v === 'string' ? v : null) },
+    marks: { map: state.marks, out: m => m || undefined, read: v => cleanResult(v) }
+  };
+  const seen = {};              // each as this window last read or wrote it
+  function pagesIn(text) { try { const v = JSON.parse(text || 'null'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
+  function loadInk() { takeOthers(); }
+  /* The same sheet can be open in two windows. Whatever another one has saved since
+     this one last looked is taken in, page by page: a page not touched here becomes
+     theirs; one written on in both keeps the lines (and messages) of both, less what
+     either of them rubbed out. Returns true when something new came. */
+  function takeOthers() {
+    let news = false;
+    Object.keys(KEPT).forEach(kind => {
+      const { map, out, read } = KEPT[kind], now = local(kind + ':' + sheetId);
+      if (now == null || now === seen[kind]) return;      // nothing kept, or nothing new
+      const theirs = pagesIn(now), base = pagesIn(seen[kind]); seen[kind] = now;
+      new Set(Object.keys(theirs).concat(Object.keys(base))).forEach(k => {
+        const p = Number(k), mine = map.get(p), text = v => JSON.stringify(v) || '';
+        const was = text(base[k]), is = text(theirs[k]), here = text(mine === undefined || mine === null ? undefined : out(mine));
+        if (is === was || is === here) return;
+        const got = theirs[k] === undefined ? null : read(theirs[k]);
+        if (here === was && !(stroke && kind === 'ink')) {      // (a line being drawn stays the line being drawn)
+          news = true;
+          if (Array.isArray(mine)) mine.splice(0, mine.length, ...(got || []));     // the same list: a reply may be waiting to go in it
+          else if (got) map.set(p, got); else map.delete(p);
+        } else if (Array.isArray(mine)) {
+          const old = new Set((list(base[k]) || []).map(text)), kept = new Set((list(theirs[k]) || []).map(text)), have = new Set((out(mine) || []).map(text));
+          const written = out(mine) || [], stay = mine.filter((v, i) => !written[i] || !old.has(text(written[i])) || kept.has(text(written[i])));
+          const more = (got || []).filter(v => !old.has(text(v)) && !have.has(text(v)));
+          news = true; mine.splice(0, mine.length, ...stay, ...more);
+        }
+      });
+    });
+    return news;
   }
-  function saveSoon() {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      const round = n => Math.round(n * 10000) / 10000;
-      const inkOut = {};
-      state.ink.forEach((lines, p) => { if (lines.length) inkOut[p] = lines.map(l => ({ tool: l.tool, points: l.points.map(pt => [round(pt[0]), round(pt[1])]) })); });
-      const before = local('ink:' + sheetId);
-      local('ink:' + sheetId, JSON.stringify(inkOut));
-      if (local('ink:' + sheetId) === before && Object.keys(inkOut).length && before !== JSON.stringify(inkOut)) toast('This device is out of space, so your writing may not be kept.');
-      const chatOut = {}; state.chats.forEach((list, p) => { if (list.length) chatOut[p] = list.slice(-30); });
-      local('chat:' + sheetId, JSON.stringify(chatOut));
-      const workOut = {}; state.working.forEach((t, p) => { if (t) workOut[p] = t; });
-      local('work:' + sheetId, JSON.stringify(workOut));
-      const markOut = {}; state.marks.forEach((m, p) => { if (m) markOut[p] = m; });
-      local('marks:' + sheetId, JSON.stringify(markOut));
-    }, 400);
+  function showOthers() {
+    if (!takeOthers() || !state.pages.length || $('workspace').hidden) return;
+    const work = state.working.get(page()) || '';
+    if ($('working').value.trim() !== work) $('working').value = work;
+    if (!state.rendering) { paintInk(); paintMarks(); }
+    drawChat(); syncMarkBar();
   }
+  function saveNow() {
+    clearTimeout(saveTimer); saveTimer = null;
+    showOthers();
+    Object.keys(KEPT).forEach(kind => {
+      const { map, out } = KEPT[kind], name = kind + ':' + sheetId, pages = {};
+      map.forEach((v, p) => { const o = v && out(v); if (o) pages[p] = o; });
+      const before = local(name), text = JSON.stringify(pages);
+      local(name, text); seen[kind] = local(name);
+      if (kind === 'ink' && seen.ink === before && Object.keys(pages).length && before !== text) toast('This device is out of space, so your writing may not be kept.');
+    });
+  }
+  function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 400); }
+  // The last line before the page is closed or put away does not wait for the timer.
+  const saveIfWaiting = () => { if (saveTimer) saveNow(); };
+  window.addEventListener('pagehide', saveIfWaiting);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saveIfWaiting(); else showOthers(); });
+  window.addEventListener('storage', event => { if (event.key && Object.keys(KEPT).some(kind => event.key === STORE + kind + ':' + sheetId)) showOthers(); });
   function linesOf(p) { if (!state.ink.has(p)) state.ink.set(p, []); return state.ink.get(p); }
   function paintInk() {
     const ctx = ink.getContext('2d');
@@ -195,17 +233,22 @@
     paper.classList.toggle('scrolling', tool === 'scroll');
   }
   document.querySelectorAll('.tool').forEach(b => { b.onclick = () => setTool(b.dataset.tool); });
-  $('undo').onclick = () => { const lines = state.ink.get(page()); if (lines && lines.length) { lines.pop(); paintInk(); saveSoon(); } };
-  $('clear').onclick = () => {
-    const lines = state.ink.get(page()); if (!lines || !lines.length) return;
-    const kept = lines.slice();
-    state.ink.set(page(), []); paintInk();
-    state.marks.delete(page()); paintMarks(); syncMarkBar(); saveSoon();
-    toast('Page cleared. Tap Undo to bring your writing back.');
-    $('undo').onclick = () => { if (!(state.ink.get(page()) || []).length) { state.ink.set(page(), kept); paintInk(); saveSoon(); } $('undo').onclick = undoOne; };
+  // What 🗑 Clear took off, page by page: Undo on another page must never find it.
+  const cleared = new Map();
+  $('undo').onclick = () => {
+    const p = page(), lines = linesOf(p), kept = cleared.get(p) || [];
+    if (lines.length) lines.pop();
+    else if (kept.length) lines.push(...kept.pop());
+    else return;
+    paintInk(); saveSoon();
   };
-  const undoOne = () => { const lines = state.ink.get(page()); if (lines && lines.length) { lines.pop(); paintInk(); saveSoon(); } };
-  $('undo').onclick = undoOne;
+  $('clear').onclick = () => {
+    const p = page(), lines = linesOf(p); if (!lines.length) return;
+    cleared.set(p, (cleared.get(p) || []).concat([lines.splice(0, lines.length)]));
+    paintInk();
+    state.marks.delete(p); paintMarks(); syncMarkBar(); saveSoon();
+    toast('Page cleared. Tap Undo to bring your writing back.');
+  };
 
   /* ---------- pages ---------- */
   async function render() {
@@ -274,6 +317,19 @@
     bubble('Page ' + (state.index + 1) + ' of ' + state.pages.length, 'note');
     if (!list.length) bubble('Have a go at the questions on this page. Write on the sheet, then ask me for a hint or a check whenever you need one.', 'buddy');
     list.forEach(m => { if (m.role === 'mark') markCard(cleanResult(m.result)); else bubble(m.text, m.role === 'student' ? 'student' : 'buddy'); });
+    if (state.thinking === page()) dots();
+  }
+  // The dots under a question that is still being answered. They come back with its page.
+  function dots() { bubble('', 'buddy typing').innerHTML = '<span>•</span><span>•</span><span>•</span>'; }
+  function thinking(p) {
+    state.thinking = p;
+    if (p) dots(); else $('conversation').querySelectorAll('.typing').forEach(n => n.remove());
+  }
+  // A page the student has left shows nothing of its own, so it is said over the one they are on.
+  function notDone(r, p) {
+    const text = say(r.error) + (r.reason ? ' (' + r.reason + ')' : '');
+    if (page() === p) bubble(text, 'error'); else toast(text);
+    if (r.error === 'signed-out' || r.error === 'code-revoked') signedOut(r.error);
   }
   // The page as the buyer sees it, writing included: what Study Buddy reads.
   function snapshot() {
@@ -296,33 +352,38 @@
     state.asking = on;
     ['ask', 'hint', 'check', 'explain', 'markPage'].forEach(id => { $(id).disabled = on; });
   }
-  async function ask(message) {
+  async function ask(message, typed) {
     if (state.asking || !state.pdf) return;
+    setBusy(true);                       // before any wait: a second question must not slip in beside this one
     while (state.rendering) await new Promise(r => setTimeout(r, 30));
-    const p = page(), list = chatOf(p);
+    const p = page(), giveBack = () => { if (typed && !$('question').value.trim()) $('question').value = message; };
     const image = snapshot();
-    if (!image) { toast(say('invalid-page')); return; }
+    if (!image) { setBusy(false); giveBack(); toast(say('invalid-page')); return; }
     state.working.set(p, $('working').value.trim());
-    setBusy(true);
-    bubble(message, 'student');
-    const typing = bubble('', 'buddy typing');
-    typing.innerHTML = '<span>•</span><span>•</span><span>•</span>';
-    const history = list.slice(-HISTORY).map(m => ({ role: m.role === 'student' ? 'student' : 'buddy', text: String(m.role === 'mark' ? markSummary(m.result) : m.text).slice(0, 2000) }));
+    const history = chatOf(p).slice(-HISTORY).map(m => ({ role: m.role === 'student' ? 'student' : 'buddy', text: String(m.role === 'mark' ? markSummary(m.result) : m.text).slice(0, 2000) }));
+    // On its page at once, so that it is still there when the student turns away and back before the reply.
+    const mine = { role: 'student', text: message };
+    chatOf(p).push(mine); if (chatOf(p).length > 30) chatOf(p).shift();
+    saveSoon(); bubble(message, 'student'); thinking(p);
     const r = await request({ action: 'sheetAsk', sheet: sheetId, page: p, image, message: message.slice(0, 1000), working: (state.working.get(p) || '').slice(0, 2000), history });
-    typing.remove();
+    thinking(0);
     setBusy(false);
+    const chat = chatOf(p);
     if (!r.ok) {
-      bubble(say(r.error) + (r.reason ? ' (' + r.reason + ')' : ''), 'error');
-      if (r.error === 'signed-out' || r.error === 'code-revoked') signedOut(r.error);
-      return;
+      // An unanswered question is not part of the talk Study Buddy is sent next time.
+      const at = chat.indexOf(mine); if (at >= 0) { chat.splice(at, 1); saveSoon(); }
+      giveBack(); notDone(r, p); return;
     }
-    if (page() !== p) { list.push({ role: 'student', text: message }, { role: 'buddy', text: r.text }); saveSoon(); return; }
-    list.push({ role: 'student', text: message }, { role: 'buddy', text: r.text });
-    while (list.length > 30) list.shift();
+    chat.push({ role: 'buddy', text: r.text });
+    while (chat.length > 30) chat.shift();
     saveSoon();
-    bubble(r.text, 'buddy');
+    if (page() === p) bubble(r.text, 'buddy');
   }
-  $('askForm').onsubmit = event => { event.preventDefault(); const t = $('question').value.trim(); if (t) { $('question').value = ''; ask(t); } };
+  $('askForm').onsubmit = event => {
+    event.preventDefault();
+    const t = $('question').value.trim(); if (!t || state.asking || !state.pdf) return;      // still thinking: it stays in the box
+    $('question').value = ''; ask(t, true);
+  };
   $('question').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('askForm').requestSubmit(); } });
   $('hint').onclick = () => ask('Give me one small hint for the question I am working on, on this page.');
   $('check').onclick = () => ask('Check my working on this page and tell me one thing to improve. Ask me which question if it is unclear.');
@@ -441,29 +502,23 @@
   }
   async function markThisPage() {
     if (state.asking || !state.pdf) return;
-    while (state.rendering) await new Promise(r => setTimeout(r, 30));
-    const p = page(), list = chatOf(p);
-    const image = snapshot();
-    if (!image) { toast(say('invalid-page')); return; }
-    state.working.set(p, $('working').value.trim());
     setBusy(true);
+    while (state.rendering) await new Promise(r => setTimeout(r, 30));
+    const p = page(), image = snapshot();
+    if (!image) { setBusy(false); toast(say('invalid-page')); return; }
+    state.working.set(p, $('working').value.trim());
     $('markPage').textContent = 'Marking…';
-    const typing = bubble('', 'buddy typing');
-    typing.innerHTML = '<span>•</span><span>•</span><span>•</span>';
+    thinking(p);
     const r = await request({ action: 'sheetMark', sheet: sheetId, page: p, image, working: (state.working.get(p) || '').slice(0, 2000) });
-    typing.remove();
+    thinking(0);
     setBusy(false);
-    if (!r.ok) {
-      syncMarkBar();
-      bubble(say(r.error) + (r.reason ? ' (' + r.reason + ')' : ''), 'error');
-      if (r.error === 'signed-out' || r.error === 'code-revoked') signedOut(r.error);
-      return;
-    }
+    if (!r.ok) { syncMarkBar(); notDone(r, p); return; }
     const result = cleanResult(Object.assign({ at: Date.now() }, r));
-    if (!result) { syncMarkBar(); bubble(say('invalid-page'), 'error'); return; }
+    if (!result) { syncMarkBar(); notDone({ error: 'invalid-page' }, p); return; }
+    const chat = chatOf(p);
     state.marks.set(p, result);
-    list.push({ role: 'mark', result });
-    while (list.length > 30) list.shift();
+    chat.push({ role: 'mark', result });
+    while (chat.length > 30) chat.shift();
     saveSoon();
     if (page() !== p) return;
     state.showMarks = true; local('showMarks', '1');

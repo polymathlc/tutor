@@ -34,6 +34,25 @@ function selectStudent(profile, index, expected) {
   if (!entry || centreStudentKey(entry.student) !== centreStudentKey(expected)) throw conflict();
   return entry;
 }
+// Whose paper each one is, going by the children's levels as they stand: `child` on a worksheet is the
+// name on the sign-in (see WHOSE PAPER IS IT in index.html). Only where there is no doubt. Where two are in
+// that level both see it today, and `children` says so: with one of them moved up, the level alone would make
+// it the other's, and at that one's move it would have been given their name for good.
+function papersToName(profile, papers) {
+  const kids = studentEntries(profile).map(entry => entry.student);
+  const bare = papers.filter(paper => !paper.child && !paper.children && paper.level);
+  // A paper of a level nobody is in: somebody was moved up before this was kept, so levels prove nothing.
+  if (kids.length < 2 || bare.some(paper => !kids.some(kid => kid.level === paper.level))) return [];
+  return bare.flatMap(paper => {
+    const who = kids.filter(kid => kid.level === paper.level);
+    if (who.length > 1) {
+      // As the shelf shows it: those of them who take its subject, if any does.
+      const take = who.filter(kid => !paper.subject || kid.subject === paper.subject || (kid.subject === 'both' && /^(math|science)$/.test(paper.subject)));
+      return [{ ...paper, children: (take.length ? take : who).map(kid => kid.name) }];
+    }
+    return kids.filter(kid => kid.name === who[0].name).length === 1 ? [{ ...paper, child: who[0].name }] : [];
+  });
+}
 function rejectProtectedProfile(profile) {
   if (!profile) throw new CentreError(404, 'student_not_found', 'This account is no longer on the roster.');
   if (protectedIdentity(profile)) throw new CentreError(403, 'protected_account', 'Teacher and staff accounts cannot be used for student practice.');
@@ -92,6 +111,16 @@ function createCentreRepository(db, auth) {
       return result(targetUid, initial, 0);
     });
   }
+  /* THE LAST MOMENT THE OLD LEVELS ARE KNOWN. Two children on one sign-in share its worksheets, and papers from
+     before `child` go by level: moved up in January, the elder's would read as the younger one's. Never a reason
+     to refuse the teacher's change. */
+  async function nameFamilyPapers(targetUid, profile) {
+    try {
+      if (studentEntries(profile).length < 2) return;
+      const papers = (await db.collection('tutorWorksheets').where('ownerUid', '==', targetUid).select('level', 'subject', 'child', 'children').get()).docs;
+      await Promise.allSettled(papersToName(profile, papers.map(doc => ({ ref: doc.ref, ...doc.data() }))).map(paper => paper.ref.update(paper.child ? { child: paper.child } : { children: paper.children })));
+    } catch (error) { console.warn('centre_papers_not_named'); }
+  }
   async function updateStudent(actorUid, targetUid, index, student, expected, time) {
     const ref = profiles.doc(targetUid), auditRef = audit.doc('update_' + randomUUID());
     const initial = (await ref.get()).data(); rejectProtectedProfile(initial);
@@ -99,6 +128,7 @@ function createCentreRepository(db, auth) {
     // starts; editing their roster must still work before that first visit.
     try { await safeAuth(targetUid, actorUid, initial); }
     catch (error) { if (error.code !== 'account_missing' || initial.managed !== true) throw error; }
+    if (selectStudent(initial, index, expected).student.level !== student.level) await nameFamilyPapers(targetUid, initial);
     return db.runTransaction(async tx => {
       const snapshot = await tx.get(ref), profile = snapshot.data(); rejectProtectedProfile(profile);
       const entry = selectStudent(profile, index, expected);
@@ -137,4 +167,4 @@ function createCentreRepository(db, auth) {
   }
   return { createStudent, updateStudent, startPractice };
 }
-module.exports = { AUDIT_COLLECTION, studentEntries, selectStudent, createCentreRepository };
+module.exports = { AUDIT_COLLECTION, studentEntries, selectStudent, papersToName, createCentreRepository };

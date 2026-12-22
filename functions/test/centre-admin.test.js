@@ -3,7 +3,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createCentreService, validateBody, MAX_REQUEST_BYTES } = require('../centre-admin-service');
-const { createCentreRepository, AUDIT_COLLECTION } = require('../centre-admin-repository');
+const { createCentreRepository, papersToName, AUDIT_COLLECTION } = require('../centre-admin-repository');
 const { ADMIN_EMAIL, PRACTICE_SECONDS, centreStudentKey, isCentrePractice, isSupportedStudent, matchesCentreStudent } = require('../centre-auth');
 const { APP_ID } = require('../live-service');
 const student = { name: 'Ada', level: 'P5', subject: 'both' };
@@ -153,6 +153,26 @@ test('editing a child preserves siblings, account metadata, usage and onboarding
   assert.equal([...h.records.keys()].filter(key => key.startsWith(AUDIT_COLLECTION + '/update_')).length, 1);
   await assert.rejects(h.repository.updateStudent('teacher', 'parent', 1, second, second, time), { code: 'student_changed' });
   assert.deepEqual(h.records.get('studentProfiles/parent').tutorOnboard.students[1], changed);
+});
+
+test('moving a child up a level names the family\'s old papers first, while the old levels still say whose they are', async () => {
+  const h = store(), papers = { old: { level: 'P5' }, hers: { level: 'P4' }, named: { level: 'P4', child: 'Ada' }, none: {} }, asked = [];
+  const plain = h.db.collection;
+  h.db.collection = name => name !== 'tutorWorksheets' ? plain(name) : { where: (...q) => { asked.push(q); return { select: () => ({ get: async () => ({ docs: Object.keys(papers).map(id => ({ data: () => clone(papers[id]),
+    ref: { update: async patch => { assert.equal(h.records.get('studentProfiles/parent').tutorOnboard.students[0].level, 'P5', 'before the level moves'); Object.assign(papers[id], patch); } } })) }) }) }; } };
+  await h.repository.updateStudent('teacher', 'parent', 0, { ...student, subject: 'math' }, student, time);
+  assert.equal(asked.length, 0, 'a change of subject names nothing');
+  await h.repository.updateStudent('teacher', 'parent', 0, { ...student, level: 'P6', subject: 'math' }, { ...student, subject: 'math' }, time);
+  assert.deepEqual(asked, [['ownerUid', '==', 'parent']]);
+  assert.deepEqual(papers, { old: { level: 'P5', child: 'Ada' }, hers: { level: 'P4', child: 'Grace' }, named: { level: 'P4', child: 'Ada' }, none: {} });
+  assert.equal(h.records.get('studentProfiles/parent').tutorOnboard.students[0].level, 'P6');
+  const of = (students, list) => papersToName({ tutorOnboard: { students } }, list).map(p => p.child);
+  const both = (students, list) => papersToName({ tutorOnboard: { students } }, list).map(p => [p.child, p.children]);
+  assert.deepEqual(both([student, { ...second, level: 'P5' }], [{ level: 'P5' }]), [[undefined, ['Ada', 'Grace']]], 'two in one level: nobody can say, so it is kept for both');
+  assert.deepEqual(both([student, { ...second, level: 'P5' }], [{ level: 'P5', subject: 'math' }]), [[undefined, ['Ada']]], '…of those who take its subject, as the shelf has it');
+  assert.deepEqual(both([{ ...student, level: 'P6' }, { ...second, level: 'P5' }], [{ level: 'P5', children: ['Ada', 'Grace'] }]), [], 'with one of them moved up it is not the other\'s');
+  assert.deepEqual(of([student, second], [{ level: 'P5' }, { level: 'P3' }]), [], 'somebody has been moved up before');
+  assert.deepEqual(of([student], [{ level: 'P5' }]), []);
 });
 
 test('legacy names and filtered blank entries preserve underlying roster positions', async () => {

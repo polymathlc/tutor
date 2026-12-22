@@ -50,13 +50,13 @@
   function cleanReply(text) { return String(text || '').replace(/\[\[focus[^\]]*\]\]/g, '').trim(); }
   async function teach(message, signal) { while (state.rendering) { if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError'); await new Promise(resolve => setTimeout(resolve, 25)); } const result = await request({ action: 'ask', message, page: state.page, image: snapshot(), working: $('working').value, history: state.history.slice(-6) }, signal); return cleanReply(result.text); }
   async function ask(message) {
-    if (state.asking || state.rendering || !state.pdf) return; state.asking = true; $('ask').disabled = $('hint').disabled = $('check').disabled = true;
+    if (state.asking || !state.pdf) return; state.asking = true;      // (a page still being drawn is waited for in `teach`) $('ask').disabled = $('hint').disabled = $('check').disabled = true;
     bubble(message, 'student'); const pending = bubble('Thinking…');
     try { const text = await teach(message); pending.textContent = text; state.history.push({ role: 'student', text: message }, { role: 'buddy', text }); state.history = state.history.slice(-6); }
     catch (error) { pending.classList.add('error'); pending.textContent = error.message; }
     finally { state.asking = false; $('ask').disabled = $('hint').disabled = $('check').disabled = false; }
   }
-  $('askForm').onsubmit = event => { event.preventDefault(); const text = $('question').value.trim(); if (text) { $('question').value = ''; ask(text); } };
+  $('askForm').onsubmit = event => { event.preventDefault(); const text = $('question').value.trim(); if (text && !state.asking && state.pdf) { $('question').value = ''; ask(text); } };
   $('hint').onclick = () => ask('Give me one small hint for the question on this page.');
   $('check').onclick = () => ask('Check my visible working and tell me one thing to improve. Ask me which question if it is unclear.');
   function send(event) { if (state.channel?.readyState === 'open') state.channel.send(JSON.stringify(event)); }

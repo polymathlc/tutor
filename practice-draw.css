@@ -102,4 +102,6 @@
   .pdBtn { min-width: 42px; font-size: 18px; }
   .pdColour { min-width: 32px; width: 32px; }
 }
+/* A phone held sideways: the tools scroll away with the picture, or they were all there was of it. */
+@media (max-height: 500px) { .pdBar { position: static; } }
 @media print { .pdBar, .pdInk { display: none !important; } }
