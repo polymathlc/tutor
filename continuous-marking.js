@@ -95,7 +95,7 @@ function installContinuousMarking(root) {
       var before = s.here, after = visiblePage();
       if (!after || after === before) return;
       s.here = after;
-      if (!allowed(before) || after.num <= before.num || marking.running || _markFiling ||
+      if (!allowed(before) || after.num <= before.num || marking.running || _markFiling === wsEpoch ||
           document.hidden || lessonPlayback || lessonCapture || wsInkHidden) return;
       syncActiveTextEditValue();
       if (!attempted(before.num)) return;
@@ -109,7 +109,7 @@ function installContinuousMarking(root) {
     if (s.draining) return;
     s.draining = true;
     try {
-      while (current(s) && s.queue.size && !marking.running && !_markFiling && !document.hidden) {
+      while (current(s) && s.queue.size && !marking.running && _markFiling !== wsEpoch && !document.hidden) {
         if (_premark.busy) {
           try { await _premark.busy; } catch (_) {}
           continue;

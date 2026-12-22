@@ -8614,7 +8614,7 @@ section('⚡ The run, end to end');
   };
   const cards = () => R.marking.items.map(it => (it.number || '·') + '@' + it.page + (it.endPage && it.endPage !== it.page ? '-' + it.endPage : '') + (it.cont ? '(tail)' : ''));
 
-  R.wsEpoch = 3; toasts.length = 0;
+  R.wsEpoch = 3; toasts.length = 0; R.marking = { items: [], runAt: null, running: false };   // another paper, as loadPdf leaves it
   R.window.askGemini = spanModel({ 1: 'throw' });
   await R.runMarking({ type: 'click' });
   eq('page 1 unread: the tail of its last question stands alone on page 2, tagged as a tail',
@@ -8766,10 +8766,79 @@ section('⚡ The run, end to end');
        (html.match(/appendChild\(markBlanksToggleNode\(\)\)/g) || []).length === 2 && /Treat blanks as wrong \(exam conditions\)/.test(html));
   }
 
-  ok('a re-read never touches usage or the adventure', /if \(!only\) \{\n\s*if \(typeof StudyAdventure !== 'undefined'\) StudyAdventure\.marked/.test(RUN_SRC));
+  /* 🛟 A run that ends badly, or is saved half-way, never costs a mark; and the teacher's totals. */
+  {
+    const totals = {}; const keepAsk = R.window.askGemini, keepAdd = R.usageAdd, keepTally = [R.markTally, R.markMarkTally];
+    R.usageAdd = (k, n) => { totals[k] = (totals[k] || 0) + n; };
+    R.markTally = () => { const c = { correct: 0, partial: 0, wrong: 0, blank: 0 }; R.marking.items.forEach(it => { if (!it.marked) c.blank++; else c[it.verdict]++; }); return c; };
+    R.markMarkTally = () => { const t = { awarded: 0, attempted: 0, has: true }; R.marking.items.forEach(it => { const [a, b] = it.marks.split('/').map(Number); if (it.marked) { t.awarded += a; t.attempted += b; } }); return t; };
+    const Q = (n, v) => ({ number: String(n), question: 'Question ' + n + ' here.', answer: 'k', studentAnswer: v ? 'x' : '', verdict: v, marks: v === 'correct' ? '2/2' : '0/2' });
+    let verdicts = { 1: 'correct', 2: 'wrong', 3: 'correct', 4: '' }, bad = {};
+    R.window.askGemini = async prompt => { const n = +/page (\d+)/.exec(prompt)[1]; if (bad[n] === 'throw') throw new Error('offline'); const s = JSON.stringify({ questions: [Q(n, verdicts[n])] }); return bad[n] === 'cut' ? s.slice(0, -2) : s; };
+    const vd = m => (m || R.marking).items.map(it => it.number + ':' + (it.marked ? it.verdict : 'blank'));
+    const fresh = () => { R.wsEpoch++; R._premark.pages = {}; R._premark.missed = {}; R.marking = { items: [], runAt: null, running: false }; for (const k in totals) delete totals[k]; toasts.length = 0; usage.length = 0; };
+
+    fresh(); await R.runMarking({ type: 'click' });
+    const had = JSON.stringify(R.marking.items), at = R.marking.runAt;
+    eq('a full run counts its questions and its marks', totals, { questions: 4, correct: 2, partial: 0, wrong: 1, blank: 1, awarded: 4, total: 6 });
+    bad = { 1: 'throw', 2: 'throw', 3: 'throw', 4: 'throw' }; usage.length = 0;
+    await R.runMarking({ mode: 'all' });
+    ok('🔁 Remark all with nothing readable puts every mark back', JSON.stringify(R.marking.items) === had && R.marking.runAt === at && !R.marking.unread.length, vd().join());
+    ok('…says so, and is not a sitting', toasts.some(t => /already had are kept/.test(t)) && !usage.length, toasts.join(' | '));
+    bad = { 2: 'throw', 3: 'cut' }; verdicts = { 1: 'wrong', 2: 'correct', 3: 'wrong', 4: 'correct' };
+    await R.runMarking({ mode: 'all' });
+    eq('…and where only some pages fail, those keep their old marks and the rest are new', vd(), ['1:wrong', '2:wrong', '3:correct', '4:correct']);
+    const notes = R.loadTeachingNotes; R.loadTeachingNotes = async () => { throw new Error('Teaching notes took too long to load.'); };
+    const was = JSON.stringify(R.marking.items); toasts.length = 0;
+    await R.runMarking({ mode: 'all' });
+    ok('a run that fails before it reads anything leaves the marks alone', JSON.stringify(R.marking.items) === was && R.marking.running === false && toasts.some(t => /marks you had are kept/.test(t)));
+    R.loadTeachingNotes = notes; bad = {};
+
+    /* Half-way through a first run: what a save would write. */
+    fresh(); verdicts = { 1: 'correct', 2: 'wrong', 3: 'correct', 4: 'wrong' };
+    const mid = []; const file = R.fileMistakes, plain = R.window.askGemini;
+    let let4 = null; const held = new Promise(r => { let4 = r; });
+    R.window.askGemini = async (p, cfg) => { const n = +/page (\d+)/.exec(p)[1]; if (n === 4) { cfg.onPartial && cfg.onPartial(JSON.stringify({ questions: [Q(4, 'wrong')] }).slice(0, -1)); await held; } return plain(p); };
+    const going = R.runMarking({ type: 'click' });
+    for (let i = 0; i < 400 && !(R.marking.safe && R.marking.safe.items.length === 3); i++) await new Promise(r => setTimeout(r, 2));
+    ok('⚡ the screen already shows the question still being written', R.marking.items.length === 4, vd().join());
+    eq('🛟 …the save does not', vd(R.marking.safe), ['1:correct', '2:wrong', '3:correct']);
+    eq('…it names the page nobody has marked', R.marking.safe.unread, [4]);
+    eq('…and has no finishing time', R.marking.safe.runAt, null);
+    const half = JSON.parse(JSON.stringify(R.marking.safe));
+    let4(); await going;
+    ok('…and the finished paper carries nothing of it', !('safe' in R.marking) && R.marking.items.length === 4 && !!R.marking.runAt);
+    /* Opened again after the page was closed there. */
+    fresh(); R.window.askGemini = plain; R.marking = Object.assign({ running: false }, half);
+    await R.runMarking({ only: [4], fresh: true });
+    eq('▶ carrying on reads only what was left', vd(), ['1:correct', '2:wrong', '3:correct', '4:wrong']);
+    eq('…and counts the whole paper, which was never counted', totals, { questions: 4, correct: 2, partial: 0, wrong: 2, blank: 0, awarded: 4, total: 8 });
+
+    /* ✅ Mark remaining: the marks go into the totals with the questions. */
+    fresh(); verdicts = { 1: 'correct', 2: 'wrong', 3: '', 4: '' }; await R.runMarking({ type: 'click' });
+    for (const k in totals) delete totals[k];
+    verdicts = { 1: 'correct', 2: 'wrong', 3: 'correct', 4: 'wrong' }; R._premark.pages = {}; await R.runMarking({ mode: 'remaining' });
+    eq('✅ Mark remaining adds the marks as well as the questions', totals, { questions: 2, correct: 1, partial: 0, wrong: 1, blank: 0, awarded: 2, total: 4 });
+
+    /* 📝 the box survives 🔁 Remark all, which starts from no marks at all. */
+    fresh(); verdicts = { 1: 'correct', 2: 'wrong', 3: '', 4: '' }; await R.runMarking({ type: 'click' });
+    R.wsEpoch++; R.marking.items = R.markApplyBlanks(R.marking.items, true);   // as opened again: ticked only by its marks
+    ok('📝 the box is ticked', R.markBlanksWrongOn());
+    await R.runMarking({ mode: 'all' });
+    ok('📝 …and still is after 🔁 Remark all, with the blanks counted', R.markBlanksWrongOn() && vd().join() === '1:correct,2:wrong,3:wrong,4:wrong', vd().join());
+    R.wsEpoch++; R.marking = { items: [], runAt: null, running: false }; R.markBlanksFrom({ blanksWrong: true });
+    ok('📝 …and is read back from the save', R.markBlanksWrongOn()); R.wsEpoch++; R.markBlanksFrom({}); ok('📝 …an old save says nothing', !R.markBlanksWrongOn());
+
+    /* Another paper's mistake book still saving is not this paper's wait. */
+    fresh(); R._markFiling = R.wsEpoch - 1; await R.runMarking({ type: 'click' });
+    ok('a paper is marked while the last one\'s mistake book is still saving', R.marking.items.length === 4);
+    toasts.length = 0; R._markFiling = R.wsEpoch; const n0 = R._markRun; await R.runMarking({ type: 'click' });
+    ok('…but not while its OWN is', R._markRun === n0 && toasts.some(t => /mistake book is still saving/.test(t))); R._markFiling = false;
+    R.window.askGemini = keepAsk; R.usageAdd = keepAdd; [R.markTally, R.markMarkTally] = keepTally; R.fileMistakes = file;
+  }
   ok('the pages that could not be read are saved with the worksheet, and read back',
-     /marking: \{ items: marking\.items, runAt: marking\.runAt, unread: marking\.unread \|\| \[\] \}/.test(html) &&
-     /unread: \(body\.marking && Array\.isArray\(body\.marking\.unread\)\)/.test(html));
+     /marking: markForSave\(\),/.test(html) && /unread: m\.unread \|\| \[\]/.test(html) &&
+     /unread: markUnreadFrom\(body\.marking\)/.test(html));
   ok('six pages at once is for the streamed route only, and the callable keeps its three',
      (() => { const src = between('function markParallel() {', '\nvar MARK_TRIES', 'the page count');
        const n = on => new Function('window', 'MARK_PARALLEL', 'MARK_PARALLEL_FAST', src + '; return markParallel();')(on === null ? {} : { askStreamReady: () => on }, 3, 6);
