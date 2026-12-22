@@ -64,7 +64,7 @@ export async function aCloseThatIsNotConfirmed(lab) {
     lab.ok('a new lesson starts', await go(lab, page), await status(page));
     lab.services.studyBuddyLive = wrap(async id => { closed.push(id); }); await page.click('#liveEndBtn'); await idle(lab, page);
     // Somebody else's lesson, a minute on. (A new instance: one looks for old calls at most every ten seconds.)
-    lab.services.studyBuddyLive = wrap(async id => { closed.push(id); }); const other = await lab.student({ name: 'Mei Lin' }); for (const d of (await lab.db.collection('studyBuddyLiveSessions').get()).docs) await d.ref.update({ cleanupAt: Date.now() - 1 });
+    lab.services.studyBuddyLive = wrap(async id => { closed.push(id); }); const other = await lab.student({ name: 'Mei Lin' }); for (const d of (await lab.db.collection('studyBuddyLiveSessions').get()).docs) await d.ref.update({ cleanupAt: Date.now() - 1 }).catch(() => {});   // one closed this moment is gone already
     const { page: second } = await begin(lab, { user: other }); lab.ok('every old call was closed in the end', new Set(closed).size === 2, closed); lab.ok('only the new lesson is on record', (await held(lab)).sessions === 1, await held(lab)); noErrors(lab, page); noErrors(lab, second);
   } finally { lab.services.studyBuddyLive = real; }
 }
