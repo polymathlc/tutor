@@ -17,6 +17,13 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.106.2 — Opening a paper no longer says it failed
+
+Pressing **Start it** on a paper the teacher set opened it and then said “That worksheet could not be started”. It opens
+quietly now. On an iPad the score stands inside its tick again instead of beside another question. A live lesson runs for
+as long as its clock says, not ten minutes. When the marking line goes quiet the same question is asked again the ordinary
+way, instead of moving to the backup for ten minutes.
+
 ## v1.106.1 — The PIN box lines up
 
 The class PIN box on the sign-in page stands in line with the words above it, and stays light and readable on a device
