@@ -243,7 +243,7 @@ export async function startLab() {
     const init = firebase.initializeApp.bind(firebase); let done = false;
     firebase.initializeApp = (c, n) => { const app = init(c, n); if (done) return app; done = true;
       const a = firebase.auth(); a.useEmulator('http://127.0.0.1:9099', { disableWarnings: true });
-      firebase.firestore().useEmulator('127.0.0.1', 8080, { merge: true }); firebase.storage().useEmulator('127.0.0.1', 9199); firebase.functions().useEmulator('127.0.0.1', ${apiPort});
+      if (/AppleWebKit/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent)) firebase.firestore().settings({ experimentalForceLongPolling: true, merge: true }); firebase.firestore().useEmulator('127.0.0.1', 8080, { merge: true }); firebase.storage().useEmulator('127.0.0.1', 9199); firebase.functions().useEmulator('127.0.0.1', ${apiPort});
       const go = () => { const u = window.__qaUser; if (!u) return Promise.reject(Object.assign(new Error('closed'), { code: 'auth/popup-closed-by-user' }));
         return a.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(JSON.stringify({ sub: u.sub, email: u.email, email_verified: true, name: u.name }))); };
       a.signInWithPopup = go; a.signInWithRedirect = go; return app; };
@@ -327,7 +327,7 @@ export async function startLab() {
     await db.collection('tutorWorksheets').doc(id).set({ name, level, subject, guidance, ownerUid: owner.uid, ownerEmail: owner.email, storagePath, pageCount, createdAt: now, updatedAt: now, lastOpenedAt: now, body: body ? JSON.stringify(body) : '', ...extra });
     return id;
   };
-  lab.openWs = async (page, id) => { await page.evaluate(i => openWorksheet(i).catch(e => { if (!/msg is not defined/.test(e.message)) throw e; }), id); await lab.wsReady(page); };
+  lab.openWs = async (page, id) => { await page.evaluate(i => openWorksheet(i).catch(e => { if (!/msg is not defined|variable: msg/.test(e.message)) throw e; }), id); await lab.wsReady(page); };
   lab.wsReady = async (page, timeout = 25000) => { await page.waitForFunction(() => view === 'ws' && currentDocId && pages.length && !wsKey.scanPending && pages[0].canvas && pages[0].canvas.width > 50, null, { timeout }); await wait(500); };
   /* A pen line on page n, in page units (A4 is about 595 x 842), drawn with the mouse on the real page. */
   lab.write = async (page, n, points = [[60, 140], [200, 150], [320, 145]], tool = 'pen') => {

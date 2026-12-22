@@ -10,7 +10,7 @@ sha=$(git rev-parse HEAD); id=""
 for i in $(seq 40); do id=$(gh api "repos/polymathlc/tutor/actions/runs?head_sha=$sha&per_page=5" --jq '[.workflow_runs[]|select(.name=="QA lab")][0].id // empty' 2>/dev/null || true); [[ $id =~ ^[0-9]+$ ]] && break; id=""; sleep 3; done
 [[ -n $id ]] || { echo "no run appeared for $sha"; exit 1; }
 echo "run $id"
-for i in $(seq 180); do s=$(gh api "repos/polymathlc/tutor/actions/runs/$id" --jq .status 2>/dev/null || true); [[ $s == completed ]] && break; sleep 6; done
+for i in $(seq 90); do s=$(gh api "repos/polymathlc/tutor/actions/runs/$id" --jq .status 2>/dev/null || true); [[ $s == completed ]] && break; sleep 6; done
 job=$(gh api "repos/polymathlc/tutor/actions/runs/$id/jobs" --jq '.jobs[0].id'); out="qa/out/$id"; mkdir -p "$out"
 for i in 1 2 3 4 5; do gh api "repos/polymathlc/tutor/actions/jobs/$job/logs" > "$out/raw.txt" 2>/dev/null && [[ -s $out/raw.txt ]] && break; sleep 4; done
 python3 -I - "$out" <<'P'

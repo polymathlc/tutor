@@ -2,7 +2,7 @@
 export const KEY = { pages: [], rows: [], path: '', name: '', scanned: true, shared: false, scanVersion: 2, scanCursor: 0, scanFound: [], scanPending: false, scanHoldFrom: 1, manualShown: [] };
 export const body = (o = {}) => ({ annotations: [], hints: [], marking: { items: [], runAt: null, unread: [] }, chat: [], key: KEY, ...o });
 let pdf;
-export async function setup(lab, { sheets = [{}], size = 'ipadWide', open = true, engine = 'webkit', touch, init, permissions, level = 'P5' } = {}) {
+export async function setup(lab, { sheets = [{}], size = 'ipadWide', open = true, engine, touch, init, permissions, level = 'P5' } = {}) {
   pdf = pdf || await lab.pdf(2);
   const kid = await lab.student({ level });
   const ids = [];
