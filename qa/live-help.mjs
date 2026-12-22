@@ -17,9 +17,11 @@ export async function go(lab, page, timeout = 20000) { await page.locator('#live
 export const status = page => page.evaluate(() => { const n = document.getElementById('liveStatus'); return liveTutor.phase + ' | ' + (n ? n.textContent : ''); });
 export const said = (lab, since = 0) => lab.voice.heard('session.commentary.append', since).map(e => e.content);
 export async function saidBy(lab, since, n = 1, ms = 9000) { const t = Date.now(); while (Date.now() - t < ms) { if (said(lab, since).length >= n) break; await wait(60); } return said(lab, since); }
-export async function quiet(lab, page, ms = 15000) { await lab.until(page, () => !liveTutor.working, null, ms); await wait(350); }
+// The teaching service allows 12 paid turns a minute; a scenario asks faster than a child does.
+export async function fresh(lab) { for (const c of ['studyBuddyLiveLimits']) for (const d of await lab.db.collection(c).listDocuments()) for (const s of await d.listCollections()) if (/usage/i.test(s.id)) for (const x of await s.listDocuments()) await x.delete(); }
+export async function quiet(lab, page, ms = 15000) { await wait(400); await lab.until(page, () => !liveTutor.working, null, ms); await wait(350); }
 // One question, start to finish: everything the voice is handed to say.
-export async function ask(lab, page, text, opts) { const since = Date.now(); await lab.voice.ask(text, opts); await wait(150); await quiet(lab, page); return said(lab, since); }
+export async function ask(lab, page, text, opts) { await fresh(lab); const since = Date.now(); await lab.voice.ask(text, opts); await quiet(lab, page); return said(lab, since); }
 export const micsOpen = page => page.evaluate(() => window.__mics.flatMap(s => s.getTracks()).filter(t => t.readyState === 'live').length);
 export const leases = async lab => (await lab.db.collection('studyBuddyLiveSessions').get()).size;
 export const locks = async lab => (await lab.db.collection('studyBuddyLiveLimits').get()).docs.filter(d => d.data().currentLease).length;
