@@ -88,6 +88,7 @@ function makeCtx() {
     toast(msg, ms) { state.toasts.push(String(msg)); },
     showView(v) { state.views.push(v); },
     async loadWorksheets() { state.listLoads++; },
+    isPicFile: function (f) { return /^image\//.test(f.type || ''); },
     _state: state
   };
   ctx.globalThis = ctx;
