@@ -1,1 +1,5 @@
-class-consult class-lesson class-admin
+class-links
+class-consult:theLiveTutorDuringAConsult
+class-consult:thePupilsPageReloadsMidCall
+class-consult:stillWaitingAfterHalfAnHour
+class-consult:aQuestionAndItsRecordedAnswer

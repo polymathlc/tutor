@@ -46,7 +46,7 @@ export async function aQuestionAndItsRecordedAnswer(lab) {
   lab.ok('it arrives by itself', await lab.until(a.P, () => /Watch/.test(document.body.innerText))); await lab.wait(400); await lab.shot(a.P, 'answer-card'); lab.ok('Bryan is not told', !await b.P.evaluate(() => /answered|Aisha/i.test(document.body.innerText)));
   await a.P.locator('button', { hasText: 'Watch' }).first().click(); await lab.wait(1500); await lab.shot(a.P, 'watching'); lab.note('video', await a.P.evaluate(() => { const v = [...document.querySelectorAll('video')].find(x => x.src); return v && [v.readyState, v.duration, v.error && v.error.message]; }));
   await b.P.evaluate(() => TutorConsult && document.getElementById('consultLogBtn').click()); await lab.wait(1200); await lab.shot(b.P, 'bryans-answers'); lab.ok('Bryan’s shelf is empty', /No answers yet/.test(await b.P.locator('.caLogCard').innerText()));
-  await T.click('#consultLogBtn'); await lab.wait(1000); await T.locator('.caChip', { hasText: 'All' }).click(); await lab.shot(T, 'the-log'); clean(lab, T, a.P, b.P);
+  await T.click('#consultLogBtn'); await lab.wait(1000); await T.locator('.caChip', { hasText: 'All (' }).click(); await lab.shot(T, 'the-log'); clean(lab, T, a.P, b.P);
 }
 aQuestionAndItsRecordedAnswer.limit = 200000;
 
@@ -76,7 +76,21 @@ export async function nothingAllowed(lab) {
 nothingAllowed.limit = 120000;
 export async function theLiveTutorDuringAConsult(lab) {
   await lab.teacher(); const T = await lab.page({ user: lab.TEACHER, size: 'laptop' }), a = await pupil(lab, 'Aisha Rahman', { init: slowCam }); await ask(lab, a.P); await alertOf(T, 'Aisha').locator('button', { hasText: 'Join' }).click(); await lab.until(a.P, () => TutorConsult.state().student.connection === 'connected', null, 20000);
-  await a.P.evaluate(() => { TutorConsult.state(); }); await a.P.locator('.buddyTab, [data-pane="live"], button', { hasText: 'Live' }).first().click(); await lab.wait(500); await a.P.evaluate(() => startLiveTutor()); await lab.wait(5000); await lab.shot(a.P, 'live-in-a-consult');
+  await a.P.evaluate(() => openBuddy('live')); await lab.wait(300); await a.P.locator('#liveStart, #liveStartBtn, button:has-text("Start live tutoring")').first().click(); await lab.wait(5000); await lab.shot(a.P, 'live-in-a-consult');
   lab.ok('the live tutor does not listen in on a talk with the teacher', !(await a.P.evaluate(() => liveActive() && TutorConsult.state().student.status === 'live')), await a.P.evaluate(() => [liveActive(), TutorConsult.state().student.status])); lab.note(await said(a.P)); clean(lab, T, a.P);
 }
 theLiveTutorDuringAConsult.limit = 100000;
+
+/* The pupil's page reloads in the middle of a call (an iPad does that by itself), and they ask again. */
+export async function thePupilsPageReloadsMidCall(lab) {
+  await lab.teacher(); const T = await lab.page({ user: lab.TEACHER, size: 'laptop' }); await spy(T); const a = await pupil(lab, 'Aisha Rahman'); await ask(lab, a.P); await alertOf(T, 'Aisha').locator('button', { hasText: 'Join' }).click(); await lab.until(a.P, () => TutorConsult.state().student.connection === 'connected', null, 20000);
+  await a.P.reload(); await lab.again(a.P, a.kid); await lab.openWs(a.P, a.id); const t0 = Date.now(); await lab.wait(1500); lab.note('the pupil’s button now says', await lab.text(a.P, '#consultBtn'), '| consult', (await cons(lab)).map(c => c.status), '| teacher reads', await lab.text(T, '.cRoomStatus')); await ask(lab, a.P); await lab.wait(3000); await lab.shot(T, 'asked-again-behind-the-old-room'); await lab.shot(a.P, 'asked-again');
+  const seen = () => T.evaluate(() => { const b = [...document.querySelectorAll('.consultAlert button')].find(x => x.textContent === 'Join'); if (!b) return false; const r = b.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === b; });
+  let ok = false; while (Date.now() - t0 < 20000 && !(ok = await seen())) await lab.wait(500); lab.ok('the teacher can see her second call within 20 seconds', ok, { waiting: await T.evaluate(() => document.querySelectorAll('.consultAlert').length), room: await lab.text(T, '.cRoomStatus') });
+  while (Date.now() - t0 < 70000 && !/left|lost/.test(await lab.text(T, '.cRoomStatus') || '')) await lab.wait(1000); lab.note('after', Math.round((Date.now() - t0) / 1000), 's the room says', await lab.text(T, '.cRoomStatus'), 'consults', (await cons(lab)).map(c => c.status)); clean(lab, T, a.P);
+}
+thePupilsPageReloadsMidCall.limit = 140000;
+export async function stillWaitingAfterHalfAnHour(lab) {
+  await lab.teacher(); const T = await lab.page({ user: lab.TEACHER, size: 'laptop' }), a = await pupil(lab, 'Aisha Rahman'); await ask(lab, a.P); await alertOf(T, 'Aisha').waitFor(); await lab.db.collection('tutorConsults').doc((await cons(lab))[0].id).update({ at: Date.now() - 31 * 60000, seen: Date.now() }); await lab.wait(2500); await lab.shot(a.P, 'half-an-hour'); lab.note('pupil reads', await lab.text(a.P, '#consultPanel'));
+  lab.ok('a pupil who is still there and still told to wait still rings', await alertOf(T, 'Aisha').count() === 1); await T.click('#consultLogBtn'); await lab.wait(800); await lab.shot(T, 'half-an-hour-log'); lab.note('log', (await T.locator('.caLogCard').innerText()).slice(0, 300)); clean(lab, T, a.P);
+}
