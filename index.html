@@ -2139,6 +2139,9 @@
     opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease;
   }
   #toast.show { opacity: 1; transform: none; }
+  /* While a video plays (or is recorded) its controls are where a message
+     stands, so the message goes to the top, as it does over a window. */
+  body:has(#barStack > :not([hidden])) #toast#toast { bottom: auto; top: calc(14px + env(safe-area-inset-top, 0px)); }
 
   /* ---------- Phones ----------
      The buddy panel becomes a sheet over the worksheet rather than a column
@@ -24183,6 +24186,10 @@ function liveWarmContext() {
 
 async function startLiveTutor() {
   if (liveActive()) return;
+  // 🙋 It would listen to the teacher and answer him.
+  if (typeof TutorConsult !== 'undefined' && TutorConsult.state().student.status === 'live') {
+    liveStatus('You are talking with ' + setterName() + '. End your consult first, then start live tutoring.'); return;
+  }
   if (!currentUser) { liveStatus('Sign in before starting live tutoring.'); return; }
   if (view !== 'ws' || !currentDocId) { liveStatus('Open a saved worksheet to start live tutoring.'); return; }
   if (voice.starting || voice.on || voice.busy) { liveStatus('Finish your voice recording before starting live tutoring.'); return; }
@@ -30606,6 +30613,17 @@ function worksheetName(w, list, loaded) {
   }
   return String(w.name || '').trim() || 'Untitled';
 }
+/* 📄 THE PAGES ITS READER GETS. A pupil's copy hides the answer pages, and the
+   card said "4 pages" of a paper that opens with three. The teacher sees all. */
+function pagesForReader(w) {
+  var n = Number(w && w.pageCount) || 0;
+  if (!n || isAdmin(currentUser)) return n;
+  var a = w.set || assignmentFor(w), hide = {};
+  [w.keyPages, a && a.keyPages].forEach(function (list) {
+    (Array.isArray(list) ? list : []).forEach(function (p) { if (p >= 1 && p <= n) hide[p] = 1; });
+  });
+  return n - Object.keys(hide).length || n;
+}
 /* A name the teacher typed, tidied: the whitespace is folded (a title
    pasted out of a PDF arrives with newlines in it, and a card is one line)
    and the length is capped, so one paper cannot be a shelf wide.
@@ -31902,7 +31920,8 @@ function wsCardNode(w, opts) {
 
     var when = document.createElement('div');
     when.className = 'hint';
-    when.textContent = (w.pageCount ? w.pageCount + ' page' + (w.pageCount === 1 ? '' : 's') + ' · ' : '') +
+    var pgs = pagesForReader(w);
+    when.textContent = (pgs ? pgs + ' page' + (pgs === 1 ? '' : 's') + ' · ' : '') +
       (prettyDate(w.createdAt) || '');
     card.appendChild(when);
 
@@ -32205,6 +32224,7 @@ async function startAssignmentNow(a) {
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     }), OPEN_LIMIT_MS);
     delete startDocIds[uid + '|' + a.id];
+    if (currentUser && currentUser.uid === uid) usageNote('start', a.name || '');
     await loadWorksheets();
     if (still()) await openWorksheet(docId);
   } catch (e) {
@@ -32316,6 +32336,15 @@ async function pushWorksheet(id, level, locked, opts) {
       return { ok: false, reason: 'every page looks like an answer key; open it, tap 🔑 and say which pages are' };
     }
     var rows = Array.isArray(key.rows) ? key.rows.slice(0, ASSIGN_ROWS_MAX) : [];
+    /* THIS WRITE IS A WHOLE `set`: what it does not name is GONE for the class.
+       It dropped the written video summary each time a paper's help level was
+       changed. So the class's own record is looked at first, and the videos and
+       their summary once more, in case one was added while the body was read. */
+    var last = await Promise.all([
+      db.collection(COLLECTION).doc(id).get(), db.collection(ASSIGN_COLLECTION).doc(w.id).get()
+    ]);
+    if (last[0].exists) { var lately = last[0].data() || {}; w.videos = lately.videos; w.videoNotes = lately.videoNotes; }
+    var had = last[1].exists ? (last[1].data() || {}) : {};
     await db.collection(ASSIGN_COLLECTION).doc(w.id).set({
       name: w.name || 'Worksheet',
       level: w.level || '',
@@ -32355,11 +32384,14 @@ async function pushWorksheet(id, level, locked, opts) {
       // 🎬 The video solutions, read off the worksheet read LIVE above. This
       // write is a whole `set`, so a list left out here is a list wiped.
       videos: lessonVideosClean(w.videos),
+      // 📝 …and what was said in them, in words.
+      videoNotes: lessonNotesClean(w.videoNotes),
       byUid: currentUser.uid,
       // The centre's name for its teacher, never the Google account's own.
       byName: setterName(),
       active: true,
-      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      // The day it was SET: a new help level does not make an old paper new.
+      createdAt: (had.active === true && had.createdAt) || firebase.firestore.FieldValue.serverTimestamp()
     });
     await db.collection(COLLECTION).doc(w.id).update({ pushed: true });
     w.pushed = true;
@@ -32676,7 +32708,8 @@ function setCardNode(a, opts) {
   if (!row) {
     var when = document.createElement('div');
     when.className = 'hint';
-    when.textContent = (a.pageCount ? a.pageCount + ' page' + (a.pageCount === 1 ? '' : 's') + ' · ' : '') +
+    var pgs = pagesForReader(a);
+    when.textContent = (pgs ? pgs + ' page' + (pgs === 1 ? '' : 's') + ' · ' : '') +
       (mine ? 'You have started this' : 'Not started yet');
     card.appendChild(when);
   }
@@ -34415,6 +34448,7 @@ async function deleteWorksheet(id) {
   // The list can have moved on while the class was being asked about.
   if (!worksheets.some(function (x) { return x.id === id; })) return false;
   var spec = wsDeleteSpec(w, {
+    pages: pagesForReader(w),
     name: worksheetName(w, assignments, assignmentsLoaded),
     classReads: classReads,
     teacher: isAdmin(currentUser),
@@ -34449,7 +34483,8 @@ function wsDeleteSpec(w, o) {
   if (w.level) facts.push(levelLabel(w.level));
   if (w.subject) facts.push(subjectLabel(w.subject));
   if (w.topic) facts.push('📖 ' + w.topic);
-  if (w.pageCount) facts.push(w.pageCount + ' page' + (w.pageCount === 1 ? '' : 's'));
+  var pgs = Number(o.pages) || w.pageCount;
+  if (pgs) facts.push(pgs + ' page' + (pgs === 1 ? '' : 's'));
   if (w.score && w.score.attempted) facts.push('✅ ' + w.score.correct + '/' + w.score.attempted);
   var tries = Math.max(1, parseInt(w.attempts, 10) || 1);
   if (tries > 1) facts.push('↻ Attempt ' + tries);
@@ -34861,7 +34896,7 @@ function filesRows(entries, o) {
       name: String((isSet ? (w.set.name || w.name) : nameOf(w)) || 'Untitled'),
       level: w.level || '', subject: w.subject || '',
       topic: w.topic || '', school: w.school || '',
-      pages: Number(w.pageCount) || 0,
+      pages: (typeof o.pagesOf === 'function' ? o.pagesOf(w) : Number(w.pageCount)) || 0,
       score: (!isSet && w.score && w.score.attempted) ? w.score : null,
       when: isSet ? stampOf(w.updatedAt) : filesWhen(w),
       made: stampOf(isSet ? w.updatedAt : w.createdAt),
@@ -34976,6 +35011,7 @@ function filesRender() {
   if (!list) return;
   var entries = shelfEntries(worksheets, assignmentsForMe());
   var rows = filesRows(entries, {
+    pagesOf: pagesForReader,
     q: filesState.q, sort: filesState.sort, openId: view === 'ws' ? currentDocId : null,
     user: currentUser,
     nameOf: function (w) { return worksheetName(w, assignments, assignmentsLoaded); }
@@ -36194,6 +36230,15 @@ function keyFollow(a, w) {
 function assignmentLive(id, data) {
   if (!data || !currentDocId || wsMeta.assignmentId !== id) return;
   var i = assignments.findIndex(function (x) { return x.id === id; });
+  // 📄 Its new name, on the open page and on the copy itself, which must still
+  // carry it once the paper is off the class list.
+  var nm = String(data.name || '').trim();
+  if (nm && nm !== docName) {
+    setWsTitle(nm);
+    var own = worksheets.find(function (x) { return x.id === currentDocId; });
+    if (own) own.name = nm;
+    db.collection(COLLECTION).doc(currentDocId).update({ name: nm }).catch(function (e) { console.warn('The new name could not be kept', e); });
+  }
   if (data.active === false) { if (i >= 0) assignments.splice(i, 1); }
   else if (i >= 0) Object.assign(assignments[i], data);
   else assignments.push(Object.assign({}, data, { id: id }));
@@ -37674,6 +37719,7 @@ function obSyncLevels() {
 var USAGE_EVENTS = {
   signin:   { label: 'Signed in',        count: 'sessions' },
   upload:   { label: 'Uploaded a worksheet', count: 'worksheets' },
+  start:    { label: 'Started a set worksheet', count: 'worksheets' },
   hint:     { label: 'Asked for a hint', count: 'hints' },
   rung:     { label: 'Took more help',   count: 'rungs' },
   chat:     { label: 'Asked a question', count: 'chats' },
@@ -37713,7 +37759,8 @@ var USAGE_EVENTS = {
   // 📝 Left the teacher a question instead of a call, and watched the
   // recorded answer that came back (consult.js); the teacher's own
   // "answered one" is counted from consult-answer.js.
-  consultQuestion: { label: 'Left the teacher a question', count: 'questions' },
+  // Its own counter: 'questions' is the questions MARKED (`usageAdd`).
+  consultQuestion: { label: 'Left the teacher a question', count: 'questionsleft' },
   consultReply:    { label: 'Watched a recorded answer', count: 'answers' },
   consultAnswer:   { label: 'Answered a question with a recording', count: 'answered' },
   // 🔎 Brought a paper in from a website by its link (v1.91.0).
@@ -37791,9 +37838,16 @@ function usageSeedRecent(u) {
     u.past = rows.filter(function (r) { return r && typeof r === 'object'; })
                  .slice(-USAGE_RECENT_MAX);
     u.seeded = true;
+    // The day this account was last counted, or each visit is a day of its own.
+    u.day = String((d.tutorUsage || {}).lastDay || '');
     // Anything that happened while the read was out is already in `recent`,
-    // so the next ordinary flush carries the whole thing. Nothing is
-    // scheduled here: a feed is a convenience, never a reason to write.
+    // so the next ordinary flush carries the whole thing. A feed is no reason
+    // to write; a DAY not yet counted, because the first flush went before this
+    // answer came, is one.
+    if (u.dayOwed && u.day !== usageDayKey()) {
+      clearTimeout(u.timer);
+      u.timer = setTimeout(function () { usageFlush(); }, USAGE_FLUSH_MS);
+    }
   }).catch(function (e) {
     if (_usage !== u) return;
     console.warn('usage: the earlier feed could not be read — it is left alone', e);
@@ -37886,8 +37940,11 @@ function usageFlush(now) {
   });
   // One a day, whatever else happened: "active days" is what says whether
   // the app is part of a week or was opened once.
+  // Counted only once the row has said which day was the last: "days used" went
+  // up with every visit, since only this page's own memory was asked.
   var day = usageDayKey();
-  if (u.day !== day) {
+  if (!u.seeded) u.dayOwed = true;
+  else if (u.day !== day) {
     u.day = day;
     usage.lastDay = day;
     usage.activeDays = firebase.firestore.FieldValue.increment(1);
@@ -40275,12 +40332,45 @@ function lessonRecovery(action, key, value) {
     req.onupgradeneeded = function () { req.result.createObjectStore('recordings'); };
     req.onerror = function () { reject(req.error); };
     req.onsuccess = function () {
-      var dbx = req.result, tx = dbx.transaction('recordings', action === 'get' ? 'readonly' : 'readwrite');
-      var st = tx.objectStore('recordings'), op = action === 'put' ? st.put(value, key) : action === 'delete' ? st.delete(key) : st.get(key);
+      var dbx = req.result, tx = dbx.transaction('recordings', action === 'get' || action === 'keys' ? 'readonly' : 'readwrite');
+      var st = tx.objectStore('recordings'), op = action === 'put' ? st.put(value, key) : action === 'delete' ? st.delete(key) : action === 'keys' ? st.getAllKeys() : st.get(key);
       tx.oncomplete = function () { dbx.close(); resolve(op.result); };
       tx.onerror = tx.onabort = function () { dbx.close(); reject(tx.error || new Error('Local backup unavailable')); };
     };
   });
+}
+/* ⏺ A RECORDING STILL ON THIS DEVICE IS OFFERED AGAIN. One that could not be
+   uploaded was kept here and, after a reload, never spoken of: it was behind ⏺
+   on that one paper, and nothing said so. When the teacher signs in, and after
+   each one is sent, the next is brought up in the bar with its paper's name. */
+async function lessonWaitingOffer() {
+  if (!lessonAdmin() || lessonCapture || lessonPending) return;
+  var uid = currentUser.uid, mine, job;
+  try {
+    mine = (await lessonRecovery('keys')).filter(function (k) { return String(k).indexOf(uid + '/') === 0; });
+    job = mine.length ? await lessonRecovery('get', mine[0]) : null;
+  } catch (e) { return; }      // no local storage here: nothing was ever kept
+  if (!job || !job.blob || !lessonAdmin() || currentUser.uid !== uid || lessonCapture || lessonPending) return;
+  var w = worksheets.find(function (x) { return x.id === job.docId; });
+  job.epoch = wsEpoch; job.saving = false; job.found = true;
+  job.error = 'A recording for “' + (w ? w.name || 'Untitled' : 'a worksheet that is not in your list') + '”' + (job.title ? ' (' + job.title + ')' : '') +
+    ' is still on this device and not on the worksheet.' + (mine.length > 1 ? ' ' + (mine.length - 1) + ' more after it.' : '');
+  lessonPending = job;
+  lessonPendingUI();
+}
+/* 🙋 A TALK WITH ONE PUPIL IS NEVER PART OF A LESSON. Asked by consult.js before
+   the teacher joins a call, and by consult-answer.js before an answer is
+   recorded: a recording under way is stopped and saved, and the microphone is
+   let go. `why` is what the teacher is told. */
+async function lessonInterrupt(why) {
+  if ($('lessonModal').classList.contains('open')) lessonCloseModal();
+  var c = lessonCapture;
+  if (!c) return false;
+  var had = c.phase === 'recording';
+  lessonStop(had ? why : undefined);
+  for (var i = 0; i < 100 && lessonCapture === c; i++) await new Promise(function (r) { setTimeout(r, 30); });
+  if (had) toast('⏺ ' + why, 7000);
+  return had;
 }
 async function lessonOpen() {
   if (!lessonAdmin()) { toast('Only the teacher can record a video solution.'); return; }
@@ -40289,6 +40379,9 @@ async function lessonOpen() {
     return;
   }
   if (lessonCapture) { lessonBar(true); return; }
+  // One found on this device for ANOTHER paper does not stop today's lesson: it
+  // is still kept, and offered again after this one.
+  if (lessonPending && lessonPending.found && !lessonPending.saving && lessonPending.docId !== currentDocId) { lessonPending = null; lessonBar(false); }
   if (lessonPending) { lessonPendingUI(); return; }
   if (!pages.length || !currentDocId || view !== 'ws') { toast('Open one of your worksheets first, then record.'); return; }
   lessonExitPlayback();
@@ -40522,6 +40615,7 @@ function lessonPendingUI() {
   lessonBar(true); $('lessonStopBtn').hidden = true;
   $('lessonRetryBtn').hidden = $('lessonDownloadBtn').hidden = $('lessonDismissBtn').hidden = false;
   $('lessonRetryBtn').disabled = !!lessonPending.saving;
+  $('lessonRetryBtn').textContent = lessonPending.found ? 'Send it' : 'Retry save';
   $('lessonClock').textContent = recFmtTime(lessonPending.duration);
   lessonStatus(lessonPending.error || 'Video solution ready to save. Keep this tab open until it is on the worksheet.');
 }
@@ -40578,6 +40672,7 @@ async function lessonSavePending() {
       toast(what + ' saved' + (job.title ? ' for ' + job.title : '') + '. ' +
         (told.classToo ? 'Every student with this worksheet can watch it now.' : 'Set the paper for your students and they can watch it too.'), 6000);
     }
+    lessonWaitingOffer();
   } catch (e) {
     job.error = 'Recording not saved yet. ' + ((e && e.message) || 'Check your connection and retry.');
     job.saving = false; lessonPendingUI();
@@ -40598,6 +40693,7 @@ async function lessonDismissPending() {
   if (!confirm('Discard this unsaved recording? Download a copy first if you want to keep it.')) return;
   await lessonRecovery('delete', job.uid + '/' + job.docId).catch(function () {});
   lessonPending = null; lessonBar(false);
+  lessonWaitingOffer();
 }
 
 /* A lesson's two files are Firebase Storage links into ONE of the lesson
@@ -42871,6 +42967,7 @@ if (auth) auth.onAuthStateChanged(async function (user) {
       /* 📐 Papers marked before v1.78.0 still reach the teacher's
          objective table: their summary is already on the worksheet. */
       try { loSheetCatchUp(); } catch (e) { /* never blocks the link */ }
+      lessonWaitingOffer();
       return openFromLink(x);
     });
     /* 🖼 …and the pictures of anything filed before the links were kept.

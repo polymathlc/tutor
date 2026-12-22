@@ -5004,6 +5004,7 @@ const asgSand = {
   HINT_DEFAULT: 'method',
   levelLabel: v => v, subjectLabel: () => 'Science',
   startAssignment: () => {}, unpushWorksheet: () => {},
+  pagesForReader: a => a.pageCount || 0,       // qa/regress/class2-words.mjs has the real one
   // 🎬 The shelf mark is tools/lesson-tests.mjs's to pin; here it only has to
   // be there, and to be handed the card's own chips.
   lessonShelfMark: (a, meta) => { if (a && Array.isArray(a.videos) && a.videos.length && meta) meta.appendChild(mkEl('span')); },
@@ -5445,7 +5446,7 @@ async function usageRun(user, fn, seed) {
     set: (p, o) => { writes.push({ p, o }); return { catch: () => {} }; },
     get: () => (seed === 'fail'
       ? Promise.reject(new Error('denied'))
-      : Promise.resolve({ exists: true, data: () => ({ tutorRecent: seed || [] }) }))
+      : Promise.resolve({ exists: true, data: () => (Array.isArray(seed) || !seed ? { tutorRecent: seed || [] } : seed) }))
   };
   S.db = { collection: () => ({ doc: () => doc }) };
   S.firebase = { firestore: { FieldValue: {
@@ -5478,6 +5479,13 @@ eq('…so two tabs on one account cannot overwrite each other',
    w[0].p.tutorUsage.marked, { inc: 1 });
 eq('the day is counted once, whatever else happened',
    w[0].p.tutorUsage.activeDays, { inc: 1 });
+/* "Days used" went up with every visit: only this page's memory was asked. */
+const today = w[0].p.tutorUsage.lastDay;
+const again = await usageRun(student, () => { S.usageNote('chat'); }, { tutorUsage: { lastDay: today, activeDays: 4 } });
+eq('a second visit on the same day is not a second day', again[0].p.tutorUsage.activeDays, undefined);
+const morrow = await usageRun(student, () => { S.usageNote('chat'); }, { tutorUsage: { lastDay: '2026-01-02', activeDays: 4 } });
+eq('…and another day is one more', [morrow[0].p.tutorUsage.activeDays, morrow[0].p.tutorUsage.lastDay], [{ inc: 1 }, today]);
+eq('a question left for the teacher is not a question marked', S.USAGE_EVENTS.consultQuestion.count, 'questionsleft');
 eq('…and the panel really reads back what the write put there',
    S.usageOf({ tutorUsage: { questions: 18, marked: 1 } }).questions, 18);
 /* 🐛 THE SHAPE OF THE BUG ITSELF. A dotted key in a `set()` is a literal
