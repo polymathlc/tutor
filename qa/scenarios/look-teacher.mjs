@@ -20,6 +20,6 @@ export async function teacherAll(lab) {
     ['ws', async p => { await p.evaluate(() => { showView('home'); return openWorksheet(worksheets[0].id); }); await p.waitForFunction(() => view === 'ws' && pages.length && !wsKey.scanPending, null, { timeout: 20000 }); await p.waitForTimeout(700); }, null],
     ['ws key', click('#keyChip', 500), esc], ['ws record', js(() => document.getElementById('lessonRecordBtn').click()), esc],
   ];
-  await crawl(lab, page, T, { sizes: SIZES8, touch: true, tag: 'T ', skip: /^(home|upload|set |rename|shelf|new shelf|quick note|ws)/ }); lab.ok('no script errors', !page.errors.length, page.errors);
+  await crawl(lab, page, T, { sizes: SIZES8, touch: true, tag: 'T ' }); lab.ok('no script errors', !page.errors.length, page.errors);
 }
 teacherAll.limit = 280000;

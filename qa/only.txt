@@ -1,1 +1,0 @@
-look-more:aStoppedPageStaysStopped look-more:aQuickPinchDoesNotSlideAway look-more:thePaperDoesNotBlink look-more:pressingKeepsTheFocus look-more:sidewaysPhoneKeyboard
