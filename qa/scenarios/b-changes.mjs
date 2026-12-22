@@ -8,7 +8,7 @@ export async function theBoxAndTheTeachersTable(lab) {
   const { kid, id, page } = await start(lab, { pages: 1 }); await press(page); await ended(lab, page); const cell = async () => { const e = (await row(lab, kid.uid)).tutorLos?.[id]; return e && JSON.stringify(e.r); };
   await until(cell); lab.note('teacher before', await cell()); await page.click('.markBlanksToggle input'); await lab.wait(300);
   lab.ok('the pupil’s panel says 3 / 6', /^3 \/ 6/.test(await lab.text(page, '#markSummary .scoreLine')), await lab.text(page, '#markSummary .scoreLine'));
-  await until(async () => (await lab.saved(id)).score.attempted === 3); lab.note('saved', (await lab.saved(id)).score, (await lab.saved(id)).diagnostic.rows); await page.click('#backBtn'); await lab.until(page, () => view === 'home'); await page.reload(); await lab.signIn(page); await lab.wait(3000);
+  await until(async () => (await lab.saved(id)).score?.attempted === 3); lab.note('saved', (await lab.saved(id)).score, (await lab.saved(id)).diagnostic.rows); await page.click('#backBtn'); await lab.until(page, () => view === 'home'); await page.reload(); await lab.signIn(page); await lab.wait(3000);
   const c = await cell(); lab.ok('the teacher’s objective table says the same', /3=|2=0\/3/.test(c) && !/2=-/.test(c), c);
   await page.click('#progressBtn'); await lab.wait(500); lab.note('progress', await page.evaluate(() => document.querySelector('#progressBody .repTotal').innerText.replace(/\s+/g, ' '))); quiet(lab, page);
 }
@@ -41,11 +41,38 @@ export async function untidyReplies(lab) {
 }
 /* The next paper is opened while this one is marked, and the late replies come. */
 export async function lateRepliesStayHome(lab) {
-  const d = door(); let first = true; marks(lab, async p => { if (first) { if (p > 1) await d; return R([Q('A' + p, 'wrong', '0/9', { question: 'First paper question on page ' + p })]); } return R([Q('B' + p, 'correct', '1/1', { question: 'Second paper question on page ' + p })]); });
+  const d = door(); let first = true; marks(lab, async p => { if (first) { if (p > 2) await d; return R([Q('A' + p, 'wrong', '0/9', { question: 'First paper question on page ' + p })]); } return R([Q('B' + p, 'correct', '1/1', { question: 'Second paper question on page ' + p })]); });
   const { kid, id, page } = await start(lab, { pages: 3, name: 'First' }), two = await lab.worksheet(kid, { name: 'Second', pageCount: 2, body: { annotations: [ink(1), ink(2)], hints: [], chat: [], marking: { items: [] }, key: KEY } });
-  await press(page); await lab.until(page, () => marking.pages?.[1] === 'done', null, 20000); await page.click('#backBtn'); await lab.until(page, () => view === 'home'); await page.evaluate(() => loadWorksheets(true)); await lab.openWs(page, two); await page.evaluate(() => openBuddy('marking')); first = false; d.open(); await press(page); await ended(lab, page); await lab.wait(1500);
-  lab.ok('the second paper has only its own', await shown(page) === 'B1:correct 1/1 | B2:correct 1/1', await shown(page)); const s = await lab.saved(id); lab.note('first', s.score, s.body.marking.items.map(i => i.number), s.body.marking.unread); lab.note('book', await filed(lab, kid.uid));
-  await page.click('#backBtn'); await lab.openWs(page, id); await page.evaluate(() => openBuddy('marking')); lab.note(await shown(page), await page.evaluate(() => marking.unread)); await page.click('.markUnread .btn'); await ended(lab, page); lab.note(await shown(page)); quiet(lab, page);
+  await press(page); await lab.until(page, () => marking.pages?.[2] === 'done', null, 20000); lab.note('on screen when it is left', await shown(page)); await page.click('#backBtn'); await lab.until(page, () => view === 'home'); await page.evaluate(() => loadWorksheets(true)); await lab.openWs(page, two); await page.evaluate(() => openBuddy('marking')); first = false; d.open(); await press(page); await ended(lab, page); await lab.wait(1500);
+  lab.ok('the second paper has only its own', await shown(page) === 'B1:correct 1/1 | B2:correct 1/1', await shown(page));
+  await page.click('#backBtn'); await lab.until(page, () => view === 'home'); await lab.openWs(page, id); await page.evaluate(() => openBuddy('marking')); await lab.wait(800); const t = await lab.text(page, '#pane-marking'); await lab.shot(page, 'left-half-marked');
+  lab.ok('the two pages that were marked are still marked', await page.evaluate(() => marking.items.length) === 2, [await shown(page), t.slice(0, 200)]); lab.ok('…or it says the marking was stopped', /not (?:read|marked)|stopped|could not be read|unread/i.test(t), t.slice(0, 200)); quiet(lab, page);
+}
+/* Three of four pages are marked when the iPad throws the page away. */
+export async function reloadedHalfWay(lab) {
+  marks(lab, async p => { if (p > 3) await new Promise(() => {}); return R([Q('A' + p, 'correct', '1/1', { question: 'Question on page ' + p })]); }); const { id, page } = await start(lab, { pages: 4 }); await press(page); await lab.until(page, () => marking.pages?.[3] === 'done' && marking.items.length === 3, null, 20000); await lab.wait(12000);
+  lab.note('saved after 12 s', (await lab.saved(id)).body.marking.items.length); await page.reload({ waitUntil: 'load' }); await lab.signIn(page); await lab.openWs(page, id); await page.evaluate(() => openBuddy('marking')); lab.ok('the three marked pages are still marked', await page.evaluate(() => marking.items.length) === 3, await shown(page)); quiet(lab, page);
+}
+/* One reply lists question 2 twice with two marks, and page 2 lists it once more. Then one page is read again, and says other things. */
+export async function twiceAndAgain(lab) {
+  const t = { 1: [Q('1', 'correct', '2/2'), Q('2', 'wrong', '0/3', { y: 1 }), Q('2', 'correct', '3/3', { y: 1 })], 2: [Q('2', 'correct', '3/3'), Q('3', 'partial', '1/2', { y: 3 })] }; table(lab, t); const { kid, id, page } = await start(lab, { pages: 2 }); await press(page); await ended(lab, page);
+  lab.ok('three questions, 3/7', await shown(page) === '1:correct 2/2 | 2:wrong 0/3 | 3:partial 1/2' && await score(page) === '3/7', await shown(page));
+  t[2] = [Q('3', 'correct', '2/2', { y: 3 }), Q('4', 'wrong', '0/1', { y: 5 })]; await page.locator('.markPage').nth(1).click(); await lab.until(page, () => marking.running); await ended(lab, page); lab.ok('page 2 read again: 4/8', await score(page) === '4/8', await shown(page)); await lab.wait(1500); lab.ok('the book has 2 and 4, and 3 is sorted', await filed(lab, kid.uid) === '2,3 done,4', await filed(lab, kid.uid)); const s = await until(async () => { const x = await lab.saved(id); return x.score?.attempted === 4 && x; }); lab.ok('saved: 2 of 4', s && s.score.correct === 2, s && s.score); quiet(lab, page);
+}
+/* Both devices mark at the same moment, and are told different things. */
+export async function atTheSameMoment(lab) {
+  const kid = await lab.student(); let n = 0; marks(lab, async p => { const k = n++; await lab.wait(k ? 2500 : 300); return R([Q('1', k ? 'wrong' : 'correct', (k ? 0 : 2) + '/2', PCT), Q('2', 'correct', '1/1', { y: 1, ...PCT })]); });
+  const { id, page: a } = await sheet(lab, kid, { pages: 1 }); const b = await lab.page({ user: kid }); await lab.openWs(b, id); await b.evaluate(() => openBuddy('marking')); await Promise.all([press(a), press(b)]); await ended(lab, a); await ended(lab, b); await lab.wait(6000);
+  const s = await lab.saved(id), v = s.body.marking.items.map(i => i.verdict).join(), los = (await row(lab, kid.uid)).tutorLos[id].r[0].s; lab.note(v, s.score, los, await shown(a), await shown(b), 'book', await filed(lab, kid.uid)); lab.ok('card, paper and teacher’s table agree', s.score.correct === v.split(',').filter(x => x === 'correct').length && (/1=2\/2/.test(los) === /^correct/.test(v)), [v, s.score, los]); lab.ok('the book agrees with the paper', (await filed(lab, kid.uid) === '1') === /^wrong/.test(v), [v, await filed(lab, kid.uid)]); quiet(lab, a);
+}
+/* The key at the back of the paper, with its marks. */
+export async function theKeyAtTheBack(lab) {
+  const kid = await lab.student(); table(lab, { 1: [Q('1', 'correct', '2/2', { keyed: true }), Q('2', 'wrong', '0/2', { y: 1, keyed: 'true' }), Q('3', 'correct', '1/1', { y: 2 })], 2: [Q('1', 'correct', '9/9')] }); const id = await lab.worksheet(kid, { pdf: await lab.pdf(1, { key: true }), pageCount: 2, body: { annotations: [ink(1)], hints: [], chat: [], marking: { items: [] }, key: { ...KEY, pages: [2], rows: [1, 2].map(n => ({ number: String(n), answer: '24 beads', working: '72 / 3 = 24', marks: '2' })) } } });
+  const page = await lab.page({ user: kid }); await lab.openWs(page, id); await page.evaluate(() => openBuddy('marking')); await press(page); await ended(lab, page); lab.ok('the key page is not marked', await score(page) === '3/5' && lab.asked.every(a => a.p === 1), [await shown(page), lab.asked]); lab.ok('two say 🔑 Key', await page.locator('#markList .ansKeyed').count() === 2, await page.locator('#markList .ansKeyed').count()); quiet(lab, page);
+}
+/* Only the handwriting is a trouble: every other field is as asked. */
+export async function oneUnclearAnswer(lab) {
+  table(lab, { 1: [Q('1', 'correct', '2/2'), Q('2', 'correct', '2/2', { y: 1 }), Q('3', '', '0/2', { y: 2, studentAnswer: 'unclear', feedback: 'I could not read this one.' })] }); const { id, page } = await start(lab, { pages: 1 }); await press(page); await ended(lab, page); const t = await page.evaluate(() => document.getElementById('markSummary').innerText.replace(/\s+/g, ' ')); await lab.shot(page, 'unclear'); lab.ok('the marks and the count tell one story', !(/4 \/ 6 marks/.test(t) && /2 out of 2 right/.test(t)), t); quiet(lab, page);
 }
 /* The same paper marked on two devices, one after the other, with other answers. */
 export async function twoDevicesTwoMarkings(lab) {
