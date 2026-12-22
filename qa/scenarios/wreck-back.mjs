@@ -1,0 +1,22 @@
+/* What was rubbed out, or put right, while the line was bad comes back: the save landed, its answer did not. */
+import { KEYED, on, ink } from '../saving-help.mjs';
+import { at } from '../look-kit.mjs';
+const start = async (lab, engine) => {
+  const kid = await lab.student(), id = await lab.worksheet(kid, { pageCount: 1, body: KEYED }), page = await lab.page({ user: kid, engine }); page.on('dialog', d => d.accept().catch(() => {})); page.net = 'ok';
+  await page.route(/127\.0\.0\.1:8080\//, async r => { const q = r.request(); if (page.net === 'ok' || q.method() === 'OPTIONS') return r.fallback().catch(() => {}); if (page.net === 'lost' && /:commit/.test(q.url())) { page.net = 'down'; try { await r.fetch(); } catch { /* gone */ } } return page.net === 'lost' ? r.fallback().catch(() => {}) : r.abort('connectionfailed').catch(() => {}); });
+  await lab.openWs(page, id); await lab.write(page, 1, [[60, 200], [220, 205]]); await lab.until(page, () => !dirty && !savingNow, null, 15000); return { kid, id, page };
+};
+const failed = async (lab, page, n) => { const t = Date.now(); for (let i = 0; i < n; i++) { const was = await page.evaluate(() => saveFails); await page.click('#saveBtn').catch(() => {}); await lab.until(page, k => saveFails > k, was, 40000); } lab.note(n, 'tries refused in', Date.now() - t, 'ms', await lab.text(page, '#saveBtn')); };
+const undone = (tries, engine) => Object.assign(async lab => {
+  const { id, page, kid } = await start(lab, engine); page.net = 'lost'; await lab.write(page, 1, [[60, 300], [220, 305]]); lab.ok('the second line reached the server, its answer did not', await on(lab, async () => await ink(lab, id) === 2) && page.net === 'down'); await page.click('#undoBtn'); lab.ok('it is rubbed out on the page', await page.evaluate(() => annotations.length === 1));
+  await failed(lab, page, tries); page.net = 'ok'; await page.evaluate(() => window.dispatchEvent(new Event('online'))); await lab.until(page, () => !dirty && !savingNow, null, 40000); const n = await page.evaluate(() => [annotations.length, document.getElementById('toast').textContent]); lab.ok('after ' + tries + ' refused tries it is still rubbed out', n[0] === 1 && await ink(lab, id) === 1, [n, await ink(lab, id)]); if (n[0] !== 1) await lab.shot(page, 'back-after-' + tries);
+}, { limit: 150000 });
+export const undoneOneTry = undone(1), undoneFourTries = undone(4), undoneFourTriesSafari = undone(4, 'webkit');
+export const undoneAndReloaded = Object.assign(async lab => {
+  const { id, page, kid } = await start(lab); page.net = 'lost'; await lab.write(page, 1, [[60, 300], [220, 305]]); await on(lab, async () => await ink(lab, id) === 2); await page.click('#undoBtn'); await failed(lab, page, 1); page.net = 'ok'; await page.reload({ waitUntil: 'load' }); await lab.signIn(page); await lab.openWs(page, id); await lab.until(page, () => !dirty && !savingNow, null, 20000); lab.ok('rubbed out, reloaded: still rubbed out', await page.evaluate(() => annotations.length === 1) && await ink(lab, id) === 1, await ink(lab, id));
+}, { limit: 100000 });
+export const answerPutRight = Object.assign(async lab => {
+  const { id, page } = await start(lab); await page.evaluate(() => setTool('text')); const tap = async (x, y) => page.mouse.click(...await at(page, 1, x, y)); page.net = 'lost'; await tap(150, 300); await page.keyboard.type('72 / 3 = 23'); await page.keyboard.press('Escape'); lab.ok('the answer reached the server', await on(lab, async () => (await lab.saved(id)).body.annotations.some(a => a.text === '72 / 3 = 23')));
+  await page.evaluate(() => setTool('text')); const end = await page.evaluate(() => { const d = document.querySelector('.annText'), g = document.createRange(); g.selectNodeContents(d); const r = g.getBoundingClientRect(); return [r.right - 2, (r.top + r.bottom) / 2]; }); await page.mouse.click(...end); await page.keyboard.press('End'); await page.keyboard.press('Backspace'); await page.keyboard.type('4'); await page.keyboard.press('Escape'); await failed(lab, page, 4); page.net = 'ok'; await page.evaluate(() => window.dispatchEvent(new Event('online'))); await lab.until(page, () => !dirty && !savingNow, null, 40000);
+  const t = await page.evaluate(() => annotations.filter(a => a.type === 'text').map(a => a.text)); lab.ok('one answer, the right one', t.length === 1 && t[0] === '72 / 3 = 24', t); await lab.shot(page, 'two-answers');
+}, { limit: 150000 });
