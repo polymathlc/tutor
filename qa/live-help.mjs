@@ -8,7 +8,7 @@ export async function begin(lab, { release = 'classic', size = 'ipadWide', ws = 
   const kid = user || await lab.student({ name: 'Caius Tan', level: 'P5' });
   const id = await lab.worksheet(kid, ws);
   const page = await lab.page({ user: kid, size, init: micSpy, ...extra });
-  await lab.openWs(page, id);
+  await lab.until(page, () => worksheets.length, null, 20000); await lab.openWs(page, id);
   await page.evaluate(() => openBuddy('live')); await wait(250);
   if (start) lab.ok(release + ': the lesson starts', await go(lab, page), await status(page));
   return { page, kid, id };
