@@ -6,7 +6,7 @@ export async function picture(lab, html, w = 700, h = 260) {
   const b = await p.screenshot({ type: 'jpeg', quality: 80 }); await p.close(); return b;
 }
 // One mistake as fileMistakes writes it. pic: html → a real picture in Storage.
-export async function mistake(lab, uid, { id, pic, ago = 0, ...rest } = {}) {
+export async function mistake(lab, uid, { id, pic, tall, ago = 0, ...rest } = {}) {
   const ref = lab.db.collection('users').doc(uid).collection('mistakes').doc(id);
   const doc = { key: 'wsold|1|' + id, docId: 'wsold', docName: 'Division practice', level: 'P5', subject: 'math', page: 1, number: '1',
     question: '3 equal groups contain 72 beads. How many beads are in each group?', type: 'open', options: [], option: '', studentAnswer: '72 / 3 = 23', answer: '24 beads', explanation: '72 divided by 3 is 24.',
@@ -14,7 +14,7 @@ export async function mistake(lab, uid, { id, pic, ago = 0, ...rest } = {}) {
     createdAt: lab.Timestamp.fromMillis(Date.now() - ago * 60000), ...rest };
   if (pic) {
     doc.imagePath = 'tutor-mistakes/' + uid + '/' + id + '.jpg'; doc.shot = 'question';
-    await lab.bucket.file(doc.imagePath).save(await picture(lab, pic), { contentType: 'image/jpeg', metadata: { metadata: { firebaseStorageDownloadTokens: 'tok' } } });
+    await lab.bucket.file(doc.imagePath).save(await picture(lab, pic, 700, tall ? 860 : 260), { contentType: 'image/jpeg', metadata: { metadata: { firebaseStorageDownloadTokens: 'tok' } } });
   }
   await ref.set(doc); return id;
 }
