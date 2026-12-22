@@ -162,7 +162,7 @@ export async function checkTeacher(lab, tag, kid, P, d, usage, want) {
 const sortKeys = o => Array.isArray(o) ? o.map(sortKeys) : o && typeof o === 'object' ? Object.fromEntries(Object.keys(o).sort().map(k => [k, sortKeys(o[k])])) : o;
 /* Home card, My progress and the tracker. `totals`: subject → { papers, got, att, tot }; `scores`: paper name → "12/20". */
 export async function checkHome(lab, tag, page, { totals, scores, book }) {
-  const bad = []; if (await page.evaluate(() => view === 'ws')) { await page.click('#backBtn'); await lab.until(page, () => view === 'home'); } await page.evaluate(() => loadWorksheets(true)); await lab.wait(300);
+  const bad = []; if (await page.evaluate(() => view === 'ws')) { await page.click('#backBtn'); await lab.until(page, () => view === 'home'); } await page.evaluate(() => { if (view !== 'home') { document.getElementById('mistBackBtn')?.click(); if (view !== 'home') showView('home'); } }); await page.evaluate(() => loadWorksheets(true)); await lab.wait(400);
   const cards = await page.evaluate(() => [...document.querySelectorAll('.wsCard')].map(c => (c.querySelector('h3')?.innerText || '') + ' :: ' + (c.querySelector('.chipScore')?.innerText || '-')));
   for (const [n, s] of Object.entries(scores)) { const c = cards.filter(x => x.startsWith(n)); if (!c.length || !c.every(x => x.split(' :: ')[1].replace(/[^\w/ ]/g, '').trim() === s)) bad.push('card ' + n + ' ' + JSON.stringify(c) + ' want ' + s); }
   await page.click('#progressBtn'); await lab.until(page, () => document.querySelector('#progressModal.open .repTotal')); 
@@ -216,7 +216,7 @@ export const touch = (page, nums, y) => page.evaluate(([ns, y]) => { ns.forEach(
 export const addTo = (u, t, was) => { for (const k of ['correct', 'partial', 'wrong', 'blank']) u[k] += t[k] - (was ? was[k] : 0); u.questions += t.n - (was ? was.n : 0); u.awarded += t.got - (was ? was.got : 0); u.total += t.att - (was ? was.att : 0); };
 /* A pupil's whole story with one paper, up to the third marking. `A` is what the ledger holds of the pupil. */
 export async function life(lab, page, kid, P, A, { again = true } = {}) {
-  const W = lab.W, [one, two] = phases(P), tag = P.name; await seat(lab, W, kid, P, one); W.now[kid.uid] = { P, state: one, style: 0 }; A.book = A.book || {}; const mine = () => Object.fromEntries(Object.entries(A.book).filter(([u]) => P.qs.some(q => q.uid === u)));
+  const W = lab.W, [one, two] = phases(P), tag = P.name; await seat(lab, W, kid, P, one, P.extra); W.now[kid.uid] = { P, state: one, style: 0 }; A.book = A.book || {}; const mine = () => Object.fromEntries(Object.entries(A.book).filter(([u]) => P.qs.some(q => q.uid === u)));
   await page.evaluate(() => loadWorksheets(true)); await lab.openWs(page, P.id); await page.evaluate(() => openBuddy('marking'));
   await press(page); await settle(lab, page); let d = await readPaper(page), t = checkPaper(lab, tag + ' · first marking', P, one, d); addTo(A.usage, t); Object.assign(A.book, bookAfter(P, one, mine())); await checkBook(lab, tag + ' · first marking', kid.uid, A.book); await checkTeacher(lab, tag + ' · first marking', kid, P, d, A.usage, A.book);
   if (A.shots) await lab.shot(page, P.id0 + '-first');
@@ -224,7 +224,7 @@ export async function life(lab, page, kid, P, A, { again = true } = {}) {
   await choose(page, 'Mark remaining'); await lab.until(page, () => marking.running, null, 5000); await settle(lab, page); d = await readPaper(page); let t2 = checkPaper(lab, tag + ' · the rest', P, two, d); addTo(A.usage, t2, t); Object.assign(A.book, bookAfter(P, two, mine())); await checkBook(lab, tag + ' · the rest', kid.uid, A.book); await checkTeacher(lab, tag + ' · the rest', kid, P, d, A.usage, A.book);
   let st = two, t3 = t2;
   if (again) { const [three, log] = thinksAgain(P, two); st = three; lab.note(tag, 'read again:', log.map(l => l.slice(1).join(' ')).join('; ')); W.now[kid.uid] = { P, state: three, style: 2 }; await choose(page, 'Remark all'); await lab.until(page, () => marking.running, null, 5000); await settle(lab, page); d = await readPaper(page); t3 = checkPaper(lab, tag + ' · all again', P, three, d); addTo(A.usage, t3); Object.assign(A.book, bookAfter(P, three, mine())); await checkBook(lab, tag + ' · all again', kid.uid, A.book); await checkTeacher(lab, tag + ' · all again', kid, P, d, A.usage, A.book); }
-  const T = A.totals[P.subject] = A.totals[P.subject] || { papers: 0, got: 0, att: 0, tot: 0 }; T.papers++; T.got += t3.got; T.att += t3.att; T.tot += t3.tot; A.scores[P.name] = t3.correct + '/' + (t3.n - t3.blank);
+  const T = A.totals[P.subject] = A.totals[P.subject] || { papers: 0, got: 0, att: 0, tot: 0 }; A.done = (A.done || []).concat(P); T.papers++; T.got += t3.got; T.att += t3.att; T.tot += t3.tot; A.scores[P.name] = t3.correct + '/' + (t3.n - t3.blank);
   const s = await lab.saved(P.id); lab.ok(tag + ': what is saved', s.score?.correct === t3.correct && s.score?.attempted === t3.n - t3.blank && s.body.marking.items.length === P.qs.length, [s.score, t3]); P.state = st; P.sum = t3; return d;
 }
 export const ledger = () => ({ usage: { questions: 0, correct: 0, partial: 0, wrong: 0, blank: 0, awarded: 0, total: 0 }, book: {}, totals: {}, scores: {} });
