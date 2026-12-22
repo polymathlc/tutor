@@ -11,7 +11,7 @@ function cut(startMarker, endMarker) {
   assert.ok(start >= 0 && end > start, startMarker);
   return html.slice(start, end);
 }
-const uploadSource = cut('async function uploadOne(', '/* THE ONE DOOR.');
+const uploadSource = cut("var UPLOAD_EMPTY_BODY = '[]';", 'var UPLOAD_MAX_FILES') + cut('async function uploadOne(', '/* THE ONE DOOR.');
 const readinessSource = cut('function fastTutorReferencesReady()', 'async function fastTutorSource(');
 function deferred() {
   let resolve;
@@ -23,7 +23,7 @@ function harness({ pending = false } = {}) {
   const c = vm.createContext({
     console, Uint8Array, Blob, window: { innerWidth: 1200 },
     currentUser: { uid: 'teacher-one', email: 'fixture@example.invalid' },
-    currentDocId: '', wsEpoch: 1, wsMeta: {}, wsKey: { scanPending: true },
+    currentDocId: '', wsEpoch: 1, openSeq: 0, wsMeta: {}, wsKey: { scanPending: true },
     docName: 'Fixture paper', pdfBytes: new Uint8Array([1]), pdfDoc: { numPages: 4 },
     COLLECTION: 'fixture-papers', STORAGE_DIR: 'fixture-storage',
     firebase: { firestore: { FieldValue: { serverTimestamp: () => 1 } } },
@@ -34,6 +34,7 @@ function harness({ pending = false } = {}) {
     renderHints() {}, renderMarking() {}, renderChat() {}, showView() {},
     openBuddy() {}, closeBuddy() {}, async loadWorksheets() {},
     async loadPdf() { c.wsEpoch++; },
+    navigator: { onLine: true }, $: () => null, syncMake: () => ({}), saveMeta: () => ({}),
     async paperReadEnds() { return { synthetic: true }; },
     paperApplyRead() { return { name: 'Fixture paper', level: 'P5', subject: 'math', filled: [] }; },
     async attachKeyPdf() {},
