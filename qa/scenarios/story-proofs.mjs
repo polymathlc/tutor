@@ -6,11 +6,12 @@ async function start(lab, tag, { engine = 'webkit', size = 'ipad', student = {},
   lab.engine = engine; goodAi(lab); const u = await lab.student({ name: 'Tan Mei Lin', ...student });
   const pdf = await lab.pdf(PAPER), id = await lab.worksheet(u, { name: 'P5 Whole Numbers Practice', pdf, body: { ...DONE, annotations: [inkOn(1), inkOn(2), inkOn(3)] }, ...ws }); await more(u);
   const page = await lab.page({ user: u, size }); page.setDefaultTimeout(8000); await spy(page); const d = diary(lab, page, tag); page.asked = []; page.on('dialog', x => { page.asked.push(x.type() + ': ' + x.message()); x.accept().catch(() => {}); });
+  await page.evaluate(() => { window.__out = []; const s = auth.signOut.bind(auth); auth.signOut = () => { window.__out.push('signOut: ' + new Error().stack.slice(0, 500)); return s(); }; auth.onAuthStateChanged(x => { window.__out.push((x ? x.uid : 'NOBODY') + ' at ' + Math.round(performance.now())); }); });
   if (open) await lab.openWs(page, id); return { u, id, pdf, page, d };
 }
 /* PROOF 1: marked, then straight to the mistake book, My progress and home, as the message after marking invites. */
 async function afterMarking(lab, engine) {
-  const { page, id } = await start(lab, 'P1', { engine }); await markIt(lab, page); await page.tap('#mistakesBtn'); await lab.wait(3000);
+  const { page, id } = await start(lab, 'P1', { engine }); await markIt(lab, page); if (await page.evaluate(() => !currentUser)) lab.ok('STILL SIGNED IN after marking', false, [await page.evaluate(() => window.__out), page.logs]); await page.tap('#mistakesBtn'); await lab.wait(3000);
   const hero = await seen(page, '#lotHost'); lab.ok('the mistake book shows the marks of the paper just marked', !/Mastery appears once a paper is marked/.test(hero), hero.slice(0, 400));
   await page.tap('#mistBackBtn'); await lab.wait(2500); const card = await seen(page, '#wsList .wsCard'); lab.ok('its card at home says 4/7', /4\/7/.test(card), card.slice(0, 200));
   await page.tap('#progressBtn'); await lab.wait(800); const p = await seen(page, '.modalBack.open'); lab.ok('My progress has the paper', !/Nothing to add up yet/.test(p), p.slice(0, 300)); await lab.shot(page, 'P1-progress-' + engine);
@@ -19,6 +20,9 @@ async function afterMarking(lab, engine) {
 }
 export const marksJustMadeCountSafari = lab => afterMarking(lab, 'webkit');
 export const marksJustMadeCountChrome = lab => afterMarking(lab, 'chromium');
+export const marksJustMadeCountSafari2 = lab => afterMarking(lab, 'webkit');
+export const marksJustMadeCountSafari3 = lab => afterMarking(lab, 'webkit');
+export const marksJustMadeCountSafari4 = lab => afterMarking(lab, 'webkit');
 /* PROOF 2: Put it on my page → the box that says "tap the page" stands on the page. */
 export async function theModelCanBePutOnThePage(lab) {
   for (const [engine, size] of [['webkit', 'ipad'], ['chromium', 'phone'], ['chromium', 'ipadWide']]) {
