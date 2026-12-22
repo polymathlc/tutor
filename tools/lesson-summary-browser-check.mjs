@@ -124,7 +124,7 @@ async function setUp(page, who) {
     currentUser = who === 'teacher'
       ? { uid: 'teach', email: 'chungzhikai@gmail.com', displayName: 'T', getIdToken: async () => 'id-token' }
       : { uid: 'kid', email: 'kid@example.com', displayName: 'Kid', getIdToken: async () => 'id-token' };
-    wsMeta.name = 'P5 Ribbons'; wsMeta.subject = 'math'; wsMeta.level = 'P5';
+    wsMeta.subject = 'math'; wsMeta.level = 'P5';
     wsMeta.assignmentId = who === 'teacher' ? '' : 'LS1';
     window.liveAppCheckToken = async () => 'app-check';
     // A Firestore that keeps what is written, and counts how.
@@ -215,7 +215,7 @@ console.log('📝 The teacher');
     sent[0].body.worksheetId === 'LS1' && JSON.stringify(sent[0].body.to) === '["mum@example.com","dad@example.com"]', JSON.stringify(sent[0] && sent[0].body));
   ok('…signed in and App-Checked', sent[0] && sent[0].headers.authorization === 'Bearer id-token' && sent[0].headers['x-firebase-appcheck'] === 'app-check');
   ok('…and the window says it was sent', /Sent to mum@example\.com, dad@example\.com/.test(await page.textContent('#lsModal .lsSendMsg')));
-  ok('the addresses are remembered on this device', await page.evaluate(() => localStorage.getItem('polymath.summaryTo')) === 'Mum@Example.com; dad@example.com');
+  ok('the addresses are remembered on this device', await page.evaluate(() => localStorage.getItem('polymath.summaryTo:' + currentUser.uid)) === 'Mum@Example.com; dad@example.com');
 
   // 🗑
   await page.click('#lsModal li[data-ls-id="vQ3"] .lsDrop');
