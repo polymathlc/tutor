@@ -14,7 +14,7 @@ const c = vm.createContext({
   console: { warn() {}, error() {} }, JSON, Math, Object, Array, String, Number, Date, Promise, setTimeout, clearTimeout,
   STORAGE_DIR: 'tutor-worksheets', annotations: [], hints: [], currentDocId: 'w1', wsEpoch: 1, docName: 'Beads', currentUser: { uid: 'kid' },
   stampOf: t => t || 0, bodyByteLength: s => s.length, $: () => null, navigator: { onLine: true }, window: { addEventListener() {} }, document: { addEventListener() {} },
-  localStorage: { getItem: k => store.has(k) ? store.get(k) : null, removeItem: k => { store.delete(k); },
+  localStorage: { key: i => [...store.keys()][i] ?? null, get length() { return store.size; }, getItem: k => store.has(k) ? store.get(k) : null, removeItem: k => { store.delete(k); },
     setItem: (k, v) => { if (full && v.length > full) throw new Error('QuotaExceededError'); store.set(k, String(v)); } }
 });
 vm.runInContext(cut('function bodyStoragePath(', 'function worksheetBody()') + cut('function bodyParse(', 'async function readBody(') +
@@ -144,7 +144,13 @@ test('one tab\'s save does not throw away another tab\'s unsaved work', () => {
   c.localBackupClear('w1'); assert.equal(store.size, 1);
   c.worksheetBody = () => JSON.stringify(body([pen('a'), pen('mine')])); c.wsSync = c.syncMake('w1', {}, JSON.stringify(was), ['a'], {});
   c.localBackupWrite('w1');
-  assert.deepEqual(JSON.parse(c.localBackupRead('w1').body).annotations.map(a => a.id).sort(), ['a', 'mine', 'other']);
+  assert.equal(store.size, 2, 'each tab keeps its own copy');
+  c.localBackupClear('w1'); assert.equal(store.size, 1, 'our save landed: theirs is still there');
+  c.localBackupWrite('w1');
+  assert.deepEqual(ids(c.joinDeviceCopies('w1', was).body), ['a', 'mine', 'other'], 'and opening the paper puts both back');
+  const newer = JSON.stringify({ tab: 'another', at: 2, uid: 'kid', body: JSON.stringify(body([pen('a'), pen('later')])), base });
+  store.set('polymath.tutor.unsaved:w1', newer);
+  c.localBackupClear('w1'); assert.deepEqual([...store.values()], [newer], 'what that tab wrote since is not ours to clear');
 });
 
 test('a copy belongs to the account that wrote it', () => {

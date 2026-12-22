@@ -251,7 +251,7 @@ test('a new start closes the account\'s old call before it pays for another', as
   assert.equal(h.calls.find(call => call[0] === 'release')[1].id, 'lease-0');
 });
 
-test('an old call that will not close is kept for later and does not refuse the new lesson', async t => {
+test('an old call that will not close is kept for later, and a second paid call is never opened beside it', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const old = { id: 'lease-0', uid: 'child', sessionId: 'old-call' };
   let fail;
@@ -263,11 +263,21 @@ test('an old call that will not close is kept for later and does not refuse the 
   assert.ok(!h.calls.some(call => call[0] === 'create'), 'it waits for the old call first');
   t.mock.timers.tick(4000);
   for (let i = 0; i < 20; i++) await Promise.resolve();
-  assert.ok(h.calls.some(call => call[0] === 'create'), 'but only so long');
-  t.mock.timers.tick(1000);
-  assert.equal((await pending).statusCode, 200); assert.ok(done);
+  const r = await pending;
+  assert.equal(r.statusCode, 409); assert.equal(r.body.error.code, 'lesson_closing'); assert.ok(done);
+  assert.ok(!h.calls.some(call => call[0] === 'create'));
+  assert.equal(h.calls.find(call => call[0] === 'release')[1].id, 'lease-1', 'the next press is free to start');
   fail(); await new Promise(resolve => setImmediate(resolve));
   assert.equal(h.calls.find(call => call[0] === 'retire')[1].id, 'lease-0');
+});
+
+test('one lost answer from the old call is asked again, and the lesson starts', async () => {
+  const old = { id: 'lease-0', uid: 'child', sessionId: 'old-call' };
+  let tries = 0;
+  const h = harness({ repository: { async reserve() { return { id: 'lease-1', uid: 'child', expiresAt: 601000, sessionId: null, replaced: old }; } },
+    provider: { async close() { if (++tries === 1) throw new Error('socket'); } } });
+  assert.equal((await h.request()).statusCode, 200); assert.equal(tries, 2);
+  assert.equal(h.calls.find(call => call[0] === 'release')[1].id, 'lease-0');
 });
 
 test('a start overtaken on its way closes the call it made and says the lesson moved', async () => {

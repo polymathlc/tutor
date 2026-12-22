@@ -132,7 +132,8 @@ const store = new Map();
 const localStorageStub = {
   getItem: k => (store.has(k) ? store.get(k) : null),
   setItem: (k, v) => { store.set(k, String(v)); },
-  removeItem: k => { store.delete(k); }
+  removeItem: k => { store.delete(k); },
+  key: i => [...store.keys()][i] ?? null, get length() { return store.size; }
 };
 const sandbox = {
   console,
@@ -2553,15 +2554,15 @@ store.clear();
 S.docName = 'Fractions';
 S.worksheetBody = () => JSON.stringify({ annotations: [{ id: 'x' }] });
 S.localBackupWrite('doc1');
-ok('a refused save leaves a copy on the device', !!S.localBackupRead('doc1'));
+ok('a refused save leaves a copy on the device', store.size === 1);
 S.localBackupClear('doc1');
-eq('…and a save that lands takes it away', S.localBackupRead('doc1'), null);
+eq('…and a save that lands takes it away', store.size, 0);
 
 /* localStorage is a few megabytes for the WHOLE origin. A body past the cap
    is dropped rather than allowed to evict everything else in there. */
 S.worksheetBody = () => 'x'.repeat(S.LOCAL_BACKUP_MAX + 1);
 S.localBackupWrite('big');
-eq('a body too big for localStorage is not written', S.localBackupRead('big'), null);
+eq('a body too big for localStorage is not written', store.size, 0);
 S.worksheetBody = () => JSON.stringify({ annotations: [] });
 
 /* IT IS OFFERED, NEVER APPLIED — and only when it is genuinely ahead of what
@@ -2569,11 +2570,13 @@ S.worksheetBody = () => JSON.stringify({ annotations: [] });
    browser was holding is a worse bug than the one it rescues. */
 store.clear();
 S.currentDocId = 'doc2';
-S.localBackupWrite('doc2');
-var kept = JSON.parse(store.get('polymath.tutor.unsaved:doc2'));
+var kept = { at: Date.now(), name: 'Fractions', body: '{}' };   // as v1.107 and before left it
+store.set('polymath.tutor.unsaved:doc2', JSON.stringify(kept));
+S.localBackupClear('doc2');
+eq('a copy from an older version is not thrown away before it is offered', store.size, 1);
 S.offerLocalBackup('doc2', kept.at + 60000);      // the server is NEWER
 eq('a backup older than the server is dropped without asking',
-   S.localBackupRead('doc2'), null);
+   store.size, 0);
 
 /* A timestamp arrives as a Firestore stamp, a Date, a number or nothing,
    depending on whether the document has been round-tripped yet. */

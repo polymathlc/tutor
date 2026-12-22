@@ -107,3 +107,11 @@ test('a warm-up spends nothing', async () => {
   const s = setup(), x = io({ action: 'warm' }); await s.service.handler(x.req, x.res);
   assert.equal(x.res.statusCode, 204); assert.equal(s.calls.warm, 1); assert.equal(s.calls.reserve.length + s.calls.fetch.length, 0);
 });
+
+test('ChatGPT being too busy costs the pupil nothing of the day, and a real answer does', async () => {
+  let stats = { openAiDay: '2026-12-22', openAiCount: 7 };
+  const db = { doc: () => ({}), async runTransaction(fn) { return fn({ async get() { return { data: () => stats }; }, set(ref, v) { stats = { ...stats, ...v }; } }); } };
+  const repo = A.createAskRepository(db), now = Date.parse('2026-12-22T03:00:00Z');
+  await repo.reserve('child', 120, now); await repo.refund('child', now); assert.equal(stats.openAiCount, 7);
+  await repo.refund('child', now + 86400000); assert.equal(stats.openAiCount, 7, 'yesterday is left alone');
+});

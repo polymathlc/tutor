@@ -197,11 +197,17 @@ function createLiveService({ auth, appCheck, repository, provider, now = Date.no
        Wi-Fi dropped, the tab was killed, the sign-in had run out) used to leave
        the pupil refused for an hour by a lesson they could not see. */
     const replaced = lease.replaced;
-    const closing = replaced ? closeLease(replaced).catch(() => { report('live_release_retry_needed'); }) : null;
+    // Asked twice, since one lost answer is common. Never two paid voices on one
+    // account: if the old one is still not confirmed closed, this start is
+    // refused. Its lock is free already, so the next press is not.
+    const closing = replaced ? closeLease(replaced).then(done => done || closeLease(replaced))
+      .catch(() => { report('live_release_retry_needed'); return false; }) : null;
     const tidying = tidy(replaced?.id);
     let session;
     try {
-      if (closing) await within(closing, TAKEOVER_MS);
+      if (closing && await within(closing, TAKEOVER_MS) !== true) {
+        throw new LiveError(409, 'lesson_closing', 'Your last live lesson is still closing. Press Start again in a moment.');
+      }
       if (abandoned()) throw new Error('Live request disconnected.');
       session = await provider.create(body.sdp, sessionConfig(lease.teachingContext));
       await repository.activate(lease, session.sessionId);

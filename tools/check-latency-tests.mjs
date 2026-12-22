@@ -288,6 +288,17 @@ if (tutor) {
     h.c.keyFollow({ keyPages: [], keyPath: '', keyRows: [] }); assert.deepEqual([...h.key.pages], [3, 5]); assert.equal(h.key.rows[0].answer, 'B');
     h.c.keyFollow({ keyPages: [5], keyPath: 'new.pdf', keyName: 'New', keyRows: [] }); assert.equal(h.key.path, 'new.pdf'); assert.equal(h.key.rows.length, 0, 'answers of a file that is no longer the key go');
   });
+  test('a copy still waiting on its own check takes over the one the teacher has finished', async () => {
+    const h = keyHarness(async () => []); let saves = 0, stopped = 0; h.c.setDirty = () => { saves++; };
+    h.c.assignmentFor = w => w.a; vm.runInContext('var keyScanJob = null; var KEY_SCAN_VERSION = 2;' + cut('function keyPagesFromAssignment(', 'function guidanceRule('), h.c);
+    Object.assign(h.key, { pages: [], rows: [], path: '', scanPending: true, scanOpen: true });
+    h.c.keyScanJob = { key: h.key, controller: { abort() { stopped++; } } };
+    const a = { keyPages: [5], keyPath: '', keyRows: [], keyScanVersion: 2, storagePath: 'p.pdf' };
+    h.c.keyPagesFromAssignment({ a, storagePath: 'other.pdf' }); assert.equal(h.key.scanPending, true, 'another PDF says nothing about this one');
+    h.c.keyPagesFromAssignment({ a, storagePath: 'p.pdf' });
+    assert.equal(h.key.scanPending || h.key.scanOpen, false); assert.deepEqual([...h.key.pages], [5]); assert.equal(stopped, 1);
+    h.key.scanPending = true; assert.doesNotThrow(() => h.c.keyFollow(a));
+  });
   test('replacing a PDF at the same path cannot reuse or publish its older read', async () => {
     const old = deferred(), next = deferred(); let reads = 0;
     const h = keyHarness(() => ++reads === 1 ? old.promise : next.promise);

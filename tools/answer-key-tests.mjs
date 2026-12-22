@@ -180,12 +180,12 @@ test('with no AI the pupil’s own pages show, except the ones the text check ca
   assert.deepEqual(shown(all), [1, 2]);
 });
 
-test('with no AI a set paper holds the last two unchecked pages, known keys and text keys, and says which', async () => {
+test('with no AI a set paper holds the back half of the unchecked pages, known keys and text keys, and says which', async () => {
   const h = set(harness(8, {}, { classify: down }));
   h.c.wsKey.pages = [8]; h.c.pages[3].page = text('Marking Scheme');
   await h.c.keyAutoScan(true);
-  assert.deepEqual(shown(h), [1, 2, 3, 5]);
-  assert.match(h.c.keyStatusText(h.c.keyHeldPages()), /Pages 4, 6, 7 are/);
+  assert.deepEqual(shown(h), [1, 2, 3]);
+  assert.match(h.c.keyStatusText(h.c.keyHeldPages()), /Pages 4, 5, 6, 7 are/);
 });
 
 test('a set paper with no AI never comes out blank, unless its only words say it is the key', async () => {
@@ -213,9 +213,9 @@ test('the quiet retry keeps the pages on screen, and hides the key once it can b
   let up = false; const gate = deferred();
   const h = set(harness(8, {}, { classify: async n => { if (!up) down(); if (n === 8) await gate.promise; return n >= 5 ? 'key' : 'question'; } }));
   await h.c.keyAutoScan(true); up = true;
-  assert.deepEqual(shown(h), [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(shown(h), [1, 2, 3, 4]);
   const scan = h.c.keyAutoScan(true, null, true); await flush();
-  assert.deepEqual(shown(h), [1, 2, 3, 4, 5, 6], 'a retry in the air takes nothing away');
+  assert.deepEqual(shown(h), [1, 2, 3, 4], 'a retry in the air takes nothing away');
   gate.resolve(); await scan;
   assert.deepEqual(shown(h), [1, 2, 3, 4]);
   assert.deepEqual(plain(h.c.wsKey.pages), [5, 6, 7, 8]);
@@ -226,13 +226,13 @@ test('reopened while the AI is still down, the same pages show at once and the s
   const h = set(harness(6, {}, { classify: down }));
   h.c.pages[1].page = text('Suggested Answers');
   await h.c.keyAutoScan(true);
-  assert.deepEqual(shown(h), [1, 3, 4]);
+  assert.deepEqual(shown(h), [1, 3]);
   const again = set(harness(6, {}, { classify: down }));
   again.c.pages[1].page = text('Suggested Answers');
   again.c.applyWorksheetBody(JSON.parse(h.c.worksheetBody()), { sharedPdf: true });
-  assert.deepEqual(shown(again), [1, 3, 4]);
+  assert.deepEqual(shown(again), [1, 3]);
   await again.c.keyAutoScan(false);
-  assert.deepEqual(shown(again), [1, 3, 4]);
+  assert.deepEqual(shown(again), [1, 3]);
 });
 
 test('an uncertain page of a set paper is held by itself: the pages up to the last question page show', async () => {
@@ -244,10 +244,10 @@ test('an uncertain page of a set paper is held by itself: the pages up to the la
   const none = set(harness(3, {}, { classify: () => 'uncertain' }));
   await none.c.keyAutoScan(true);
   assert.deepEqual(shown(none), [1]);
-  // The AI goes away half way through: what it was unsure of, and the next two pages, stay back.
+  // The AI goes away half way through: what it was unsure of, and the back half of the rest, stay back.
   const half = set(harness(9, {}, { classify: n => { if (n <= 6) down(); return n === 9 ? 'uncertain' : 'blank'; } }));
   await half.c.keyAutoScan(true);
-  assert.deepEqual(shown(half), [1, 2, 3, 4, 7, 8]);
+  assert.deepEqual(shown(half), [1, 2, 3, 7, 8]);
 });
 
 test('a set paper’s page in doubt never shows for a moment while a later try is still walking', async () => {

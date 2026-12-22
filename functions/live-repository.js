@@ -9,6 +9,7 @@ const { normalizeLevel } = require('./learner-guidance');
 // them. Admin SDK bypasses the shared project's default-deny Firestore rules.
 const SESSION_COLLECTION = 'studyBuddyLiveSessions';
 const LIMIT_COLLECTION = 'studyBuddyLiveLimits';
+const GIVE_UP_MS = 2 * 60 * 60 * 1000;   // past a lesson's end by this much, its call is long over
 function userKey(uid) { return createHash('sha256').update(uid).digest('hex'); }
 function dayKey(now) { return new Date(now + 8 * 3600000).toISOString().slice(0, 10); }
 
@@ -158,6 +159,8 @@ function createRepository(db) {
         tx.set(globalRef, { ...global.data(), active });
       }
       if (!current.exists) return;
+      // No call lasts this long: there is nothing left to close.
+      if (now > (Number(current.data().expiresAt) || Infinity) + GIVE_UP_MS) { tx.delete(sessionRef); return; }
       const failed = Number(current.data().closeFailed) || 0;
       tx.update(sessionRef, { sessionId: lease.sessionId, closeFailed: failed + 1, cleanupAt: now + Math.min(failed, 60) * 60000 });
     });

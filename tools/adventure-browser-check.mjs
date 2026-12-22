@@ -63,6 +63,8 @@ try {
   if(output)await page.screenshot({path:path.join(output,'adventure-leaderboard.png'),fullPage:true});
   await page.keyboard.press('Escape');
   await page.setViewportSize({width:390,height:844});
+  // The header folds on the resize event, which comes with the next frame.
+  await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'mobile overflow');
   if(output)await page.screenshot({path:path.join(output,'adventure-mobile.png'),fullPage:true});
   await page.evaluate(()=>StudyAdventure.open('collection'));

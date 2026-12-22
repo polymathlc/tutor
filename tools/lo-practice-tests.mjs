@@ -389,3 +389,13 @@ test('lo-practice.js, its CSS and this test are the same files in Study Buddy an
     }
   }
 });
+
+test('✍️ two parts of a key are both looked at, and a power, a root or π is part of the answer', () => {
+  for (const [key, given] of [['p = 3, q = 4', 'p = 9, q = 4'], ['x = 50°, y = 60°', 'x = 10°, y = 60°'], ['Length = 6 cm, Breadth = 4 cm', 'Length = 9 cm, Breadth = 4 cm'],
+    ['A = 5, B = 6', 'A = 6, B = 6'], ['p = 3, q = 4', '4'], ['6 girls and 4 boys', '6 boys and 4 girls'], ['5 m left', '5 m right'], ['3π', '3'], ['10²', '10'], ['√16', '16']]) {
+    assert.notEqual(LP.answerMatches(key, given), true, given + ' for ' + key);
+  }
+  for (const [key, given] of [['p = 3, q = 4', 'p=3, q=4'], ['6 girls and 4 boys', '6 girls, 4 boys'], ['72 ÷ 3 = 24', '24'], ['12 cm²', '12 cm^2'], ['5 m left', '5 m'], ['7 r 2', '7 R 2']]) {
+    assert.equal(LP.answerMatches(key, given), true, given + ' for ' + key);
+  }
+});

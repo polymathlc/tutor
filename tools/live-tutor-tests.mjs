@@ -1974,7 +1974,7 @@ test('End has a bounded local cleanup when the remote close request fails', asyn
   cleanup.fn();
   assert.equal(h.c.liveTutor.phase, 'idle');
   assert.equal(h.track.stopped, 1);
-  assert.equal(h.calls.timers.size, 0);
+  assert.deepEqual([...h.calls.timers.values()].map(timer => timer.ms), [15000], 'only asking the server once more is left');
 });
 
 test('End during offer creation or local setup never continues the SDP request', async () => {

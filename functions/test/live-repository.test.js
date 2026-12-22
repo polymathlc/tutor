@@ -310,7 +310,12 @@ test('a call that would not close gives the lock back, stays on record, and wait
   assert.deepEqual(await repo.expired(now + 5000), [], 'it does not hold the clean-up for ever');
   assert.equal((await repo.expired(now + 65000)).length, 1);
   for (let i = 0; i < 100; i++) await repo.retire(due, now);
-  assert.equal(db.data.get(`${SESSION_COLLECTION}/${lease.id}`).cleanupAt, now + 3600000, 'never more than an hour, and never given up');
+  assert.equal(db.data.get(`${SESSION_COLLECTION}/${lease.id}`).cleanupAt, now + 3600000, 'never more than an hour');
+  const [again] = [{ ...due }];
+  await repo.retire(again, lease.expiresAt + 2 * 3600000);
+  assert.equal(db.data.has(`${SESSION_COLLECTION}/${lease.id}`), true);
+  await repo.retire(again, lease.expiresAt + 2 * 3600000 + 1);
+  assert.equal(db.data.has(`${SESSION_COLLECTION}/${lease.id}`), false, 'a call that ended hours ago is not asked about for ever');
   await repo.release(due);
   assert.equal(db.data.has(`${SESSION_COLLECTION}/${lease.id}`), false);
   await repo.retire(due, now);

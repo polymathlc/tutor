@@ -1101,7 +1101,7 @@
   addUnits('pm', { 'pm p.m p.m.': 1 });
   // Words that make the number in front of them another number.
   var TIMES = /^(?:ones?|tens?|hundreds?|thousands?|millions?|tenths?|hundredths?|thousandths?|dozens?|units?|parts?|halves|half|thirds?|quarters?|fifths?|sixths?|eighths?|x|y|z|a|b|c|n|p|k)$/;
-  var SMALL = /^(?:the|a|an|is|are|was|were|it|its|there|in|of|each|every|to|at|by|for|and|he|she|they|has|have|had|will|be|on|altogether|total|answer|ans|about|per|left)$/;
+  var SMALL = /^(?:the|a|an|is|are|was|were|it|its|there|in|of|each|every|to|at|by|for|and|he|she|they|has|have|had|will|be|on|altogether|total|answer|ans|about|per)$/;
   /* The numbers of a piece of text: [{ v, u (its unit, or ''), w (the word after it) }]. */
   function numsOf(s, joined) {
     var t = plain(s), out = [], mm;
@@ -1162,6 +1162,11 @@
     if (yes.test(sameAs(bare)) && yes.test(sameAs(g))) return false;
     if (/\bnot\b|n[’']?t\b|\bor\b/i.test(g)) return null;                              // "not 24", "24 or 25"
 
+    // "p = 3, q = 4": every named part has to be right, and only the last would be looked at.
+    if (plain(bare).split(/[,;\n]|\band\b/).filter(function (x) { return x.indexOf('=') >= 0; }).length > 1) return null;
+    // 3π is not 3, √16 is not 16 and 10² is not 10.
+    if (/[π√^]|\bpi\b|[\d)][⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(plain(bare) + ' ' + plain(g))) return null;
+
     var end = lastPart(bare), kn = numsOf(end), first = kn[0];
     var lead = kn.length ? content(end.slice(0, end.search(/\d/)).replace(/[-$(]+$/, '')) : [];
     var words = kn.length ? content(end.replace(/\d+(?:\.\d+)?/g, ' ')).filter(function (w) { return !UNITS[w] && /[a-z]/.test(w); }) : [];
@@ -1196,6 +1201,9 @@
         if (cross(gn, kn, kt) || cross(kn, gn, gt)) return null;
         var stem = function (w) { return w.replace(/(?:es|s)$/, ''); };
         if (kt.length && gt.length && !gt.some(function (w) { return kt.some(function (x) { return stem(x) === stem(w); }); })) return null;
+        // "6 boys and 4 girls" for "6 girls and 4 boys".
+        var named = function (n) { return n.w && !UNITS[n.w] && !SMALL.test(n.w) && !/^r(?:em(?:ainder)?)?$/.test(n.w) ? stem(n.w) : ''; };
+        if (kn.length > 1 && gn.some(function (n, i) { var x = named(n), y = named(kn[i]); return x && y && x !== y; })) return null;
         return true;
       }
       if (same && clash) return false;                                                 // 24 cm for 24 m
