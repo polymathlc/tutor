@@ -67,6 +67,14 @@ test('which option is right: the recorded number first, then the key', () => {
   assert.equal(P.correctIndex(lettered, 'C', ''), 2);
 });
 
+test('a key that is only a number is unsure when option 3 and the option that SAYS 3 are two options', () => {
+  const at = (texts, key, option = '') => P.correctIndex(P.optionsOf({ options: texts.map((text, i) => ({ label: String(i + 1), text })) }), option, key);
+  assert.equal(at(['3', '5', '7', '9'], '3'), -1); assert.equal(at(['3 cm', '5 cm', '7 cm'], '3'), -1); assert.equal(at(['3', '5', '7', '9'], '3.'), -1);
+  assert.equal(at(['3', '5', '7', '9'], '(3)'), 2, 'in brackets it is the label'); assert.equal(at(['3', '5', '7', '9'], '3', '1'), 0, 'the recorded option settles it');
+  assert.equal(at(['1', '2', '3'], '3'), 2, 'one and the same option'); assert.equal(at(['ice', 'water', 'steam'], '3'), 2);
+  assert.equal(at(['-3', '3'], '-3'), 0); assert.equal(at(['12 cm', '15 cm'], '112 cm'), -1, 'whole words only');
+});
+
 test('the reasons are placed by the option’s OWN number and nothing else', () => {
   const o = P.optionsOf({ options: four });
   const got = P.normItems({ options: [{ n: '(3)', why: 'three' }, { n: '1', why: 'one' }, { n: '9', why: 'nine' }, { n: '1', why: 'again' }] }, o);
