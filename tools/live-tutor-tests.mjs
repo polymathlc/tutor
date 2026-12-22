@@ -171,6 +171,7 @@ function harness(options = {}) {
     clearInterval(id) { calls.timers.delete(id); },
     currentUser: { uid: 'student-a', getIdToken: async () => 'user-token' },
     currentDocId: 'worksheet-a', wsEpoch: 1, view: 'ws',
+    aiTurnTaken: () => false, aiTurnStart: () => ({}), aiTurnEnd() {}, aiFailText: e => e.message,
     wsMeta: { subject: 'science', level: 'p5', guidance: 'nudge' },
     docName: 'Water cycle', voice: { on: false, busy: false, starting: false },
     pages: [{ num: 1, wrap: node(), svg: node(), baseW: 100, baseH: 100 }], aiBusy: false, chat: [],
