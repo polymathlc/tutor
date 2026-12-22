@@ -50,12 +50,28 @@ export async function changedMindAndDrops(lab) {
   await P.evaluate(() => { window.__slowMic = false; }); if (await pb(P, 'Cancel').isVisible().catch(() => false)) await pb(P, 'Cancel').click(); await lab.wait(800);
   await P.click('#consultBtn'); await pb(P, 'Ask for help').click(); await lab.wait(2000); lab.note('second ask', await lab.text(P, '#consultPanel'));
   await T.locator('.consultAlert button', { hasText: 'Join' }).first().click(); await lab.until(P, () => { const v = document.querySelector('#consultPanel video'); return v && v.videoWidth > 0; }, null, 15000);
+  lab.ok('the pupil\'s microphone is released', await P.evaluate(() => !document.getElementById('consultPanel'))); clean(lab, T, P);
+}
+changedMindAndDrops.limit = 120000;
+
+export async function teacherReloadsMidCall(lab) {
+  const { T, P } = await start(lab);
+  await P.click('#consultBtn'); await pb(P, 'Ask for help').click();
+  await T.locator('.consultAlert button', { hasText: 'Join' }).first().click(); await lab.until(P, () => { const v = document.querySelector('#consultPanel video'); return v && v.videoWidth > 0; }, null, 15000);
   // the pupil goes back to the shelf in the middle of the call, then the teacher's tab reloads
   await P.click('#backBtn'); await lab.wait(2500); await lab.shot(P, 'call-on-home'); await lab.shot(T, 'room-pupil-on-home'); lab.note('room head', (await lab.text(T, '#consultRoom') || '').replace(/\s+/g, ' ').slice(0, 300));
   await cardBtn(P, 'Beads paper', 'Open'); await lab.wsReady(P); await lab.wait(1500);
-  await T.reload({ waitUntil: 'load' }); await lab.until(T, () => currentUser, null, 15000); await lab.wait(3500); lab.note('pupil panel after the teacher\'s tab reloads', await lab.text(P, '#consultPanel')); await T.locator('.consultAlert').first().waitFor({ timeout: 10000 }).catch(() => {}); lab.note('pop-up', await lab.text(T, '.consultAlert')); await T.locator('.consultAlert button', { hasText: 'Join' }).first().click(); lab.ok('the call comes back', await lab.until(P, () => { const v = document.querySelector('#consultPanel video'); return v && v.videoWidth > 0; }, null, 20000), await lab.text(P, '#consultPanel'));
+  await T.reload({ waitUntil: 'load' }); await lab.until(T, () => currentUser, null, 15000); await lab.wait(3500); lab.note('pupil panel after the teacher\'s tab reloads', await lab.text(P, '#consultPanel')); const t0 = Date.now(); const quick = await T.locator('.consultAlert button', { hasText: 'Join' }).first().waitFor({ timeout: 10000 }).then(() => true, () => false); lab.note('pupil panel', await lab.text(P, '#consultPanel'), 'consult', (await consults(lab)).map(c => [c.status, !!c.teacherLeft])); lab.ok('the teacher can join again within 10 s of a reload', quick); if (!quick) { await T.locator('.consultAlert button', { hasText: 'Join' }).first().waitFor({ timeout: 100000 }).catch(() => {}); lab.note('pop-up came after s', Math.round((Date.now() - t0) / 1000), await lab.text(T, '.consultAlert')); } await T.locator('.consultAlert button', { hasText: 'Join' }).first().click(); lab.ok('the call comes back', await lab.until(P, () => { const v = document.querySelector('#consultPanel video'); return v && v.videoWidth > 0; }, null, 20000), await lab.text(P, '#consultPanel'));
+  clean(lab, T, P);
+}
+teacherReloadsMidCall.limit = 200000;
+
+export async function pupilSignsOutMidCall(lab) {
+  const { T, P } = await start(lab);
+  await P.click('#consultBtn'); await pb(P, 'Ask for help').click();
+  await T.locator('.consultAlert button', { hasText: 'Join' }).first().click(); await lab.until(P, () => { const v = document.querySelector('#consultPanel video'); return v && v.videoWidth > 0; }, null, 15000);
   // the pupil signs out mid-call
   await P.click('#signOutBtn'); await lab.wait(3500); const left = await consults(lab); lab.note('after the pupil signs out', left.map(c => [c.status, c.endedBy])); lab.note('teacher', (await lab.text(T, '#consultRoom') || 'room closed').slice(0, 200)); lab.ok('signing out ends the call for the teacher', !(await T.evaluate(() => !!document.getElementById('consultRoom'))), left.map(c => c.status)); await lab.shot(T, 'pupil-signed-out');
   lab.ok('the pupil\'s microphone is released', await P.evaluate(() => !document.getElementById('consultPanel'))); clean(lab, T, P);
 }
-changedMindAndDrops.limit = 200000;
+pupilSignsOutMidCall.limit = 120000;
