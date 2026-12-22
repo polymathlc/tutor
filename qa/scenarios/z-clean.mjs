@@ -20,8 +20,8 @@ export async function allTheWay(lab) {
   lab.ok('every file is there', (await Promise.all(files.map(f => has(lab, f)))).every(Boolean), files);
   const [all] = await lab.bucket.getFiles({ prefix: 'tutor-mistakes/' + kid.uid + '/' }); lab.ok('and nothing is left over', all.length === new Set(files).size, all.map(f => f.name));
   lab.ok('the allowance was counted', (await lab.db.doc('users/' + kid.uid + '/serverStats/progress').get()).data()?.mistakeCleanReads === 3);
-  await lab.wait(1500); const prof = (await lab.db.collection('studentProfiles').doc(kid.uid).get()).data(); const link = JSON.stringify(prof.tutorMistakes || []).match(/https?:[^"\\]+/g) || []; lab.ok('the teacher’s links open', link.length >= 3 && (await Promise.all(link.map(async u => (await fetch(u)).ok))).every(Boolean), link.length);
-  await page.evaluate(() => showView('mistake')); await lab.wait(1200); await lab.shot(page, 'ipad-clean', { quality: 70 });
+  await lab.wait(1500); const links = (await book(lab, kid.uid)).flatMap(m => [m.imageUrl, ...(m.figUrls || [])]); lab.ok('the teacher’s links open', links.length >= 6 && (await Promise.all(links.map(async u => (await fetch(u)).ok))).every(Boolean), links);
+  await page.evaluate(() => { showView('mistake'); renderMistakes(); document.getElementById('mistFilters').scrollIntoView(); }); await lab.wait(1200); await lab.shot(page, 'ipad-clean', { quality: 70 });
   await page.locator(card + ' .mcSide', { hasText: 'Original' }).first().click(); await lab.wait(900); lab.ok('the original shows', await page.evaluate(() => document.querySelector('.mcSwitch .mcSide:nth-child(2)').getAttribute('aria-pressed') === 'true')); await lab.shot(page, 'ipad-original', { quality: 70 });
   await btn(page, 'Practise all', '#mistTools').click(); await lab.wait(900); await lab.shot(page, 'ipad-practise', { quality: 60 }); await page.evaluate(() => pracClose());
   await again(lab, page); await openBook(lab, page, 3); await lab.wait(800); lab.ok('Clean again next time', await page.evaluate(() => [...document.querySelectorAll('#mistList .mcSwitch .mcSide:nth-child(1)')].every(x => x.getAttribute('aria-pressed') === 'true')));
@@ -48,7 +48,7 @@ export async function noCredit(lab) {
 // The redraw changed a label, twice.
 export async function changedRedraw(lab) {
   marks(lab, wrong); cleanAi(lab, { compare: () => ({ faithful: false, differences: ['"water" is missing'] }) });
-  const { kid, page } = await open(lab, { pages: 1, pdf: await paper(lab, 1), subject: 'science' }); await press(page); await finished(lab, page); await settled(lab, page, 1); await page.evaluate(() => showView('mistake')); await lab.wait(900); await lab.shot(page, 'kept-original');
+  const { kid, page } = await open(lab, { pages: 1, pdf: await paper(lab, 1), subject: 'science' }); await press(page); await finished(lab, page); await settled(lab, page, 1); await page.evaluate(() => showView('mistake')); await lab.wait(900); await page.evaluate(() => document.querySelector('.mcNote').scrollIntoView({ block: 'center' })); await lab.wait(300); await lab.shot(page, 'kept-original');
   const m = (await book(lab, kid.uid))[0]; lab.ok('the paper’s own picture stays', m.blocks.some(b => b.kept === 'changed' && !b.orig), m.blocks); lab.ok('and the card says so', /did not match it/.test(await lab.text(page, '#mistList .mcNote'))); errs(lab, page);
 }
 // The bar, on a laptop, with a mixed book.
