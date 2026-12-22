@@ -31,7 +31,7 @@ anotherPaperOpenedMeanwhile.limit = 90000;
 
 /* 👻 He presses Join on a pupil whose iPad has gone. */
 export async function joiningAPupilWhoHasGone(lab) {
-  await lab.teacher(); const T = await open(lab, lab.TEACHER, { size: 'laptop' }), a = await pupil(lab, 'Aisha Rahman'); await ask(lab, a.P); await alertOf(T, 'Aisha').waitFor(); await a.P.context().close(); await join(T, 'Aisha'); lab.ok('within 75 seconds the room says that she has gone', await lab.until(T, () => !document.getElementById('consultRoom') || /left|lost|gone|no longer|not answer/i.test(document.querySelector('.cRoomStatus').textContent), null, 75000), await lab.text(T, '.cRoomStatus')); await lab.shot(T, 'ghost'); clean(lab, T);
+  await lab.teacher(); const T = await open(lab, lab.TEACHER, { size: 'laptop' }), a = await pupil(lab, 'Aisha Rahman'); await ask(lab, a.P); await alertOf(T, 'Aisha').waitFor(); await a.P.context().close(); await join(T, 'Aisha'); await T.locator('#consultRoom').waitFor(); lab.ok('within 75 seconds the room says that she has gone', await lab.until(T, () => !document.getElementById('consultRoom') || /left|lost|gone|no longer|not answer/i.test(document.querySelector('.cRoomStatus').textContent), null, 75000), await lab.text(T, '.cRoomStatus')); await lab.shot(T, 'ghost'); clean(lab, T);
 }
 joiningAPupilWhoHasGone.limit = 120000;
 
@@ -43,3 +43,12 @@ export async function theOldNameComesBack(lab) {
   const n = await L.evaluate(() => document.querySelector('#wsList .wsCard h3').textContent); await tap(L, n, 'Level for the class'); await L.click('#pushLockOff'); await L.click('#pushGo'); await on(lab, async () => (await a()).guidanceLocked === false); lab.ok('…and unlocking it there leaves the level', (await a()).guidance === 'nudge', (await a()).guidance); clean(lab, L, F);
 }
 theOldNameComesBack.limit = 90000;
+
+/* 🎬 A recorded answer, watched on a phone; answered again; deleted. */
+export async function anAnswerWatchedAndMadeAgain(lab) {
+  await lab.teacher(); const T = await open(lab, lab.TEACHER, { size: 'phone' }), b = await pupil(lab, 'Bryan Koh', { size: 'phone' }), P = b.P; await lab.db.collection('tutorConsults').doc('leftaquestionaaa').set({ v: 1, status: 'question', studentUid: b.kid.uid, studentName: 'Bryan Koh', worksheetName: 'Bryan paper', worksheetId: b.id, at: Date.now(), seen: Date.now(), question: { text: 'Why?', page: 1, ws: b.id, box: null, at: Date.now() } });
+  const rec = async () => { await T.locator('.caCard').waitFor(); await lab.wait(600); await T.locator('.caRec').click(); await lab.until(T, () => /Stop/.test(document.querySelector('.caRec').textContent), null, 15000); await lab.wait(2000); await T.locator('.caRec').click(); await T.locator('.caSend').click({ timeout: 15000 }); await lab.until(T, () => !document.querySelector('.caCard') || /Sent/.test(document.body.innerText), null, 15000); };
+  await alertOf(T, 'Bryan').locator('button', { hasText: 'Answer' }).click(); await rec(); await P.locator('button', { hasText: '▶ Watch' }).first().click({ timeout: 15000 }); await lab.wait(1500); await lab.shot(P, 'watch'); lab.note('video', await P.evaluate(() => { const v = [...document.querySelectorAll('video')].find(x => x.checkVisibility()); return v && [v.videoWidth, v.currentTime, v.error && v.error.code]; })); lab.note('seen', !!(await doc(lab, 'tutorConsults', 'leftaquestionaaa')).replySeen);
+  const first = (await doc(lab, 'tutorConsults', 'leftaquestionaaa')).reply.path; await P.keyboard.press('Escape'); if (await T.locator('.caCard .caClose').isVisible().catch(() => false)) await T.locator('.caCard .caClose').click(); const lb = T.locator('#consultLogBtn'); if (!await lb.isVisible()) await T.locator('#moreBtn').click(); await lb.click(); await lab.wait(700); await T.locator('.caChip', { hasText: 'Answered' }).click(); await lab.shot(T, 'log-phone'); await T.locator('button', { hasText: 'Answer again' }).click(); await rec(); await on(lab, async () => (await doc(lab, 'tutorConsults', 'leftaquestionaaa')).reply.path !== first); lab.ok('the new answer is announced as new', await lab.until(P, () => /1 new/.test(document.getElementById('consultLogBtn').textContent)), await P.evaluate(() => document.getElementById('consultLogBtn').textContent)); await lab.shot(P, 'again'); clean(lab, T, P);
+}
+anAnswerWatchedAndMadeAgain.limit = 120000;
