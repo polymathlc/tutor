@@ -1834,6 +1834,10 @@
     stopMirror();
     S.status = status; S.endedBy = endedBy || '';
     S.handledRev = null;
+    // The last stroke came down the call and its own record had not: what is on
+    // the page is what is kept, and the panel's words have to know it is there.
+    Object.keys(S.live).forEach(function (k) { if (!S.strokes[k]) S.strokes[k] = S.live[k]; });
+    S.live = {};
     renderStudentInk();
     renderPanel(); syncButton();
     if (status === 'cancelled' && !Object.keys(S.strokes).length) resetStudent(false);
