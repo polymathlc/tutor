@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(github.event_name == 'pull_request' && '["1/4","2/4","3/4","4/4"]' || '["1/1"]') }}
+        shard: ${{ fromJSON(github.event_name == 'pull_request' && '["1/4","2/4","3/4","4/4"]' || '["1/4","2/4","3/4","4/4"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,11 +36,12 @@ jobs:
         timeout-minutes: 9
         run: |
           # Now and then an install hangs for good: it is stopped and asked again.
-          again() { for i in 1 2 3; do timeout 150 bash -c "$1" && return 0; echo "::warning::try $i stalled or failed: $1"; done; return 1; }
+          again() { for i in 1 2 3; do timeout ${2:-150} bash -c "$1" && return 0; echo "::warning::try $i stalled or failed: $1"; done; return 1; }
           again 'npm ci --prefix functions --ignore-scripts --no-audit --no-fund' & a=$!
           again 'mkdir -p $RUNNER_TEMP/t && cd $RUNNER_TEMP/t && npm init -y >/dev/null && npm i --ignore-scripts --no-audit --no-fund playwright@1.62.1 firebase-tools@14' & b=$!
           wait $a; wait $b
-          again 'cd $RUNNER_TEMP/t && npx playwright install --with-deps chromium webkit'
+          # A stalled apt-get is root's and outlives the timeout, holding the lock against every later try.
+          again 'sudo pkill -9 apt-get; sudo dpkg --configure -a; cd $RUNNER_TEMP/t && npx playwright install --with-deps chromium webkit' 200
       - name: Run
         env:
           PW: ${{ runner.temp }}/t/node_modules/playwright/index.mjs
