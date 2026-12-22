@@ -1,3 +1,3 @@
 import { tell } from '../r4-papers.mjs';
-export const p3andP4 = tell(['Aisha Lim', 'P3', 'science', ['p3sci']], ['Ben Ong', 'P4', 'both', ['p4math']]);
-export const p5both = tell(['Cheryl Goh', 'P5', 'math', ['p5math']], ['Emma Koh', 'P5', 'english', ['p5eng'], { engine: 'webkit' }]);
+export const p4andP6 = tell(['Ben Ong', 'P4', 'both', ['p4math']], ['Farid Aziz', 'P6', 'both', ['p6math']]);
+export const sciences = tell(['Bella Chua', 'P4', 'science', ['p4sci']], ['Gita Menon', 'S1', 'science', ['s1sci']]);
