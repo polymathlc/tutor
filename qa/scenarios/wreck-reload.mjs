@@ -13,8 +13,3 @@ const typeAndReload = (engine, stroke) => Object.assign(async lab => {
 }, { limit: 170000 });
 export const inSafari = typeAndReload('webkit'), inChrome = typeAndReload();
 export const strokeInSafari = typeAndReload('webkit', true);
-/* A question is asked and the paper is left before the answer. */
-export async function askedAndLeft(lab) {
-  lab.ai.times.chatFirst = 6000; const kid = await lab.student(), id = await lab.worksheet(kid, { pageCount: 1, body: KEYED }), page = await lab.page({ user: kid }); await lab.openWs(page, id); await page.click('.bTab[data-bpane="chat"]'); await page.fill('#chatInput', 'Why do I divide and not multiply here?'); await page.press('#chatInput', 'Enter'); await lab.wait(1500); await lab.shot(page, 'asked'); await page.click('#backBtn'); await lab.wait(9000); await lab.openWs(page, id); await page.click('.bTab[data-bpane="chat"]'); await lab.wait(500); await lab.shot(page, 'back-again');
-  lab.ok('the question is still there, sent or in the box', await page.evaluate(() => chat.some(c => /Why do I divide/.test(c.text)) || /Why do I divide/.test(document.getElementById('chatInput').value)), await page.evaluate(() => [chat, document.getElementById('chatInput').value]));
-}

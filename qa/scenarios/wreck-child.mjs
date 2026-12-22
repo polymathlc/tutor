@@ -16,8 +16,8 @@ export const theOtherChildInSafari = switched('webkit');
 /* ← pressed while the next paper is on its way. */
 export async function homeWasPressed(lab) {
   const kid = await lab.student(), of = name => lab.worksheet(kid, { name, pageCount: 1, body: { annotations: [ink(1)], hints: [], marking: { items: [] }, chat: [], key: KEY } }), a = await of('One'), b = await of('Two'); const page = await lab.page({ user: kid }); await lab.openWs(page, a); await page.route('https://firebasestorage.googleapis.com/**', async r => { await lab.wait(2500); return r.fallback().catch(() => {}); });
-  await page.evaluate(i => { openWorksheet(i); }, b); await lab.wait(500); await page.click('#backBtn'); await lab.wait(400); const v = await page.evaluate(() => view); await lab.wait(6000); lab.note('home pressed while a paper is opening: view then', v, 'six seconds later', await page.evaluate(() => [view, docName]));
-  await page.evaluate(() => goHome()); await lab.wait(500); await page.evaluate(i => { openWorksheet(i); }, a); await lab.wait(300); await page.click('#mistakesBtn'); await lab.wait(6000); lab.note('mistake book opened while a paper is opening', await page.evaluate(() => [view, docName]));
+  await page.evaluate(i => { openWorksheet(i); }, b); await lab.wait(500); await page.click('#backBtn'); await lab.wait(400); const v = await page.evaluate(() => view); await lab.wait(6000); const w = await page.evaluate(() => [view, docName]); await lab.shot(page, 'home-then'); lab.ok('← pressed while a paper is opening: the shelf stays', v === 'home' && w[0] === 'home', [v, w]);
+  await page.evaluate(() => goHome()); await lab.wait(500); await page.evaluate(i => { openWorksheet(i); }, a); await lab.wait(300); await page.click('#mistakesBtn'); await lab.wait(6000); lab.ok('the mistake book stays too', await page.evaluate(() => view === 'mistake'), await page.evaluate(() => [view, docName]));
 }
 /* Mei presses ✅ Mark my work and hands the iPad to Jun, who taps the name at the top. */
 const handedOver = engine => Object.assign(async lab => {

@@ -1,2 +1,3 @@
-wreck-reload
-wreck-seed
+wreck-ask
+wreck-back
+wreck-child

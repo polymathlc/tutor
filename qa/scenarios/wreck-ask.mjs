@@ -1,0 +1,8 @@
+/* A question is typed in Ask and sent, and the paper is left before the answer: by another paper, or by loading the page again. */
+import { KEYED } from '../saving-help.mjs';
+const askedAnd = (how, engine) => async lab => {
+  lab.ai.times.chatFirst = 6000; const kid = await lab.student(), id = await lab.worksheet(kid, { name: 'One', pageCount: 1, body: KEYED }), two = await lab.worksheet(kid, { name: 'Two', pageCount: 1, body: KEYED }), page = await lab.page({ user: kid, engine }); page.on('dialog', d => d.accept().catch(() => {})); await lab.openWs(page, id); await page.click('.bTab[data-bpane="chat"]'); await page.fill('#chatInput', 'Why do I divide and not multiply here?'); await page.press('#chatInput', 'Enter'); await lab.wait(1500);
+  if (how === 'home') { await page.click('#backBtn'); await lab.wait(8000); } if (how === 'reload') { await page.reload({ waitUntil: 'load' }); await lab.signIn(page); } if (how === 'other') { await lab.openWs(page, two); await lab.wait(7000); }
+  await lab.openWs(page, id); await page.click('.bTab[data-bpane="chat"]'); await lab.wait(500); await lab.shot(page, 'back-after-' + how); lab.ok(how + ': the question is still there, answered or not', await page.evaluate(() => chat.some(c => /Why do I divide/.test(c.text)) || /Why do I divide/.test(document.getElementById('chatInput').value)), await page.evaluate(() => [chat, document.getElementById('chatInput').value])); lab.ok('no script errors', !page.errors.filter(e => !/access control/.test(e)).length, page.errors);
+};
+export const askedAndHome = askedAnd('home'), askedAndAnotherPaper = askedAnd('other'), askedAndReloaded = askedAnd('reload'), askedAndAnotherPaperInSafari = askedAnd('other', 'webkit');
