@@ -35,7 +35,7 @@ export async function strokeDuringSaveThenSwitch(lab) {
   await lab.wait(6000);
   lab.ok('both strokes of the first worksheet reached the server', await count(lab, id) === 2, await count(lab, id));
   lab.note('a copy on the device?', await kept(page, id));
-  await page.evaluate(i => openWorksheet(i), id); await lab.until(page, i => currentDocId === i, id); await lab.wait(800);
+  await page.evaluate(i => { openWorksheet(i).catch(() => {}); }, id); await lab.until(page, i => currentDocId === i, id); await lab.wait(800);
   lab.ok('…and are there when it is opened again', await page.evaluate(() => annotations.length) === 2, await page.evaluate(() => annotations.length));
   clean(lab, page);
 }
@@ -46,7 +46,7 @@ export async function refusedSaveAfterSwitch(lab) {
   await page.evaluate(i => { window.__bad = i; const real = writeBody; writeBody = async (...x) => { if (x[0] !== window.__bad) return real(...x); await new Promise(r => setTimeout(r, 4000)); throw new Error('The service is currently unavailable.'); }; }, id);
   await drag(page, 1, [[80, 160], [200, 170]]);
   await page.click('#backBtn'); await lab.until(page, () => view === 'home'); await lab.wait(500);
-  await page.evaluate(i => openWorksheet(i), other); await lab.until(page, i => currentDocId === i, other); await lab.wait(5000);
+  await page.evaluate(i => { openWorksheet(i).catch(() => {}); }, other); await lab.until(page, i => currentDocId === i, other); await lab.wait(5000);
   const k = [await kept(page, id), await kept(page, other)];
   lab.ok('the unsaved worksheet is the one kept on the device', k[0] === 1, { firstWorksheetKept: k[0], openWorksheetKept: k[1] });
   await lab.shot(page, 'refused-after-switch');

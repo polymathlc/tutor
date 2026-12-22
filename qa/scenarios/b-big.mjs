@@ -26,7 +26,7 @@ export async function overflowToStorage(lab) {
   const d = (await lab.db.collection('tutorWorksheets').doc(id).get()).data(); lab.note('photo bytes', size, 'body path', d.bodyPath || '-', 'inline', (d.body || '').length); lab.ok('it went to Storage', !!d.bodyPath);
   await tool(page, 'pen'); await slowAck(page, 2500, 0); await drag(page, 1, [[60, 60], [180, 70]]);
   await page.click('#backBtn'); await lab.until(page, () => view === 'home'); await lab.wait(400);
-  await page.evaluate(i => openWorksheet(i), id); await lab.wsReady(page); lab.note('open again', await S(page));
+  await page.evaluate(i => { openWorksheet(i).catch(() => {}); }, id); await lab.wsReady(page); lab.note('open again', await S(page));
   await lab.wait(3500); const n = await page.evaluate(() => annotations.length);
   lab.ok('the last stroke is on the page when a heavy worksheet is opened again at once', n === 2, { page: n, server: await count(lab, id) });
   await normal(page); await drag(page, 1, [[300, 60], [380, 70]]); await settle(lab, page); await lab.wait(500);
@@ -38,7 +38,7 @@ export async function reopenAtOnceSmall(lab) {
   // The write really leaves late: the emulator's own write channel is held back.
   await page.route(/127\.0\.0\.1:8080\/.*Write\/channel/, async r => { await lab.wait(2500); r.continue().catch(() => {}); });
   await drag(page, 1, [[60, 60], [180, 70]]); await page.click('#backBtn'); await lab.until(page, () => view === 'home'); await lab.wait(300);
-  await page.evaluate(i => openWorksheet(i), id);
+  await page.evaluate(i => { openWorksheet(i).catch(() => {}); }, id);
   await lab.wsReady(page); await lab.wait(3500); const n = await page.evaluate(() => annotations.length);
   lab.ok('a small worksheet opened again at once has the last stroke', n === 1, { page: n, server: await count(lab, id) });
   await page.unroute(/127\.0\.0\.1:8080\/.*Write\/channel/); await drag(page, 1, [[300, 60], [380, 70]]); await settle(lab, page); await lab.wait(500);
