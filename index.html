@@ -48103,7 +48103,12 @@ var toolbarFit = function () {};     // asked by the 🔑 chip as the key check 
     while (fold < 6 && rows() > ROWS) { fold++; place(); }
     if (held && was !== fold && document.activeElement !== held && held.isConnected) held.focus({ preventScroll: true });
   }
-  new window.ResizeObserver(layout).observe(bar);
+  // A frame later: folding inside the watcher's own call changes the height of the
+  // page beside it, and Safari reports that as an error on every wide zoom.
+  var next = 0;
+  new window.ResizeObserver(function () {
+    if (!next) next = requestAnimationFrame(function () { next = 0; layout(); });
+  }).observe(bar);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { width = 0; layout(); });
   more.addEventListener('click', function () { open(panel.hidden); });
   panel.addEventListener('click', function (e) { if (e.target.closest('button')) { open(false); more.focus({ preventScroll: true }); } }, true);
