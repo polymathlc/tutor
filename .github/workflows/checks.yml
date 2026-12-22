@@ -93,6 +93,10 @@ jobs:
         env:
           PW: ./node_modules/playwright/index.mjs
         run: node tools/mistake-layout-browser-check.mjs
+      - name: Check a mistake is cut out, redrawn, switched and sorted
+        env:
+          PW: ./node_modules/playwright/index.mjs
+        run: node tools/mistake-clean-browser-check.mjs
       - name: Check quick practice picks and fits a tablet
         env:
           PW: ./node_modules/playwright/index.mjs

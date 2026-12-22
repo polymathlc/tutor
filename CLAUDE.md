@@ -2,6 +2,36 @@
 
 Guidance for Claude when working in this repo.
 
+## ✨ EVERY MISTAKE CLEANED UP, Clean | Original, and THE BOOK SORTED (v1.107.0)
+
+This REPLACES the in-run rebuild described further down (`MB_BUILD_MAX`, `markRation`, `mbRebuild`, `_mbBuildFrom`,
+`mbEnhance`, `mbRedoOne`, `MB_ENHANCE_MAX`, the sort chips): none of those exist now. The cropping (`_mbCropBox`,
+`_mbTightenRect`, `_mbCleanBlocks`, `_mbCleanBuild`) and `_paperCleanDataUrl` are unchanged.
+- **`mistake-clean.js` (`window.MistakeClean` = `{create, toggle, pure}`) is THE LINE.** It knows nothing of Firebase;
+  `mcHost()` in index.html (search `✨ THE LINE, JOINED TO THE APP`) hands it everything. One line for the whole app:
+  `fileMistakes` → `mcAdd`, the book's button → `mbRedo` → `line.again`, the objective window → `lpRebuild` → `line.once`,
+  every visit → `mcSweep`. Filing makes NO AI call.
+- **On a mistake**: `clean {v:1, state:'wait'|'draw'|'done', tries, run, at, by, model, q}`; on an image block `path` =
+  what is shown, `orig` = the paper's own cut (only when `path` is a redraw), `todo`, `kept: 'changed'|'failed'`. The
+  whole-question picture says the same with `imagePath` / `imageOrig` / `clean.q`. No `clean` at all = filed before this:
+  never started by itself (a 300-question book is real money), offered on the button. Every file: `MistakeClean.pure.pathsOf`.
+- **Server: `functions/mistake-clean-service.js` (`studyBuddyMistake`)**: `read` on GPT-6.3 Astra → Gemini → Kimi, as Rapid
+  add Plus; `refine` and `compare` on Sol → … . The prompts and models are the server's, the page sends pictures only. Its
+  allowance is its own (60 reads a day a student, `mistakeClean*` on `serverStats/progress`), never the marking's. Out of
+  credit logs `mistake_<step>_<engine>_no_credit`. Ship routing or figure-rule changes to polymathlc/cer as well.
+- **A redraw is used only when `looksFaithful` (shape + ink grid) AND the server's `compare` say so.** Otherwise one go on
+  the other engine (`window.redrawPicture(prompt, ref, {avoid})`), then the paper's picture stays with a note. The
+  whole-question picture uses `drawPrompt(…, true)`: keep every word. Never loosen this: a changed number is a question the
+  student gets wrong twice.
+- **`mcFinish` lays the redraw over the cut by its INK**, so both sides of the switch are the same shape and pen strokes in
+  ✏️ Practise land on the same spot. The switch's choice is `_show` on the block or mistake, in memory only: Clean is
+  always the default.
+- **The bar**: `MIST_SORTS` (topic, new, old, level, subject), `mistLevel`, `mistDate` + `mistFrom`/`mistTo`; facet stages are
+  status → date → level → subject → topic → lo → gap. Days are the device's own (`mistDayStart`), never UTC.
+- `mcPaint` repaints ONE card. Never call `renderMistakes` from the line.
+- Checks: `node --test tools/mistake-clean-tests.mjs functions/test/mistake-clean-service.test.js`,
+  `node tools/mistake-clean-browser-check.mjs` (in CI; `SHOTS=dir`).
+
 ## ⚡ THE ANSWER AS IT IS WRITTEN, and THE QUIET LOOK (v1.106.0)
 
 - **Streamed ask**: `functions/ask-service.js` (`studyBuddyAsk`) is `askOpenAi` with `stream:true` — same model, effort,

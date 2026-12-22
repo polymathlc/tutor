@@ -17,6 +17,25 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.107.0 — Every mistake cleaned up, with a switch to the original
+
+**Every question a student gets wrong is cut out of the paper and tidied by itself.** The marking saves it and moves on.
+Behind it, the question is read off its page the way Rapid add Plus reads one on /cer, its pictures are cut out, and each
+is redrawn in clean black and white with clear labels. There is no limit of ten a paper any more, and closing the tab
+loses nothing: the rest is picked up on the next visit.
+
+**Clean and Original.** Under each redrawn picture is a switch. Clean is always shown first, and Original is the picture
+as it was printed. It is on the card, in a practice session and on the whiteboard.
+
+**A redraw that changes the question is never used.** Each one is compared with the paper, every label, number and
+arrow. One that differs is drawn again by a second artist, and if that differs too, the paper’s own picture stays and the
+card says so, with a button to try again.
+
+**Sort by, Level, Subject and Date added** stand in one row above the book. It can be sorted by topic, date (newest or
+oldest first), level or subject, and narrowed to a level, a subject, today, the last 7 or 30 days, or two chosen dates.
+
+Questions saved before today are cleaned up with one button, eight at a time.
+
 ## v1.106.2 — Opening a paper no longer says it failed
 
 Pressing **Start it** on a paper the teacher set opened it and then said “That worksheet could not be started”. It opens

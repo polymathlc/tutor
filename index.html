@@ -12,15 +12,16 @@
 <link rel="stylesheet" href="consult.css?v=1.65.0">
 <link rel="stylesheet" href="office-pass.css?v=1.96.0">
 <link rel="stylesheet" href="consult-answer.css?v=1.69.0">
-<link rel="stylesheet" href="lo-marks.css?v=1.106.2">
-<link rel="stylesheet" href="lo-practice.css?v=1.106.2">
-<link rel="stylesheet" href="cer-mcq.css?v=1.106.2">
-<link rel="stylesheet" href="model-studio.css?v=1.106.2">
-<link rel="stylesheet" href="lo-tracker.css?v=1.106.2">
-<link rel="stylesheet" href="practice-draw.css?v=1.106.2">
-<link rel="stylesheet" href="practice-size.css?v=1.106.2">
-<link rel="stylesheet" href="lesson-summary.css?v=1.106.2">
-<link rel="stylesheet" href="whiteboard.css?v=1.106.2">
+<link rel="stylesheet" href="lo-marks.css?v=1.107.0">
+<link rel="stylesheet" href="lo-practice.css?v=1.107.0">
+<link rel="stylesheet" href="cer-mcq.css?v=1.107.0">
+<link rel="stylesheet" href="model-studio.css?v=1.107.0">
+<link rel="stylesheet" href="lo-tracker.css?v=1.107.0">
+<link rel="stylesheet" href="practice-draw.css?v=1.107.0">
+<link rel="stylesheet" href="practice-size.css?v=1.107.0">
+<link rel="stylesheet" href="lesson-summary.css?v=1.107.0">
+<link rel="stylesheet" href="whiteboard.css?v=1.107.0">
+<link rel="stylesheet" href="mistake-clean.css?v=1.107.0">
 <!-- 📲 Installable app (Polymath install kit v2.0.0): manifest + icons make "Install" / "Add to Home Screen"
      work on PC, Android and iPhone/iPad. pwa-install.js registers sw.js and drives every [data-pwa-install] control.
      The tab and home-screen icons are local files in assets/app-icons/ (since v1.71.0), not the Dropbox
@@ -2766,7 +2767,7 @@
 <link rel="stylesheet" href="adventure.css?v=1.54.0">
 <link rel="stylesheet" href="adventure-shell.css?v=1.54.0">
 <!-- The quiet look (v1.106.0). Always the LAST stylesheet: the owner's preview puts its own in just before it. -->
-<link rel="stylesheet" id="premiumStyle" href="premium.css?v=1.106.2">
+<link rel="stylesheet" id="premiumStyle" href="premium.css?v=1.107.0">
 </head>
 <body class="adventure-enabled">
 
@@ -3997,18 +3998,19 @@
 <script src="centre-admin.js?v=1.58.0"></script>
 <script src="office-pass.js?v=1.96.0"></script>
 <script src="functions/learner-guidance.js?v=1.59.0"></script>
-<script src="concept-tags.js?v=1.106.2"></script>
-<script src="teacher-voice.js?v=1.106.2"></script>
-<script src="lo-marks.js?v=1.106.2"></script>
-<script src="lo-practice.js?v=1.106.2"></script>
-<script src="cer-mcq.js?v=1.106.2"></script>
-<script src="model-studio.js?v=1.106.2"></script>
-<script src="lo-tracker.js?v=1.106.2"></script>
-<script src="question-band.js?v=1.106.2"></script>
-<script src="practice-draw.js?v=1.106.2"></script>
-<script src="practice-size.js?v=1.106.2"></script>
-<script src="lesson-summary.js?v=1.106.2"></script>
-<script src="whiteboard.js?v=1.106.2"></script>
+<script src="concept-tags.js?v=1.107.0"></script>
+<script src="teacher-voice.js?v=1.107.0"></script>
+<script src="lo-marks.js?v=1.107.0"></script>
+<script src="lo-practice.js?v=1.107.0"></script>
+<script src="cer-mcq.js?v=1.107.0"></script>
+<script src="model-studio.js?v=1.107.0"></script>
+<script src="lo-tracker.js?v=1.107.0"></script>
+<script src="question-band.js?v=1.107.0"></script>
+<script src="mistake-clean.js?v=1.107.0"></script>
+<script src="practice-draw.js?v=1.107.0"></script>
+<script src="practice-size.js?v=1.107.0"></script>
+<script src="lesson-summary.js?v=1.107.0"></script>
+<script src="whiteboard.js?v=1.107.0"></script>
 <script>
 'use strict';
 
@@ -4105,7 +4107,7 @@ function tutorMethodRule() {
 }
 /* ================= End AI request deadlines ================= */
 
-var APP_VERSION = 'v1.106.2';
+var APP_VERSION = 'v1.107.0';
 // A missing or unavailable release keeps the current version. The preview
 // and the eventual public version use precisely the same controls and code.
 let studyMounted = false;
@@ -4113,7 +4115,7 @@ const studyUpdated = () => studyMounted && interfaceRelease.enabled();
 function studyResource(file, css) {
   return new Promise((resolve, reject) => {
     const el = document.createElement(css ? 'link' : 'script');
-    const src = file + '?v=1.106.2';
+    const src = file + '?v=1.107.0';
     if (css) { el.rel = 'stylesheet'; el.media = 'not all'; el.href = src; }
     else el.src = src;
     const fail = () => { clearTimeout(timer); el.remove(); reject(Error('Study interface unavailable.')); };
@@ -15237,8 +15239,8 @@ async function markReadPaper(o) {
    interrupted still delivered what it had read — and AWAITED it, so two
    passes could never race over `have`, the ration and `mistakes`. Both
    rules stand. What changes is that the READING no longer waits: filing a
-   batch is document writes, picture uploads and up to `MB_BUILD_MAX` vision
-   calls, and the run used to sit through all of that before it read the
+   batch is document writes and picture uploads (and, until v1.107.0, vision
+   calls), and the run used to sit through all of that before it read the
    next page.
 
    - ONE LINE PER RUN (`filer.line`), one pass at a time on it, and never
@@ -15391,9 +15393,6 @@ async function runMarking(opts) {
       targets.forEach(function (p) { if (!use[p.num] && beforeBy[p.num]) k[p.num] = beforeBy[p.num]; });
       return k;
     };
-    /* ONE RATION FOR THE WHOLE PAPER. `fileMistakes` runs once a PAGE now,
-       so the refill cannot live inside it — see `markRation`. */
-    markRation();
     var mistFiled = 0, mistPast = 0;
     var ctx = premarkCtxSig();
     var landed = {};
@@ -15752,31 +15751,23 @@ function reportRevise() {
    question anybody can practise, so every tier here is clean and the
    student's own answer is kept as TEXT and shown beside it.
 
-   IT IS ITS OWN CALL, and that is deliberate. The marking run is already
-   doing two hard things at once — marking what is written, answering what
-   is not — on a prompt tuned for both, and bolting a block specification
-   onto MARK_SYS would buy a better practice sheet at the price of worse
-   marking. This runs afterwards, on the handful of questions actually being
-   FILED, and asks one thing.
+   IT IS NOT PART OF THE MARKING RUN (v1.107.0). Filing writes the mistake
+   and its picture and stops; the reading, the cutting out, the redraw and
+   the check on the redraw happen behind it, on ✨ the line in
+   mistake-clean.js, for EVERY mistake rather than the first ten. What lives
+   here is what the line cuts with: the shape of a reply, the rectangles and
+   the clean page. The words the page is read with are the server's
+   (functions/mistake-clean-service.js).
 
-   IT CAN NEVER COST THE MISTAKE. Every failure returns null and the entry
-   is filed exactly as it would have been before this existed. THREE TIERS,
-   best first, the same shape as the answer key's three sources:
+   IT CAN NEVER COST THE MISTAKE. THREE TIERS, best first:
      ① the question set out again in blocks,
      ② the whole-question crop,
      ③ the whole page.
-
-   THE RATION IS PER RUN. A paper where every question is wrong must not
-   quietly spend twenty vision calls, so the budget is spent BEFORE the call
-   (a failure cannot buy another try) and refilled in `fileMistakes` and
-   nowhere else.
    ===================================================================== */
 
-var MB_BUILD_MAX = 10;          // questions rebuilt per marking run
 var MB_FIG_MAX = 4;             // figures kept from one question
 var MB_BLOCK_MAX = 16;          // blocks kept from one question
 var MB_BLOCK_CHARS = 900;       // one text block
-var _mbBuildBudget = MB_BUILD_MAX;
 
 var MB_CROP_MAX_SIDE = 1400;
 /* A whole question is READ, not just looked at, so it keeps more pixels than
@@ -16288,9 +16279,10 @@ var _rbPages = [];
 function rbForgetPages() { _rbPages = []; }
 
 async function rbCleanPage(num) {
-  for (var i = 0; i < _rbPages.length; i++) if (_rbPages[i].num === num) return _rbPages[i].canvas;
   var p = pages.find(function (pg) { return pg.num === num; });
   if (!p || !p.page) return null;
+  // By the PAGE, not its number: page 3 of the last worksheet is not page 3 of this one.
+  for (var i = 0; i < _rbPages.length; i++) if (_rbPages[i].of === p.page) return _rbPages[i].canvas;
   // pdf.js will not render one page into two canvases at once, and the
   // on-screen raster may well be in flight — so wait for it rather than
   // racing it into a blank page.
@@ -16305,7 +16297,7 @@ async function rbCleanPage(num) {
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, c.width, c.height);
     await p.page.render({ canvasContext: ctx, viewport: vp }).promise;
-    _rbPages.push({ num: num, canvas: c });
+    _rbPages.push({ num: num, of: p.page, canvas: c });
     while (_rbPages.length > RB_PAGE_CACHE) _rbPages.shift();
     return c;
   } catch (e) { console.warn('clean page render failed', e); return null; }
@@ -16378,15 +16370,6 @@ var MB_ENHANCE_PROMPT = SCAN_SOURCE_PROMPT + ' ' +
   'exactly what the paper asked. Do NOT make it photo-realistic, do NOT add shading, gradients, rendering, ' +
   'textures, colour or a new style, and do NOT restyle, rearrange, add or remove anything. Do NOT answer it, ' +
   'fill anything in, tick anything or write on it. Output only the image, same aspect ratio.';
-
-/* THE RATION. An image call is slow and it is charged for, and a paper
-   where ten questions were wrong can carry two figures each — so the
-   whole RUN gets this many and the rest are stored as the raw crop they
-   always were. Refilled at the two doors that start a batch of rebuilds
-   (`fileMistakes` and `mbRedo`) and nowhere else. They cannot overlap:
-   one runs inside a marking run and the other behind `_mbRedoBusy`. */
-var MB_ENHANCE_MAX = 14;
-var _mbEnhanceBudget = 0;
 
 /* 🧻 CLEAN PAPER — the weave an image model's decoder leaves behind.
    Nothing here draws it and no prompt can stop it: a model has no notion
@@ -16478,96 +16461,9 @@ function _paperCleanDataUrl(dataUrl) {
   });
 }
 
-/* THE ONE DOOR every mistake picture is redrawn through, and IT NEVER
-   THROWS. The picture IS the question; the clean-up is a luxury on top of
-   it, so a rebuild that died because an image model was busy, capped or
-   simply not in this project would cost the student the question itself.
-   Every refusal — no budget, no model, a reply with no picture in it, a
-   worksheet closed mid-call — hands back the crop that came in. */
-async function mbEnhance(dataUrl, context) {
-  if (!dataUrl || _mbEnhanceBudget <= 0) return dataUrl;
-  if (!window.askGeminiImage || !window.imageAiReady || !window.imageAiReady()) return dataUrl;
-  _mbEnhanceBudget--;           // spent BEFORE the call, so a failure cannot buy another
-  try {
-    var out = await window.askGeminiImage(MB_ENHANCE_PROMPT, dataUrl);
-    if (!mistakeContextOK(context)) return dataUrl;
-    if (!/^data:image\//i.test(String(out || ''))) return dataUrl;
-    return await _paperCleanDataUrl(out);
-  } catch (e) { console.warn('picture clean-up failed', e); return dataUrl; }
-}
-
-var MB_BUILD_SYS =
-  'You are reproducing ONE question from the attached page of a school worksheet or exam paper, so that a ' +
-  'student can be given it again to try. You are NOT answering it, NOT marking it and NOT rewording it: your ' +
-  'whole job is to set out what is PRINTED, exactly as printed.\n' +
-  'Reply with STRICT JSON only, no markdown, exactly this shape: {"blocks":[{"type":"text","text":"…"},' +
-  '{"type":"image","page":1,"box_2d":[ymin,xmin,ymax,xmax]},' +
-  '{"type":"options","page":1,"box_2d":[ymin,xmin,ymax,xmax]}],' +
-  '"questionBox":[ymin,xmin,ymax,xmax],"questionPage":1}\n' +
-  'EVERY rectangle is [ymin, xmin, ymax, xmax], four whole numbers from 0 to 1000 measured on the WHOLE ' +
-  'attached page: 0,0 is that page\'s top-left corner and 1000,1000 its bottom-right. "page" is which attached ' +
-  'picture it is measured on, 1 for the first attached picture.\n' +
-  'Rules:\n' +
-  '- List the blocks in the SAME order they appear on the page, so the question reads top to bottom.\n' +
-  '- INCLUDE THE SHARED STEM. If this question is a lettered part — 13(a) — the wording that introduces the ' +
-  'whole of question 13, and any figure belonging to it, comes FIRST, then this part\'s own wording. A part ' +
-  'torn away from the stem it depends on cannot be answered at all.\n' +
-  '- Include ONLY this question and its own stem. Nothing from the question before it or the one after it.\n' +
-  '- "text" is the printed wording as plain text. Do not correct it, do not shorten it, do not explain it, and ' +
-  'NEVER write in an answer — not even a hint of one. Keep the part marker "(a)" at the start of the part\'s ' +
-  'own text block, and keep a printed mark allocation such as "[2]" where it is printed.\n' +
-  '- LEAVE OUT the multiple-choice options WHEN THEY ARE WORDS OR NUMBERS: they are held separately and are ' +
-  'printed under your blocks. Leave out the question number printed in the margin, the page header and footer, ' +
-  'and anything anybody has written on the page by hand.\n' +
-  '- WHEN THE OPTIONS ARE PICTURES — four little diagrams, four graphs, four shapes, one per choice — they ' +
-  'cannot be written out, so give ONE block {"type":"options","page":1,"box_2d":[…]} as the LAST block: ONE ' +
-  'rectangle round ALL of the option pictures together, including the (1) (2) (3) (4) labels printed with them ' +
-  'and nothing else. NEVER one rectangle per option — four separate pictures lose the row they were printed in ' +
-  'and stop reading as a set of choices at all. Give this block ONLY when the choices really are pictures.\n' +
-  '- If a text block lists labelled statements (e.g. "A: …", "B: …"), put EACH on its own line, separated with ' +
-  'a real line break.\n' +
-  '- An "image" block is ONE diagram, picture, graph, figure, experimental set-up, map, number line or printed ' +
-  'data table. Put it exactly where it belongs among the text, and draw its rectangle round the figure and its ' +
-  'own labels and caption, leaving the question\'s wording and any neighbouring question OUT of it.\n' +
-  '- OMIT the image block entirely for a question that is only words, and for a figure you cannot locate: a ' +
-  'wrong rectangle keeps somebody else\'s picture and looks exactly like a working one.\n' +
-  '- "questionBox" is ONE rectangle round the WHOLE of this question as it is printed — its wording, its ' +
-  'figure, its options and the space left to answer in — and nothing of the question above or below it. Its ' +
-  'TOP is the line this question\'s own number is printed on; it never takes in the end of the previous ' +
-  'question (its last line, its answer box or answer lines), a section instruction such as "Questions 10 to 14 ' +
-  'carry 2 marks each", or the page header. Its BOTTOM stops above the next question\'s number and above the ' +
-  'page footer (page number, website, "Go on to the next page"). Leave it out entirely if you cannot place it.\n' +
-  '- Never invent a block. If the question is one sentence, one text block is the whole correct answer.';
-
-/* The pages this question is printed on. A question stitched over a page
-   break is measured on the page its rectangle was drawn on, so both go up
-   and the block's own `page` says which it meant. */
-function _mbPageNums(it) {
-  var out = [it.page];
-  if (it.endPage && it.endPage !== it.page) out.push(it.endPage);
-  return out;
-}
-
 function mistakeContextOK(context) {
   return !context || (context.epoch === wsEpoch && context.docId === currentDocId &&
     currentUser && context.uid === currentUser.uid);
-}
-async function _mbBuildBlocks(it, context) {
-  if (_mbBuildBudget <= 0) return null;
-  if (!window.askGemini || !window.aiReady || !window.aiReady()) return null;
-  var nums = _mbPageNums(it), shots = [], i;
-  for (i = 0; i < nums.length; i++) {
-    if (!mistakeContextOK(context)) return null;
-    var c = await rbCleanPage(nums[i]);
-    if (!mistakeContextOK(context)) return null;
-    if (c) shots.push({ num: nums[i], canvas: c });
-  }
-  if (!shots.length) return null;
-  _mbBuildBudget--;              // spent BEFORE the call, so a failure cannot buy another
-  /* The ask itself is `_mbBuildFrom`, shared with 🧩 Set it out again so the
-     marking run and the button can never set the same question out two
-     different ways. */
-  return _mbBuildFrom(it, shots, context);
 }
 
 /* One picture into Storage, and the PATH back — never the download URL.
@@ -16584,141 +16480,6 @@ async function _mbUpload(dataUrl, name) {
   var path = MISTAKE_DIR + '/' + currentUser.uid + '/' + name + ext;
   await storage.ref(path).putString(dataUrl, 'data_url');
   return path;
-}
-
-/* Each figure is cut from ITS OWN page and uploaded beside the question. A
-   figure that will not crop or will not upload is DROPPED from the blocks
-   rather than left as an empty frame — the wording around it still reads,
-   which is exactly what the whole-question crop cannot fall back on. */
-async function _mbBuildFigures(blocks, shots, id, context) {
-  var out = [];
-  for (var i = 0; i < blocks.length; i++) {
-    if (!mistakeContextOK(context)) return [];
-    var b = blocks[i];
-    if (b.type !== 'image') { out.push({ type: 'text', text: b.text }); continue; }
-    try {
-      var s = shots[(b.page || 1) - 1] || shots[0];
-      if (!s) continue;
-      var isOpts = b.role === 'options';
-      var crop = _mbCropBox(s.canvas, b.box, false, isOpts ? { trim: false } : null);
-      if (!crop) continue;
-      /* REDRAWN BEFORE IT IS STORED, the way ⚡ Rapid add does it — and it
-         is the LAST thing done to the crop, so what the model is shown is
-         the rectangle the reading chose and nothing around it. */
-      crop = await mbEnhance(crop, context);
-      if (!mistakeContextOK(context)) return [];
-      var path = await _mbUpload(crop, id + '_f' + out.length);
-      if (!path) continue;
-      var made = { type: 'image', path: path };
-      if (isOpts) made.role = 'options';
-      out.push(made);
-    } catch (e) { console.warn('question figure failed', e); }
-  }
-  return out;
-}
-
-/* THE WHOLE PASS, and it swallows everything: a rebuild that did not work
-   must leave the entry exactly as it would have been filed without it. */
-/* THE WHOLE-QUESTION CROP, cut and redrawn in ONE place. The marking run
-   and 🧩 Set it out again each made their own, so the day one of them
-   learned to redraw the picture and the other did not, a card set out by
-   the marking and the same card set out by the button would be two
-   different pictures. */
-async function _mbQuestionCrop(built, context, enhance) {
-  if (!built || !built.qbox) return '';
-  var s = built.shots[(built.qpage || 1) - 1] || built.shots[0];
-  if (!s) return '';
-  var crop = _mbCropBox(s.canvas, built.qbox, true);
-  /* IT IS STILL CUT EITHER WAY — only the REDRAW is skipped. The crop is
-     stored as the fallback whatever happens, so refusing to make it would
-     leave a question with nothing behind its blocks. */
-  return enhance === false ? crop : await mbEnhance(crop, context);
-}
-
-async function mbRebuild(it, id, context, how) {
-  try {
-    var built = await _mbBuildBlocks(it, context);
-    if (!built) return null;
-    var out = { blocks: [], qcrop: '' };
-    /* THE FIGURES FIRST, because what they come to decides whether the
-       whole-question crop is worth redrawing. */
-    if (built.blocks.length) out.blocks = await _mbBuildFigures(built.blocks, built.shots, id, context);
-    /* ② is only ever SHOWN when the blocks did not come out (`mistakeTier`),
-       so it is redrawn only then. An image call spent on a picture no card
-       will ever display is one the next question does not get — and on a
-       paper where every question set out properly, it is the whole ration. */
-    /* ✂️ Not cut at all when the caller already has the question cut out
-       by its printed number (v1.98.0) — and so not sent to be redrawn. */
-    out.qcrop = how && how.noQcrop ? '' : await _mbQuestionCrop(built, context, !out.blocks.length);
-    return out;
-  } catch (e) { console.warn('question rebuild failed', e); return null; }
-}
-
-/* ---- SETTING A MISTAKE OUT AGAIN, after it has been filed ----
-   The rebuild runs ONCE, inside the marking run, with a ration of
-   `MB_BUILD_MAX` for the whole paper. So a question that missed it — the
-   ration spent on a paper where twelve were wrong, an AI call that failed,
-   a page whose raster was not ready, a mistake filed before any of this
-   existed — lands on tier ③, the whole page, and STAYS there for ever with
-   no way to ask again. A book of photographs of whole pages is exactly
-   what the blocks were built to replace, so there has to be a way back.
-
-   IT IS THE SAME PIPELINE, not a second one. `_mbBuildFrom` is the ask,
-   the parse and the rectangles lifted out of `_mbBuildBlocks` so both
-   callers share them: the same `MB_BUILD_SYS`, the same `_mbCleanBuild`,
-   the same `_mbBoxOk` / `_mbTightenRect` / `_mbCropBox`, the same
-   `_mbBuildFigures`. A second copy of any of it is a card set out one way
-   by the marking run and another way by the button, and nothing on any
-   screen would say which.
-
-   IT CROPS A CLEAN PAGE EITHER WAY, which is the one thing this app can do
-   that Scan & Answer cannot. With the mistake's own worksheet OPEN the
-   page is re-rendered out of the PDF (`rbCleanPage`, sharp, and no ink on
-   it at all); from the book, where the PDF is not to hand, it is cropped
-   out of the mistake's OWN stored whole-page picture — which is already
-   clean, because `mistakeShotFor` renders it out of the PDF rather than
-   compositing the student's answer onto it. That is the same shape ⚡
-   Rapid add works in over there: it is handed a picture and gives back
-   rectangles.
-
-   THE OLD PICTURE IS DELETED ONLY AFTER THE NEW ONE IS WRITTEN. The other
-   order leaves a mistake with no picture at all when the upload fails,
-   which is a card the student can no longer read the question off. */
-var MB_REDO_MAX = 8;            // set out again in one press — a bound, not a budget to spend
-
-/* The ask, the parse and the rectangles — shared, and deliberately NOT
-   spending `_mbBuildBudget`: that ration governs the marking RUN, and a
-   student asking for one question is not that run. */
-async function _mbBuildFrom(it, shots, context) {
-  if (!shots.length) return null;
-  var ask = 'Reproduce question "' + _mkStr(it.number, 16) + '" from the attached ' +
-    (shots.length > 1 ? 'pictures' : 'picture') + '. For reference, the wording read off it was:\n' +
-    _mkStr(it.question, 1200);
-  try {
-    var raw = await window.askGemini(ask, {
-      system: MB_BUILD_SYS,
-      images: shots.map(function (s) {
-        return { mimeType: 'image/jpeg', data: rbJpeg(s.canvas, RB_ASK_MAX_SIDE, 0.86) };
-      }),
-      json: true,
-      /* ⏱ v1.73.0: 30 s a route, and a route that runs out of it is SLOW,
-         not DOWN (`keepOnTimeout`). At 20 s a rebuild filed during a
-         marking run timed out on ChatGPT often enough to mark it down for
-         ten minutes — and every page of the paper still being read went to
-         the backup. It waits in the `bg` lane of the ChatGPT gate, behind
-         the pages and the hints. */
-      maxOutputTokens: 2600, timeoutMs: 60000, routeTimeoutMs: 30000,
-      keepOnTimeout: true, lane: 'bg',
-      thinkingLevel: 'low'
-    });
-    if (!mistakeContextOK(context)) return null;
-    var built = _mbCleanBuild(_parseAIJson(raw));
-    built.shots = shots;
-    return built;
-  } catch (e) {
-    console.warn('question rebuild failed', e);
-    return null;
-  }
 }
 
 /* The mistake's own stored page, as a canvas. `crossOrigin` BEFORE `src`,
@@ -16748,133 +16509,313 @@ function mbStoredPage(url) {
   });
 }
 
-/* WHERE THE PICTURES COME FROM, and the ONE place that is decided. The
-   open worksheet's own PDF first, because it re-renders at
-   `RB_PAGE_MAX_SIDE` and the crop is then as sharp as the marking run's
-   own; the stored page second, which is the only source the book has. */
-async function mbRedoShots(m) {
-  if (m.docId && m.docId === currentDocId && pages.length) {
-    var nums = _mbPageNums({ page: m.page, endPage: m.endPage });
+/* =====================================================================
+   ✨ THE LINE, JOINED TO THE APP (v1.107.0)
+   ---------------------------------------------------------------------
+   mistake-clean.js decides WHAT happens to a filed mistake and in what
+   order; this is where it gets its pages, its pictures and its saves. One
+   line for the whole app: filing, the book's buttons, the objective
+   window's rebuilds and the catch-up on every visit all go down it, so a
+   question can never be set out two different ways.
+   ===================================================================== */
+var MB_REDO_MAX = 8;            // cleaned up in one press: a bound, not a budget to spend
+var MC_ASK_SIDE = 2000;         // what the reader is shown: small print has to survive it
+var MC_DRAWN_SIDE = 1600;       // the longest side a redrawn picture is kept at
+var _mcLine = null;
+var _mcPressed = 0;             // asked for by hand, so the end of it is worth saying
+
+function mcReady() { return typeof MistakeClean !== 'undefined' && !!MistakeClean && typeof MistakeClean.create === 'function'; }
+function mcPaths(m) { return mcReady() ? MistakeClean.pure.pathsOf(m) : (m && m.imagePath ? [m.imagePath] : []); }
+/* Files a mistake no longer points at. Swallowed one by one: a file left in
+   the bucket is untidy, a card with no picture is unreadable. */
+function mcDrop(before, m) {
+  var keep = mcPaths(m);
+  (before || []).forEach(function (p) {
+    if (keep.indexOf(p) < 0) storage.ref(p).delete().catch(function () {});
+  });
+}
+
+/* The paper's own picture behind a redrawn one. `side` is the mistake or the
+   block, so the link is kept beside the one it is the other half of. */
+async function mcOrigUrl(side, path) {
+  if (!side || !path || !storage) return '';
+  if (side._origUrl) return side._origUrl;
+  try { side._origUrl = await storage.ref(path).getDownloadURL(); return side._origUrl; }
+  catch (e) { return ''; }
+}
+async function mcCleanUrl(side, path) {
+  if (!side || !path || !storage) return '';
+  if (side._url) return side._url;
+  try { side._url = await storage.ref(path).getDownloadURL(); return side._url; }
+  catch (e) { return ''; }
+}
+/* Clean | Original, under one picture: null where there is only one of them. */
+function mcSwitch(img, side, path, orig) {
+  if (!img || !orig || !mcReady()) return null;
+  return MistakeClean.toggle(document, img, side, {
+    clean: function () { return mcCleanUrl(side, path); },
+    orig: function () { return mcOrigUrl(side, orig); }
+  }, function () { toast('That picture could not be loaded. Please try again.'); });
+}
+
+function mcCanvasOf(dataUrl) {
+  return new Promise(function (resolve, reject) {
+    var img = new Image();
+    img.onload = function () {
+      var c = document.createElement('canvas');
+      c.width = img.naturalWidth || img.width;
+      c.height = img.naturalHeight || img.height;
+      var ctx = c.width && c.height ? c.getContext('2d', { willReadFrequently: true }) : null;
+      if (!ctx) { reject(new Error('no picture')); return; }
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0);
+      resolve(c);
+    };
+    img.onerror = function () { reject(new Error('the picture could not be read')); };
+    img.src = dataUrl;
+  });
+}
+/* Where the ink is on a picture, in its own pixels, or null for a blank one.
+   The threshold is measured off its own paper, as every reader here does. */
+function mcInkBox(canvas) {
+  var w = canvas.width, h = canvas.height;
+  var data = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
+  var lv = _mbLumaHist(data), prof = _mbInkProfile(data, w, h, _mbInkLevel(lv.hist, lv.total));
+  var rowMin = Math.max(1, w * 0.002), colMin = Math.max(1, h * 0.002);
+  var x0 = 0, x1 = w - 1, y0 = 0, y1 = h - 1;
+  while (y0 < y1 && prof.rows[y0].n <= rowMin) y0++;
+  while (y1 > y0 && prof.rows[y1].n <= rowMin) y1--;
+  while (x0 < x1 && prof.cols[x0] <= colMin) x0++;
+  while (x1 > x0 && prof.cols[x1] <= colMin) x1--;
+  return x1 - x0 < 8 || y1 - y0 < 8 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+/* A REDRAW MADE READY TO STAND WHERE THE CUT STOOD: clean paper, no colour,
+   the cut's own shape, and the drawing in the same place on it. An image
+   model answers in one of three sizes, so a wide figure comes back with
+   bands of white above and below; laid over the cut by its INK the two can be
+   compared cell by cell, swapped without the card jumping, and drawn on in
+   ✏️ Practise with the pen landing on the same spot of either. */
+async function mcFinish(url, cut) {
+  var out = await mcCanvasOf(await _paperCleanDataUrl(url)), was = await mcCanvasOf(cut);
+  var a = mcInkBox(was), b = mcInkBox(out);
+  if (!b) return '';
+  var up = Math.min(3, MC_DRAWN_SIDE / Math.max(was.width, was.height));
+  var c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(was.width * up));
+  c.height = Math.max(1, Math.round(was.height * up));
+  var ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  var shape = a ? (a.w / a.h) / (b.w / b.h) : 0;
+  if (a && Math.max(shape, 1 / shape) <= 1.25) {
+    var k = Math.min(a.w * up / b.w, a.h * up / b.h);
+    ctx.drawImage(out, b.x, b.y, b.w, b.h,
+      (a.x + a.w / 2) * up - b.w * k / 2, (a.y + a.h / 2) * up - b.h * k / 2, b.w * k, b.h * k);
+  } else {
+    var f = Math.min(c.width / out.width, c.height / out.height);
+    ctx.drawImage(out, (c.width - out.width * f) / 2, (c.height - out.height * f) / 2, out.width * f, out.height * f);
+  }
+  var px = ctx.getImageData(0, 0, c.width, c.height);
+  MistakeClean.pure.monochrome(px.data);
+  ctx.putImageData(px, 0, 0);
+  return c.toDataURL('image/png');
+}
+async function mcMeasure(url) {
+  var src = await mcCanvasOf(url), s = Math.min(1, 256 / Math.max(src.width, src.height));
+  var c = document.createElement('canvas');
+  c.width = Math.max(16, Math.round(src.width * s));
+  c.height = Math.max(16, Math.round(src.height * s));
+  var ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(src, 0, 0, c.width, c.height);
+  return { w: src.width, h: src.height, ink: MistakeClean.pure.inkGrid(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height) };
+}
+/* A crop's own second cut. `box` is in fractions of the picture. */
+async function mcTrim(url, box) {
+  var src = await mcCanvasOf(url);
+  var w = Math.round(box.w * src.width), h = Math.round(box.h * src.height);
+  if (w < 24 || h < 24) return '';
+  var c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  c.getContext('2d').drawImage(src, Math.round(box.x * src.width), Math.round(box.y * src.height), w, h, 0, 0, w, h);
+  return c.toDataURL('image/jpeg', 0.92);
+}
+
+/* WHERE A QUESTION IS READ FROM: its worksheet, printed clean with none of
+   the student's ink on it, open or not (`qbSourceFor`). When the worksheet has
+   gone, the picture the mistake was filed with is all there is. A download
+   that failed is `later`: the worksheet is there and will be asked again. */
+async function mcSource(m) {
+  var where = null, epoch = wsEpoch;
+  try { where = await qbSourceFor(m); } catch (e) { return { shots: [], later: true }; }
+  if (!where) return { shots: [], later: true };
+  if (where.src) {
+    var first = parseInt(m.page, 10) || 0, last = Math.min(first + 1, parseInt(m.endPage, 10) || first);
     var shots = [];
-    for (var i = 0; i < nums.length; i++) {
-      var c = await rbCleanPage(nums[i]);
-      if (c) shots.push({ num: nums[i], canvas: c });
+    for (var n = first; n && n <= Math.max(first, last); n++) {
+      var pg = await where.src(n);
+      var c = pg && await pg.canvas();
+      if (c) shots.push({ canvas: c, own: !!pg.own });
     }
-    if (shots.length) return shots;
+    if (shots.length) {
+      var band = '';
+      try { band = await qbandCrop(where.src, m); } catch (e) { band = ''; }
+      /* Another worksheet opened while these were being drawn: page 3 is now
+         somebody else's page 3. Nothing off it is used. */
+      if (where.src === qbOpenSource && wsEpoch !== epoch) return { shots: [], later: true };
+      return { shots: shots, band: band, release: function () {
+        shots.forEach(function (s) { if (s.own) { s.canvas.width = 0; s.canvas.height = 0; } });
+      } };
+    }
   }
-  var page = await mbStoredPage(await mistakeImageUrl(m));
-  return page ? [{ num: m.page || 1, canvas: page }] : [];
+  if (!m.imagePath) return { shots: [] };
+  var stored = await mbStoredPage(m.imageOrig ? await mcOrigUrl(m, m.imageOrig) : await mcCleanUrl(m, m.imagePath));
+  if (!stored) return { shots: [], later: true };
+  // A picture that is already just the question is kept, not cut a second time.
+  return { shots: [{ canvas: stored }], band: '', keep: m.shot === 'question' };
 }
 
-/* Set ONE mistake out again. Returns a word rather than a boolean, because
-   "there was nothing to read it off" and "the model could not set it out"
-   are different things to tell somebody and the caller is what says them. */
-async function mbRedoOne(m) {
-  if (!m || !currentUser) return 'no';
-  if (!window.askGemini || !window.aiReady || !window.aiReady()) return 'ai';
-  var shots = await mbRedoShots(m);
-  if (!shots.length) return 'source';
-  var built = await _mbBuildFrom({ number: m.number, question: m.question }, shots, null);
-  if (!built) return 'failed';
-  var patch = {}, oldPath = m.imagePath || '';
-  if (built.blocks.length) {
-    var blocks = await _mbBuildFigures(built.blocks, built.shots, m.id, null);
-    if (blocks.length) patch.blocks = blocks;
-  }
-  /* ✂️ The question cut out by its printed number when its worksheet's
-     words can be read (v1.98.0); the model's rectangle only when not. */
-  var crop = '';
+/* THE FIRST PICTURE, free and at once: the question cut out by its printed
+   number, or (③, the last tier) its whole page. It is what the card shows
+   while its turn comes, and all it needs is the worksheet: a day with no AI
+   at all still has a picture of every question. The page is CLEAN, never the
+   one the student wrote on, which is no use for doing the question again. */
+async function mcPhoto(m) {
+  var src = await mcSource(m);
   try {
-    var where = await qbSourceFor(m);
-    if (where && where.src) crop = await qbandCrop(where.src, m);
-  } catch (e) { crop = ''; }
-  if (crop) patch.cropV = QB_V;
-  else crop = await _mbQuestionCrop(built, null, !patch.blocks);
-  if (crop) {
-    var path = await _mbUpload(crop, m.id + '-q' + Date.now().toString(36));
-    if (path) { patch.imagePath = path; patch.shot = 'question'; }
-  }
-  if (!patch.blocks && !patch.imagePath) return 'failed';
-  /* 🖼 THE TEACHER'S LINKS ARE RE-MINTED HERE, and they have to be: the old
-     file is DELETED four lines below, so a stored `imageUrl` left alone
-     would point at a picture that no longer exists — and the panel would
-     quietly drop it, showing the teacher no picture at all on the one
-     question somebody has just taken the trouble to set out again. A
-     `figUrls` left over from the old blocks is the same fault twice over,
-     and worse: those links still resolve for a moment and show the picture
-     this rebuild REPLACED.
-
-     They are cleared first and set only on success, so a mint that failed
-     leaves the mistake with no link rather than with a wrong one — and
-     `mistakeMirrorCatchUp` picks it up on the next visit. */
-  patch.imageUrl = firebase.firestore.FieldValue.delete();
-  patch.figUrls = firebase.firestore.FieldValue.delete();
-  try {
-    if (patch.imagePath) {
-      var rUrl = await mistakePathUrl(patch.imagePath);
-      if (rUrl) patch.imageUrl = rUrl;
-    }
-    if (patch.blocks) {
-      var rFigs = await mistakeFigUrls(patch.blocks);
-      if (rFigs.length) patch.figUrls = rFigs;
-    }
-  } catch (e) { console.warn('Mistake picture link could not be kept', e); }
-  await mistakesCollRef().doc(m.id).set(patch, { merge: true });
-  Object.keys(patch).forEach(function (k) { m[k] = patch[k]; });
-  /* A sentinel is not a value: what went to Firestore for a link that could
-     not be minted was "delete this field", and leaving that object on the
-     in-memory mistake would put it straight into the next mirror row. */
-  if (typeof m.imageUrl !== 'string') delete m.imageUrl;
-  if (!Array.isArray(m.figUrls)) delete m.figUrls;
-  m._url = '';
-  m._hay = null;
-  // …so the catch-up mints them again on the next visit if either failed.
-  m._urlTried = false;
-  /* The old page goes only now, and a refusal is swallowed: a file left in
-     the bucket is untidy, a card with no picture is unreadable. */
-  if (patch.imagePath && oldPath && oldPath !== patch.imagePath) {
-    try { await storage.ref(oldPath).delete(); } catch (e) { /* a tidy-up is never worth the card */ }
-  }
-  return 'done';
+    if (!src.shots.length) return null;
+    var url = src.band || 'data:image/jpeg;base64,' + rbJpeg(src.shots[0].canvas, 1600, 0.86);
+    var path = await _mbUpload(url, m.id + '-p' + Date.now().toString(36));
+    return path ? { imagePath: path, shot: src.band ? 'question' : 'page', cropV: QB_V } : null;
+  } finally { if (src.release) src.release(); }
 }
 
-/* Which of the cards ON SCREEN still want it. A question already set out
-   in blocks is not one of them — spending a call to redo work that is done
-   is the one way this button can cost something and change nothing. */
+function mcHost() {
+  return {
+    uid: function () { return currentUser ? currentUser.uid : ''; },
+    byId: mistakeById,
+    warn: function (what, e) { console.warn(what, e); },
+    source: mcSource,
+    photo: mcPhoto,
+    ask: function (action, payload) {
+      if (!window.mistakeCleanAsk) return Promise.reject(Object.assign(new Error('the clean-up is not loaded yet'), { kind: 'later' }));
+      return window.mistakeCleanAsk(action, payload);
+    },
+    jpeg: function (canvas) { return { mimeType: 'image/jpeg', data: rbJpeg(canvas, MC_ASK_SIDE, 0.88) }; },
+    inline: function (url) {
+      var at = /^data:(image\/[a-z]+);base64,/.exec(url);
+      return { mimeType: at ? at[1] : 'image/jpeg', data: String(url).split(',')[1] || '' };
+    },
+    build: _mbCleanBuild,
+    /* `trim: false` for a row of picture options: its own (1) (2) (3) (4)
+       read as prose to the trimmer. */
+    crop: function (canvas, box, whole, isOptions) { return _mbCropBox(canvas, box, whole, isOptions ? { trim: false } : null); },
+    trim: mcTrim,
+    needsFigure: function (words) {
+      return typeof LoPractice !== 'undefined' && !!LoPractice && typeof LoPractice.needsFigure === 'function' && LoPractice.needsFigure({ q: words });
+    },
+    upload: _mbUpload,
+    load: async function (path) {
+      var c = await mbStoredPage(await mistakePathUrl(path));
+      if (!c) throw new Error('the picture could not be loaded');
+      return c.toDataURL('image/jpeg', 0.94);
+    },
+    remove: function (path) { return storage.ref(path).delete(); },
+    /* 🖼 THE TEACHER'S LINKS ARE MINTED WITH THE PICTURES THEY POINT AT, in the
+       same save: the old file is deleted straight after, so a link left alone
+       would show the teacher nothing. One that will not mint is cleared, and
+       `mistakeMirrorFill` finds it on the next visit. */
+    links: async function (patch) {
+      if (patch.imagePath) patch.imageUrl = await mistakePathUrl(patch.imagePath);
+      if (patch.blocks) {
+        var figs = await mistakeFigUrls(patch.blocks);
+        patch.figUrls = figs.length ? figs : null;
+      }
+    },
+    // `update`, never `set`: a mistake removed meanwhile must not come back.
+    save: function (id, patch) { return mistakesCollRef().doc(id).update(patch); },
+    latest: async function (id) {
+      var snap = await mistakesCollRef().doc(id).get();
+      return snap.exists ? (snap.data() || {}) : null;
+    },
+    changed: mcPaint,
+    drained: function (n, stopped) {
+      rbForgetPages();          // two pages of canvas are tens of megabytes on an iPad
+      if (n) mistakeMirrorSync();
+      if (!_mcPressed) return;
+      _mcPressed = 0;
+      toast(n ? n + ' question' + (n === 1 ? '' : 's') + ' cleaned up.' + (stopped === 'cap' ? ' The rest will be done tomorrow.' : '')
+        : stopped === 'cap' ? 'That is all for today. The rest will be cleaned up tomorrow.'
+        : 'That could not be cleaned up just now. The picture is still there, and it will be tried again.', 5000);
+    },
+    draw: function (prompt, url, avoid) {
+      if (!window.redrawPicture) return Promise.reject(Object.assign(new Error('pictures are not ready'), { kind: 'later' }));
+      return window.redrawPicture(prompt, url, { avoid: avoid });
+    },
+    finish: mcFinish,
+    measure: mcMeasure,
+    basePrompt: MB_ENHANCE_PROMPT
+  };
+}
+function mcLine() { return _mcLine || (_mcLine = MistakeClean.create(mcHost())); }
+function mcAdd(ids, front) { if (mcReady() && currentUser) mcLine().add(ids, front); }
+/* Whatever was left half done, on this visit's own time. */
+function mcSweep() { if (mcReady() && currentUser && db && storage && Array.isArray(mistakes)) mcLine().sweep(mistakes); }
+function mcReset() { if (_mcLine) _mcLine.reset(); _mcPressed = 0; }
+
+/* ONE CARD REPAINTED IN PLACE, wherever it is on screen. The whole list drawn
+   again for every step of every question would jump under the student's
+   thumb and tear forty pictures down to change one. */
+function mcPaint(m, pictures) {
+  if (!m) return;
+  if (prac && $('pracModal') && $('pracModal').classList.contains('open')) { if (pictures) qbShow(m); return; }
+  Array.prototype.forEach.call(document.querySelectorAll('.mistCard'), function (old) {
+    if (old.dataset.mid === m.id && old.parentNode) old.parentNode.replaceChild(mistakeCard(m), old);
+  });
+  if (view === 'mistake' && $('mistTools') && !$('mistTools').contains(document.activeElement)) renderMistTools(mistakesShown());
+}
+
+/* What a card says about its own clean-up, or nothing when there is nothing
+   to say. Plain facts, and the paper's own picture is never called a fault. */
+function mcNote(m) {
+  if (!mcReady()) return null;
+  var P = MistakeClean.pure, word = _mcLine ? _mcLine.status(m) : '', state = P.stateOf(m), said = '';
+  if (word === 'working') said = state === 'draw' ? 'Redrawing the picture in clean black and white…' : 'Cutting this question out of your paper…';
+  else if (word === 'waiting') said = 'Waiting to be cleaned up…';
+  else if (word === 'tomorrow') said = 'This one will be cleaned up tomorrow.';
+  else if (P.keptOf(m)) {
+    said = mistakeBlocks(m).some(function (b) { return b.kept === 'changed'; }) || m.clean.q === 'changed'
+      ? 'This is the picture from your paper. The redrawn one did not match it, so it was not used.'
+      : 'This is the picture from your paper. It could not be redrawn this time.';
+  }
+  if (!said) return null;
+  var n = document.createElement('p');
+  n.className = 'mcNote' + (word === 'working' ? ' mcWorking' : '');
+  n.textContent = said;
+  return n;
+}
+
+/* Which of these the button would do something for: filed before this
+   existed, or left with the paper's own picture. Never one on the line. */
 function mbRedoWanted(list) {
-  return (list || []).filter(function (m) { return mistakeTier(m) !== 'blocks'; });
+  if (!mcReady()) return [];
+  return (list || []).filter(function (m) { return MistakeClean.pure.canClean(m) && !(_mcLine && _mcLine.status(m)); });
 }
-var _mbRedoBusy = false;
 async function mbRedo(ids) {
-  if (_mbRedoBusy) { toast(aiEngineName() + ' is still setting the last one out…'); return; }
-  var want = mbRedoWanted((ids || []).map(mistakeById).filter(Boolean));
-  if (!want.length) { toast('These are already set out as questions.'); return; }
-  if (want.length > 1 && !confirm('Set ' + want.length + ' question' + (want.length === 1 ? '' : 's') +
-      ' out again?\n\nChung GPT reads each one off its own page and cuts the figures out where they were ' +
-      'printed, the way a question is added in the Science portal. It costs one read each.')) return;
-  _mbRedoBusy = true;
-  _mbEnhanceBudget = MB_ENHANCE_MAX;
-  renderMistakes();
-  var done = 0, tally = {};
-  try {
-    for (var i = 0; i < want.length && i < MB_REDO_MAX; i++) {
-      var r = await mbRedoOne(want[i]);
-      tally[r] = (tally[r] || 0) + 1;
-      if (r === 'done') done++;
-      if (r === 'ai') break;          // the engine is off; the rest would each say the same
-      renderMistakes();
-    }
-  } finally {
-    _mbRedoBusy = false;
-    renderMistakes();
-  }
-  if (done) usageNote('redo', String(done));
-  toast(done
-    ? done + ' question' + (done === 1 ? '' : 's') + ' set out again.'
-    : tally.ai ? 'Chung GPT is not available just now.'
-    : tally.source ? 'There was no picture to read this off. Open the worksheet it came from and try again.'
-    : 'Chung GPT could not set ' + (want.length === 1 ? 'this one' : 'those') + ' out. The picture is still there.');
+  var want = mbRedoWanted((ids || []).map(mistakeById).filter(Boolean)).slice(0, MB_REDO_MAX);
+  if (!want.length) { toast('These are already cleaned up.'); return; }
+  if (want.length > 1 && !confirm('Clean up ' + want.length + ' questions?\n\n' + aiEngineName() + ' reads each one off its own page, ' +
+      'cuts the pictures out and redraws them in black and white. The picture from the paper is kept beside each one.')) return;
+  _mcPressed++;
+  var n = await mcLine().again(want.map(function (m) { return m.id; }));
+  if (n) usageNote('redo', String(n));
+  else { _mcPressed = 0; toast('That could not be started just now. Please try again.'); }
+  if (view === 'mistake' && $('mistTools')) renderMistTools(mistakesShown());
 }
+
 
 /* =====================================================================
    THE DIAGNOSTIC — every question filed under the SYLLABUS, and the marks
@@ -17927,6 +17868,20 @@ function mistakeKey(docId, it) {
   return docId + '|' + it.page + '|' + (it.number || _mkStr(it.question, 60));
 }
 
+/* The document a question is kept in, made from its key: two tabs (or a
+   phone and an iPad) marking the same paper write the SAME document, so a
+   question can never be in the book twice. */
+function mistakeIdOf(key) {
+  function h(seed) {
+    var a = 0xdeadbeef ^ seed, b = 0x41c6ce57 ^ seed, t = String(key), i, c;
+    for (i = 0; i < t.length; i++) { c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+    b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+  }
+  return 'k' + h(1) + h(2);
+}
+
 function mistakesCollRef() {
   if (!currentUser) return null;
   return db.collection('users').doc(currentUser.uid).collection('mistakes');
@@ -17976,31 +17931,31 @@ async function fileMistakes(opts) {
     }
   });
   if (!due.length) return { filed: 0, wentPast: 0 };
-  var coll = mistakesCollRef();
-  var have = {};
-  mistakes.forEach(function (m) { have[m.key] = 1; });
-  /* THE RATION IS NOT REFILLED HERE ANY MORE, and that is what makes the
-     per-batch call safe. It used to be refilled at the top of this function
-     — which was right while this ran ONCE a paper, and is a ten-fold
-     overspend now that it runs once a BATCH: a ten-page paper would refill
-     ten times and quietly buy a hundred vision calls. `markRation()` fills
-     it at the door that starts the run, so a paper's worth of rebuilds is
-     still `MB_BUILD_MAX` however many batches it arrives in. */
-  var filed = 0, wentPast = 0;
-  for (var i = 0; i < due.length; i++) {
-    if (!mistakeContextOK(context)) break;
-    var it = due[i].it;
-    var skipped = due[i].skipped;
-    var key = mistakeKey(currentDocId, it);
-    if (have[key]) continue;
-    have[key] = 1;
+  var coll = mistakesCollRef(), attempt = Number(attempts) || 1;
+  /* NO AI CALL AND NO PICTURE IS MADE HERE (v1.107.0). Every question is
+     WRITTEN, all of them side by side, and ✨ the line (mistake-clean.js) does
+     the rest behind it, off the worksheet's own PDF. It used to write one,
+     wait for its pictures, then write the next: a student who pressed ← as
+     soon as the marks showed had one of five in the book, for ever. */
+  var filed = 0, wentPast = 0, fresh = [], back = 0, seen = {};
+  var meta = { docName: docName, level: wsMeta.level || '', subject: wsMeta.subject || '' };
+  await Promise.all(due.map(async function (row) {
+    var it = row.it;
+    var skipped = row.skipped;
+    var key = mistakeKey(context.docId, it);
+    if (seen[key]) return;
+    seen[key] = 1;
     var doc = {
       key: key,
-      docId: currentDocId,
-      docName: docName,
-      level: wsMeta.level || '',
-      subject: wsMeta.subject || '',
+      docId: context.docId,
+      docName: meta.docName,
+      level: meta.level,
+      subject: meta.subject,
+      // Which go at the paper this was: ↻ Practise again makes it the next one.
+      attempt: attempt,
       page: it.page,
+      // A question that runs over the page break is read off both pages.
+      endPage: it.endPage && it.endPage !== it.page ? it.endPage : 0,
       number: it.number || '',
       question: it.question || '',
       /* THE OPTIONS TRAVEL WITH THE QUESTION. A multiple-choice question
@@ -18041,79 +17996,40 @@ async function fileMistakes(opts) {
       blocks: [],
       imagePath: '',
       shot: '',
+      cropV: QB_V,
+      // ✨ Where it stands on the line: every mistake goes down it.
+      clean: { v: 1, state: 'wait', tries: 0 },
       cleared: false,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     };
     try {
-      /* THE DOCUMENT IS WRITTEN FIRST, and everything below it is only ever
-         an extra on it: a Storage bucket that is not there, or rules that
-         refuse the write, must cost the picture and never the mistake. */
-      var ref = await coll.add(doc);
-      if (!mistakeContextOK(context)) break;
-      /* ✂️ v1.98.0: the question cut out by its printed number, off the
-         PDF's own words, FIRST — it is free and exact. `cropV` says this
-         mistake was filed under that rule, so it is never cut again. */
-      var patch = { cropV: QB_V };
-      var band = '';
-      try { band = await qbandCrop(qbOpenSource, it); } catch (e) { band = ''; }
-      if (!mistakeContextOK(context)) break;
-      try {
-        var built = await mbRebuild(it, ref.id, context, { noQcrop: !!band });
-        if (!mistakeContextOK(context)) break;
-        if (built && built.blocks.length) patch.blocks = built.blocks;
-        if (band) {
-          var bp = await _mbUpload(band, ref.id);
-          if (bp) { patch.imagePath = bp; patch.shot = 'question'; }
-        } else if (built && built.qcrop) {
-          var qp = await _mbUpload(built.qcrop, ref.id);
-          if (qp) { patch.imagePath = qp; patch.shot = 'question'; }
-        }
-      } catch (e) { console.warn('Question rebuild could not be saved', e); }
-      if (band && !patch.imagePath) {
-        try { var bp2 = await _mbUpload(band, ref.id); if (bp2) { patch.imagePath = bp2; patch.shot = 'question'; } }
-        catch (e) { /* the whole page, below */ }
+      /* IS IT IN THE BOOK ALREADY? The list in memory answers for nearly all
+         of them; the book itself is asked about the rest, because a long book
+         is not all in memory and a list that could not be read is empty. */
+      var had = mistakes.find(function (m) { return m.key === key; });
+      if (!had) {
+        var got = await coll.where('key', '==', key).limit(1).get();
+        got.forEach(function (d) { had = Object.assign({}, d.data(), { id: d.id }); });
       }
-      if (!patch.imagePath) {
-        // ③ The whole page, which is where this started — and CLEAN, so it
-        // can be practised from and printed like the two tiers above it.
-        try {
-          var url = await mistakeShotFor(it);
-          if (!mistakeContextOK(context)) break;
-          if (url) {
-            var path = MISTAKE_DIR + '/' + currentUser.uid + '/' + ref.id + '.jpg';
-            await storage.ref(path).putString(url, 'data_url');
-            patch.imagePath = path;
-            patch.shot = 'page';
-          }
-        } catch (e) { console.warn('Mistake picture could not be saved', e); }
+      if (had) {
+        /* SORTED, AND WRONG AGAIN on a new go at the paper: back under "Still
+           to redo", saying what was written this time. Marking the same
+           answers a second time changes nothing they have sorted. */
+        var newGo = attempt > (Number(had.attempt) || 1) || (doc.studentAnswer && doc.studentAnswer !== (had.studentAnswer || ''));
+        if (skipped || !had.cleared || !newGo) return;
+        await coll.doc(had.id).update({ cleared: false, attempt: attempt, verdict: doc.verdict, studentAnswer: doc.studentAnswer,
+          feedback: doc.feedback, marks: doc.marks, tag: doc.tag, tagWhy: doc.tagWhy, skipped: false });
+        back++;
+        return;
       }
-      /* 🖼 THE LINK IS MINTED HERE, at the one moment it is cheapest: the
-         file has just gone up, so this is one call on a picture that is
-         already in hand rather than a hundred and fifty on a book. It is
-         what lets the teacher see 🧩 the question set out again — see the
-         note on `mistakePathUrl`. A link that will not mint costs the
-         teacher's view of the picture and never the mistake, which is the
-         same rule the picture itself follows two lines above. */
-      try {
-        if (patch.imagePath) {
-          var mUrl = await mistakePathUrl(patch.imagePath);
-          if (mUrl) patch.imageUrl = mUrl;
-        }
-        if (patch.blocks) {
-          var mFigs = await mistakeFigUrls(patch.blocks);
-          if (mFigs.length) patch.figUrls = mFigs;
-        }
-      } catch (e) { console.warn('Mistake picture link could not be kept', e); }
-      if (Object.keys(patch).length) {
-        try { await ref.update(patch); }
-        catch (e) { console.warn('Mistake picture could not be recorded', e); }
-      }
+      var id = mistakeIdOf(key);
+      await coll.doc(id).set(doc);
       filed++;
+      fresh.push(id);
       if (skipped) wentPast++;
     } catch (e) { console.warn('Mistake could not be filed', e); }
-  }
-  rbForgetPages();
-  if (filed && mistakeContextOK(context)) {
+  }));
+  if ((filed || back) && currentUser && currentUser.uid === context.uid) {
     /* THE RELOAD AND THE MIRROR RUN ON EVERY PASS, mid-run included. They
        are what make a half-marked paper's book REAL rather than pending: the
        cards are on the student's screen and the teacher's copy is current,
@@ -18127,6 +18043,9 @@ async function fileMistakes(opts) {
        would file a paper's worth of mistakes the teacher cannot see until
        the next one is marked. */
     mistakeMirrorSync();
+    /* ✨ …and down the line, newest first, while the student reads their
+       marks. AFTER the reload: the line looks each one up in the book. */
+    mcAdd(fresh);
     /* THE SKIPPED ONES ARE NAMED. They are new in v1.34.0 and they are the
        ones a student did not know they had "got wrong", so a count that
        folded them in with the crosses would be a book that had quietly
@@ -18142,32 +18061,6 @@ async function fileMistakes(opts) {
   return { filed: filed, wentPast: wentPast };
 }
 
-/* THE ONE PLACE A MARKING RUN'S REBUILD RATION IS FILLED, and it is filled
-   at the door that STARTS the run rather than inside `fileMistakes`, which
-   now runs once per BATCH. Refilled there it would be a ten-fold overspend:
-   a ten-page paper would fill ten times and quietly buy a hundred vision
-   calls, with nothing on any screen saying so.
-
-   🧩 `mbRedo` is deliberately NOT a caller. It refills the ENHANCE budget
-   alone, because its own bound is `MB_REDO_MAX` and `_mbBuildFrom` spends
-   nothing — one counter for two different limits is a press that silently
-   does nothing once a paper has been marked. */
-function markRation() {
-  _mbBuildBudget = MB_BUILD_MAX;
-  _mbEnhanceBudget = MB_ENHANCE_MAX;
-}
-
-/* ③ THE LAST TIER — the whole page, cut out of the PDF with none of the
-   student's ink on it. It used to be `compositeJpeg`, which is the page as
-   it was MARKED: right for looking back at what you wrote, useless for
-   doing the question again and worse on a sheet handed to a class. What
-   they wrote is on the card as text, which is where it can be read. */
-async function mistakeShotFor(it) {
-  var c = await rbCleanPage(it.page);
-  if (!c) return null;
-  return 'data:image/jpeg;base64,' + rbJpeg(c, 1600, 0.86);
-}
-
 /* =====================================================================
    ✂️ THE QUESTION'S OWN BAND — cut out by its printed number (v1.98.0)
    ---------------------------------------------------------------------
@@ -18176,12 +18069,11 @@ async function mistakeShotFor(it) {
    the same margin, a section line or the footer. This is where the app
    uses it — see the header of that file for why.
 
-   ① FILING (`fileMistakes`) and 🧩 SETTING OUT AGAIN (`mbRedoOne`) cut
-     the whole-question picture this way FIRST, off the open worksheet's
-     clean page. The model's rectangle is kept only for a PDF with no text
-     (a scan), and the whole page only when neither works. A band crop is
-     never sent to be redrawn: it is the PDF's own print, already clean,
-     and an image model has nothing to add but the risk of a changed word.
+   ① ✨ THE LINE (`mcSource`, `mcPhoto`) cuts the
+     whole-question picture this way FIRST. The model's rectangle is kept
+     only for a PDF with no text (a scan), and the whole page only when
+     neither works. It is what a card shows until its question is set out,
+     and it is redrawn only when the question could not be.
    ② A MISTAKE FILED BEFORE THIS (`cropV` under `QB_V`) whose picture is a
      whole page or the model's guess is cut again from its worksheet's PDF
      when it comes up — ✏️ Practise queues the session's questions in order
@@ -18321,7 +18213,7 @@ async function qbSourceFor(m) {
 /* Does this saved mistake still want cutting again? */
 function qbWants(m) {
   if (!qbReady() || !m || !m.id || !m.docId || _qbTried[m.id]) return false;
-  if ((Number(m.cropV) || 0) >= QB_V) return false;
+  if ((Number(m.cropV) || 0) >= QB_V || m.imageOrig || (mcReady() && MistakeClean.pure.wants(m))) return false;
   var tier = mistakeTier(m);
   if (tier !== 'question' && tier !== 'page') return false;
   return !!QBand.numOf(m.number) && (parseInt(m.page, 10) || 0) >= 1;
@@ -18356,7 +18248,7 @@ async function qbRun() {
   }
 }
 /* Cut ONE saved mistake again. The old picture is deleted only after the
-   new one is written, the rule 🧩 `mbRedoOne` keeps. */
+   new one is written, the rule ✨ the line keeps. */
 async function qbRecrop(m) {
   _qbTried[m.id] = 1;
   var uid = currentUser && currentUser.uid;
@@ -18393,7 +18285,9 @@ async function qbRecrop(m) {
 var _qbShowTimer = 0;
 function qbShow(m) {
   if (prac && $('pracModal') && $('pracModal').classList.contains('open')) {
-    if (pracCurrent() === m && !prac.revealed && !prac.busy && !(pracDrawOf(m) && pracDrawOf(m).hasInk())) {
+    // …nor under a sentence being typed: the box would be rebuilt mid-word.
+    var at = document.activeElement, typing = !!at && /^(TEXTAREA|INPUT)$/.test(at.tagName) && $('pracModal').contains(at);
+    if (pracCurrent() === m && !prac.revealed && !prac.busy && !typing && !(pracDrawOf(m) && pracDrawOf(m).hasInk())) {
       prac.draw = null;
       pracRender();
     }
@@ -18438,6 +18332,8 @@ function mistakeOptions(m) {
    does for the whole-page picture. */
 async function mistakeBlockUrl(b) {
   if (!b || b.type !== 'image' || !b.path) return '';
+  // ✨ The student has this one switched to the paper's own picture.
+  if (b._show === 'orig' && b.orig) return mcOrigUrl(b, b.orig);
   if (b._url) return b._url;
   try { b._url = await storage.ref(b.path).getDownloadURL(); return b._url; }
   catch (e) { return ''; }
@@ -18446,20 +18342,41 @@ function mistakeBlockUrls(m) {
   return Promise.all(mistakeBlocks(m).map(mistakeBlockUrl));
 }
 
+var MIST_READ_MAX = 1000;       // a year of papers; it was 300, and the oldest quietly left the book
+var mistUnread = false;
+/* The links already fetched, and which side of a switch is showing, go with a
+   question when the book is read again: the same file is the same link, and
+   forty pictures asked for afresh is a page that flashes. */
+function mistakeCarry(old, m) {
+  if (!old) return;
+  if (old.imagePath === m.imagePath) ['_url', '_origUrl', '_show'].forEach(function (k) { if (old[k]) m[k] = old[k]; });
+  (Array.isArray(m.blocks) ? m.blocks : []).forEach(function (b, i) {
+    var o = (old.blocks || [])[i];
+    if (o && b && o.path && o.path === b.path) ['_url', '_origUrl', '_show'].forEach(function (k) { if (o[k]) b[k] = o[k]; });
+  });
+}
 async function loadMistakes(quiet) {
   if (!currentUser) { mistakes = []; return; }
+  var uid = currentUser.uid;
   try {
-    var snap = await mistakesCollRef().orderBy('createdAt', 'desc').limit(300).get();
-    var out = [];
+    var snap = await mistakesCollRef().orderBy('createdAt', 'desc').limit(MIST_READ_MAX).get();
+    if (!currentUser || currentUser.uid !== uid) return;
+    var was = {}, out = [];
+    mistakes.forEach(function (m) { was[m.id] = m; });
     snap.forEach(function (d) {
       var m = d.data() || {};
       m.id = d.id;
+      mistakeCarry(was[d.id], m);
       out.push(m);
     });
     mistakes = out;
+    mistUnread = false;
   } catch (e) {
+    /* A BOOK THAT COULD NOT BE READ IS NOT AN EMPTY ONE. What is in memory
+       stays, and an empty page says what happened and offers another go. */
     if (!quiet) console.warn('Mistake book could not be read', e);
-    mistakes = [];
+    if (!currentUser || currentUser.uid !== uid) return;
+    mistUnread = true;
   }
   renderMistakes();
 }
@@ -18945,6 +18862,7 @@ function mistakesOf(p) {
 }
 
 async function mistakeImageUrl(m) {
+  if (m._show === 'orig' && m.imageOrig) return mcOrigUrl(m, m.imageOrig);
   if (m._url) return m._url;
   if (!m.imagePath) return '';
   try {
@@ -18956,33 +18874,46 @@ async function mistakeImageUrl(m) {
 async function setMistakeCleared(id, cleared) {
   var m = mistakes.find(function (x) { return x.id === id; });
   if (!m) return;
+  var was = !!m.cleared;
   m.cleared = cleared;
-  if (cleared) usageNote('cleared', m.docName || '');
   renderMistakes();
   try {
     await mistakesCollRef().doc(id).update({ cleared: cleared });
+    if (cleared) usageNote('cleared', m.docName || '');
     mistakeMirrorSync();
-  } catch (e) { toast('Could not save that — please try again.'); }
+  } catch (e) {
+    /* The screen goes back to what is true: a tick that was not saved would
+       be gone the next time the book is opened, with nothing to say why. */
+    m = mistakeById(id);
+    if (m) m.cleared = was;
+    renderMistakes();
+    toast('That could not be saved, so it is back where it was. Please try again.');
+  }
 }
 
 async function deleteMistake(id) {
   var m = mistakes.find(function (x) { return x.id === id; });
   if (!m) return;
   if (!confirm('Remove this from your mistake book? This cannot be undone.')) return;
+  var at = mistakes.indexOf(m);
   mistakes = mistakes.filter(function (x) { return x.id !== id; });
   renderMistakes();
-  try {
-    // Every picture this mistake owns, not only the one on the card: a block
-    // figure left behind is a file in the bucket that nothing will ever
-    // point at again, and nothing anywhere would say so.
-    var paths = [m.imagePath].concat(mistakeBlocks(m).map(function (b) { return b.path; }));
-    for (var i = 0; i < paths.length; i++) {
-      if (!paths[i]) continue;
-      try { await storage.ref(paths[i]).delete(); } catch (e) { /* may be gone */ }
-    }
-    await mistakesCollRef().doc(id).delete();
-    mistakeMirrorSync();
-  } catch (e) { toast('Could not remove it — please try again.'); }
+  try { await mistakesCollRef().doc(id).delete(); }
+  catch (e) {
+    if (!mistakeById(id)) mistakes.splice(at, 0, m);
+    renderMistakes();
+    toast('That could not be removed, so it is still in your book. Please try again.');
+    return;
+  }
+  mistakeMirrorSync();
+  /* The pictures go AFTER the question: the other way round, a refused delete
+     leaves a question with nothing to look at. Every picture it owns, not only
+     the one on the card (✨ the paper's own behind each redrawn one too): a
+     file nothing points at is one nothing will ever find again. */
+  var paths = mcPaths(m);
+  for (var i = 0; i < paths.length; i++) {
+    try { await storage.ref(paths[i]).delete(); } catch (e) { /* may be gone */ }
+  }
 }
 
 /* ================= Cropping a mistake's picture =================
@@ -18996,7 +18927,9 @@ var cropState = null;   // { id, box: {x,y,w,h} in natural pixels }
 async function openCrop(id) {
   var m = mistakes.find(function (x) { return x.id === id; });
   if (!m) return;
-  var url = await mistakeImageUrl(m);
+  /* The crop is cut from the PAPER'S picture, never from a redraw of it:
+     the piece they keep is then redrawn from the real thing. */
+  var url = m.imageOrig ? await mcOrigUrl(m, m.imageOrig) : await mistakeImageUrl(m);
   if (!url) { toast('There is no picture on this one to crop.'); return; }
   cropState = { id: id, box: null };
   var img = $('cropImg');
@@ -19079,14 +19012,20 @@ async function saveCrop() {
   try {
     out.getContext('2d').drawImage(img, b.x, b.y, b.w, b.h, 0, 0, out.width, out.height);
     var url = out.toDataURL('image/jpeg', 0.88);
-    var path = m.imagePath || (MISTAKE_DIR + '/' + currentUser.uid + '/' + m.id + '.jpg');
-    await storage.ref(path).putString(url, 'data_url');
-    if (!m.imagePath) await mistakesCollRef().doc(m.id).update({ imagePath: path });
-    m.imagePath = path;
-    // The picture at that path has changed, so the URL held against it is
-    // stale — dropping it is what makes the crop show up rather than the
-    // browser serving the old one back out of its cache.
-    m._url = '';
+    /* A new file, then the row, then the old files: a crop that fails half
+       way leaves the card exactly as it was. ✨ The piece they kept goes back
+       on the line for its picture alone; the page is not read again over
+       the top of a choice they made by hand. */
+    var before = mcPaths(m);
+    var path = await _mbUpload(url, m.id + '-h' + Date.now().toString(36));
+    if (!path) throw new Error('the picture could not be saved');
+    var patch = { imagePath: path, imageOrig: '', shot: 'question', imageUrl: await mistakePathUrl(path), cropV: QB_V,
+      clean: { v: 1, state: 'draw', tries: 0, q: 'todo' } };
+    await mistakesCollRef().doc(m.id).update(patch);
+    Object.keys(patch).forEach(function (k) { m[k] = patch[k]; });
+    m._url = ''; m._origUrl = ''; m._show = '';
+    mcDrop(before, m);
+    mcAdd([m.id], true);
     $('cropModal').classList.remove('open');
     cropState = null;
     toast('✂️ Cropped.');
@@ -24870,32 +24809,22 @@ async function lpPicUrl(path) {
   catch (e) { return ''; }
 }
 /* ✂️ A TEXT-ONLY MISTAKE SET OUT AGAIN before its practice question is
-   written: the same 🧩 pipeline as the book's button (`mbRedoOne` — read
-   it off its own clean page, cut each figure out, tidy the crop, redraw it
-   as clean line work), so the practice question can be asked of the real
-   figure instead of a paragraph in square brackets. lo-practice decides
-   WHEN (wording that leans on a figure, none cut yet, at most
-   `LoPractice.REBUILD_MAX` a window, one at a time); this only does it.
-   It hands back the mistake as the book now holds it, or null. */
+   written, on the same ✨ line as every other mistake, so the practice
+   question can be asked of the real figure instead of a paragraph in square
+   brackets. lo-practice decides WHEN (at most `LoPractice.REBUILD_MAX` a
+   window, one at a time); this only does it. It hands back the mistake as
+   the book now holds it, or null. */
 async function lpRebuild(nm) {
-  if (!nm || !currentUser || _mbRedoBusy) return null;
+  if (!nm || !currentUser || !mcReady()) return null;
   var m = (nm.id && mistakeById(nm.id)) || mistakes.find(function (x) { return x.key === nm.key; }) || null;
   if (!m || mistakeTier(m) === 'blocks') return m;
-  _mbRedoBusy = true;
   try {
-    var r = await mbRedoOne(m);
-    if (r === 'done') { usageNote('redo', '1'); renderMistakes(); return m; }
-    return null;
+    var id = m.id, word = await mcLine().once(id);
+    m = mistakeById(id);
+    if (!m || mistakeTier(m) !== 'blocks') return null;
+    if (word === 'done') usageNote('redo', '1');
+    return m;
   } catch (e) { console.warn('practice: setting the question out again failed', e); return null; }
-  finally { _mbRedoBusy = false; }
-}
-/* The ration of clean-ups for those rebuilds. A THIRD door beside
-   `fileMistakes` and `mbRedo`: the window's rebuilds run behind
-   `_mbRedoBusy` exactly as the button's do, and it is topped up only
-   when it has run low, so it can never hand a marking run a fresh ration
-   it was not given. */
-function lpRation() {
-  if (!_mbRedoBusy && _mbEnhanceBudget < LoPractice.REBUILD_MAX) _mbEnhanceBudget = Math.min(MB_ENHANCE_MAX, LoPractice.REBUILD_MAX * 2);
 }
 
 /* =====================================================================
@@ -25053,7 +24982,6 @@ async function lpOpen(groups, opts) {
     rebuild: lpRebuild,
     emptyText: opts.emptyText || ''
   });
-  lpRation();
 }
 
 /* 📈 → a row of the topic × objective table. A TOPIC opens on every one of
@@ -25476,6 +25404,24 @@ function mistSelect(parent, label, value, options, onPick) {
   parent.appendChild(wrap);
   return sel;
 }
+/* One day, in the device's own date box. It redraws the LIST and not the bar,
+   the rule the search box follows: a phone's date wheel sends a change for
+   every turn of it, and a box rebuilt under the thumb closes the wheel. */
+function mistDay(parent, label, id, value, onPick) {
+  var wrap = document.createElement('label');
+  wrap.className = 'mistPickBox mistDay';
+  var cap = document.createElement('span');
+  cap.textContent = label;
+  wrap.appendChild(cap);
+  var inp = document.createElement('input');
+  inp.type = 'date';
+  inp.id = id;
+  inp.value = value || '';
+  inp.addEventListener('change', function () { onPick(inp.value); renderMistList(); syncMistClear(); });
+  wrap.appendChild(inp);
+  parent.appendChild(wrap);
+  return inp;
+}
 
 /* =====================================================================
    🎯 THE LEARNING OBJECTIVE TRACKER (v1.97.0)
@@ -25636,6 +25582,8 @@ function renderMistakes() {
   renderMistList();
   // ✂️ a few old whole-page pictures cut down to their question, quietly
   if (view === 'mistake' && typeof qbSweep === 'function') qbSweep();
+  // ✨ …and whatever a closed tab left half cleaned up
+  if (view === 'mistake') mcSweep();
 }
 
 /* THE BAR AND THE LIST ARE PAINTED APART, and that split is what makes the
@@ -25649,6 +25597,19 @@ function renderMistakes() {
 function renderMistFilters() {
   var filters = $('mistFilters');
   if (!filters) return;
+  /* NEVER UNDER A BOX BEING TYPED IN. The book is read again behind the
+     student (it opens on what is in memory first), and a search box rebuilt
+     mid-word lost every letter after it. The bar catches up when they leave
+     the box; a moment later, so the button they left it for is still there. */
+  var typing = document.activeElement;
+  if (typing && typing.tagName === 'INPUT' && /^(search|date)$/.test(typing.type) && filters.contains(typing)) {
+    if (!typing._later) {
+      typing._later = true;
+      typing.addEventListener('blur', function () { setTimeout(renderMistFilters, 250); }, { once: true });
+    }
+    syncMistClear();
+    return;
+  }
   filters.innerHTML = '';
   /* 🎯 YOUR TOP GAPS come first (v1.76.0): the book read as "what do I keep
      getting wrong", with one press to practise exactly that. */
@@ -25661,54 +25622,41 @@ function renderMistFilters() {
   });
   filters.appendChild(statusRow);
 
-  /* THE SORT IS ITS OWN ROW, never folded in beside the status chips.
-     "Sorted" there means a question the student has since got right, and a
-     sort chip on the same row reading "Newest first" is two different kinds
-     of answer wearing one shape. It is drawn only when there is something to
-     order: one card has no order. */
-  if (mistakes.length > 1) {
-    var sortRow = document.createElement('div');
-    sortRow.className = 'mistChipRow';
-    MIST_SORTS.forEach(function (f) {
-      mistChip(sortRow, f[1], mistSort === f[0], function () { mistSort = f[0]; renderMistakes(); });
-    });
-    filters.appendChild(sortRow);
-  }
-
-  /* THE SUBJECT IS CHIPS AND THE REST ARE PICKERS, and that split is the
-     phone. Two or three subjects fit on a row a thumb can reach; a term's
-     worth of topics is a wall of chips nobody can read, and a wall is
-     exactly what the maths pad's own symbol strip had to lose. */
-  var subs = mistSubjectFacet();
-  if (subs.length > 1) {
-    var subRow = document.createElement('div');
-    subRow.className = 'mistChipRow';
-    mistChip(subRow, 'All subjects', mistSubject === 'all', function () { mistSubject = 'all'; mistTopic = 'all'; mistLo = 'all'; renderMistakes(); });
-    subs.forEach(function (f) {
-      mistChip(subRow, f.label + ' (' + f.n + ')', mistSubject === f.key, function () {
-        mistSubject = f.key; mistTopic = 'all'; mistLo = 'all'; renderMistakes();
-      });
-    });
-    filters.appendChild(subRow);
-  }
-
+  /* SORT BY, THEN WHAT TO SHOW, one picker each (v1.107.0): level, subject
+     and the date a question was added are there on every book with more than
+     one question in it, even when it holds a single level, so the student
+     never has to wonder where one went. Two on a row on a phone. */
   var pickRow = document.createElement('div');
-  pickRow.className = 'mistPickRow';
+  pickRow.className = 'mistPickRow mistBar';
+  if (mistakes.length > 1) {
+    mistSelect(pickRow, 'Sort by', mistSort, MIST_SORTS.map(function (f) { return { key: f[0], label: f[1], n: null }; }),
+      function (v) { mistSort = v; renderMistakes(); }).id = 'mistSortSel';
+    mistSelect(pickRow, 'Level', mistLevel, [{ key: 'all', label: 'All levels', n: null }].concat(mistLevelFacet()),
+      function (v) { mistLevel = v; mistTopic = 'all'; mistLo = 'all'; renderMistakes(); }).id = 'mistLevelSel';
+    mistSelect(pickRow, 'Subject', mistSubject, [{ key: 'all', label: 'All subjects', n: null }].concat(mistSubjectFacet()),
+      function (v) { mistSubject = v; mistTopic = 'all'; mistLo = 'all'; renderMistakes(); }).id = 'mistSubjectSel';
+    mistSelect(pickRow, 'Date added', mistDate, mistDateFacet(),
+      function (v) { mistDate = v; renderMistakes(); }).id = 'mistDateSel';
+    if (mistDate === 'range') {
+      mistDay(pickRow, 'From', 'mistFromInp', mistFrom, function (v) { mistFrom = v; });
+      mistDay(pickRow, 'To', 'mistToInp', mistTo, function (v) { mistTo = v; });
+    }
+  }
   var topics = mistTopicFacet();
   if (topics.length > 1) {
-    mistSelect(pickRow, '📗 Topic', mistTopic,
+    mistSelect(pickRow, 'Topic', mistTopic,
       [{ key: 'all', label: 'Every topic', n: null }].concat(topics),
       function (v) { mistTopic = v; mistLo = 'all'; renderMistakes(); });
   }
   var los = mistLoFacet();
   if (los.length > 1) {
-    mistSelect(pickRow, '🎯 Learning objective', mistLo,
+    mistSelect(pickRow, 'Learning objective', mistLo,
       [{ key: 'all', label: 'Every objective', n: null }].concat(los),
       function (v) { mistLo = v; renderMistakes(); });
   }
   var gapsF = mistGapFacet();
   if (gapsF.length > 1 || (gapsF.length === 1 && gapsF[0].key !== MIST_NO_GAP && mistGap !== 'all')) {
-    mistSelect(pickRow, '🧩 Gap', mistGap,
+    mistSelect(pickRow, 'Gap', mistGap,
       [{ key: 'all', label: 'Every gap', n: null }].concat(gapsF),
       function (v) { mistGap = v; renderMistakes(); });
   }
@@ -25716,7 +25664,7 @@ function renderMistFilters() {
   var sw = document.createElement('label');
   sw.className = 'mistPickBox mistSearch';
   var scap = document.createElement('span');
-  scap.textContent = '🔎 Search';
+  scap.textContent = 'Search';
   sw.appendChild(scap);
   var input = document.createElement('input');
   input.type = 'search';
@@ -25742,7 +25690,7 @@ function renderMistFilters() {
   clear.type = 'button';
   clear.id = 'mistClearBtn';
   clear.className = 'btn btnSm';
-  clear.textContent = '✕ Clear';
+  clear.textContent = 'Clear filters';
   clear.addEventListener('click', mistClearFilters);
   pickRow.appendChild(clear);
   filters.appendChild(pickRow);
@@ -25750,19 +25698,44 @@ function renderMistFilters() {
 }
 function syncMistClear() {
   var b = $('mistClearBtn');
-  if (b) b.hidden = !mistFiltered();
+  if (b) b.hidden = !mistFiltered() && mistDate === 'all';
 }
 
 function renderMistList() {
   var list = $('mistList');
   if (!list) return;
-  list.innerHTML = '';
+  /* THE PAGE STAYS WHERE IT IS. The list is built beside the old one and put
+     in its place in one go, and a card nothing has happened to is the SAME
+     card, its picture already loaded: a list emptied first is a page with no
+     height, and Safari jumps to the top of it on every tick. */
+  var old = {}, next = document.createDocumentFragment(), scroller = $('mistakeView'), top = scroller ? scroller.scrollTop : 0;
+  Array.prototype.forEach.call(list.querySelectorAll('.mistCard'), function (c) { old[c.dataset.mid] = c; });
+  function done() {
+    list.textContent = '';
+    list.appendChild(next);
+    if (scroller && scroller.scrollTop !== top) scroller.scrollTop = top;
+  }
   var show = mistakesShown();
   pracPruneSel();
   renderMistTools(show);
+  var looking = [mistFilter, mistSort, mistLevel, mistDate, mistFrom, mistTo, mistSubject, mistTopic, mistLo, mistGap, mistQuery].join('|');
+  if (looking !== _mistLooking) { _mistLooking = looking; _mistRoom = MIST_DRAW; }
   if (!show.length) {
     var pad = document.createElement('div');
     pad.className = 'emptyPad';
+    if (mistUnread && !mistakes.length) {
+      pad.innerHTML = '<div class="padIcon">📕</div><div class="padTitle">Your mistake book could not be opened</div>' +
+        '<div class="padSub">Nothing is lost. Check the internet connection, then try again.</div>';
+      var retry = document.createElement('button');
+      retry.className = 'btn btnPrimary';
+      retry.style.marginTop = '14px';
+      retry.textContent = 'Try again';
+      retry.addEventListener('click', function () { loadMistakes(); });
+      pad.appendChild(retry);
+      next.appendChild(pad);
+      done();
+      return;
+    }
     var narrowed = mistakes.length && (mistFiltered() || mistFilter !== 'all');
     pad.innerHTML = '<div class="padIcon">📕</div>' +
       '<div class="padTitle">' + (mistakes.length ? 'Nothing here' : 'No mistakes yet') + '</div>' +
@@ -25770,16 +25743,21 @@ function renderMistList() {
         ? (narrowed ? 'Nothing matches what you are looking for. Clear the filters to see the whole book.' : 'Try another filter.')
         : 'Mark a worksheet and anything you did not get right lands here, with a picture of the question.') +
       '</div>';
-    list.appendChild(pad);
+    next.appendChild(pad);
+    done();
     return;
   }
 
   /* SECTIONS, cut out of the very list the buttons above read. A single
      subject and a single topic draw no heading at all — a heading over
      the whole book says nothing and costs a screenful on a phone. */
-  var groups = mistGroups(show, mistSort === 'new');
+  var groups = mistGroups(show, mistSort);
   var manySubjects = groups.length > 1;
+  /* A long book is drawn a stretch at a time: every heading still counts all
+     of its questions, and a button brings the next stretch. */
+  var room = _mistRoom;
   groups.forEach(function (g) {
+    if (room <= 0) return;
     var sec = document.createElement('section');
     sec.className = 'mistGroup';
     if (manySubjects) {
@@ -25790,6 +25768,7 @@ function renderMistList() {
     }
     var manyTopics = g.topics.length > 1;
     g.topics.forEach(function (t) {
+      if (room <= 0) return;
       if (manyTopics || manySubjects) {
         var th = document.createElement('h4');
         th.className = 'mistTopicHead';
@@ -25798,16 +25777,38 @@ function renderMistList() {
       }
       var grid = document.createElement('div');
       grid.className = 'mistGrid';
-      t.items.forEach(function (m) { grid.appendChild(mistakeCard(m)); });
+      t.items.slice(0, room).forEach(function (m) {
+        var c = old[m.id];
+        grid.appendChild(c && c._m === m && c._sig === mistakeCardSig(m) ? c : mistakeCard(m));
+      });
+      room -= t.items.length;
       sec.appendChild(grid);
     });
-    list.appendChild(sec);
+    next.appendChild(sec);
   });
+  if (show.length > _mistRoom) {
+    var more = document.createElement('button');
+    more.className = 'btn';
+    more.id = 'mistMoreBtn';
+    more.textContent = 'Show ' + Math.min(MIST_DRAW, show.length - _mistRoom) + ' more (' + _mistRoom + ' of ' + show.length + ' shown)';
+    more.addEventListener('click', function () { _mistRoom += MIST_DRAW; renderMistList(); });
+    next.appendChild(more);
+  }
+  done();
+}
+var MIST_DRAW = 60;
+var _mistRoom = MIST_DRAW;
+var _mistLooking = '';
+/* Everything a card is drawn from that can change while it stands there. */
+function mistakeCardSig(m) {
+  return JSON.stringify([m.cleared, pracSel[m.id], m.verdict, m.studentAnswer, m.imagePath, m.imageOrig, m._show, m.clean && [m.clean.state, m.clean.q],
+    _mcLine ? _mcLine.status(m) : '', (m.blocks || []).map(function (b) { return b && [b.path, b.orig, b.kept, b._show, b.text]; })]);
 }
 
 /* The bar above the book: practise them, or put them on paper. Every count
    on it is of the cards ON SCREEN, and the buttons SAY so — a button that
    silently reaches past the filter is one nobody can predict. */
+var mwsWithKey = false;
 function renderMistTools(show) {
   var bar = $('mistTools');
   if (!bar) return;
@@ -25838,17 +25839,17 @@ function renderMistTools(show) {
   some.addEventListener('click', function () { pracStart(picked); });
   bar.appendChild(some);
 
-  /* 🧩 Set them out again — the cards ON SCREEN that are still
-     photographs, and the count SAYS how many, so it is never pressed to
-     find out whether it had anything to do. */
+  /* ✨ Clean up the ones ON SCREEN that have not been, and the count SAYS how
+     many, so it is never pressed to find out whether it had anything to do. */
   var wants = mbRedoWanted(picked.length ? picked.map(mistakeById).filter(Boolean) : show);
   if (wants.length) {
+    var some8 = Math.min(wants.length, MB_REDO_MAX);
     var redoAll = document.createElement('button');
     redoAll.className = 'btn';
-    redoAll.disabled = _mbRedoBusy;
-    redoAll.textContent = _mbRedoBusy ? '🧩 Setting them out…'
-      : '🧩 Set out ' + Math.min(wants.length, MB_REDO_MAX) + ' as question' + (Math.min(wants.length, MB_REDO_MAX) === 1 ? '' : 's');
-    redoAll.title = 'Read each question off its own page and cut the figures out where they were printed';
+    redoAll.id = 'mistCleanBtn';
+    redoAll.textContent = 'Clean up ' + some8 + ' question' + (some8 === 1 ? '' : 's');
+    redoAll.title = 'Cut each question out of its page and redraw its pictures in clean black and white' +
+      (wants.length > some8 ? ' (' + wants.length + ' to do, ' + some8 + ' at a time)' : '');
     redoAll.addEventListener('click', function () { mbRedo(wants.map(function (m) { return m.id; })); });
     bar.appendChild(redoAll);
   }
@@ -25877,6 +25878,8 @@ function renderMistTools(show) {
   var kb = document.createElement('input');
   kb.type = 'checkbox';
   kb.id = 'mwsKey';
+  kb.checked = mwsWithKey;       // the bar is drawn again on every tick
+  kb.addEventListener('change', function () { mwsWithKey = kb.checked; });
   key.appendChild(kb);
   var kt = document.createElement('span');
   kt.textContent = 'with the answers';
@@ -25983,13 +25986,18 @@ function questionNodes(m, kind, opts) {
         return;
       }
       var im = _mqImg(skin.fig + (b.role === 'options' ? ' mqOptsPic' : ''),
-                      b._url || mistakeBlockUrl(b), null, !!opts.cors);
+                      (b._show !== 'orig' && b._url) || mistakeBlockUrl(b), null, !!opts.cors);
       if (im) out.push(im);
+      // ✨ Clean | Original, under the picture. Paper has nothing to press.
+      var sw = kind === 'sheet' ? null : mcSwitch(im, b, b.path, b.orig);
+      if (sw) out.push(sw);
     });
   } else if (tier === 'question' || tier === 'page') {
     if (!opts.noPic) {
-      var pic = _mqImg(skin.img, m._url || mistakeImageUrl(m), opts.onPicClick, !!opts.cors);
+      var pic = _mqImg(skin.img, (m._show !== 'orig' && m._url) || mistakeImageUrl(m), opts.onPicClick, !!opts.cors);
       if (pic) out.push(pic);
+      var psw = kind === 'sheet' ? null : mcSwitch(pic, m, m.imagePath, m.imageOrig);
+      if (psw) out.push(psw);
     }
     if (tier === 'page' && m.question) {
       var q = document.createElement('div');
@@ -26084,13 +26092,16 @@ function mistakeCard(m) {
   var notes = document.createElement('div');
   notes.className = 'mistNotes';
   if (shot) side.appendChild(shot);
+  var shotSwitch = shot ? mcSwitch(shot, m, m.imagePath, m.imageOrig) : null;
+  if (shotSwitch) side.appendChild(shotSwitch);
   var meta = document.createElement('div');
   meta.className = 'mistMeta';
   [[m.number ? 'Q' + m.number : '', 'chip'],
    [m.docName || '', 'chip'],
    [m.level ? levelLabel(m.level) : '', 'chip chipLevel'],
    [m.subject ? subjectLabel(m.subject) : '', 'chip'],
-   [m.marks || '', 'chip']].forEach(function (row) {
+   [m.marks || '', 'chip'],
+   [stampOf(m.createdAt) ? 'Added ' + mistWhenText(stampOf(m.createdAt)) : '', 'chip mistAdded']].forEach(function (row) {
     if (!row[0]) return;
     var c = document.createElement('span');
     c.className = row[1];
@@ -26143,6 +26154,8 @@ function mistakeCard(m) {
   /* The QUESTION, whichever tier it is — but never the picture the card
      already carries above, which `questionNodes` knows not to repeat. */
   questionNodes(m, 'card', { noPic: true }).forEach(function (n) { side.appendChild(n); });
+  var cleanNote = mcNote(m);
+  if (cleanNote) side.appendChild(cleanNote);
   /* A SKIPPED CARD HAS NOTHING IN THE TWO BOXES A MARKED ONE FILLS — no
      answer to show back, no feedback, because nothing was attempted. So
      without a word here it is a bare question sitting in a book of marked
@@ -26178,15 +26191,17 @@ function mistakeCard(m) {
     crop.title = 'Crop the picture down to just this question';
     crop.addEventListener('click', function () { openCrop(m.id); });
     foot.appendChild(crop);
-    /* 🧩 …and the whole thing read off the page instead. Offered ONLY on a
-       card that is still a photograph: on one already set out in blocks it
-       would spend a read to redo work that is done, which is the single
-       way this button can cost something and change nothing. */
+  }
+  /* ✨ …and the whole thing done again off the page: a question filed before
+     v1.107.0, or one left with the paper's own picture. Never offered where
+     it would spend a read to redo work that is done. */
+  if (mbRedoWanted([m]).length) {
+    var again = MistakeClean.pure.keptOf(m) > 0;
     var redo = document.createElement('button');
     redo.className = 'btn btnSm';
-    redo.textContent = _mbRedoBusy ? '🧩 …' : '🧩 Set it out';
-    redo.disabled = _mbRedoBusy;
-    redo.title = 'Read the question off the page and cut its figures out, the way a question is added in the Science portal';
+    redo.textContent = again ? 'Redraw the picture again' : 'Clean up this question';
+    redo.title = again ? 'Try once more to redraw the picture in clean black and white'
+      : 'Cut the question out of its page and redraw its pictures in clean black and white';
     redo.addEventListener('click', function () { mbRedo([m.id]); });
     foot.appendChild(redo);
   }
@@ -26208,6 +26223,8 @@ function mistakeCard(m) {
   del.addEventListener('click', function () { deleteMistake(m.id); });
   foot.appendChild(del);
   card.appendChild(foot);
+  card._m = m;
+  card._sig = mistakeCardSig(m);
   return card;
 }
 
@@ -26288,6 +26305,16 @@ var MIST_SEARCH_MAX = 80;
    a sixth axis is one line rather than a sixth global nobody wires into
    `mistakesShown`. */
 var mistFilter = 'open';          // the status chips — the name the rest of the file already uses
+var MIST_NO_LEVEL = '~nolevel';
+var mistLevel = 'all';
+/* 📅 DATE ADDED: 'all', a stretch ending today, or 'range' with the two days
+   the student picked ('YYYY-MM-DD' as the browser's own date box gives them,
+   read as THEIR days and never as UTC, or a question marked before 8 in the
+   morning in Singapore would belong to yesterday). */
+var MIST_DATES = [['all', 'Any time'], ['today', 'Today'], ['week', 'Last 7 days'], ['month', 'Last 30 days'], ['range', 'Choose dates']];
+var mistDate = 'all';
+var mistFrom = '';
+var mistTo = '';
 var mistSubject = 'all';
 var mistTopic = 'all';
 var mistLo = 'all';
@@ -26307,7 +26334,13 @@ var mistQuery = '';
    filters is about work that is out of sight, and a sort has put none of it
    there. It is remembered NOWHERE, the rule the filters already follow —
    one rule for the whole bar rather than two. */
-var MIST_SORTS = [['topic', '📚 By topic'], ['new', '🕒 Newest first']];
+var MIST_SORTS = [
+  ['topic', 'Topic'],
+  ['new', 'Date added: newest first'],
+  ['old', 'Date added: oldest first'],
+  ['level', 'Level'],
+  ['subject', 'Subject']
+];
 var mistSort = 'topic';
 
 /* 🕳 A BLANK THE STUDENT WENT PAST. The ONE predicate every surface in
@@ -26366,6 +26399,39 @@ function mistTopicLabel(m) {
   return p.topic || 'Not on the syllabus list';
 }
 
+/* A level the app teaches, or "no level": a worksheet filed before levels
+   were asked for, or one set for two levels at once. */
+function mistLevelKey(m) {
+  var l = String((m && m.level) || '');
+  return LEVELS.indexOf(l) >= 0 ? l : MIST_NO_LEVEL;
+}
+function mistLevelLabel(key) { return key === MIST_NO_LEVEL ? 'No level' : levelLabel(key); }
+function mistLevelRank(key) { var i = LEVELS.indexOf(key); return i < 0 ? LEVELS.length : i; }
+
+function mistDayStart(day, plus) {
+  var at = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(day || ''));
+  return at ? new Date(+at[1], +at[2] - 1, +at[3] + (plus || 0)).getTime() : 0;
+}
+/* [from, to) in milliseconds for one choice; 0 is "no limit on that side".
+   A range picked back to front is read the way it was meant. */
+function mistDateBounds(which, now) {
+  var d = now ? new Date(now) : new Date();
+  function back(n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() - n).getTime(); }
+  if (which === 'today') return [back(0), 0];
+  if (which === 'week') return [back(6), 0];
+  if (which === 'month') return [back(29), 0];
+  if (which !== 'range') return [0, 0];
+  var a = mistFrom, b = mistTo;
+  if (a && b && a > b) { a = mistTo; b = mistFrom; }
+  return [mistDayStart(a), mistDayStart(b, 1)];
+}
+function mistDateHit(m, which, now) {
+  var span = mistDateBounds(which, now);
+  if (!span[0] && !span[1]) return true;
+  var at = stampOf(m && m.createdAt);
+  return !!at && at >= span[0] && (!span[1] || at < span[1]);
+}
+
 /* WHAT THE SEARCH READS. Everything the card can SHOW, so a student
    typing a word they remember seeing finds the card that shows it — the
    question, what they wrote, what the buddy said, the paper's own name,
@@ -26413,6 +26479,10 @@ function mistMatches(m, terms, upTo) {
   var stage = upTo || 'all';
   var statusOk = mistFilter === 'all' ? true : mistFilter === 'done' ? !!m.cleared : !m.cleared;
   if (!statusOk) return false;
+  if (stage === 'date') return true;
+  if (!mistDateHit(m, mistDate)) return false;
+  if (stage === 'level') return true;
+  if (mistLevel !== 'all' && mistLevelKey(m) !== mistLevel) return false;
   if (stage === 'subject') return true;
   if (mistSubject !== 'all' && mistSubjectKey(m) !== mistSubject) return false;
   if (stage === 'topic') return true;
@@ -26440,12 +26510,23 @@ function mistCompare(a, b) {
      still reading "Newest first". The stamp is the fact; `_i` is only the
      tie-break, which is what keeps two questions filed in the same marking
      run in PAPER order under it. */
-  if (mistSort === 'new') {
+  function age(way) {
     var sa = stampOf(a && a.createdAt), sb = stampOf(b && b.createdAt);
-    if (sa !== sb) return sb - sa;
-    return a._i - b._i;
+    if (sa === sb) return a._i - b._i;
+    if (!sa || !sb) return sa ? -1 : 1;      // a stamp that will not read is last, either way round
+    return sa > sb ? -way : way;
   }
+  if (mistSort === 'new') return age(1);
+  if (mistSort === 'old') return age(-1);
   var ra = mistSubjectRank(mistSubjectKey(a)), rb = mistSubjectRank(mistSubjectKey(b));
+  /* 🎚 BY LEVEL is level, then subject, then newest first; BY SUBJECT is the
+     same the other way round. Each is a list of papers, not of the syllabus:
+     a topic order inside it would be a third thing nobody asked for. */
+  if (mistSort === 'level' || mistSort === 'subject') {
+    var la = mistLevelRank(mistLevelKey(a)), lb = mistLevelRank(mistLevelKey(b));
+    var by = mistSort === 'level' ? (la - lb || ra - rb) : (ra - rb || la - lb);
+    return by || age(1);
+  }
   if (ra !== rb) return ra - rb;
   var pa = mistPlace(a), pb = mistPlace(b);
   if (pa.order !== pb.order) return (pa.order === Infinity ? 1e12 : pa.order) - (pb.order === Infinity ? 1e12 : pb.order);
@@ -26467,32 +26548,38 @@ function mistakesShown() {
 /* The sections, cut out of that SAME ordered list. PURE, and it neither
    filters nor re-sorts: a group that quietly dropped a card would be a
    book that prints more questions than it shows. */
-function mistGroups(list, flat) {
-  /* 🕒 NEWEST FIRST IS ONE LIST AND IS NEVER GROUPED. Cut into subjects
+function mistGroups(list, how) {
+  /* 🕒 BY DATE IS ONE LIST AND IS NEVER GROUPED. Cut into subjects
      and topics, the card the student opened the book to see is buried under
      whichever heading it happens to belong to — which is the whole thing
      this sort exists to avoid. One section with one nameless group is what
      `renderMistList` already draws with no headings at all (`manySubjects`
      and `manyTopics` are both false), so the flat list costs no second
      renderer. It still FILTERS NOTHING: same list in, same list out. */
+  var flat = how === 'new' || how === 'old';
   if (flat) {
     var items = (list || []).slice();
     if (!items.length) return [];
     return [{ key: '~all', label: '', n: items.length,
               topics: [{ key: '~all', label: '', items: items }] }];
   }
+  /* The outer heading and the inner one, by what the list is sorted on. */
+  var bySubject = [mistSubjectKey, function (m) { return mistSubjectLabel(mistSubjectKey(m)); }];
+  var byLevel = [mistLevelKey, function (m) { return mistLevelLabel(mistLevelKey(m)); }];
+  var outer = how === 'level' ? byLevel : bySubject;
+  var inner = how === 'level' ? bySubject : how === 'subject' ? byLevel : [mistTopicKey, mistTopicLabel];
   var out = [], bySub = {};
   (list || []).forEach(function (m) {
-    var sk = mistSubjectKey(m);
+    var sk = outer[0](m);
     var sub = bySub['#' + sk];
     if (!sub) {
-      sub = bySub['#' + sk] = { key: sk, label: mistSubjectLabel(sk), n: 0, topics: [], byTopic: {} };
+      sub = bySub['#' + sk] = { key: sk, label: outer[1](m), n: 0, topics: [], byTopic: {} };
       out.push(sub);
     }
-    var tk = mistTopicKey(m);
+    var tk = inner[0](m);
     var top = sub.byTopic['#' + tk];
     if (!top) {
-      top = sub.byTopic['#' + tk] = { key: tk, label: mistTopicLabel(m), items: [] };
+      top = sub.byTopic['#' + tk] = { key: tk, label: inner[1](m), items: [] };
       sub.topics.push(top);
     }
     top.items.push(m);
@@ -26513,6 +26600,20 @@ function mistFacet(upTo, keyOf, labelOf) {
     seen[k].n++;
   });
   return out;
+}
+function mistLevelFacet() {
+  return mistFacet('level', mistLevelKey, function (m) { return mistLevelLabel(mistLevelKey(m)); })
+    .sort(function (a, b) { return mistLevelRank(a.key) - mistLevelRank(b.key); });
+}
+/* Every stretch is always offered, with what it would show beside it: a
+   picker whose "Today" came and went would read as broken. */
+function mistDateFacet() {
+  var terms = mistSearchTerms();
+  var pool = mistakes.filter(function (m) { return mistMatches(m, terms, 'date'); });
+  return MIST_DATES.map(function (d) {
+    var counted = d[0] !== 'all' && d[0] !== 'range';
+    return { key: d[0], label: d[1] + (d[0] === 'range' ? '…' : ''), n: counted ? pool.filter(function (m) { return mistDateHit(m, d[0]); }).length : null };
+  });
 }
 function mistSubjectFacet() {
   return mistFacet('subject', mistSubjectKey, function (m) { return mistSubjectLabel(mistSubjectKey(m)); })
@@ -26552,15 +26653,21 @@ function mistLoFacet() {
    Done on every render, for the reason `pracPruneSel` is: a path added
    later is covered without being told. */
 function mistPruneFilters() {
+  if (mistLevel !== 'all' && !mistLevelFacet().some(function (f) { return f.key === mistLevel; })) mistLevel = 'all';
   if (mistSubject !== 'all' && !mistSubjectFacet().some(function (f) { return f.key === mistSubject; })) mistSubject = 'all';
   if (mistTopic !== 'all' && !mistTopicFacet().some(function (f) { return f.key === mistTopic; })) mistTopic = 'all';
   if (mistLo !== 'all' && !mistLoFacet().some(function (f) { return f.key === mistLo; })) mistLo = 'all';
   if (mistGap !== 'all' && !mistGapFacet().some(function (f) { return f.key === mistGap; })) mistGap = 'all';
 }
+/* "Choose dates" with neither day chosen yet hides nothing. */
+function mistDateNarrows() { return mistDate !== 'all' && (mistDate !== 'range' || !!(mistFrom || mistTo)); }
+function mistAnyWhen() { mistLevel = 'all'; mistDate = 'all'; mistFrom = ''; mistTo = ''; }
 function mistFiltered() {
-  return mistSubject !== 'all' || mistTopic !== 'all' || mistLo !== 'all' || mistGap !== 'all' || !!mistSearchTerms().length;
+  return mistLevel !== 'all' || mistDateNarrows() || mistSubject !== 'all' || mistTopic !== 'all' || mistLo !== 'all' || mistGap !== 'all' || !!mistSearchTerms().length;
 }
 function mistClearFilters() {
+  mistAnyWhen();
+  if (document.activeElement && $('mistFilters') && $('mistFilters').contains(document.activeElement)) document.activeElement.blur();
   mistSubject = 'all'; mistTopic = 'all'; mistLo = 'all'; mistGap = 'all'; mistQuery = '';
   renderMistakes();
 }
@@ -26568,6 +26675,7 @@ function mistClearFilters() {
    subject and topic — a sign error in fractions and one in ratio are the
    same habit, and seeing them side by side is the lesson. */
 function mistFilterGap(key) {
+  mistAnyWhen();
   mistSubject = 'all'; mistTopic = 'all'; mistLo = 'all'; mistGap = key || 'all';
   if (mistFilter === 'done') mistFilter = 'open';
   renderMistakes();
@@ -26651,10 +26759,12 @@ function gapHintBlock() {
    way to ask "what else did I get wrong on this?", and the reason the
    chips are buttons rather than labels. */
 function mistFilterTopic(key) {
+  mistAnyWhen();
   mistSubject = 'all'; mistTopic = key; mistLo = 'all';
   renderMistakes();
 }
 function mistFilterLo(key) {
+  mistAnyWhen();
   mistSubject = 'all'; mistTopic = 'all'; mistLo = key;
   renderMistakes();
 }
@@ -26672,7 +26782,15 @@ function pracSelectedIds() {
 }
 function pracToggle(id) {
   if (pracSel[id]) delete pracSel[id]; else pracSel[id] = 1;
-  renderMistakes();
+  /* One tick changes one card and the counts on the buttons, nothing else. */
+  Array.prototype.forEach.call(document.querySelectorAll('.mistCard'), function (c) {
+    if (c.dataset.mid !== id) return;
+    c.classList.toggle('picked', !!pracSel[id]);
+    var box = c.querySelector('.mistPick input');
+    if (box) box.checked = !!pracSel[id];
+    if (c._m) c._sig = mistakeCardSig(c._m);
+  });
+  renderMistTools(mistakesShown());
 }
 function pracSelectAll(on) {
   pracSel = {};
@@ -32247,12 +32365,7 @@ function freshRosterPatch(sheetIds, whole, del, stamp) {
 
 /* Every file a mistake owns — the card's picture and each block figure. */
 function freshMistakePaths(m) {
-  var out = [];
-  if (m && m.imagePath) out.push(m.imagePath);
-  (typeof mistakeBlocks === 'function' ? mistakeBlocks(m) : []).forEach(function (b) {
-    if (b && b.path && out.indexOf(b.path) === -1) out.push(b.path);
-  });
-  return out;
+  return mcPaths(m);
 }
 
 /* Every mistake, not just the 300 the book shows. */
@@ -39375,6 +39488,12 @@ if (auth) auth.onAuthStateChanged(async function (user) {
   aiEngineStopShared();
   worksheets = [];
   mistakes = [];
+  mistUnread = false;
+  mcReset();
+  /* Nor may the last pupil's search or filters hide the next one's book. */
+  mistAnyWhen();
+  mistFilter = 'open'; mistSort = 'topic'; mistSubject = 'all'; mistTopic = 'all'; mistLo = 'all'; mistGap = 'all'; mistQuery = '';
+  pracSel = {};
   // One account's students must never decide what the next person to sign in
   // on the same device is shown — and the list must WAIT for whoever this
   // account turns out to be rather than painting itself against nobody.
@@ -39400,7 +39519,7 @@ if (auth) auth.onAuthStateChanged(async function (user) {
     });
     /* 🖼 …and the pictures of anything filed before the links were kept.
        Nothing waits on it and nothing fails because of it. */
-    loadMistakes().then(mistakeMirrorCatchUp, function () {});
+    loadMistakes().then(function () { mistakeMirrorCatchUp(); mcSweep(); }, function () {});
     usageStart(user);
     usageNote('signin');
     try { paperListSoon(); } catch (e) { /* the paste road works without it */ }
@@ -40830,7 +40949,7 @@ try {
    showing anybody: the crop is already in hand and the question is filed
    exactly as it would have been before any of this existed.
    ===================================================================== */
-const AI_IMAGE_MODELS = ["gemini-3.1-flash-image-preview", "gemini-2.5-flash-image"];
+const AI_IMAGE_MODELS = ["gemini-nano-banana-3", "gemini-nano-banana-2.1", "gemini-3.1-flash-image"];
 let geminiImageModels = [];
 try {
   const _imgAi = getAI(app, { backend: new GoogleAIBackend() });
@@ -40859,20 +40978,21 @@ function _openAiImagePossible() {
 }
 /* The server lets a student START one picture every 1.2 s
    (`MIN_OPENAI_IMAGE_INTERVAL_MS` in polymathlc/math) and refuses a second
-   inside that gap, so the figures of one worksheet go up ONE AT A TIME with
-   the gap kept here, rather than the second one marking the route down. */
+   inside that gap, so the figures of one worksheet START one at a time with
+   the gap kept here, rather than the second one marking the route down. Only
+   the STARTS wait (v1.107.0): a picture takes the best part of a minute, and
+   three questions being cleaned up used to stand in line for the whole of it. */
 const OPENAI_IMAGE_GAP_MS = 1300;
 let _openAiImageQueue = Promise.resolve();
 let _openAiImageLastAt = 0;
 function _askOpenAiImage(prompt, ref) {
-  const run = _openAiImageQueue.then(async () => {
+  const turn = _openAiImageQueue.then(async () => {
     const wait = _openAiImageLastAt + OPENAI_IMAGE_GAP_MS - Date.now();
     if (wait > 0) await new Promise(r => setTimeout(r, wait));
-    try { return await _askOpenAiImageOnce(prompt, ref); }
-    finally { _openAiImageLastAt = Date.now(); }
+    _openAiImageLastAt = Date.now();
   });
-  _openAiImageQueue = run.catch(() => {});
-  return run;
+  _openAiImageQueue = turn;
+  return turn.then(() => _askOpenAiImageOnce(prompt, ref));
 }
 async function _askOpenAiImageOnce(prompt, ref) {
   const m = /^data:(image\/[a-z0-9.+-]+);base64,/i.exec(String(ref || ""));
@@ -40926,21 +41046,22 @@ function _inlineImage(result) {
   return null;
 }
 
-/* Redraw a picture: a data: URL in, a data: URL out. It THROWS when no
-   route answered — the caller decides what that costs, and the only
-   caller in this app decides it costs the clean-up and never the
-   question. */
-window.askGeminiImage = async function askGeminiImage(prompt, ref) {
+/* Redraw a picture: a data: URL in, `{ url, engine, model }` out. It THROWS
+   when no route answered; what that costs is the caller's to decide.
+   `avoid` names the engine whose last go at this very picture changed
+   something, so the second go is the other one's. */
+window.redrawPicture = async function redrawPicture(prompt, ref, opts) {
+  const avoid = (opts && opts.avoid) || "";
   let last = null;
-  if (_openAiImagePossible()) {
-    try { return await _askOpenAiImage(prompt, ref); }
+  if (avoid !== "openai" && _openAiImagePossible()) {
+    try { return { url: await _askOpenAiImage(prompt, ref), engine: "openai", model: _imageLastModel }; }
     catch (e) {
       last = e;
       console.warn("ChatGPT Images (" + OPENAI_IMAGE_MODEL + ") refused", e);
       if (_openAiImageRouteFault(e)) _openAiImageDownUntil = Date.now() + OPENAI_IMAGE_DOWN_MS;
     }
   }
-  if (!geminiImageModels.length) throw last || new Error("no image model is available in this project");
+  if (avoid === "gemini" || !geminiImageModels.length) throw last || new Error("no image model is available in this project");
   const parts = [prompt];
   const m = /^data:(image\/[a-z0-9.+-]+);base64,/i.exec(String(ref || ""));
   if (m) parts.push({ inlineData: { mimeType: m[1], data: String(ref).split(",")[1] || "" } });
@@ -40948,13 +41069,17 @@ window.askGeminiImage = async function askGeminiImage(prompt, ref) {
     try {
       const out = await geminiImageModels[i].generateContent(parts);
       const img = _inlineImage(out);
-      if (img) { _imageLastModel = AI_IMAGE_MODELS[i]; return "data:" + (img.mimeType || "image/png") + ";base64," + img.data; }
+      if (img) {
+        _imageLastModel = AI_IMAGE_MODELS[i];
+        return { url: "data:" + (img.mimeType || "image/png") + ";base64," + img.data, engine: "gemini", model: AI_IMAGE_MODELS[i] };
+      }
       const said = out?.response?.text ? out.response.text() : "";
       throw new Error(said || "the model did not return a picture");
     } catch (e) { last = e; console.warn("image model " + AI_IMAGE_MODELS[i] + " refused", e); }
   }
   throw last || new Error("picture clean-up failed");
 };
+window.askGeminiImage = async function askGeminiImage(prompt, ref) { return (await window.redrawPicture(prompt, ref)).url; };
 
 /* =====================================================================
    🎙️ TRANSCRIPTION — ONE MODEL, ONE DOOR
@@ -41327,6 +41452,32 @@ async function _askStreamHeaders() {
   } catch (e) { throw _askRouteFault(String((e && e.message) || e), true); }
   finally { clearTimeout(timer); }
 }
+/* ✨ ONE STEP OF A MISTAKE'S CLEAN-UP, on the server (v1.107.0): the reading,
+   the second look at a crop, or the check on a redraw. The words and the
+   models are the server's (functions/mistake-clean-service.js); this sends
+   pictures and gets JSON back. It throws with `kind` saying what the line
+   should do about it: 'cap' is the day's allowance, everything else 'later'. */
+const MISTAKE_CLEAN_ENDPOINT = "https://us-central1-mathgen--app.cloudfunctions.net/studyBuddyMistake";
+const MISTAKE_CLEAN_MS = { read: 235000, refine: 120000, compare: 120000 };
+window.mistakeCleanAsk = async function mistakeCleanAsk(action, payload) {
+  const fault = (message, kind) => Object.assign(new Error(message), { kind: kind || "later" });
+  let headers;
+  try { headers = await _askStreamHeaders(); } catch (e) { throw fault(String((e && e.message) || e)); }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), MISTAKE_CLEAN_MS[action] || 120000);
+  try {
+    const res = await fetch(MISTAKE_CLEAN_ENDPOINT, { method: "POST", headers, signal: controller.signal, body: JSON.stringify(Object.assign({}, payload, { action })) });
+    let body = null;
+    try { body = await res.json(); } catch (e) { /* a proxy's own page, below */ }
+    if (!res.ok) {
+      const code = (body && body.error && body.error.code) || "http_" + res.status;
+      throw fault("clean-up " + action + ": " + code, code === "daily_cap" ? "cap" : "later");
+    }
+    if (!body || !body.result || typeof body.result !== "object") throw fault("clean-up " + action + ": no answer");
+    return body;
+  } catch (e) { throw e && e.kind ? e : fault(String((e && e.message) || e)); }
+  finally { clearTimeout(timer); }
+};
 async function _aiStreamAsk(prompt, opts, extra) {
   aiThrowIfAborted(opts.signal);
   const media = (opts.images || []).filter(m => m && m.data).map(m => ({ mimeType: m.mimeType || "image/jpeg", data: m.data }));
@@ -41683,12 +41834,12 @@ async function askGeminiDirect(prompt, { maxOutputTokens = 512, temperature = 0.
 
 <script src="tutor-focus.js?v=1.57.0"></script>
 <script src="functions/fast-tutor-intents.js?v=1.57.0"></script>
-<script src="fast-tutor.js?v=1.106.2"></script>
+<script src="fast-tutor.js?v=1.107.0"></script>
 <script src="consult-answer.js?v=1.69.0"></script>
 <script src="consult.js?v=1.65.0"></script>
 <script src="adventure-ui.js?v=1.54.0"></script>
 <script src="adventure.js?v=1.54.0"></script>
-<script src="premium.js?v=1.106.2"></script>
+<script src="premium.js?v=1.107.0"></script>
 <!-- 📲 The Polymath install kit (v2.0.0): byte for byte the file every Polymath app carries. Its ?v= is
      the KIT's version, not APP_VERSION, so a kit update reaches phones at once. Classic + defer, never a module. -->
 <script defer src="pwa-install.js?v=2.0.0" data-app-name="Polymath Study Buddy" data-app-key="tutor" data-app-icon="assets/app-icons/icon-192.png" data-accent="#5E35B1" data-sw="sw.js" data-floating="auto"></script>
