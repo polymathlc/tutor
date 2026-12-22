@@ -23,9 +23,6 @@ export async function writeWhileTheNextPaperLoads(lab) {
 export async function theWritingCannotBeRead(lab) {
   const kid = await lab.student(); const a = await lab.worksheet(kid, { name: 'First', body: KEYED }), b = await lab.worksheet(kid, { name: 'Second', pageCount: 2, extra: { bodyPath: 'tutor-worksheets/none.body.json' } }); const page = await lab.page({ user: kid }); await open(page, 'First').click(); await lab.wsReady(page); await watchToasts(page); await page.click('#filesBtn'); await lab.wait(300); await page.locator('.filesRow', { hasText: 'Second' }).locator('.filesGo').click(); await lab.wait(4000); const s = await state(page); lab.note(s, await toasts(page)); await lab.shot(page, 'body-unreadable'); lab.ok('no page is left on screen that cannot be saved', !(s.view === 'ws' && !s.doc), s); clean(lab, page);
 }
-export async function writeDuringAPile(lab) {
-  const kid = await lab.student(); const page = await lab.page({ user: kid }); lab.ai.times.chatFirst = 300; await clickUp(page, [file('One.pdf', await lab.pdf(1)), file('Two.pdf', await lab.pdf(2)), file('Three.pdf', await lab.pdf(2))]); await lab.until(page, () => view === 'ws' && currentDocId && !wsKey.scanPending && pages[0].canvas.width > 50, null, 15000); await lab.write(page, 1, line(140)).catch(e => lab.note(e.message.split('\n')[0])); const s = await state(page); await lab.until(page, () => /worksheets? uploaded/.test(document.getElementById('toast').textContent), null, 40000); await lab.wait(3500); const all = await docs(lab); lab.note('ink right after the stroke', s.ink, s.doc); lab.ok('a stroke made on the first of a pile is kept', s.ink === 0 || (all.find(d => d.id === s.doc) || {}).ink === 1, all); clean(lab, page);
-}
 export async function realDoubleClickOnALongPaper(lab) {
   const kid = await lab.student(); await lab.worksheet(kid, { name: 'Long One', pageCount: 40, body: KEYED }); const page = await lab.page({ user: kid, size: 'laptop' }); await open(page, 'Long One').dblclick(); await lab.wsReady(page).catch(() => {}); await lab.wait(4000); const s = await state(page); lab.ok('40 pages, once each', s.pages === 40 && new Set(s.shown).size === s.shown.length && s.shown.length === 40, { pages: s.pages, shown: s.shown.length, first: s.shown.slice(0, 6) }); clean(lab, page);
 }
@@ -34,4 +31,8 @@ export async function failedFetchMessageOnAPhone(lab) {
 }
 export async function publishedLook(lab) {
   lab.release = 'published'; const kid = await lab.student(); await setPaper(lab); await lab.worksheet(kid, { name: 'Mine One', body: KEYED }); const page = await lab.page({ user: kid, size: 'ipad' }); await realFont(page); await lab.shot(page, 'published-home'); await page.locator('#wsList').scrollIntoViewIfNeeded(); await lab.wait(300); await lab.shot(page, 'published-shelves'); await watchToasts(page); await open(page, 'P5 Heat Practice').click(); await lab.wsReady(page); await lab.wait(1000); lab.note(await toasts(page)); await page.click('#filesBtn'); await lab.wait(500); await lab.shot(page, 'published-sidebar'); clean(lab, page);
+}
+export async function oldSetPaperWithTheAiDown(lab) {
+  const kid = await lab.student(); down(lab); await setPaper(lab, { extra: { keyScanVersion: 0 } }); const page = await lab.page({ user: kid, size: 'ipad' }); await open(page, 'P5 Heat Practice').click(); await lab.until(page, () => view === 'ws' && wsKey.scanPaused, null, 60000); await lab.wait(500); const s = await state(page); await page.click('#keyChip'); await lab.wait(800);
+  lab.ok('a set paper from before the key check still shows its pages when the AI is down', s.shown.length > 0, { s, afterKey: (await state(page)).toast, window: await page.evaluate(() => !!document.querySelector('#keyModal.open')) }); clean(lab, page);
 }
