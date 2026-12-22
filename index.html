@@ -4588,8 +4588,6 @@ function toast(msg, ms) {
   clearTimeout(toastTimer);
   if (!msg) { t.classList.remove('show'); return; }    // '' takes the last one away, not an empty box
   t.textContent = msg;
-  clearTimeout(toastTimer);
-  if (!msg) { t.classList.remove('show'); return; }      // or an empty black box stands there until its time is up
   t.classList.add('show');
   toastTimer = setTimeout(function () { t.classList.remove('show'); }, ms || 2800);
 }
