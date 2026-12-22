@@ -1,4 +1,4 @@
-import { setup, tab, tapPaper, askHint, hintDone, gate, waitFor, HINT, WORK, MODEL, toastText, saved, clean } from '../h.mjs';
+import { setup, tab, tapPaper, askHint, hintDone, gate, waitFor, HINT, WORK, MODEL, toastText, saved, clean, withWork } from '../h.mjs';
 const setLevel = async (lab, page, words) => { await page.locator('#gradeGrid').getByText(words, { exact: true }).first().click(); await page.click('#gradeSave'); await lab.wait(900); };
 
 export async function ladderMaths(lab) {
@@ -21,7 +21,7 @@ export async function askedRungsFollowLevel(lab) {
   const levels = ['nudge', 'concepts', 'method', 'answer'];
   const { page, ids } = await setup(lab, { sheets: levels.map(guidance => ({ guidance, name: guidance })), open: false });
   for (const [i, g] of levels.entries()) {
-    await lab.openWs(page, ids[i]); lab.ai.log = [];
+    await lab.openWs(page, ids[i]); lab.ai.log = []; withWork(lab);
     await askHint(lab, page); await hintDone(lab, page);
     const req = lab.ai.log.find(l => l.kind === 'chat' && HINT(l.body.messages[0].content)), said = req.body.messages[1].content.map(c => c.text || '').join('\n');
     const asked = levels.filter(k => said.includes('key "' + k + '"'));

@@ -2,7 +2,7 @@
 export const KEY = { pages: [], rows: [], path: '', name: '', scanned: true, shared: false, scanVersion: 2, scanCursor: 0, scanFound: [], scanPending: false, scanHoldFrom: 1, manualShown: [] };
 export const body = (o = {}) => ({ annotations: [], hints: [], marking: { items: [], runAt: null, unread: [] }, chat: [], key: KEY, ...o });
 let pdf;
-export async function setup(lab, { sheets = [{}], size = 'ipadWide', open = true, engine, touch, init, permissions, level = 'P5' } = {}) {
+export async function setup(lab, { sheets = [{}], size = 'ipadWide', open = true, engine = 'webkit', touch, init, permissions, level = 'P5' } = {}) {
   pdf = pdf || await lab.pdf(2);
   const kid = await lab.student({ level });
   const ids = [];
@@ -37,3 +37,7 @@ export const HINT = s => s.includes('who is stuck on ONE'), CHAT = s => s.starts
 export const toastText = page => page.evaluate(() => { const t = document.getElementById('toast'); return t.classList.contains('show') ? t.textContent : ''; });
 export const saved = async (lab, id) => { const d = (await lab.db.collection('tutorWorksheets').doc(id).get()).data(); return d && d.body ? JSON.parse(d.body) : null; };
 export const clean = (lab, page) => lab.ok('no script errors', !page.errors.length, page.errors);
+// The stand-in's working, ending in a "?" as every level below "Full answers" needs.
+export const withWork = lab => { if (lab.ai.worked) return; lab.ai.worked = true; const real = lab.ai.chat; lab.ai.chat = async (b, e) => { const r = await real(b, e); if (!HINT(String(b.messages[0].content))) return r; const o = JSON.parse(r); o.work = { at: [300, 560], lines: ['3 groups = 72', '1 group = 72 ÷ 3', '1 group = ?'] }; return JSON.stringify(o); }; };
+export const at = (page, sel) => page.evaluate(s => { const n = [...document.querySelectorAll(s)].at(-1); if (!n) return 'missing'; const r = n.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { box: [r.left, r.top, r.right, r.bottom].map(Math.round), free: !!t && (n === t || n.contains(t)), on: t && (t.closest('[id]') || t).id }; }, sel);
+export const keyboard = (page, kb) => page.evaluate(k => { const f = new EventTarget(); Object.assign(f, { height: innerHeight - k, width: innerWidth, scale: 1, offsetTop: 0, offsetLeft: 0 }); Object.defineProperty(window, 'visualViewport', { value: f, configurable: true }); appFitSync(); }, kb);

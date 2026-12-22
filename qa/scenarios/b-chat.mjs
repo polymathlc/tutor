@@ -46,7 +46,7 @@ export async function brokenHintReply(lab) {
   } clean(lab, page);
 }
 export async function draftSurvives(lab) {
-  const { page } = await setup(lab); await tab(page, 'chat');
+  const { page } = await setup(lab, { engine: 'chromium' }); await tab(page, 'chat');
   await typeIn(page, 'Why do we'); await tab(page, 'hints'); await tab(page, 'chat');
   lab.ok('a half-typed question is there after looking at Hints', await page.inputValue('#chatInput') === 'Why do we', await page.inputValue('#chatInput'));
   await typeIn(page, 'Why do we divide'); await page.click('#chatMicBtn'); await lab.until(page, () => voice.on); await lab.wait(1200); await lab.shot(page, 'recording'); await page.click('#voiceStopBtn');
@@ -61,7 +61,7 @@ export async function draftSurvives(lab) {
   const req = lab.ai.log.filter(l => l.kind === 'chat').at(-1).body; lab.note('snip request', JSON.stringify(req.messages[1].content.map(c => c.text || 'IMG')).slice(0, 700)); clean(lab, page);
 }
 export async function chineseEnter(lab) {
-  const { page } = await setup(lab, { sheets: [{ subject: 'chinese', level: '', name: '华文练习' }] }); await tab(page, 'chat'); await page.click('#chatInput');
+  const { page } = await setup(lab, { engine: 'chromium', sheets: [{ subject: 'chinese', level: '', name: '华文练习' }] }); await tab(page, 'chat'); await page.click('#chatInput');
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Input.imeSetComposition', { text: 'zhengfa', selectionStart: 7, selectionEnd: 7 }); await lab.wait(100);
   // the Enter that picks the word out of the pinyin list
@@ -80,7 +80,7 @@ export async function lockedLevelTold(lab) {
 }
 /* Recording on one worksheet, then moving to another. */
 export async function recordingFollowsToOtherWorksheet(lab) {
-  const { page, ids } = await setup(lab, { sheets: [{ name: 'Paper A' }, { name: 'Paper B' }] });
+  const { page, ids } = await setup(lab, { engine: 'chromium', sheets: [{ name: 'Paper A' }, { name: 'Paper B' }] });
   await page.click('#speakToolBtn'); await tapPaper(lab, page, 1, 200, 200); await lab.until(page, () => voice.on); await lab.wait(500); await lab.shot(page, 'speak-recording');
   await page.click('#backBtn'); await lab.wait(1200); await lab.shot(page, 'home-while-recording');
   const home = await page.evaluate(() => ({ on: voice.on, live: !!voice.stream && voice.stream.getTracks().some(t => t.readyState === 'live'), bar: document.getElementById('voiceBar').checkVisibility() }));
@@ -95,7 +95,7 @@ export async function micRefused(lab) {
   await page.evaluate(() => { window.__micErr = 'NotFoundError'; }); await page.click('#chatMicBtn'); await lab.wait(300); lab.note('none', await toastText(page)); clean(lab, page);
 }
 export async function silentAndFailedRecording(lab) {
-  const { page } = await setup(lab); await tab(page, 'chat');
+  const { page } = await setup(lab, { engine: 'chromium' }); await tab(page, 'chat');
   for (const [name, fn] of [['silence', () => ''], ['fails', () => { throw lab.ai.fail(500); }]]) { lab.ai.gemini = fn; await page.click('#chatMicBtn'); await lab.until(page, () => voice.on); await lab.wait(300); await page.click('#voiceStopBtn'); await lab.until(page, () => !voice.busy); lab.note(name, await toastText(page), await page.evaluate(() => document.getElementById('chatMicBtn').disabled)); }
   await page.click('#chatMicBtn'); await lab.until(page, () => voice.on); await page.click('#voiceCancelBtn'); await lab.wait(300); lab.note('thrown away', await toastText(page), await page.evaluate(() => [voice.on, voice.busy, !!voice.stream])); clean(lab, page);
 }
