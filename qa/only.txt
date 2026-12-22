@@ -1,7 +1,3 @@
-corners
-adventure2:everyPointCounted
-adventure2:oldBadgesAreNotNew
-adventure2:twoChildrenTwoSubjects
-links:theSamplePage
-server:theDailyLimits
-server:aGuestSpendsNothing
+corners:wordsStayWordsForAPupil
+corners:wordsStayWordsForTheTeacher
+newlook:asIGoCorners
