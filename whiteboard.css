@@ -37,15 +37,21 @@
 .wbWide { font-size: 13.5px; white-space: nowrap; }
 .wbInkBtn.on { background: #FFF3E0; border-color: #EF6C00; }
 .wbZoom { min-width: 44px; text-align: center; font-size: 12.5px; color: #555; font-variant-numeric: tabular-nums; }
-.wbSwatch { min-width: 28px; width: 28px; height: 28px; padding: 0; border-radius: 50%; background: var(--sw); }
-.wbSwatch:hover { background: var(--sw); filter: brightness(.95); }
-.wbSwatch.on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--wb-accent); background: var(--sw); }
+/* A colour is a disc inside its button, so the ring round the one in hand has
+   room and no two colours touch — at a finger's size too. */
+.wbSwatch, .wbSwatch:hover, .wbSwatch.on { background: transparent; border-color: transparent; }
+.wbSwatch { min-width: 36px; width: 36px; height: 36px; padding: 0; }
+.wbSwatch::before { content: ''; width: 24px; height: 24px; border-radius: 50%; background: var(--sw); box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+.wbSwatch:hover::before { filter: brightness(.92); }
+.wbSwatch.on::before { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--wb-accent); }
+.wbIcon { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.wbIco { display: inline-flex; }
 .wbSize { min-width: 32px; width: 32px; }
 .wbDot { display: block; border-radius: 50%; background: currentColor; }
 
 /* ---- The stage: an endless dotted sheet ---- */
 .wbStage {
-  position: relative; flex: 1 1 auto; min-height: 260px; overflow: hidden;
+  position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden;
   touch-action: none; outline: none; cursor: crosshair;
   background-color: #FBFBFE;
   background-image: radial-gradient(circle, var(--wb-dot) 1.2px, transparent 1.4px);
@@ -140,7 +146,7 @@
 
 .wbEmpty {
   position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); text-align: center;
-  max-width: 360px; color: #8A84A0; pointer-events: none; display: flex; flex-direction: column; gap: 6px;
+  max-width: 360px; color: #6B6580; pointer-events: none; display: flex; flex-direction: column; gap: 6px;
   font-size: 14px; line-height: 1.45;
 }
 .wbEmpty b { font-size: 17px; color: #5E5577; }
@@ -162,10 +168,27 @@
      the word is still the button's name (aria-label) and its tooltip. */
   .wbWide .wbWord { display: none; }
   .wbGroup + .wbGroup { border-left: 0; padding-left: 0; }
-  .wbBtn { min-width: 34px; height: 34px; }
+}
+/* A narrow or a short screen: ONE row of tools, swiped sideways as the
+   worksheet's are. In rows of their own they took 240 px of a phone, and on one
+   held sideways the bottom of the board was off the screen. (An iPad has room for
+   rows, and there every tool is seen at once.) */
+@media (max-width: 640px), (max-height: 560px) {
+  .wbBar {
+    flex-wrap: nowrap; flex: none; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; touch-action: pan-x;
+    padding: 6px 28px 6px 8px; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  }
+  .wbBar::-webkit-scrollbar { display: none; }
+  .wbGroup { flex-wrap: nowrap; flex: none; }
+}
+@media (max-height: 560px) {
+  .wbWide .wbWord { display: none; }
+  .wbBar { padding-top: 4px; padding-bottom: 4px; }
 }
 @media (pointer: coarse) {
   .wbBtn { min-width: 40px; height: 40px; }
+  .wbSwatch { width: 40px; }
   .wbHandle { width: 26px; height: 26px; right: -13px; bottom: -13px; }
 }
 @media print {

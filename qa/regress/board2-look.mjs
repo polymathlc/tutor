@@ -1,0 +1,32 @@
+/* How the board, the model suite, the practice buttons and the home page look and are pressed. */
+import { box, paper, quiet } from '../look-kit.mjs';
+import { mcq, openBook, newBoard } from '../practice-help.mjs';
+const ratio = (page, sel) => page.evaluate(s => { const n = [...document.querySelectorAll(s)].find(x => x.checkVisibility()), c = getComputedStyle(n), lum = t => { const v = t.match(/[\d.]+/g).slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }; const a = lum(c.color), b = lum(c.backgroundColor); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05); }, sel);
+export async function shortAndNarrowScreens(lab) {
+  const { page } = await paper(lab, { size: [844, 390], touch: true }); await page.evaluate(() => closeBuddy());
+  for (const [w, h] of [[844, 390], [683, 384], [390, 844]]) {
+    await page.setViewportSize({ width: w, height: h }); await page.evaluate(() => openModelStudio()); await lab.until(page, () => document.getElementById('msModal').classList.contains('open')); await lab.wait(250);
+    const m = await page.evaluate(() => { const f = document.querySelector('#msCard .canvas-frame').getBoundingClientRect(), s = document.querySelector('#msCard .msStage').getBoundingClientRect(), t = [...document.querySelectorAll('#msCard .tool-btn, #msModal .modalClose')].filter(n => n.checkVisibility()).map(n => n.getBoundingClientRect()); return { room: Math.round(Math.min(f.bottom, s.bottom, innerHeight) - Math.max(f.top, s.top)), rows: new Set([...document.querySelectorAll('#msCard .tool-btn')].map(n => Math.round(n.getBoundingClientRect().top))).size, small: t.filter(r => r.height < 40 || r.width < 40).length }; });
+    lab.ok(w + ' x ' + h + ': the model suite has one row of tools and a board to draw on', m.room >= 140 && m.rows === 1, m); lab.ok('…each a finger wide', !m.small, m.small); await page.evaluate(() => closeModelStudio());
+  }
+  await newBoard(lab, page);
+  for (const [w, h] of [[844, 390], [683, 384], [390, 844], [820, 1180]]) { await page.setViewportSize({ width: w, height: h }); await lab.wait(200); const s = await box(page, '.wbStage'), b = await box(page, '.wbBar'); lab.ok(w + ' x ' + h + ': all of the whiteboard is on the screen, and most of the screen is board', s.b <= h + 1 && s.h >= h * .6 && b.h <= (w === 820 ? 150 : 60), [s, b]); }
+  await page.setViewportSize({ width: 390, height: 844 }); await page.locator('.wbBar button[aria-label^="Save the board"]').scrollIntoViewIfNeeded(); const last = await box(page, '.wbBar button[aria-label^="Save the board"]'); lab.ok('the last tool is a swipe away', last.r <= 390 && last.l >= 0, last);
+  const look = await page.evaluate(() => { const c = [...document.querySelectorAll('.wbSwatch')].map(n => { const r = n.getBoundingClientRect(), d = parseFloat(getComputedStyle(n, '::before').width); return [r.left + (r.width - d) / 2, r.left + (r.width + d) / 2, r.width]; }); return { gap: Math.min(...c.slice(1).map((x, i) => x[0] - c[i][1])), hit: Math.min(...c.map(x => x[2])), emoji: [...document.querySelectorAll('.wbBar button')].filter(n => /\p{Extended_Pictographic}/u.test(n.textContent)).map(n => n.title), nameless: [...document.querySelectorAll('.wbBar button')].filter(n => !n.getAttribute('aria-label')).length }; });
+  lab.ok('the colours do not touch, and are 40 px to press', look.gap >= 8 && look.hit >= 40, look); lab.ok('the tools are drawn, and named', !look.emoji.length && !look.nameless, look); await lab.shot(page, 'board-phone'); quiet(lab, page);
+}
+export async function thePracticeButtons(lab) {
+  const kid = await lab.student(); await mcq(lab, kid.uid, 0); const page = await lab.page({ user: kid, size: 'ipad' }); await openBook(lab, page, 1); await page.evaluate(() => pracStart([mistakes[0].id])); await page.locator('#pracBody .cmq-opt').first().click();
+  const b = await box(page, '#pracBody .cmq-btn-check'), k = await ratio(page, '#pracBody .cmq-btn-check'); lab.ok('✓ Check answer can be read and pressed', k >= 4.5 && b.h >= 44, [k, b]); await page.evaluate(() => pracClose());
+  const same = await page.evaluate(() => ['.qpBookBtn', '#quickPracBtn'].map(s => document.querySelector(s)).filter(Boolean).map(n => getComputedStyle(n).backgroundColor)); lab.ok('⚡ Quick practice is one of the quiet buttons', same.length && same.every(c => c === 'rgb(255, 255, 255)'), same); quiet(lab, page);
+}
+export async function theHomePageHoldsStill(lab) {
+  const kid = await lab.student({ name: 'Ana' }), pdf = await lab.pdf(1); await lab.worksheet(kid, { pdf, pageCount: 1, name: 'Paper one' }); lab.fnDelay = 1500;
+  let ctx; for (const [visit, fail] of [['the first visit', 0], ['the next', 0], ['one with no adventure', 1]]) {
+    if (fail) lab.offlineFns.add('studyBuddyGame'); const page = await lab.page({ user: kid, size: 'ipad', signIn: false, ...(ctx ? { context: ctx } : {}) }); ctx = page.context();
+    await page.evaluate(() => { window.__tops = []; const t = () => { const c = document.querySelector('#wsList .wsCard'); if (c && c.checkVisibility()) { const y = Math.round(c.getBoundingClientRect().top + scrollY), l = __tops.at(-1); if (!l || Math.abs(l - y) > 4) __tops.push(y); } requestAnimationFrame(t); }; t(); });
+    await page.evaluate(u => { window.__qaUser = u; }, { sub: kid.sub, uid: kid.uid, email: kid.email, name: kid.name }); if (!await page.evaluate(() => !!currentUser)) await lab.signIn(page); await lab.until(page, f => document.querySelector('#wsList .wsCard') && (f ? document.querySelector('.adv-notice') : document.querySelector('.adv-hero')), fail, 15000); await lab.wait(300);
+    const t = await page.evaluate(() => __tops); lab.ok(visit + ': the first paper stays where it first appeared', t.length === 1, t); if (visit === 'the first visit') await lab.shot(page, 'home'); quiet(lab, page); await page.close(); }
+  lab.fnDelay = 0; lab.offlineFns.clear(); await lab.teacher(); const desk = await lab.page({ user: lab.TEACHER, size: 'phone' }); await lab.until(desk, () => document.querySelector('.adv-teacher-hero'));
+  const hole = await desk.evaluate(() => { const c = document.querySelector('.adv-teacher-hero').getBoundingClientRect(), b = [...document.querySelectorAll('.adv-teacher-hero button')].at(-1).getBoundingClientRect(); return Math.round(c.bottom - b.bottom); }); lab.ok('no empty hole on the teacher’s phone', hole < 60, hole); quiet(lab, desk);
+}

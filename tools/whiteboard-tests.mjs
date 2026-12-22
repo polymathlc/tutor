@@ -196,6 +196,53 @@ test('an older Study Buddy still opens a board saved now, and its boards still o
   assert.equal(old.strokes.length, 1); assert.equal(old.gone, undefined);
 });
 
+/* ---------------- two tabs of one device, one board ---------------- */
+const copy = (b, was, gone = []) => ({ board: b, base: was && P.baseOf(was), gone });
+function join(a, b) { const j = P.joinCopies(a, b), out = P.applyPatch({ ...a.board }, j.patch); return { j, out, s: out.strokes.map(x => x.id).sort(), i: out.items.map(x => x.id).sort(), texts: out.items.map(x => x.text).sort() }; }
+test('joinCopies: a line drawn in either tab is there, whichever tab is the later', () => {
+  const was = board([line('a')]), one = copy(board([line('a'), line('x')]), was), two = copy(board([line('a'), line('y')]), was);
+  assert.deepEqual(join(one, two).s, ['a', 'x', 'y']); assert.deepEqual(join(two, one).s, ['a', 'x', 'y']);
+});
+test('joinCopies: rubbed out in one tab is off, and the cloud is told', () => {
+  const was = board([line('a'), line('b')]), one = copy(board([line('a'), line('b'), line('x')]), was), two = copy(board([line('b')]), was);
+  for (const r of [join(one, two), join(two, one)]) { assert.deepEqual(r.s, ['b', 'x']); assert.deepEqual(P.withGone(P.forSave(r.out), r.j.base, r.j.gone).gone, ['a']); assert.ok(P.merge(r.out, was, r.j.base).extra); }
+});
+test('joinCopies: a tab that has not seen the newer lines does not take them off', () => {
+  const old = board([line('a')]), now = board([line('a'), line('b')]);
+  assert.deepEqual(join(copy(old, old), copy(now, now)).s, ['a', 'b']); assert.deepEqual(join(copy(now, now), copy(old, old)).s, ['a', 'b']);
+});
+test('joinCopies: a thing moved in one tab is moved; a note typed in in both keeps both texts', () => {
+  const was = board([line('a')], [note('n', 'heat')]);
+  for (const r of [join(copy(board([line('a', 50)], [note('n', 'heat')]), was), copy(was, was)), join(copy(was, was), copy(board([line('a', 50)], [note('n', 'heat')]), was))]) assert.equal(r.out.strokes[0].p[0], 50);
+  const both = join(copy(board([], [note('n', 'heat rises')]), was), copy(board([], [note('n', 'heat is energy')]), was));
+  assert.deepEqual(both.texts, ['heat is energy', 'heat rises']);
+});
+test('joinCopies: an old draft with no base loses nothing', () => {
+  const was = board([line('a')]);
+  assert.deepEqual(join(copy(was, was), { board: board([line('a'), line('d')]), base: null, gone: [] }).s, ['a', 'd']);
+  assert.deepEqual(join({ board: board([line('d')]), base: null, gone: [] }, copy(was, was)).s, ['a', 'd']);
+});
+test('tabs, devices and saves that cross, 400 times over: no line is ever lost, none rubbed out by everybody comes back', () => {
+  for (let seed = 1; seed <= 400; seed++) {
+    let n = seed * 7919, id = 0; const r = k => { n = (n * 1103515245 + 12345) % 2147483648; return Math.floor(n / 65536) % k; };
+    let cloud = P.withGone(board([]), null, []); const drawn = new Set(), rubbed = new Set();
+    const fresh = () => ({ board: P.cleanBoard(cloud), base: P.baseOf(cloud), gone: cloud.gone || [] }), tabs = [fresh(), fresh(), fresh()];
+    const look = (t, at = cloud) => { const m = P.merge(t.board, at, t.base); P.applyPatch(t.board, m.patch); t.base = P.baseOf(at); t.gone = m.gone; return m; };
+    const write = t => { cloud = P.withGone(P.forSave(t.board), t.base, t.gone); t.base = P.baseOf(cloud); t.gone = cloud.gone; };
+    for (let k = 0; k < 30; k++) {
+      const t = tabs[r(3)], x = r(10);
+      if (x < 4) { const i = 'L' + (++id); drawn.add(i); t.board.strokes = t.board.strokes.concat(P.cleanStroke(line(i, id))); }
+      else if (x < 5 && t.board.strokes.length) { const s = t.board.strokes[r(t.board.strokes.length)]; rubbed.add(s.id); t.board.strokes = t.board.strokes.filter(z => z !== s); }
+      else if (x < 7) { look(t); write(t); }
+      else if (x < 8) { const u = tabs[r(3)], was = cloud; look(t, was); if (u !== t) { look(u, was); write(u); } write(t); }        // both looked, both wrote
+      else if (x < 9) { const a = tabs[0], b = tabs[1], j = P.joinCopies(a, b); a.board = P.applyPatch({ ...a.board }, j.patch); a.base = j.base; a.gone = j.gone; tabs[1] = { board: P.cleanBoard(a.board), base: j.base, gone: j.gone.slice() }; }   // both shut, one opened
+    }
+    for (let k = 0; k < 2; k++) for (const t of tabs) if (look(t).extra) write(t);
+    const up = cloud.strokes.map(s => s.id); for (const i of drawn) if (!rubbed.has(i)) assert.ok(up.includes(i), 'seed ' + seed + ': ' + i + ' is lost');
+    assert.equal(new Set(up).size, up.length); for (const t of tabs) { look(t); assert.deepEqual(t.board.strokes.map(s => s.id).sort(), up.slice().sort(), 'seed ' + seed + ': all see one board'); }
+  }
+});
+
 /* ---------------- strokes ---------------- */
 test('simplify keeps the ends and the corners and drops the straight middle', () => {
   const line = []; for (let i = 0; i <= 100; i++) line.push(i, 0);

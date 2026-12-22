@@ -100,6 +100,18 @@ test('daily quests award once across subjects, XP is capped, and the Singapore d
   assert.equal(next.quests.find(q => q.id === 'practice').progress, 1);
 });
 
+test('a mistake made after the day\'s limit is kept for 0 XP, and earns its comeback another day', async () => {
+  const h = await setup(), late = { ...h.attempt, question: 'Why does a wet shirt dry faster on a windy day?' };
+  for (let i = 0; i < 25; i++) await earn(h, { ...h.attempt, question: `Explain why substance number ${i} changes on heating.` });
+  const at = await earn(h, late); assert.equal(at.xp, 0); assert.equal(at.reason, 'daily_cap');
+  assert.equal((await h.repo.snapshot(h.context, h.now)).profile.xp, POLICY.dailyXpCap, 'the limit still holds');
+  const retry = { ...late, kind: 'correction', answer: 'The wind carries the water vapour away.' };
+  assert.equal((await earn(h, retry, right)).reason, 'daily_cap', 'a comeback today waits');
+  const again = await earn(h, retry, right, h.now + 86400000); assert.ok(again.xp >= POLICY.correctionXp, JSON.stringify(again));
+  assert.equal((await earn(h, retry, right, h.now + 86400000)).xp, 0, 'once');
+  await assert.rejects((async () => { for (let i = 0; i < 130; i++) await h.repo.reserve(h.context, { ...h.attempt, question: `Is number ${i} within the checks for one day?` }, h.now + i * 3000); })(), e => e.code === 'reward_check_limit');
+});
+
 test('only teacher-approved level and subject are competitive, and changing browser profile level cannot move scores', async () => {
   const h = await setup();
   await h.repo.preferences(h.context, { optIn: true }, h.now);

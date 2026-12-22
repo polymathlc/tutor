@@ -2064,6 +2064,7 @@
   .wbTitle:hover, .wbTitle:focus { border-color: var(--line); background: var(--bg-soft); outline: none; }
   .wbSaved { font-size: 0.8rem; color: var(--ink-faint); margin-left: auto; max-width: 40%; text-align: right; line-height: 1.25; }
   #wbCloseBtn { flex: none; white-space: nowrap; }
+  @media (max-height: 560px) { .wbHead { padding: 2px 10px; } }
   #wbHost { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
   .wbListCard {
     background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius);
@@ -2147,6 +2148,29 @@
   .msFloat.winMin .modalCard { height: auto !important; }
   .msFloat.winMin .modalBody, .msFloat.winMin .floatWinGrip { display: none; }
   .msFloat.winMin .modalHead { border-bottom: none; }
+  /* The drawing board's own stylesheet is Ans Key's too, so what Study Buddy
+     changes is said here. */
+  #msModal #msCard .canvas-hint { color: #5C5C5C; }
+  @media (pointer: coarse) {
+    #msModal #msCard .tool-btn { min-width: 40px; min-height: 40px; justify-content: center; }
+    .msFloat .modalClose { width: 40px; height: 40px; }
+    #msModal #msCard .swatch-row { gap: 14px; margin: 0 8px; }
+    #msModal #msCard .swatch { position: relative; width: 26px; height: 26px; }
+    #msModal #msCard .swatch::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; }
+  }
+  /* A narrow or a short screen: one row of tools, swiped sideways, and the rest is board. */
+  @media (max-width: 720px), (max-height: 560px) {
+    #msModal #msCard .toolbar { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; touch-action: pan-x; padding: 6px 28px 6px 8px; scrollbar-width: none; }
+    #msModal #msCard .toolbar::-webkit-scrollbar { display: none; }
+    #msModal #msCard .toolbar > * { flex: none; }
+  }
+  @media (max-height: 560px) {
+    #msModal #msHead { padding: 2px 10px 2px 16px; }
+    #msModal #msHead h2 { font-size: 1rem; }
+    #msModal #msCard .msStage { padding: 6px 8px 8px; }
+    #msModal #msCard .msPinRow { padding: 6px 28px 6px 12px; flex-wrap: nowrap; justify-content: flex-end; }
+    #msModal #msCard .msPinNote { display: none; }
+  }
 
   /* ---------- Teaching notes window (admin only) ---------- */
   .tnPanel {
@@ -9376,14 +9400,14 @@ function shrinkImageDataUrl(dataUrl, maxPx, quality) {
   });
 }
 
-/* The picture's own width ÷ height. One that will not decode falls back to a
-   portrait-ish box rather than throwing — a box with a broken picture in it is
-   still one the student can rub out. */
+/* The picture's own width ÷ height, or 0 for one this browser cannot show (an
+   iPhone's HEIC on a laptop, a broken file). Nothing is put on the page then:
+   an empty box that says "Picture pasted" is a photo the pupil thinks is there. */
 function imageRatio(src) {
   return new Promise(function (resolve) {
     var img = new Image();
     img.onload = function () { resolve(img.width && img.height ? img.width / img.height : 0.75); };
-    img.onerror = function () { resolve(0.75); };
+    img.onerror = function () { resolve(0); };
     img.src = src;
   });
 }
@@ -9439,10 +9463,16 @@ function pasteGoesToWorksheet(e) {
   return true;
 }
 
+var PIC_NOT_OPENED = 'This photo could not be opened here. Save it as a JPG, or send a screenshot.';
+/* A picture by its type — or by its name: a computer that does not know .heic
+   gives it no type at all, and the photo was then dropped without a word. */
+function isPicFile(f) {
+  return !!f && (/^image\//.test(f.type || '') || (!f.type && /\.(?:hei[cf]|jpe?g|png|gif|webp|bmp|tiff?|avif)$/i.test(f.name || '')));
+}
 /* The picture, onto the page in view. ONE door, so the clipboard and a dropped
    file cannot drift into placing pictures differently. */
 async function pasteImageOntoPage(file) {
-  if (!file || !/^image\//.test(file.type || '')) return 0;
+  if (!isPicFile(file)) return 0;
   var page = visiblePage() || pages[0];
   if (!page) { toast('Open a worksheet first.'); return 0; }
 
@@ -9453,9 +9483,11 @@ async function pasteImageOntoPage(file) {
     fr.readAsDataURL(file);
   });
   if (!raw) { toast('That picture could not be read.'); return 0; }
+  if (!/^data:image\//i.test(raw)) raw = raw.replace(/^data:[^,;]*/, 'data:image/jpeg');   // no type of its own: let the browser look
 
   var src = await shrinkImageDataUrl(raw, PASTE_IMG_MAX_PX, PASTE_IMG_QUALITY);
   var ratio = await imageRatio(src);
+  if (!ratio) { toast(PIC_NOT_OPENED, 6000); return -1; }
   // The worksheet may have been closed while the picture was being read.
   if (view !== 'ws' || !pages.some(function (q) { return q.num === page.num; })) return 0;
 
@@ -9492,24 +9524,27 @@ async function pasteImagesFromClipboard(dt) {
   var items = dt && dt.items;
   if (items) {
     for (var i = 0; i < items.length; i++) {
-      if (items[i].kind === 'file' && /^image\//.test(items[i].type || '')) {
+      if (items[i].kind === 'file' && /^(?:image\/|$)/.test(items[i].type || '')) {
         var f = items[i].getAsFile();
-        if (f) files.push(f);
+        if (isPicFile(f)) files.push(f);
       }
     }
   }
   if (!files.length && dt && dt.files) {
     for (var j = 0; j < dt.files.length; j++) {
-      if (/^image\//.test(dt.files[j].type || '')) files.push(dt.files[j]);
+      if (isPicFile(dt.files[j])) files.push(dt.files[j]);
     }
   }
   if (!files.length) return 0;
-  var done = 0, onPage = 0;
+  var done = 0, onPage = 0, bad = 0;
   for (var k = 0; k < files.length; k++) {
     var landed = await pasteImageOntoPage(files[k]);
-    if (landed) { done++; onPage = onPage || landed; }
+    if (landed > 0) { done++; onPage = onPage || landed; }
+    else if (landed < 0) bad++;
   }
-  if (done) {
+  if (done && bad) toast(done + (done === 1 ? ' picture is' : ' pictures are') + ' on page ' + onPage + '. ' + (bad === 1 ? 'One photo' : bad + ' photos') +
+    ' could not be opened here. Save as a JPG, or send a screenshot.', 7000);
+  else if (done) {
     toast(done === 1
       ? 'Picture pasted onto page ' + onPage + ' — drag it about, drag a corner to resize, or 🔒 Lock it in position.'
       : done + ' pictures pasted onto page ' + onPage + ' — tap one to move, resize or lock it.', 4600);
@@ -21959,6 +21994,16 @@ function snipPromptLines(snip, imagePages) {
      No clock is compared anywhere. What a save sent stays on the device as
      well, so that an older Study Buddy still open somewhere, which writes
      its own copy over the board, cannot lose it.
+   - TWO TABS of one device each keep their OWN copy (the key ends in
+     `wb.tab`), so the tab that saves never empties the other's out. Whoever
+     next opens the board takes in every copy there is (`wbTakeCopies`), keeps
+     the whole of it, and only then drops the ones it took (`wbTidy`).
+   - TWO SAVES THAT CROSS. Storage has no "write only if nobody else has", so
+     two devices that both looked and then both wrote leave one file: the
+     later. The device whose file was covered cannot be told, so it LOOKS
+     AGAIN after a save, open or closed (`wbSureSoon`), and puts back what is
+     missing. Until those looks are done the copy on the device says `look`,
+     and the next visit does them (`wbFlushLocal`).
    - THE LIST is written only after it has been READ. "Could not read it" is
      never "there is nothing in it" (`wbIndexChange`), and a board whose file
      is there but which the list has lost is put back (`wbRepairList`).
@@ -21973,6 +22018,7 @@ var WB_READ_MS = 12000;        // a read that has not answered by now is a faile
 var WB_PUT_MS = 25000;         // …and an upload that has not moved
 var WB_SLOW_MS = 5000;         // a save still going after this says so
 var WB_LOOK_MS = 20000;        // how often the open board looks for the other device
+var WB_SURE_MS = [1200, 5000, 12000, 25000];   // the looks after a save (wbSureSoon); longer in all than an upload may stand still
 var WB_LOCAL_MAX = 40;         // saved boards kept on the device as well
 var WB_IMG_PX = 1800;          // the long side of a picture put on a board
 var WB_CUT_PX = 2000;          // the long side a page is rendered at to cut from
@@ -21980,7 +22026,8 @@ var WB_TARGET_KEY = 'polymath.tutorWbTarget';
 var WB_DRAFT_PREFIX = 'wbDraft:';
 var wb = {
   inst: null, id: '', uid: '', rec: null, list: null, listError: '', epoch: 0,
-  thumbUrls: {}, status: '', owed: {}, deleted: {}, repairedAt: 0, indexLane: null, dbOff: false
+  thumbUrls: {}, status: '', owed: {}, deleted: {}, repairedAt: 0, indexLane: null, dbOff: false,
+  tab: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), flushedAt: 0
 };
 var wbRecs = {};               // uid:id → the record of a board that is open or still saving
 var wbLoading = {};            // uid:id → the promise of one being read
@@ -22072,7 +22119,9 @@ async function wbLoadList(force) {
     // Those kept on this device can be opened all the same.
     if (!wb.list || !wb.list.length) {
       var kept = await wbLocalAll(uid);
-      wb.list = Whiteboard.pure.cleanIndex(kept.map(function (l) { return Whiteboard.pure.indexEntry(l.board); }));
+      wb.list = Whiteboard.pure.cleanIndex(kept.sort(function (a, b) { return b.at - a.at; }).filter(function (l, i) {
+        return kept.findIndex(function (x) { return x.id === l.id; }) === i;         // two tabs' copies are one board
+      }).map(function (l) { return Whiteboard.pure.indexEntry(l.board); }));
     }
   }
   return wb.list;
@@ -22154,7 +22203,10 @@ async function wbRepairList(uid) {
 }
 
 /* ---- The draft kept on the device ---- */
-function wbDraftKey(id, uid) { return WB_DRAFT_PREFIX + (uid || (currentUser ? currentUser.uid : '')) + ':' + id; }
+/* One drawer a board AND a tab. Before that the key had no tab in it, and
+   what is still in such a drawer is read like any other tab's. */
+function wbLocalKey(id, uid, tab) { return uid + ':' + id + (tab ? ':' + tab : ''); }
+function wbDraftKey(id, uid) { return WB_DRAFT_PREFIX + wbLocalKey(id, uid || (currentUser ? currentUser.uid : ''), wb.tab); }
 /* IndexedDB: the whole board, pictures and all. */
 function wbDb(action, key, value) {
   // What could not be read may be the only copy of something: it is not written over.
@@ -22166,9 +22218,15 @@ function wbDb(action, key, value) {
     req.onsuccess = function () {
       var d = req.result, tx, op;
       try {
-        tx = d.transaction('boards', action === 'get' || action === 'all' ? 'readonly' : 'readwrite');
+        tx = d.transaction('boards', action === 'copies' || action === 'all' ? 'readonly' : 'readwrite');
         var st = tx.objectStore('boards');
-        op = action === 'put' ? st.put(value, key) : action === 'delete' ? st.delete(key) : action === 'all' ? st.getAll() : st.get(key);
+        op = action === 'put' ? st.put(value, key) : action === 'delete' ? st.delete(key) : action === 'all' ? st.getAll()
+          : action === 'copies' ? st.getAll(IDBKeyRange.bound(key, key + ':\uffff')) : st.get(key);
+        // 'drop': only if it is still what was read. The tab it belongs to may have written since.
+        if (action === 'drop') op.onsuccess = function () {
+          var v = op.result;
+          if (v && v.at === value.at && v.seq === value.seq) st.delete(key);
+        };
       } catch (e) { d.close(); reject(e); return; }
       tx.oncomplete = function () { d.close(); resolve(op.result); };
       tx.onerror = tx.onabort = function () { d.close(); reject(tx.error || new Error('The device could not keep it')); };
@@ -22189,12 +22247,14 @@ async function wbKeepNow(rec) {
   if (rec.dead) return false;
   var rev = rec.rev, b = Whiteboard.pure.forSave(wbBoardOf(rec));
   try {
-    await wbDb('put', rec.uid + ':' + rec.id, { uid: rec.uid, id: rec.id, board: b, base: rec.base, gone: rec.gone,
-      known: rec.known, seq: rev, dirty: wbRecDirty(rec), at: Date.now() });
+    var folded = rec.folded;
+    await wbDb('put', wbLocalKey(rec.id, rec.uid, wb.tab), { uid: rec.uid, id: rec.id, tab: wb.tab, board: b, base: rec.base, gone: rec.gone,
+      known: rec.known, seq: rev, dirty: wbRecDirty(rec), look: !rec.sure, at: Date.now() });
+    wbTidy(rec, folded);
     if (rec.dead) { wbLocalDrop(rec.id, rec.uid); return false; }
     rec.keptRev = Math.max(rec.keptRev, rev);
     rec.keepFailed = false;
-    var d = wbDraftRead(rec.id, rec.uid);
+    var d = wbDraftRead(wbDraftKey(rec.id, rec.uid));
     if (d && !(d.seq > rev)) wbDraftDrop(rec.id, rec.uid);
     return true;
   } catch (e) {
@@ -22215,61 +22275,131 @@ function wbDraftWrite(rec) {
     pics.push(it.id);
     return false;
   }).map(function (it) { if (it.src && /^data:/i.test(it.src)) { var c = Object.assign({}, it); delete c.src; return c; } return it; });
-  Object.assign(b, { seq: rec.rev, pics: pics, known: rec.known, off: rec.gone });
+  Object.assign(b, { seq: rec.rev, pics: pics, known: rec.known, off: rec.gone, at: Date.now() });
   var key = wbDraftKey(rec.id, rec.uid);
   try { localStorage.setItem(key, JSON.stringify(Object.assign({ base: rec.base }, b))); return true; }
   catch (e) { try { localStorage.setItem(key, JSON.stringify(b)); return true; } catch (e2) { return false; } }
 }
-function wbDraftRead(id, uid) {
-  try { var s = localStorage.getItem(wbDraftKey(id, uid)); return s ? JSON.parse(s) : null; } catch (e) { return null; }
+function wbDraftRead(key) {
+  try { var s = localStorage.getItem(key); return s ? JSON.parse(s) : null; } catch (e) { return null; }
 }
 function wbDraftDrop(id, uid) { try { localStorage.removeItem(wbDraftKey(id, uid)); } catch (e) {} }
-function wbLocalDrop(id, uid) {
-  wbDraftDrop(id, uid);
-  return wbDb('delete', (uid || currentUser.uid) + ':' + id).catch(function () {});
+/* Every draft in localStorage, of one board or of all: { key, id, tab }. */
+function wbDrafts(uid, id) {
+  var out = [], head = WB_DRAFT_PREFIX + uid + ':';
+  try {
+    for (var k = 0; k < localStorage.length; k++) {
+      var key = localStorage.key(k) || '';
+      var m = key.indexOf(head) === 0 && /^([\w-]+)(?::([\w-]+))?$/.exec(key.slice(head.length));
+      if (m && (!id || m[1] === id)) out.push({ key: key, id: m[1], tab: m[2] || '' });
+    }
+  } catch (e) {}
+  return out;
 }
-/* What this device has of a board, or null: IndexedDB's, or the writing left
-   in localStorage when that is the later one (the page was put away). */
+/* This tab's copy goes, and those of the board's other tabs that hold nothing
+   unsent — or every one of them, for a board the student has deleted. */
+async function wbLocalDrop(id, uid, all) {
+  wbDraftDrop(id, uid);
+  if (all) wbDrafts(uid, id).forEach(function (d) { try { localStorage.removeItem(d.key); } catch (e) {} });
+  try {
+    var kept = await wbDb('copies', wbLocalKey(id, uid));
+    kept.filter(function (l) { return l && l.id === id && (all || l.tab === wb.tab || !l.dirty); }).forEach(function (l) {
+      wbDb('delete', wbLocalKey(id, uid, l.tab)).catch(function () {});
+    });
+  } catch (e) { wbDb('delete', wbLocalKey(id, uid, wb.tab)).catch(function () {}); }
+}
+/* What this device has of a board, one entry a tab, the latest first: what
+   IndexedDB kept, or the writing left in localStorage when that is the later
+   one of the two (the page was put away). */
 async function wbLocalRead(id, uid) {
-  var kept = null;
-  try { kept = await wbDb('get', uid + ':' + id); }
-  catch (e) { try { kept = await wbDb('get', uid + ':' + id); } catch (e2) { wb.dbOff = true; } }
-  var d = wbDraftRead(id, uid);
-  if (!d || (kept && !(d.seq > kept.seq))) return kept || null;
-  var b = Whiteboard.pure.cleanBoard(d);
-  b.id = id;
-  if (kept && d.pics) kept.board.items.forEach(function (it) { if (d.pics.indexOf(it.id) >= 0) b.items.push(it); });
-  // A draft an older Study Buddy left has no `seq` and no `base`.
-  return { uid: uid, id: id, board: b, base: d.base || null, gone: d.off || [], known: d.known !== false,
-    seq: d.seq || 1, dirty: true, draftAt: Number(d.updated) || 0 };
+  var kept = [], key = wbLocalKey(id, uid);
+  try { kept = await wbDb('copies', key); }
+  catch (e) { try { kept = await wbDb('copies', key); } catch (e2) { wb.dbOff = true; } }
+  var out = kept.filter(function (l) { return l && l.id === id && l.uid === uid && l.board; });
+  wbDrafts(uid, id).forEach(function (one) {
+    var d = wbDraftRead(one.key), own = out.find(function (l) { return (l.tab || '') === one.tab; });
+    if (!d) return;
+    if (own && !(d.seq > own.seq)) { own.draft = one.key; return; }
+    var b = Whiteboard.pure.cleanBoard(d);
+    b.id = id;
+    if (own && d.pics) own.board.items.forEach(function (it) { if (d.pics.indexOf(it.id) >= 0) b.items.push(it); });
+    // A draft an older Study Buddy left has no `seq` and no `base`.
+    var c = { uid: uid, id: id, tab: one.tab, board: b, base: d.base || null, gone: d.off || [], known: d.known !== false,
+      seq: d.seq || 1, dirty: true, look: true, at: Number(d.at) || Number(d.updated) || 0, draftAt: Number(d.updated) || 0, draft: one.key,
+      under: own ? { at: own.at, seq: own.seq } : null };
+    if (own) out[out.indexOf(own)] = c; else out.push(c);
+  });
+  return out.sort(function (a, b) { return b.at - a.at; });
 }
 async function wbLocalAll(uid) {
   try { return ((await wbDb('all')) || []).filter(function (l) { return l && l.uid === uid && l.board; }); } catch (e) { return []; }
 }
+/* Another tab's copy, taken into this record. */
+function wbTakeCopy(rec, c) {
+  var P = Whiteboard.pure;
+  var j = P.joinCopies({ board: wbBoardOf(rec), base: rec.base, gone: rec.gone }, c, { busy: rec.inst ? rec.inst.busyIds() : {} });
+  wbPatch(rec, j);
+  rec.base = j.base;
+  rec.gone = j.gone;
+  rec.gen = '';                                   // the cloud is read again whatever it says
+  if (c.known === false) rec.known = false;
+  if (c.look || c.dirty) rec.sure = false;
+  // Numbered past every copy, or an old draft would look like the later one.
+  var clean = rec.rev === rec.savedRev;
+  rec.rev = Math.max(rec.rev, c.seq || 1);
+  if (clean) rec.savedRev = rec.rev;
+  if (c.dirty) rec.rev++;
+  rec.folded = rec.folded.concat(c);
+}
+async function wbTakeCopies(rec) {
+  var got = (await wbLocalRead(rec.id, rec.uid)).filter(function (c) {
+    return c.tab !== wb.tab && !rec.folded.some(function (f) { return f.tab === c.tab && f.at === c.at && f.seq === c.seq; });
+  });
+  if (!got.length || rec.dead || rec.stopped) return;
+  got.forEach(function (c) { wbTakeCopy(rec, c); });
+  await wbKeepNow(rec);
+}
+/* The copies taken in are dropped once this tab has kept the whole of it. */
+function wbTidy(rec, list) {
+  list.forEach(function (c) {
+    if ((c.tab || '') !== wb.tab) {
+      wbDb('drop', wbLocalKey(c.id, c.uid, c.tab), c.under || c).catch(function () {});
+      var d = c.draft && wbDraftRead(c.draft);
+      if (d && (!d.seq || d.seq <= c.seq)) { try { localStorage.removeItem(c.draft); } catch (e) {} }
+    }
+  });
+  rec.folded = rec.folded.filter(function (c) { return list.indexOf(c) < 0; });
+}
 /* What an earlier visit could not send goes up now, opened or not. */
 async function wbFlushLocal() {
   if (!currentUser || !storage || !wbReady()) return;
-  var uid = currentUser.uid, all = await wbLocalAll(uid);
-  var ids = all.filter(function (l) { return l.dirty; }).map(function (l) { return l.id; });
-  try {
-    for (var k = 0; k < localStorage.length; k++) {
-      var m = new RegExp('^' + WB_DRAFT_PREFIX + uid.replace(/[^\w-]/g, '\\$&') + ':([\\w-]+)$').exec(localStorage.key(k) || '');
-      if (m && ids.indexOf(m[1]) < 0 && (wbDraftRead(m[1], uid) || {}).seq) ids.push(m[1]);
-    }
-  } catch (e) {}
+  wb.flushedAt = Date.now();
+  var uid = currentUser.uid, all = await wbLocalAll(uid), ids = [];
+  function mine(l) { return l.tab === wb.tab && !!wbRecs[uid + ':' + l.id]; }      // this tab is seeing to it already
+  all.forEach(function (l) { if ((l.dirty || l.look) && !mine(l) && ids.indexOf(l.id) < 0) ids.push(l.id); });
+  wbDrafts(uid).forEach(function (d) {
+    if (!mine(d) && ids.indexOf(d.id) < 0 && (wbDraftRead(d.key) || {}).seq) ids.push(d.id);
+  });
   for (var i = 0; i < ids.length; i++) {
     if (!currentUser || currentUser.uid !== uid) return;
-    try { var rec = await wbLoadRec(ids[i]); if (rec && !rec.inst && wbRecDirty(rec)) await wbSaveRec(rec); } catch (e) { /* next time */ }
+    try {
+      var rec = await wbLoadRec(ids[i]);
+      if (!rec) continue;
+      if (wbRecDirty(rec)) await wbSaveRec(rec);
+      else if (!rec.sure) wbSureSoon(rec, WB_SURE_MS.length - 1);
+      else wbRest(rec);
+    } catch (e) { /* next time */ }
   }
-  all.filter(function (l) { return !l.dirty; }).sort(function (a, b) { return b.at - a.at; }).slice(WB_LOCAL_MAX)
-    .forEach(function (l) { wbDb('delete', uid + ':' + l.id).catch(function () {}); });
+  all.filter(function (l) { return !l.dirty && !l.look; }).sort(function (a, b) { return b.at - a.at; }).slice(WB_LOCAL_MAX)
+    .forEach(function (l) { wbDb('drop', wbLocalKey(l.id, uid, l.tab), l).catch(function () {}); });
 }
 
 /* ---- One board's record ---- */
 function wbRecNew(id, uid, o) {
   return Object.assign({ id: id, uid: uid, inst: null, board: null, base: null, gone: [], gen: '', known: false,
     rev: 1, savedRev: 1, keptRev: 0, picsOwed: 0, status: '', saving: null, looking: null, again: false, dead: false, stopped: false,
-    timer: null, retry: null, tries: 0, since: 0, keepTimer: null, keepSince: 0, keepFailed: false, lastThumb: 0, thumb: null, draftAt: 0 }, o);
+    timer: null, retry: null, tries: 0, since: 0, keepTimer: null, keepSince: 0, keepFailed: false, lastThumb: 0, thumb: null, draftAt: 0,
+    folded: [], sure: true, sureTimer: null }, o);
 }
 /* The board, from this device and from the cloud, put together. null when
    there is no such board any more; throws when it cannot be read at all. */
@@ -22283,15 +22413,19 @@ function wbLoadRec(id) {
 async function wbLoadRecNow(id, uid, key) {
   var rec = wbRecs[key];
   if (rec && !rec.dead) {
+    await wbTakeCopies(rec);                        // a tab shut since then may have left something
     if (!rec.inst && !rec.saving && !rec.looking) await wbTakeCloud(rec).catch(function () { rec.offline = true; });
     return rec.dead ? null : rec;
   }
-  var local = await wbLocalRead(id, uid);
+  var copies = await wbLocalRead(id, uid), local = copies[0];
   if (local) {
     rec = wbRecNew(id, uid, { board: Whiteboard.pure.cleanBoard(local.board, { allowBlob: true }), base: local.base || null, gone: local.gone || [],
-      known: local.known !== false, rev: local.seq || 1, savedRev: local.dirty ? 0 : local.seq || 1, draftAt: local.draftAt || 0 });
+      known: local.known !== false, rev: local.seq || 1, savedRev: local.dirty ? 0 : local.seq || 1, draftAt: local.draftAt || 0,
+      sure: !local.look && !local.dirty, folded: [local] });
     rec.board.id = id;
+    copies.slice(1).forEach(function (c) { wbTakeCopy(rec, c); });
     wbRecs[key] = rec;
+    if (copies.some(function (c) { return c.tab !== wb.tab; })) await wbKeepNow(rec);
     try { await wbTakeCloud(rec); } catch (e) { rec.offline = true; }
     if (rec.dead) return null;
     rec.brought = wbRecDirty(rec);
@@ -22319,12 +22453,7 @@ async function wbTakeCloud(rec) {
   if (!raw) { if (rec.known) wbGoneElsewhere(rec); return false; }
   var P = Whiteboard.pure;
   var m = P.merge(wbBoardOf(rec), raw, rec.base, { newer: rec.draftAt > (Number(raw.updated) || 0), busy: rec.inst ? rec.inst.busyIds() : {} });
-  if (m.took) {
-    if (rec.inst) {
-      rec.inst.absorb(m.patch);
-      if (m.patch.title && document.activeElement !== $('wbTitle')) $('wbTitle').value = m.patch.title;
-    } else P.applyPatch(rec.board, m.patch);
-  }
+  wbPatch(rec, m);
   rec.base = P.baseOf(raw);
   rec.gone = m.gone;
   rec.gen = gen || '';
@@ -22332,6 +22461,14 @@ async function wbTakeCloud(rec) {
   if (m.extra && !wbRecDirty(rec)) rec.rev++;      // something here is not up there: it needs a save
   if (m.took || m.extra) wbKeep(rec);
   return m.took;
+}
+/* What came from elsewhere, done to the board, on screen or not. */
+function wbPatch(rec, m) {
+  if (!m.took) return;
+  if (rec.inst) {
+    rec.inst.absorb(m.patch);
+    if (m.patch.title && document.activeElement !== $('wbTitle')) $('wbTitle').value = m.patch.title;
+  } else Whiteboard.pure.applyPatch(rec.board, m.patch);
 }
 /* Deleted on another device. With nothing new here it goes from here too, and
    is NOT written back. With something new here it is kept, and that is said:
@@ -22357,7 +22494,7 @@ function wbGoneElsewhere(rec) {
 }
 function wbRecEnd(rec) {
   rec.dead = true;
-  [rec.timer, rec.retry, rec.keepTimer].forEach(clearTimeout);
+  [rec.timer, rec.retry, rec.keepTimer, rec.sureTimer].forEach(clearTimeout);
   if (wbRecs[rec.uid + ':' + rec.id] === rec) delete wbRecs[rec.uid + ':' + rec.id];
 }
 
@@ -22390,7 +22527,7 @@ function wbShrinkSrc(src, maxPx) {
 function wbShrinkFile(file) {
   return new Promise(function (resolve) {
     var r = new FileReader();
-    r.onload = function () { wbShrinkSrc(String(r.result || '')).then(resolve); };
+    r.onload = function () { wbShrinkSrc(String(r.result || '').replace(/^data:(?!image\/)[^,;]*/i, 'data:image/jpeg')).then(resolve); };
     r.onerror = function () { resolve(''); };
     r.readAsDataURL(file);
   });
@@ -22464,7 +22601,8 @@ function wbSaveRec(rec, opts) {
     if (ok || !wbRecDirty(rec)) {
       if (rec.inst) rec.inst.markSaved();
       wbKeepNow(rec);                               // what was sent stays here too, now marked as sent
-      if (!rec.inst && wbRecs[rec.uid + ':' + rec.id] === rec) delete wbRecs[rec.uid + ':' + rec.id];
+      if (!rec.sure) wbSureSoon(rec, 0);
+      wbRest(rec);
     } else if (again && rec.rev !== rec.savedRev) {
       setTimeout(function () { wbSaveRec(rec); }, 0);
     } else {
@@ -22475,6 +22613,31 @@ function wbSaveRec(rec, opts) {
     return ok;
   });
   return rec.saving;
+}
+/* A closed board with nothing left to do is let go. */
+function wbRest(rec) {
+  var key = rec.uid + ':' + rec.id;
+  if (!rec.inst && rec.sure && !rec.saving && !wbRecDirty(rec) && wbRecs[key] === rec) delete wbRecs[key];
+}
+/* THE LOOKS AFTER A SAVE. Another device may have looked before this save and
+   written after it, and then its file lies over this one. What is missing is
+   seen here (`wbTakeCloud`) and goes up again. */
+function wbSureSoon(rec, go) {
+  clearTimeout(rec.sureTimer);
+  rec.sureTimer = setTimeout(function () {
+    if (rec.dead || rec.stopped || rec.saving || wbRecDirty(rec)) return;        // the next save starts this again
+    if (rec.looking) { wbSureSoon(rec, go); return; }
+    var next = go;
+    rec.looking = wbTakeCloud(rec).then(function () { next = go + 1; }, function () { /* no network */ }).then(function () {
+      rec.looking = null;
+      if (rec.dead || rec.stopped) return;
+      if (wbRecDirty(rec)) { wbSaveRec(rec); return; }
+      if (next < WB_SURE_MS.length) { wbSureSoon(rec, next); return; }
+      rec.sure = true;
+      wbKeepNow(rec);
+      wbRest(rec);
+    });
+  }, WB_SURE_MS[go]);
 }
 /* Saved, however many goes that takes (a save already on its way does not
    have the last stroke in it) — or false as soon as one fails. */
@@ -22513,13 +22676,16 @@ async function wbSaveRun(rec, opts) {
     var rev = rec.rev, b = wbBoardOf(rec);
     var body = P.withGone(P.forSave(b), rec.base, rec.gone);
     body.updated = Date.now();
+    var folded = rec.folded;
     var gen = await wbWriteJson(wbBodyPath(id, uid), body);
+    if (!failed) wbTidy(rec, folded);
     rec.savedRev = rev;
     rec.picsOwed = failed;
     rec.base = P.baseOf(body);
     rec.gone = body.gone;
     rec.gen = gen;
     rec.known = true;
+    rec.sure = false;
     if (!wbRecDirty(rec) || rec.rev === rev) wbRecStatus(rec, 'saved');
   }
   if (rec.dead || rec.stopped) return;
@@ -22574,6 +22740,7 @@ function wbOnline() {
     if (wbRecDirty(wbRecs[k])) wbSaveRec(wbRecs[k]);   // one that is stuck is asked to go again after
   });
   if (wb.inst && wb.rec) { wb.inst.refresh(); wbLook(); }
+  wbFlushLocal();                                   // …and what a tab that is shut now had kept
 }
 
 /* ---- The board, full screen ---- */
@@ -22645,6 +22812,7 @@ function wbMount(rec) {
   $('wbTitle').value = rec.board.title;
   wbRecStatus(rec, rec.offline ? 'wait' : wbRecDirty(rec) ? 'saving' : 'saved');
   if (rec.offline && !wbRecDirty(rec)) wbStatus('Offline — kept on this device');
+  if (!rec.sure && !wbRecDirty(rec) && !rec.saving) wbSureSoon(rec, 0);
   try { localStorage.setItem(WB_TARGET_KEY, rec.id); } catch (e) {}
 }
 /* The board leaves the screen and its record goes on by itself: the board as
@@ -22672,6 +22840,7 @@ async function wbOpen(id) {
   if (view !== 'board') showView('board');
   var before = wbUnmount();
   if (before && wbRecDirty(before)) wbSaveRec(before);
+  else if (before) wbRest(before);
   wbEditorShow(true);
   $('wbHost').inert = true;                 // nothing is written on the sheet before the board is on it
   $('wbTitle').value = ((wb.list || []).find(function (e) { return e.id === id; }) || { title: '' }).title;
@@ -22746,7 +22915,7 @@ function wbCloseEditor() {
           ? 'That whiteboard is not saved yet. Keep Study Buddy open until you are back online.'
           : 'That whiteboard is not in the cloud yet. It is kept on this device and goes up by itself when you are back online.', 6500);
       });
-    } else delete wbRecs[rec.uid + ':' + rec.id];
+    } else wbRest(rec);
   }
   wbRenderList();
   return Promise.resolve();
@@ -22769,6 +22938,7 @@ async function wbShowList() {
   wbRenderList();
   await wbLoadList(true);
   wbRenderList();
+  if (Date.now() - wb.flushedAt > 60000) wbFlushLocal();
 }
 function wbThumbUrl(e, img) {
   var key = e.thumb + '@' + (e.thumbAt || 0);
@@ -22899,7 +23069,7 @@ async function wbDelete(id) {
   var paths = [wbBodyPath(id), wbThumbPath(id)];
   if (b) b.items.forEach(function (it) { if (it.t === 'img' || (it.t === 'q' && !it.mid)) paths.push(it.path); });
   for (var i = 0; i < paths.length; i++) await wbDeletePath(paths[i]);
-  wbLocalDrop(id, uid);
+  wbLocalDrop(id, uid, true);
   toast('Whiteboard deleted.');
 }
 
@@ -23351,7 +23521,7 @@ function wbAuthChanged() {
   Object.keys(wbRecs).forEach(function (k) {
     var rec = wbRecs[k];
     rec.stopped = true;
-    [rec.timer, rec.retry].forEach(clearTimeout);
+    [rec.timer, rec.retry, rec.sureTimer].forEach(clearTimeout);
     delete wbRecs[k];
   });
   wb.list = null; wb.listError = ''; wb.thumbUrls = {}; wb.owed = {}; wb.deleted = {}; wb.repairedAt = 0;
