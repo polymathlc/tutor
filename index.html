@@ -2215,6 +2215,8 @@
     opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease;
   }
   #toast.show { opacity: 1; transform: none; }
+  #toast .toastBtn { margin: 4px 0 4px 10px; min-height: 40px; pointer-events: none; }
+  #toast.show .toastBtn { pointer-events: auto; }
   /* While a video plays (or is recorded) its controls are where a message
      stands, so the message goes to the top, as it does over a window. */
   body:has(#barStack > :not([hidden])) #toast#toast { bottom: auto; top: calc(14px + env(safe-area-inset-top, 0px)); }
@@ -6403,7 +6405,7 @@ var pdfDoc = null;          // pdf.js document
 var pdfBytes = null;        // Uint8Array of the original PDF
 var docName = '';
 var currentDocId = null;
-var pages = [];             // { num, page, viewport1, baseW, baseH, wrap, canvas, svg, renderTask }
+var pages = [];             // { num, page, viewport1, baseW, baseH, unit, wrap, canvas, svg, renderTask }
 var scale = 1.2;
 var annotations = [];
 var undoStack = [];
@@ -6617,6 +6619,17 @@ function pdfHasPages(doc) {
    an iPad then throws the whole tab away. So a page that is out of sight gives
    its pictures back (`pageTidy`; pdf.js waits by itself for a drawing still going
    on), and a paper that was left has its worker put away once nothing draws. */
+/* 📏 HOW BIG A PAGE'S OWN POINT IS (`p.unit`). A PDF made from a phone photo has a
+   page as many points wide as the photo has pixels, 3024 for a sheet of A4, so a
+   pen of 3 was a hair and typing of 16 could not be read, by the pupil or by the
+   marking. On such a page one step of every size is `unit` points: 5 there, and
+   exactly 1 on ordinary paper, A3 and Letter included, where nothing changes. It
+   is used when a mark is MADE and never when one is drawn, so what is saved
+   already stays as it was. Ten at most: a lesson refuses writing over 1000. */
+function pageUnitOf(w, h) {
+  var u = Math.min(w, h) / 595;
+  return u < 1.5 ? 1 : Math.min(10, Math.round(u * 4) / 4);
+}
 var _pdfDraws = 0;          // pages being drawn off the screen: marking, print, the mistake book
 function pageTidy(p) {
   if (!p || !p.page || !p.canvas || p.canvas.width || typeof p.page.cleanup !== 'function') return;
@@ -6694,6 +6707,7 @@ async function loadPdf(bytes, name, still) {
 
   var container = $('pagesContainer');
   container.innerHTML = '';
+  sharpForget();
   pages = [];
 
   for (var n = 1; n <= pdfDoc.numPages; n++) {
@@ -6718,6 +6732,7 @@ async function loadPdf(bytes, name, still) {
     var p = {
       num: n, page: page, viewport1: viewport1,
       baseW: viewport1.width, baseH: viewport1.height,
+      unit: pageUnitOf(viewport1.width, viewport1.height),
       wrap: wrap, canvas: canvas, svg: svg, renderTask: null
     };
     pages.push(p);
@@ -6772,6 +6787,7 @@ function scheduleRaster() {
     }
     rasterWaits = 0;
     rasterVisiblePages();
+    sharpSoon();
   }, 130);
 }
 
@@ -6808,7 +6824,7 @@ function renderPageCanvas(p) {
   // resolution and let CSS stretch it — soft beats blank.
   var dpr = Math.min(window.devicePixelRatio || 1, 2);
   var raster = Math.min(scale, 2.5);
-  while (raster * dpr * p.baseW * raster * dpr * p.baseH > 16000000 && dpr > 0.5) dpr /= 2;
+  while (raster * dpr * p.baseW * raster * dpr * p.baseH > 16000000 && dpr > 0.05) dpr /= 2;
   var want = raster * dpr;
   if (p._rasterAt === want && p.canvas.width) return;
   if (p.renderTask) { try { p.renderTask.cancel(); } catch (e) {} }
@@ -6851,11 +6867,58 @@ function pageOnScreen(p) {
    has been released to save memory has none. This paints it on demand and
    waits for it, so a question on page 9 is marked from the page rather than
    from a blank canvas. */
-async function ensurePageRaster(p) {
+async function ensurePageRaster(p, readable) {
   if (!p) return null;
   renderPageCanvas(p);
   if (p.renderTask) { try { await p.renderTask.promise; } catch (e) {} }
+  if (readable && p.canvas.width) await pageSharpen(p, readable === true ? 4000 : readable);
   return p.canvas.width ? p : null;
+}
+/* 🔍 WHAT THE TUTOR IS SHOWN IS BIG ENOUGH TO READ. A hint, Ask, a cut-out and the
+   live tutor sent the page as small as it stood on the screen: zoomed out to see
+   all of it, 440 pixels across, with print nobody could read. A page that small is
+   drawn once more from the PDF, off the screen (`p._sharp`), and those pictures are
+   made from that; the pupil's ink is laid on it when the picture is made, so it is
+   never out of date. The last few are kept, and a page big enough on the screen is
+   never drawn twice. `ms` is as long as the asker may wait: a lesson is timed, and
+   a drawing that is late is there for the next question. */
+var SHARP_LEAST = 1250, SHARP_PX = 1700;      // the long side: 12-point print is 18 pixels high at the least
+var SHARP_KEPT = 3;
+var _sharpPages = [], _sharpTimer = null;
+function sharpDrop(p) {
+  if (p._sharp) { p._sharp.width = 0; p._sharp.height = 0; p._sharp = null; }
+}
+function sharpForget() { _sharpPages.forEach(sharpDrop); _sharpPages = []; }
+function pageSharpen(p, ms) {
+  var c = pagePicture(p);
+  if (!p.page || Math.max(c.width, c.height) >= SHARP_LEAST) return Promise.resolve();
+  if (!p._sharpJob) p._sharpJob = (async function () {
+    var out = document.createElement('canvas');
+    _pdfDraws++;
+    try {
+      var vp = p.page.getViewport({ scale: SHARP_PX / Math.max(p.baseW, p.baseH) }), ctx = out.getContext('2d');
+      out.width = Math.floor(vp.width); out.height = Math.floor(vp.height);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, out.width, out.height);
+      await p.page.render({ canvasContext: ctx, viewport: vp }).promise;
+      if (pages.indexOf(p) < 0) throw new Error('another worksheet is open');
+      sharpDrop(p);
+      p._sharp = out;
+      _sharpPages = _sharpPages.filter(function (q) { return q !== p; }).concat([p]);
+      while (_sharpPages.length > SHARP_KEPT) sharpDrop(_sharpPages.shift());
+    } catch (e) { out.width = 0; out.height = 0; }      // the page as it stands on the screen, then
+    finally { _pdfDraws--; p._sharpJob = null; pageTidy(p); }
+  })();
+  return Promise.race([p._sharpJob, new Promise(function (go) { setTimeout(go, ms || 4000); })]);
+}
+/* In a lesson the page being read is made ready before it is asked about. */
+function sharpSoon() {
+  clearTimeout(_sharpTimer);
+  _sharpTimer = setTimeout(function () {
+    if (view !== 'ws' || document.hidden || !liveActive()) return;
+    var p = visiblePage();
+    if (p && p.canvas.width) pageSharpen(p);
+  }, 500);
 }
 
 /* Whether the zoom on screen is a fit-to-width or something the student
@@ -6878,13 +6941,20 @@ function zoomBy(factor) {
   var r = area.getBoundingClientRect();
   zoomAt(r.left + area.clientWidth / 2, r.top + area.clientHeight / 2, factor);
 }
+/* The furthest out the page can be zoomed: 25%, or further on a page that does
+   not fit the screen at that (a photo-sized one, or one among ordinary pages). */
+function zoomFloor() {
+  var area = $('viewerArea'), avail = area ? area.clientWidth - 48 : 0, wide = 0;
+  pages.forEach(function (p) { wide = Math.max(wide, p.baseW || 0); });
+  return avail > 0 && wide > 0 ? Math.min(0.25, avail / wide) : 0.25;
+}
 function fitWidth() {
   if (!pages.length) return;
   var area = $('viewerArea'), avail = area.clientWidth - 48;
   // Read before the pages change size; a screen that has just turned has
   // moved everything already, so there the last place read is the true one.
   if (wsSpot && area.offsetWidth === wsArea.w) wsSpot = lessonView();
-  scale = Math.min(4, Math.max(0.25, avail / pages[0].baseW));
+  scale = Math.min(4, Math.max(zoomFloor(), avail / pages[0].baseW));
   fittedWidth = true;
   applyScale();
   wsSpotRestore();
@@ -7178,7 +7248,7 @@ function nudgeSync() {
     var mark = function (id, can) { var b = $(id); if (b) b.classList.toggle('nudgeEnd', !can); };
     mark('nudgeUpBtn', room.up); mark('nudgeDownBtn', room.down);
     mark('nudgeLeftBtn', room.left); mark('nudgeRightBtn', room.right);
-    mark('zoomInBtn', scale < 4 - 1e-6); mark('zoomOutBtn', scale > 0.25 + 1e-6);
+    mark('zoomInBtn', scale < 4 - 1e-6); mark('zoomOutBtn', scale > zoomFloor() + 1e-6);
     var l = $('nudgeLeftBtn'), r = $('nudgeRightBtn');
     // A held ◀ must not vanish from under the finger as it reaches the edge.
     var keep = nudge.btn === l || nudge.btn === r;
@@ -7286,11 +7356,11 @@ function renderOverlay(p) {
     if (selAnn && selAnn.page === p.num) {
       var node = svg.querySelector('[data-id="' + selectedId + '"]');
       if (node) {
-        var box = node.getBBox();
+        var box = node.getBBox(), u = p.unit || 1;
         svg.appendChild(el('rect', {
-          x: box.x - 4, y: box.y - 4, width: box.width + 8, height: box.height + 8,
-          fill: 'none', stroke: '#1E88E5', 'stroke-width': 1.5,
-          'stroke-dasharray': '5 4', 'pointer-events': 'none', rx: 3
+          x: box.x - 4 * u, y: box.y - 4 * u, width: box.width + 8 * u, height: box.height + 8 * u,
+          fill: 'none', stroke: '#1E88E5', 'stroke-width': 1.5 * u,
+          'stroke-dasharray': 5 * u + ' ' + 4 * u, 'pointer-events': 'none', rx: 3 * u
         }));
       }
     }
@@ -7546,12 +7616,16 @@ function annWrapText(text, maxW, width) {
   return out;
 }
 
+/* The best picture of a page's print there is: the screen's, or the one drawn to
+   be read (`pageSharpen`). */
+function pagePicture(p) { return p._sharp && p._sharp.width > p.canvas.width ? p._sharp : p.canvas; }
+
 /* The whole page, with every annotation on it, as base64 JPEG (no data:
    prefix) — the shape the Gemini bridge wants. */
 function compositeJpeg(p, maxDim, quality) {
   if (!p || !p.canvas || !p.canvas.width || !p.canvas.height) return null;
   syncActiveTextEditValue();
-  var c = p.canvas;
+  var c = pagePicture(p);
   var f = Math.min(1, (maxDim || 1400) / Math.max(c.width, c.height));
   var out = document.createElement('canvas');
   out.width = Math.max(1, Math.round(c.width * f));
@@ -7570,7 +7644,7 @@ function compositeJpeg(p, maxDim, quality) {
 function bandDataUrl(p, yTop, yBottom, quality, mark) {
   if (!p || !p.canvas || !p.canvas.width || !p.canvas.height) return null;
   syncActiveTextEditValue();
-  var c = p.canvas;
+  var c = pagePicture(p);
   var kx = c.width / p.baseW;
   var ky = c.height / p.baseH;
   var y0 = Math.max(0, Math.round(yTop * ky));
@@ -7716,7 +7790,7 @@ function drawTapMark(ctx, x, y, r) {
 function pageJpegForModel(p, maxDim, quality, tap) {
   if (!p || !p.canvas || !p.canvas.width || !p.canvas.height) return null;
   syncActiveTextEditValue();
-  var c = p.canvas;
+  var c = pagePicture(p);
   var f = Math.min(1, (maxDim || 1400) / Math.max(c.width, c.height));
   var out = document.createElement('canvas');
   out.width = Math.max(1, Math.round(c.width * f));
@@ -7890,16 +7964,23 @@ function annSizeKind() {
   return annSizeKindOfTool(tool);
 }
 
+function annUnit(a) {
+  var p = a && pages.find(function (q) { return q.num === a.page; });
+  return (p && p.unit) || 1;
+}
 function annSizeValue() {
   var a = annSizeTarget();
   if (a) {
-    if (a.type === 'text') return a.fontSize || fontSize;
+    // On a page as big as a photo a mark of 3 is stored as 15 (`p.unit`): the
+    // box says 3 there as everywhere.
+    var u = annUnit(a), shown = function (v) { return u === 1 ? v : Math.max(1, Math.round(v / u)); };
+    if (a.type === 'text') return a.fontSize ? shown(a.fontSize) : fontSize;
     // A highlighter's own width is DERIVED (see below), so what the control
     // shows for one is the pen number it was derived from — otherwise
     // selecting a highlight would jump the box to 12 and then setting it
     // back to 3 would silently triple it.
     if (a.type === 'highlight') return strokeW;
-    return a.width || strokeW;
+    return a.width ? shown(a.width) : strokeW;
   }
   return annSizeKind() === 'font' ? fontSize : strokeW;
 }
@@ -7925,18 +8006,18 @@ function setAnnSize(v) {
 
   var a = annSizeTarget();
   if (a) {
+    var u = annUnit(a);
     var was = a.type === 'text' ? (a.fontSize || fontSize) : (a.width || strokeW);
-    var now = a.type === 'text' ? val
-            : a.type === 'highlight' ? highlightWidthFor(val) : val;
+    var now = (a.type === 'highlight' ? highlightWidthFor(val) : val) * u;
     if (was !== now) {
       pushUndo();
       if (a.type === 'text') {
-        a.fontSize = val;
+        a.fontSize = now;
         // The box has to grow with the words in it, or a size put UP clips
         // the answer the marking then never sees. It is re-measured off the
         // live element rather than scaled, because how many lines the words
         // take at this width is not a thing arithmetic knows.
-        a.h = Math.max(a.h || 0, val * 1.8);
+        a.h = Math.max(a.h || 0, now * 1.8);
         renderAllOverlays();
         annFitTextHeight(a);
       } else {
@@ -8319,15 +8400,16 @@ function startTextBox(p, pt) {
   textEdit = { snap: snapshot(), text: null };
   // At the very edge of the paper there is no room for a letter: the caret then
   // starts as near the tap as a letter fits.
-  pt = { x: Math.min(pt.x, p.baseW - TEXT_EDGE - TEXT_BOX_LEAST + ANN_TEXT_PAD_X), y: pt.y };
+  var u = p.unit || 1, fs = fontSize * u;
+  pt = { x: Math.min(pt.x, p.baseW - (TEXT_EDGE + TEXT_BOX_LEAST) * u + ANN_TEXT_PAD_X), y: pt.y };
   // The estimate first, so a browser that will not hand back a computed
   // style still lands within a pixel rather than half a line out.
   var x = pt.x - ANN_TEXT_PAD_X;
-  var y = pt.y - ANN_TEXT_PAD_Y - fontSize * ANN_TEXT_LINE / 2;
+  var y = pt.y - ANN_TEXT_PAD_Y - fs * ANN_TEXT_LINE / 2;
   var a = {
     id: newAnnId(), type: 'text', page: p.num,
-    x: round2(x), y: round2(y), w: 0, h: fontSize * 1.8,
-    text: '', color: color, fontSize: fontSize
+    x: round2(x), y: round2(y), w: 0, h: fs * 1.8,
+    text: '', color: color, fontSize: fs
   };
   a.w = textBoxWidth(p, a.x);
   annotations.push(a);
@@ -8364,7 +8446,8 @@ var TEXT_EDGE = 6;            // paper left between a typed answer and the edge
 var TEXT_BOX_LEAST = 40;      // the narrowest box there is (see the foreignObject)
 var TEXT_BOX_ROOM = 140;      // a box started near the edge may slide left to be this wide
 function textBoxWidth(p, x) {
-  return round2(Math.max(TEXT_BOX_LEAST, Math.min(320, p.baseW - x - TEXT_EDGE)));
+  var u = p.unit || 1;
+  return round2(Math.max(TEXT_BOX_LEAST * u, Math.min(320 * u, p.baseW - x - TEXT_EDGE * u)));
 }
 /* THE WORDS STAY ON THE PAPER. A box started near the right-hand edge has room
    for a letter or two. It starts where the tap was, and slides left as the words
@@ -8375,16 +8458,17 @@ var textRoomCtx = null;
 function textBoxKeepOn(p, a, div) {
   var fo = div && div.parentNode;
   if (!p || !fo || !fo.setAttribute) return;
-  var room = p.baseW - (a.x || 0) - TEXT_EDGE;
-  if ((a.w || 0) < TEXT_BOX_ROOM && a.w >= room - 1) {
+  var u = p.unit || 1, edge = TEXT_EDGE * u, most = TEXT_BOX_ROOM * u;
+  var room = p.baseW - (a.x || 0) - edge;
+  if ((a.w || 0) < most && a.w >= room - 1) {
     textRoomCtx = textRoomCtx || document.createElement('canvas').getContext('2d');
     textRoomCtx.font = (a.fontSize || 16) + 'px ' + ANN_TEXT_FONT;
     var need = 0;
     String(div.innerText || '').split('\n').forEach(function (l) { need = Math.max(need, textRoomCtx.measureText(l).width); });
-    need = Math.min(TEXT_BOX_ROOM, Math.ceil(need) + ANN_TEXT_PAD_X * 2 + 3);
+    need = Math.min(most, Math.ceil(need) + ANN_TEXT_PAD_X * 2 + 3);
     if (need > a.w) {
       a.w = round2(need);
-      a.x = round2(Math.max(0, p.baseW - TEXT_EDGE - need));
+      a.x = round2(Math.max(0, p.baseW - edge - need));
       fo.setAttribute('x', a.x);
       fo.setAttribute('width', a.w);
     }
@@ -8466,7 +8550,7 @@ function finishActivePointer(e) {
 function stopTouchNavigation() {
   stopNavMomentum();
   nav.pts.forEach(function (q, id) { rejectedTouches.add(id); });
-  nav.pts.clear(); nav.mode = null; nav.vx = 0; nav.vy = 0;
+  nav.pts.clear(); nav.mode = null; nav.vx = 0; nav.vy = 0; fingerTry = null;
   if (navZoom.raf !== null) cancelAnimationFrame(navZoom.raf);
   navZoom.raf = null; navZoom.ratio = 1;
 }
@@ -8644,6 +8728,40 @@ function commitTouchStrokeForNav() {
   renderOverlay(pg);
 }
 
+/* 👆 A FINGER THAT LEAVES NO INK SAYS WHY. The pencil writes and a finger moves the
+   page (`stylusOnly`), and a child with no pencil, on a new iPad, wrote with a
+   finger, watched the page slide about and was told nothing. The first time a
+   finger moves the way writing does, and not the way a page is scrolled, a line says
+   so with the button that lets it write. Once on a device, and never where a pencil
+   has been used: a hand resting beside a pencil is not a child who is stuck. */
+var FINGER_TIP_KEY = 'tutorFingerTip';
+var fingerTry = null;          // where one finger has been on the paper, in screen pixels
+var fingerTries = 0;
+function fingerTipDone() { try { localStorage.setItem(FINGER_TIP_KEY, '1'); } catch (e) {} fingerTries = -1; }
+function fingerTryStart(e) {
+  fingerTry = pencilSeen || fingerTries < 0 ? null : { l: e.clientX, r: e.clientX, t: e.clientY, b: e.clientY };
+}
+function fingerTryEnd(ok) {
+  var m = fingerTry; fingerTry = null;
+  if (!m || !ok || pencilSeen || !stylusOnly || fingerTries < 0) return;
+  var w = m.r - m.l, h = m.b - m.t;
+  // Along a line, or a short stroke and then another: a page is scrolled by a long way up or down.
+  if (w < 8 && h < 8) return;                     // a tap
+  if (h >= 90 && h > w) return;
+  fingerTries += w >= 12 && w >= h ? 2 : 1;
+  if (fingerTries < 2) return;
+  try { if (localStorage.getItem(FINGER_TIP_KEY)) { fingerTries = -1; return; } } catch (e) {}
+  fingerTipDone();
+  toast('Writing with your finger? For now a finger moves the page and only a pencil writes.', 12000);
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'btn btnSm toastBtn';
+  b.id = 'fingerWriteBtn';
+  b.textContent = 'Write with my finger';
+  b.addEventListener('click', function () { setStylusOnly(false); });
+  $('toast').appendChild(b);
+}
+
 /* ---- Touch navigation: one finger pans, two pan and pinch ---- */
 var nav = { mode: null, pts: new Map(), cx: 0, cy: 0, dist: 0, vx: 0, vy: 0, lastT: 0,
             trail: [], from: 0, zoomed: false };
@@ -8733,7 +8851,7 @@ function endNavZoom() {
 function zoomAt(clientX, clientY, factor) {
   var area = $('viewerArea');
   if (!area) return;
-  var next = Math.min(4, Math.max(0.25, scale * factor));
+  var next = Math.min(4, Math.max(Math.min(scale, zoomFloor()), scale * factor));
   if (next === scale) return;
   /* THE PAPER is what stays under the fingers. Only the pages grow: the gaps
      between them and the margin above do not, so scaling the whole scroll slid
@@ -8785,6 +8903,7 @@ function navBind() {
     }
     stopNavMomentum();
     nav.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (nav.pts.size > 1) fingerTry = null;
     if (nav.pts.size === 2 && nav.mode !== 'pinch') {
       abortYoungStroke(e.timeStamp);
       // A finger stroke older than that is real work: commit it and let the
@@ -8805,6 +8924,7 @@ function navBind() {
       nav.cx = e.clientX; nav.cy = e.clientY;
       nav.zoomed = false;
       navTrailStart(e.timeStamp);
+      fingerTryStart(e);
     }
   }, true);
 
@@ -8821,6 +8941,10 @@ function navBind() {
     }
     nav.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (!nav.mode) return;
+    if (fingerTry) {
+      fingerTry.l = Math.min(fingerTry.l, e.clientX); fingerTry.r = Math.max(fingerTry.r, e.clientX);
+      fingerTry.t = Math.min(fingerTry.t, e.clientY); fingerTry.b = Math.max(fingerTry.b, e.clientY);
+    }
     var c = navCenterDist();
     var dx = c.cx - nav.cx;
     var dy = c.cy - nav.cy;
@@ -8854,6 +8978,7 @@ function navBind() {
       navSpeed(e.timeStamp);
       if (e.type !== 'pointercancel') startNavMomentum();
       nav.mode = null;
+      fingerTryEnd(e.type === 'pointerup');
       scheduleRaster();     // the pages sharpen up now the gesture is over
     } else {
       // Re-anchor on the fingers still down, or the view jumps.
@@ -8948,6 +9073,7 @@ function attachOverlayHandlers(p) {
        on the screen. */
     if (e.pointerType === 'pen' && !pencilSeen) {
       pencilSeen = true;
+      fingerTipDone();
       if (!stylusOnly) setStylusOnly(true);
       renderStylusBtn();   // a pen on a machine that reported no touchscreen
     }
@@ -9070,11 +9196,11 @@ function attachOverlayHandlers(p) {
     e.preventDefault();
     claimPointer(e);
     try { svg.setPointerCapture(e.pointerId); } catch (err) {}
-    var a = { id: newAnnId(), page: p.num, color: color, width: strokeW };
+    var a = { id: newAnnId(), page: p.num, color: color, width: strokeW * (p.unit || 1) };
     if (tool === 'pen' || tool === 'highlight') {
       a.type = tool;
       a.points = [pt];
-      if (tool === 'highlight') a.width = highlightWidthFor(strokeW);
+      if (tool === 'highlight') a.width = highlightWidthFor(strokeW) * (p.unit || 1);
     } else if (tool === 'line' || tool === 'arrow') {
       a.type = tool;
       a.x1 = pt.x; a.y1 = pt.y; a.x2 = pt.x; a.y2 = pt.y;
@@ -9198,7 +9324,7 @@ function attachOverlayHandlers(p) {
     // A tap that drew nothing is a tap, not a mark. Dropping it keeps the
     // page free of invisible zero-size shapes that still catch the eraser.
     var b = annBounds(an);
-    var tiny = (b.x2 - b.x) < 2 && (b.y2 - b.y) < 2;
+    var least = 2 * (p.unit || 1), tiny = (b.x2 - b.x) < least && (b.y2 - b.y) < least;
     if (tiny && an.type !== 'pen') {
       annotations = annotations.filter(function (x) { return x.id !== an.id; });
       var tinyNode = svg.querySelector('g[data-id="' + an.id + '"]');
@@ -9433,11 +9559,14 @@ function imageRatio(src) {
    (a picture that overhangs the paper cannot be dragged back into view), and
    stepped down the page for each picture already there — a second paste
    landing exactly on the first reads as a paste that did nothing. The step
-   cycles, so a long run never walks off the corner. */
-function pastePicBox(page, ratio, index) {
-  var pw = page.baseW || 600, ph = page.baseH || 800;
+   cycles, so a long run never walks off the corner.
+
+   SEVERAL AT ONCE (`of`) each have a place of their own, one under another or,
+   from four, in two columns: a small step left only the last one to be seen. */
+function pastePicBox(page, ratio, index, of) {
+  var pw = page.baseW || 600, ph = page.baseH || 800, u = page.unit || 1;
   var r = Math.max(0.15, ratio || 0.75);
-  var w = Math.min(420, pw * 0.62);
+  var w = Math.min(420 * u, pw * 0.62);
   var h = Math.round(w / r);
   if (h > ph * 0.82) {
     h = Math.round(ph * 0.82);
@@ -9445,9 +9574,17 @@ function pastePicBox(page, ratio, index) {
   }
   w = Math.max(PASTE_MIN_PX, Math.min(w, pw - 8));
   h = Math.max(PASTE_MIN_PX, Math.min(h, ph - 8));
+  if (of > 1) {
+    var cols = of > 3 ? 2 : 1, rows = Math.ceil(of / cols), k = (index || 0) % of;
+    var cw = pw * 0.92 / cols, ch = ph * 0.92 / rows, gap = 8 * u;
+    var f = Math.min(1, (cw - gap) / w, (ch - gap) / h);
+    w = Math.max(PASTE_MIN_PX, w * f); h = Math.max(PASTE_MIN_PX, h * f);
+    return { x: round2(pw * 0.04 + cw * (k % cols) + (cw - w) / 2), y: round2(ph * 0.04 + ch * Math.floor(k / cols) + (ch - h) / 2),
+             w: round2(w), h: round2(h) };
+  }
   var step = (index || 0) % 6;
-  var x = Math.round(pw * 0.5 - w / 2) + step * PASTE_CASCADE;
-  var y = Math.round(ph * 0.22) + step * PASTE_CASCADE;
+  var x = Math.round(pw * 0.5 - w / 2) + step * PASTE_CASCADE * u;
+  var y = Math.round(ph * 0.22) + step * PASTE_CASCADE * u;
   return {
     x: round2(Math.max(4, Math.min(pw - w - 4, x))),
     y: round2(Math.max(4, Math.min(ph - h - 4, y))),
@@ -9483,7 +9620,7 @@ function isPicFile(f) {
 }
 /* The picture, onto the page in view. ONE door, so the clipboard and a dropped
    file cannot drift into placing pictures differently. */
-async function pasteImageOntoPage(file) {
+async function pasteImageOntoPage(file, k, of) {
   if (!isPicFile(file)) return 0;
   var page = visiblePage() || pages[0];
   if (!page) { toast('Open a worksheet first.'); return 0; }
@@ -9506,7 +9643,7 @@ async function pasteImageOntoPage(file) {
   var step = annotations.filter(function (x) {
     return x.page === page.num && annPastePic(x);
   }).length;
-  var box = pastePicBox(page, ratio, step);
+  var box = of > 1 ? pastePicBox(page, ratio, k, of) : pastePicBox(page, ratio, step);
 
   pushUndo();
   var a = {
@@ -9550,7 +9687,7 @@ async function pasteImagesFromClipboard(dt) {
   if (!files.length) return 0;
   var done = 0, onPage = 0, bad = 0;
   for (var k = 0; k < files.length; k++) {
-    var landed = await pasteImageOntoPage(files[k]);
+    var landed = await pasteImageOntoPage(files[k], k, files.length);
     if (landed > 0) { done++; onPage = onPage || landed; }
     else if (landed < 0) bad++;
   }
@@ -9619,7 +9756,7 @@ function drawPastePicOn(ctx, kx, ky, a) {
    is a handle that lies. */
 function renderPicChromeOn(p, a) {
   var fr = annFrame(a);
-  var sc = Math.max(0.25, scale);
+  var sc = Math.max(0.01, scale);
   var g = el('g', { 'data-picchrome': a.id });
 
   if (!annLocked(a)) {
@@ -9764,6 +9901,8 @@ function removePictureAnn(id) {
   });
   area.addEventListener('drop', function (e) {
     if (view !== 'ws' || !pages.length || !hasPic(e.dataTransfer)) return;
+    var fs = Array.prototype.slice.call((e.dataTransfer && e.dataTransfer.files) || []);
+    if (fs.length && !fs.some(isPicFile)) return;      // a PDF is a new worksheet: see `fileDropBind`
     e.preventDefault();
     pasteImagesFromClipboard(e.dataTransfer);
   });
@@ -10090,7 +10229,7 @@ async function msPinToPage() {
   var box = pastePicBox(page, ratio, step);
   /* Roughly the size it was drawn at (the board is 900 wide and a page about
      600), never wider than pastePicBox allows. */
-  var natural = Math.min(box.w, Math.max(PASTE_MIN_PX, shot.w * 2 / 3));
+  var natural = Math.min(box.w, Math.max(PASTE_MIN_PX, shot.w * 2 / 3 * (page.unit || 1)));
   var w = round2(natural), h = round2(natural / ratio);
   /* The scratch board is saved BEFORE the picture takes the model over — a
      write still waiting on the timer would otherwise land on the picture
@@ -11837,7 +11976,8 @@ function hintPromptFor(rungs) {
 function hintImagesFor(p, pt) {
   var imgs = [];
   try {
-    var band = bandJpeg(p, Math.max(0, pt.y - 220), Math.min(p.baseH, pt.y + 320), pt);
+    var u = p.unit || 1;
+    var band = bandJpeg(p, Math.max(0, pt.y - 220 * u), Math.min(p.baseH, pt.y + 320 * u), pt);
     if (band) imgs.push({ role: 'band', mimeType: 'image/jpeg', data: band, label: 'a CLOSE-UP of the part of the page the student tapped, with a magenta ring marking the exact spot they tapped' });
     var full = pageJpegForModel(p, 1400, null, pt);
     if (full) imgs.push({ role: 'page', mimeType: 'image/jpeg', data: full, label: 'the WHOLE page with the student\u2019s own writing on it, a teal 0\u20131000 measuring grid printed over it by this app, and the same magenta ring on the spot they tapped' });
@@ -11863,7 +12003,7 @@ function hintImagesFor(p, pt) {
    ago is the one they are watching for. */
 var HINT_SAME_SPOT = 160;   // page units — inside the close-up band either way
 function hintRetrievalQuery(p, pt) {
-  var best = null, bestD = HINT_SAME_SPOT;
+  var best = null, bestD = HINT_SAME_SPOT * (p.unit || 1);
   hints.forEach(function (h) {
     if (!h || h.page !== p.num || !String(h.question || '').trim()) return;
     var d = Math.hypot((h.x || 0) - pt.x, (h.y || 0) - pt.y);
@@ -12014,7 +12154,7 @@ async function askHintAt(p, pt) {
   var turn = aiTurnStart();
   function gone() { return epoch !== wsEpoch || hints.indexOf(h) < 0; }   // another worksheet, or ✕ pressed while it was read
   try {
-    await ensurePageRaster(p);
+    await ensurePageRaster(p, true);
     await Promise.all([aiWithDeadline(function () { return loadTeachingNotes(); }, 10000, null, 'Teaching notes took too long to load. Please try again.'), keyEnsureReady()]);          // a rule typed seconds ago is obeyed by this hint
     if (gone()) return;
     var out = await hintLadderFor(p, pt);
@@ -12065,7 +12205,10 @@ async function askHintAt(p, pt) {
 /* 💡 is put down once its question is asked, and the tool that was in hand
    comes back: left on, the first stroke of the answer asked for another hint. */
 var hintPrevTool = 'pen';
+var HINT_TAP_SAYS = 'Now tap the question on the worksheet that you are stuck on.';
 function hintToolDone() {
+  // They have tapped it: the message that asks for the tap goes, or it lies over the hint.
+  if ($('toast') && $('toast').textContent === HINT_TAP_SAYS) toast('');
   if (typeof tool === 'undefined' || tool !== 'hint') return;
   setTool(hintPrevTool && !/^(hint|speak|model)$/.test(hintPrevTool) ? hintPrevTool : 'pen');
 }
@@ -12113,7 +12256,7 @@ async function askMoreHelp(id) {
   hintMoreBusy[id] = 1;
   renderHints();
   try {
-    await ensurePageRaster(p);
+    await ensurePageRaster(p, true);
     await keyEnsureReady();
     if (gone()) return;
     var out = await hintLadderFor(p, { x: h.x, y: h.y });
@@ -13759,16 +13902,24 @@ function mthModelPlace(p, pt) {
   if (!spec || !p) return false;
   var live = pages.filter(function (pg) { return pg.num === p.num; })[0];
   if (!live) return false;
+  // Laid out at the size it has on ordinary paper, and put down `unit` times that.
+  var u = live.unit || 1, W = live.baseW / u, H = live.baseH / u;
+  pt = { x: pt.x / u, y: pt.y / u };
   var fs = Math.max(9, Math.min(14, fontSize * 0.75));
-  var avail = Math.max(120, live.baseW - pt.x - 16);
+  var avail = Math.max(120, W - pt.x - 16);
   var lay = mthModelLayout(spec, avail);
   // Clamped onto the paper: a model half off the bottom of the page is a
   // model nobody can read, and it would be measured into the marking.
-  var x0 = round2(Math.max(4, Math.min(pt.x, live.baseW - lay.w - 4)));
-  var y0 = round2(Math.max(4, Math.min(pt.y, Math.max(4, live.baseH - lay.h - 4))));
+  var x0 = round2(Math.max(4, Math.min(pt.x, W - lay.w - 4)));
+  var y0 = round2(Math.max(4, Math.min(pt.y, Math.max(4, H - lay.h - 4))));
   pushUndo();
   var made = [];
-  function put(a) { a.id = newAnnId(); a.page = live.num; annotations.push(a); made.push(a); }
+  function put(a) {
+    if (u !== 1) ['x', 'y', 'w', 'h', 'x1', 'y1', 'x2', 'y2', 'width', 'fontSize'].forEach(function (k) {
+      if (typeof a[k] === 'number') a[k] = round2(a[k] * u);
+    });
+    a.id = newAnnId(); a.page = live.num; annotations.push(a); made.push(a);
+  }
   lay.bars.forEach(function (bar) {
     if (bar.label && lay.labelW) {
       put({ type: 'text', x: round2(x0), y: round2(y0 + bar.y + (MTH_BAR_H - fs * 1.35) / 2),
@@ -13959,7 +14110,7 @@ function renderPinsOn(p) {
   hints.forEach(function (h, i) {
     if (h.page !== p.num) return;
     var g = el('g', { 'data-pin': h.id });
-    var size = 26 / Math.max(0.25, scale);
+    var size = 26 / Math.max(0.01, scale);
     var fo = el('foreignObject', { x: h.x - size / 2, y: h.y - size / 2, width: size, height: size });
     fo.style.overflow = 'visible';
     var d = document.createElement('div');
@@ -14028,7 +14179,7 @@ function renderMarksOn(p) {
     var pin = markPinFor(it);
     if (!pin) return;
     var g = el('g', { 'data-mark': String(i) });
-    var h = 24 / Math.max(0.25, scale);
+    var h = 24 / Math.max(0.01, scale);
     var w = h * (pin.marks ? 3.4 : 1.5);
     // The point is where a teacher would START the tick, so the chip runs
     // rightwards from it — except within its own width of the right-hand
@@ -14256,7 +14407,7 @@ function tutorPointGeom(pt, baseW, baseH) {
    path so the shaft can be rounded and the head solid — the same split the
    annotation engine's arrows make, and the reason a dashed arrow there never
    has dotted barbs. */
-function tutorPointPaths(g) {
+function tutorPointPaths(g, u) {
   if (!g) return null;
   if (g.shape === 'underline') return { shaft: 'M ' + g.x1 + ' ' + g.y1 + ' L ' + g.x2 + ' ' + g.y2, head: '' };
   if (g.shape === 'box') {
@@ -14266,7 +14417,7 @@ function tutorPointPaths(g) {
     var dx = g.x2 - g.x1, dy = g.y2 - g.y1;
     var len = Math.sqrt(dx * dx + dy * dy) || 1;
     var ux = dx / len, uy = dy / len;
-    var hl = Math.max(8, Math.min(len * 0.34, 34));    // the head, never longer than a third of the shaft
+    var hl = Math.max(8, Math.min(len * 0.34, 34 * (u || 1)));    // the head, never longer than a third of the shaft
     var hw = hl * 0.55;
     var bxp = g.x2 - ux * hl, byp = g.y2 - uy * hl;    // where the head meets the shaft
     return {
@@ -14333,7 +14484,7 @@ function tutorPointClear() {
 }
 function syncTutorPoint() { pages.forEach(renderTutorPointOn); }
 
-/* Bring the page the finger is on into view. It is called ONLY from the 👉
+/* Bring the finger into view. It is called ONLY from the 👉
    button on a hint card — somebody asking "show me where" — and never from
    the two automatic paths: a live reply points at the page the student is
    already looking at (`worksheetContextPages` orders by visible area), and a
@@ -14346,7 +14497,29 @@ function tutorPointReveal() {
   if (!pt) return;
   var p = pages.find(function (pg) { return pg.num === pt.page; });
   if (!p || !p.wrap || !p.wrap.scrollIntoView) return;
-  try { p.wrap.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { p.wrap.scrollIntoView(); }
+  /* THE MARK, not the page. Centring the page put a question at its top or its foot
+     off the screen, or behind the panel, with "show me" just pressed. What stands
+     over the page is asked for once it has been laid out (the panel of a phone steps
+     aside on the same press), and a mark that can be seen already moves nothing. */
+  requestAnimationFrame(function () { requestAnimationFrame(function () {
+    var area = $('viewerArea'), g = p.svg && p.svg.querySelector('g[data-point]');
+    if (view !== 'ws' || !area || !g || tutorPoints[0] !== pt) return;
+    var a = area.getBoundingClientRect(), r = g.getBoundingClientRect(), one = g.querySelector('.tpInk');
+    var top = a.top + 12, foot = Math.min(a.bottom, appVisibleHeight());
+    ['buddy', 'mthPad', 'kwQuiz', 'workStep', 'liveSubs'].forEach(function (id) {
+      var n = $(id); if (!n || n.hidden || !n.offsetHeight || n.style.visibility === 'hidden') return;
+      var b = n.getBoundingClientRect();
+      if (b.right > r.left && b.left < r.right && b.bottom > a.top && b.top < foot) foot = b.top;
+    });
+    foot -= 12;
+    if (one && r.height > foot - top) r = one.getBoundingClientRect();      // two far apart: the first
+    var down = r.top >= top && r.bottom <= foot ? 0 : (r.top + r.bottom) / 2 - (top + foot) / 2;
+    var across = r.left >= a.left && r.right <= a.right ? 0 : r.width > a.width ? r.left - a.left - 12 : (r.left + r.right) / 2 - (a.left + a.right) / 2;
+    if (!down && !across) return;
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try { area.scrollBy({ top: down, left: across, behavior: still ? 'auto' : 'smooth' }); }
+    catch (e) { area.scrollTop += down; area.scrollLeft += across; }
+  }); });
 }
 
 function renderTutorPointOn(p) {
@@ -14360,7 +14533,7 @@ function renderTutorPointOn(p) {
   var group = tutorPoints.filter(function (m) { return m.epoch === wsEpoch; });
   var mine = group.filter(function (m) { return m.page === p.num; });
   var want = mine.length
-    ? mine[0].made + ':' + mine.length + ':' + group.length + ':' + Math.round(Math.max(0.25, scale) * 100) : '';
+    ? mine[0].made + ':' + mine.length + ':' + group.length + ':' + Math.round(Math.max(0.01, scale) * 1000) : '';
   var had = Array.prototype.slice.call(svg.querySelectorAll('g[data-point]'));
   /* A gesture ALREADY on this page, at this zoom, is left exactly as it is.
      `renderOverlay` rebuilds the whole layer on every committed stroke, and a
@@ -14372,7 +14545,7 @@ function renderTutorPointOn(p) {
   if (!want) return;
   /* Screen pixels divided by the zoom, exactly like the pins: the finger is
      the same weight on the page at fit-width and at 400%. */
-  var sw = 3.6 / Math.max(0.25, scale);
+  var sw = 3.6 / Math.max(0.01, scale);
   /* ONE node for every mark on the page, and that is load-bearing twice over.
      `renderOverlay`'s wipe STEPS OVER `g[data-point]` rather than removing it
      — a node taken out of the document loses its animation — so one node per
@@ -14381,7 +14554,7 @@ function renderTutorPointOn(p) {
   var g = el('g', { 'data-point': want, 'class': 'tutorPoint', 'pointer-events': 'none' });
   mine.forEach(function (m) {
     var geo = tutorPointGeom(m, p.baseW, p.baseH);
-    var paths = tutorPointPaths(geo);
+    var paths = tutorPointPaths(geo, p.unit);
     if (!paths) return;
     /* A white halo UNDER the ink rather than a drop-shadow: this is drawn over
        printed text, and a magenta line on black serifs is a line nobody can
@@ -14401,13 +14574,13 @@ function renderTutorPointOn(p) {
        underline's own rule exists to prevent. It carries no `tpInk`: a number
        that breathes in and out is a number nobody can read. */
     if (group.length > 1) {
-      var bs = POINT_BADGE_R / Math.max(0.25, scale);
+      var bs = POINT_BADGE_R / Math.max(0.01, scale);
       var bp = tutorPointBadgeAt(geo, bs * 0.8);
       if (bp) {
         g.appendChild(el('circle', { cx: bp.x, cy: bp.y, r: bs, fill: POINT_INK, stroke: '#fff', 'stroke-width': sw * 0.7 }));
         var num = el('text', { x: bp.x, y: bp.y, fill: '#fff', 'text-anchor': 'middle',
                                'dominant-baseline': 'central', 'font-weight': '700',
-                               'font-size': POINT_BADGE_TEXT / Math.max(0.25, scale) });
+                               'font-size': POINT_BADGE_TEXT / Math.max(0.01, scale) });
         num.textContent = String(group.indexOf(m) + 1);
         g.appendChild(num);
       }
@@ -14751,7 +14924,7 @@ function renderTutorWorkOn(p) {
      `want` built from the stamp and the zoom alone would leave the note
      showing one line for ever while the chip counted up beside it. */
   var want = (w && w.epoch === wsEpoch && w.page === p.num)
-    ? w.made + ':' + tutorWorkSteps(w) + ':' + Math.round(Math.max(0.25, scale) * 100) : '';
+    ? w.made + ':' + tutorWorkSteps(w) + ':' + Math.round(Math.max(0.01, scale) * 1000) : '';
   var had = Array.prototype.slice.call(svg.querySelectorAll('g[data-work]'));
   /* Left exactly as it is when it is still right — the finger's rule, and
      needed here for the same reason: `renderOverlay` rebuilds the layer on
@@ -14762,7 +14935,7 @@ function renderTutorWorkOn(p) {
   if (!want) return;
   var g0 = tutorWorkGeom(w, p.baseW, p.baseH);
   if (!g0) return;
-  var sw = 2 / Math.max(0.25, scale);
+  var sw = 2 / Math.max(0.01, scale);
   var g = el('g', { 'data-work': want, 'class': 'tutorWork', 'pointer-events': 'none' });
   /* A note, not a stamp: nearly-opaque white under a DASHED magenta border,
      so it reads as something added on top of the paper rather than as
@@ -20325,7 +20498,9 @@ function myMistakes() {
    ③ A picture being drawn on is never swapped under the pen: the new cut
      shows the next time that question comes up.
    ===================================================================== */
-var QB_V = 2;                  // the crop rule a mistake's picture was cut with
+var QB_V = 3;                  // the crop rule a mistake's picture was cut with
+// 3: the next question ends one that begins with a figure, a sign or Chinese too, and two side by side are cut apart.
+// A picture cut before that is cut again as below: a few at a visit, and only a card that shows its picture.
 var QB_SWEEP_MAX = 6;          // re-cut per visit to the book, beyond a practice session's own
 var QB_SWEEP_SESSION = 30;     // …and per sitting, so a long book is done over a few visits
 var _qbSwept = 0;
@@ -20456,6 +20631,7 @@ async function qbSourceFor(m) {
 function qbWants(m) {
   if (!qbReady() || !m || !m.id || !m.docId || _qbTried[m.id]) return false;
   if ((Number(m.cropV) || 0) >= QB_V || m.imageOrig || (mcReady() && MistakeClean.pure.wants(m))) return false;
+  if (/-h[0-9a-z]+\.jpg$/.test(m.imagePath || '')) return false;      // cut by hand (`saveCrop`): theirs, not ours to cut again
   var tier = mistakeTier(m);
   if (tier !== 'question' && tier !== 'page') return false;
   return !!QBand.numOf(m.number) && (parseInt(m.page, 10) || 0) >= 1;
@@ -21556,21 +21732,22 @@ function placeSpokenAnswer(p, pt, text) {
   var live = pages.find(function (pg) { return pg.num === p.num; });
   if (!live) return;
   pushUndo();
+  var u = live.unit || 1, fs = fontSize * u;
   // Placed by the SAME rule as a typed box, so tapping a spot and speaking
   // puts the words where tapping that spot and typing would have: the first
   // line centred on the tap, not starting half a line below it.
   var a = {
     id: newAnnId(), type: 'text', page: live.num,
     x: round2(pt.x - ANN_TEXT_PAD_X),
-    y: round2(pt.y - ANN_TEXT_PAD_Y - fontSize * ANN_TEXT_LINE / 2),
+    y: round2(pt.y - ANN_TEXT_PAD_Y - fs * ANN_TEXT_LINE / 2),
     w: 0,
-    h: fontSize * 1.8,
-    text: text, color: color, fontSize: fontSize
+    h: fs * 1.8,
+    text: text, color: color, fontSize: fs
   };
   // Near the right-hand edge the box starts further left, so no word runs off.
   var fit = function () {
-    a.w = round2(Math.max(TEXT_BOX_ROOM, Math.min(360, live.baseW - a.x - TEXT_EDGE)));
-    a.x = round2(Math.max(0, Math.min(a.x, live.baseW - a.w - TEXT_EDGE)));
+    a.w = round2(Math.max(TEXT_BOX_ROOM * u, Math.min(360 * u, live.baseW - a.x - TEXT_EDGE * u)));
+    a.x = round2(Math.max(0, Math.min(a.x, live.baseW - a.w - TEXT_EDGE * u)));
   };
   fit();
   annotations.push(a);
@@ -21595,7 +21772,7 @@ function placeSpokenAnswer(p, pt, text) {
         fo.setAttribute('width', Math.max(a.w, 40));
       }
     }
-    if (div.scrollHeight) a.h = Math.max(fontSize * 1.8, div.scrollHeight);
+    if (div.scrollHeight) a.h = Math.max(fs * 1.8, div.scrollHeight);
     a.y = round2(Math.max(0, Math.min(a.y, live.baseH - a.h - 2)));
     renderOverlay(live);
   }
@@ -21706,7 +21883,7 @@ async function sendChat(text, again) {
     // The boxed part goes FIRST, so "the first picture" in the prompt is it.
     if (snip && snip.image) imgs.push({ mimeType: 'image/jpeg', data: snip.image });
     for (var p of contextPages) {
-      await ensurePageRaster(p);
+      await ensurePageRaster(p, true);
       if (epoch !== wsEpoch) return;
     }
     for (var p of contextPages) {
@@ -22090,7 +22267,7 @@ function snipPartsUnder(rect) {
 
 /* The cut of one piece, ink and all, as a canvas the caller must zero. */
 function snipCutCanvas(part) {
-  var p = part.page, c = p.canvas;
+  var p = part.page, c = p.canvas && pagePicture(p);
   if (!c || !c.width || !c.height) return null;
   var kx = c.width / p.baseW, ky = c.height / p.baseH;
   var sx = Math.max(0, Math.floor(part.x0 * kx)), sy = Math.max(0, Math.floor(part.y0 * ky));
@@ -22181,7 +22358,7 @@ function snipLabel(nums) {
 /* Everything the question needs, taken while the box is still true. */
 async function snipCapture(parts, epoch) {
   for (var i = 0; i < parts.length; i++) {
-    await ensurePageRaster(parts[i].page);
+    await ensurePageRaster(parts[i].page, true);
     if (epoch !== wsEpoch) return null;
   }
   var cuts = [];
@@ -24029,7 +24206,7 @@ function fastTutorReferencesReady() {
 }
 async function fastTutorSource(p) {
   if (fastTutorState.sources.has(p.num)) return fastTutorState.sources.get(p.num);
-  var canvas = p.canvas, f = Math.min(1, LIVE_PAGE_PX / Math.max(canvas.width, canvas.height));
+  var canvas = p._sharp || p.canvas, f = Math.min(1, LIVE_PAGE_PX / Math.max(canvas.width, canvas.height));
   var out = document.createElement('canvas');
   out.width = Math.max(1, Math.round(canvas.width * f)); out.height = Math.max(1, Math.round(canvas.height * f));
   var ctx = out.getContext('2d'); ctx.drawImage(canvas, 0, 0, out.width, out.height);
@@ -24089,7 +24266,7 @@ async function fastTutorPrepareNext() {
     fastTutorState.attempted.add(attemptKey);
     if (!first || p.num !== first.num) fastTutorState.backgroundPages++;
     fastTutorPreparationStatus('Preparing a few hints ahead…');
-    await ensurePageRaster(p);
+    await ensurePageRaster(p, true);
     if (!fastTutorAvailable() || owner !== fastTutorOwner()) return;
     var snapshot = await fastTutorSnapshot([p], null, true);
     if (!fastTutorAvailable() || owner !== fastTutorOwner() || snapshot.binding !== fastTutorBinding([p])) return;
@@ -24150,7 +24327,7 @@ async function liveMakeReady(contextPages, signal, generation) {
     keyEnsureReady(signal),
     (async function () {
       for (var q of contextPages) {
-        await ensurePageRaster(q);
+        await ensurePageRaster(q, 250);
         aiThrowIfAborted(signal);
         if (!liveCurrent(generation)) { here = false; return; }
       }
@@ -26847,7 +27024,7 @@ function renderBuddyFoot() {
     b.addEventListener('click', function () {
       setTool('hint');
       if (buddyCoversPage()) closeBuddy();   // a phone's panel lies over the questions to be tapped
-      toast('Now tap the question on the worksheet that you are stuck on.', 4000);
+      toast(HINT_TAP_SAYS, 4000);
     });
     foot.appendChild(b);
   } else if (buddyPane === 'marking') {
@@ -26952,8 +27129,9 @@ function renderHints() {
      it is the 🧩 keyword check, which sits on the "Concept & keywords"
      rung and is named as locked when the level forbids it. They are never
      both on — `kwQuizOffReason` is the one place that is decided. */
+  var maths = mathWorksheet();      // the button acts on what this line SAYS, whatever the paper has become since
   var qline = document.createElement('div');
-  qline.className = mathWorksheet() ? 'hintMathLine' : 'hintQuizLine';
+  qline.className = maths ? 'hintMathLine' : 'hintQuizLine';
   var qnote = document.createElement('span');
   if (mathWorksheet()) {
     qnote.textContent = (mthPref.on
@@ -26976,7 +27154,7 @@ function renderHints() {
     var togOn = mathWorksheet() ? mthPref.on : kwQuizPref.on;
     qtog.textContent = togOn ? 'Turn it off' : 'Turn it on';
     qtog.addEventListener('click', function () {
-      focusKept(line, function () { if (mathWorksheet()) toggleMthPref(); else toggleKwQuizPref(); });
+      focusKept(line, function () { if (maths) toggleMthPref(); else toggleKwQuizPref(); });
     });
     qline.appendChild(qtog);
   }
@@ -33705,6 +33883,7 @@ function shelfNode(g) {
       }
     });
     shelf.addEventListener('drop', function (e) {
+      if (!_shelfDragId && !_shelfOrderDragId && e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) return;   // a file, not a paper: see `fileDropBind`
       e.preventDefault();
       shelfDropClear();
       if (_shelfOrderDragId) {
@@ -37819,6 +37998,8 @@ function openUploadModal(mode) {
   // ⚙ (v1.94.0) 'find' = opened from 🔎 Find exam paper; anything else (the
   // ⬆ Upload button hands over its click event) is the full upload dialog.
   upMode = mode === 'find' ? 'find' : 'upload';
+  upDropped = null;
+  $('upGo').textContent = UP_GO_SAYS;
   $('upName').value = '';
   // A worksheet tagged with a level the student is not is a worksheet that
   // vanishes from their own list the moment it is saved — so the level is
@@ -38252,6 +38433,7 @@ async function uploadOne(file, s, keyFile, solo) {
     wsMeta.subject = got.subject;
     wsMeta.school = got.school;
     wsMeta.topic = got.topic;
+    renderHints();       // it names the helper the SUBJECT has, and the subject may only be known now
     if (got.name && got.name !== docName) setWsTitle(got.name);
     if (got.filled.length) {
       setDirty(true);
@@ -38351,6 +38533,46 @@ async function uploadOne(file, s, keyFile, solo) {
            shelfSkip: shelfSkip, level: got.level, subject: got.subject };
 }
 
+var UPLOAD_PHOTO_SAYS = 'That is a photo, not a PDF. On an iPad, open the Files app, tap ⋯, choose Scan Documents and take a ' +
+  'picture of each page. It is saved as a PDF, which you can choose here. On a computer, open the photo, press Print and choose Save as PDF.';
+
+/* 📥 A FILE DROPPED ANYWHERE IN THE APP. A PDF dropped on the shelf made the browser
+   open it over the app, and one dropped on a worksheet did nothing. It goes to the
+   upload window, which waits with the file in its hand, so its name, its subject
+   and its help level are chosen as for any other. Pictures dropped on a page, and
+   what the shelf, the practice pen and the whiteboard take, are theirs: they have
+   said so (`defaultPrevented`) by the time the drop gets here. */
+var upDropped = null;
+var UP_GO_SAYS = 'Choose the PDFs and upload';
+function uploadDropped(files) {
+  if (!currentUser) { signIn(); return; }
+  if (!files.some(isPdfFile)) { handleUpload(files); return; }       // it says what can be done
+  if (!$('uploadModal').classList.contains('open') || upMode !== 'upload') openUploadModal();
+  upDropped = files;
+  var pdfs = files.filter(isPdfFile);
+  $('upGo').textContent = pdfs.length > 1 ? 'Upload these ' + pdfs.length + ' PDFs' : 'Upload “' + pdfBaseName(pdfs[0]) + '”';
+  $('upGo').scrollIntoView({ block: 'nearest' });
+  $('upGo').focus({ preventScroll: true });
+}
+function fileDropBind() {
+  function holdsFiles(e) {
+    return !!(e.dataTransfer && e.dataTransfer.types && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') !== -1);
+  }
+  document.addEventListener('dragover', function (e) {
+    if (e.defaultPrevented || !holdsFiles(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  });
+  document.addEventListener('drop', function (e) {
+    if (e.defaultPrevented || !holdsFiles(e)) return;
+    e.preventDefault();                          // or the browser leaves the app to show the file
+    var files = Array.prototype.slice.call(e.dataTransfer.files || []), other = document.querySelector('.modalBack.open:not(#uploadModal), .lpBack.open');
+    if (!files.length) return;
+    if (other || (view !== 'home' && view !== 'ws')) { toast('To add a worksheet, go to My worksheets and drop the PDF there.', 5000); return; }
+    uploadDropped(files);
+  });
+}
+
 /* THE ONE DOOR. Every route — the picker, and anything added later —
    hands its files here. */
 var uploadJob = null;        // the last upload asked for
@@ -38361,6 +38583,7 @@ async function handleUpload(files) {
   var skipped = all.filter(function (f) { return !isPdfFile(f); })
                    .map(function (f) { return f.name || 'a file'; });
   var pdfs = all.filter(isPdfFile);
+  if (!pdfs.length && all.some(isPicFile)) { toast(UPLOAD_PHOTO_SAYS, 14000); return; }
   if (!pdfs.length) {
     toast(skipped.length
       ? (skipped.length === 1 ? 'That is not a PDF — please choose a PDF file.'
@@ -42945,10 +43168,10 @@ function lessonView() {
    in front of the student — never wider than the page itself, because the
    desk either side of it carries nothing. Pure, so the harness pins it; with
    no size remembered it is the teacher's own zoom, as Ans Key replays it. */
-function lessonFitZoom(zoom, viewport, pageW, areaW, areaH) {
+function lessonFitZoom(zoom, viewport, pageW, areaW, areaH, floor) {
   if (!viewport || !(zoom > 0) || !(pageW > 0) || !(areaW > 0) || !(areaH > 0)) return zoom;
   var rw = Math.min(viewport.w / zoom, pageW + 48), rh = viewport.h / zoom;
-  return Math.max(0.25, Math.min(4, Math.min(areaW / rw, areaH / rh)));
+  return Math.max(floor || 0.25, Math.min(4, Math.min(areaW / rw, areaH / rh)));
 }
 // `raw` is the student's own view coming back as it was. A recorded view on a
 // page this copy hides — an answer-key page — is stepped over rather than
@@ -42958,7 +43181,7 @@ function lessonApplyView(v, raw) {
   var p = pages[v.page - 1], area = $('viewerArea');
   if (!p || (!raw && pageIsKey(v.page))) return;
   var pb = lessonPlayback;
-  var z = raw ? v.zoom : lessonFitZoom(v.zoom, pb && pb.viewport, p.baseW, area.clientWidth, area.clientHeight);
+  var z = raw ? v.zoom : lessonFitZoom(v.zoom, pb && pb.viewport, p.baseW, area.clientWidth, area.clientHeight, zoomFloor());
   if (!raw) fittedWidth = false;   // a replay's zoom is the lesson's, not a fit to re-fit on resize
   if (Math.abs(scale - z) > 0.001) { scale = z; applyScale(); }
   var r = area.getBoundingClientRect(), pr = p.wrap.getBoundingClientRect();
@@ -43495,7 +43718,7 @@ async function lessonPlay(a) {
     var timeline = LessonReplayCore.parse(manifest.timeline);
     var views = [timeline.initial.view].concat(timeline.events.filter(function (e) { return e.type === 'view'; }).map(function (e) { return e.view; }));
     var drawings = timeline.initial.annotations.concat(timeline.events.filter(function (e) { return e.type === 'upsert'; }).map(function (e) { return e.annotation; }));
-    if (views.some(function (v) { return v.page > pages.length || v.zoom < 0.25 || v.zoom > 4; }) ||
+    if (views.some(function (v) { return v.page > pages.length || v.zoom < 0.01 || v.zoom > 4; }) ||
         drawings.some(function (n) { return n.page > pages.length; })) throw new Error('The video solution contains an invalid page view.');
     var player = LessonReplayCore.createPlayer(timeline);
     var pb = lessonPlayback = { player: player, view: savedView, fitted: savedFitted, epoch: epoch,
@@ -44694,7 +44917,7 @@ async function lessonExportPrepare(job) {
   var timeline = LessonReplayCore.parse(manifest.timeline);
   var views = [timeline.initial.view].concat(timeline.events.filter(function (e) { return e.type === 'view'; }).map(function (e) { return e.view; }));
   var drawings = timeline.initial.annotations.concat(timeline.events.filter(function (e) { return e.type === 'upsert'; }).map(function (e) { return e.annotation; }));
-  if (views.some(function (v) { return v.page > pages.length || v.zoom < 0.25 || v.zoom > 4; }) ||
+  if (views.some(function (v) { return v.page > pages.length || v.zoom < 0.01 || v.zoom > 4; }) ||
       drawings.some(function (n) { return n.page > pages.length; })) throw new Error('The lesson contains an invalid page view.');
   job.player = LessonReplayCore.createPlayer(timeline);
   job.duration = timeline.duration;
@@ -46445,7 +46668,12 @@ $('upLink').addEventListener('input', function () {
 $('setAllBtn').addEventListener('click', setAllWorksheets);
 $('assignToggle').addEventListener('click', toggleAssignOpen);
 $('upCancel').addEventListener('click', function () { $('uploadModal').classList.remove('open'); });
-$('upGo').addEventListener('click', function () { $('fileInput').click(); });
+$('upGo').addEventListener('click', function () {
+  var dropped = upDropped;
+  upDropped = null;
+  if (dropped) handleUpload(dropped); else $('fileInput').click();
+});
+fileDropBind();
 $('upAdv').addEventListener('toggle', upGoSync);   // ⚙ v1.94.0
 $('upKeyBtn').addEventListener('click', function () { $('upKeyInput').click(); });
 $('upKeyInput').addEventListener('change', function (e) {

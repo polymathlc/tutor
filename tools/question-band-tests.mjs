@@ -179,3 +179,51 @@ test('the build prompt tells the model where a question starts and stops', () =>
   assert.match(READ_SYSTEM, /never takes in the end of the previous question/);
   assert.match(READ_SYSTEM, /Questions 10 to 14 carry 2 marks each/);
 });
+
+/* v1.110.0: what a question may begin with, and two questions side by side. */
+test('a maths question that begins with a figure, a dollar sign, a fraction or Chinese is still a question', () => {
+  for (const t of ['2. 345 + 67 = ____', '2. $4.50 is shared by 3 boys.', '2. 3/4 of 24 is', '2. ½ of 24', '2. ____ + 5 = 9', '2.$4.50 is', '2、小明有五个苹果', '2．小明有', '2.小明有', '2）小明', '2.'])
+    assert.ok(Q.startsQ(t, 2, true), t);
+  for (const t of ['2.12 kg', '2.5', '2:30 p.m.', '2) + 3 = 5', '2 + 3', '2 345', '2.5 m of wire']) assert.ok(!Q.startsQ(t, 2, true), t);
+});
+const sums = (texts, sep = '.') => texts.flatMap((t, i) => [it(i + 1 + sep, 0.08, 0.1 + i * 0.2, 0.014, 0.02), it(t, 0.13, 0.1 + i * 0.2, 0.014, 0.4)]);
+test('…and it ends the one before it, on a page of sums and on a Chinese one', () => {
+  const page = sums(['Siti has 45 beads and Ali has 67.', '345 + 67 = ____', '$4.50 is shared by 3 boys.', 'Which number is a factor of 18?']);
+  for (const n of [1, 2, 3]) { const b = Q.locate(page, n); assert.ok(b && Math.abs(b.bot - (0.1 + n * 0.2)) < 0.02 && b.top > n * 0.2 - 0.12, n + ': ' + JSON.stringify(b)); }
+  const zh = sums(['小明有五个苹果', '小华有八支铅笔', '妈妈买了十个鸡蛋'], '、');
+  for (const n of [1, 2]) assert.equal(Q.locate(zh, n).why, 'next');
+});
+test('a number handed over in pieces is one number: "5.12 kg" is not question 5', () => {
+  const page = [it('4.', 0.08, 0.1, 0.014, 0.015), it('A bag weighs', 0.13, 0.1), it('5.', 0.08, 0.2, 0.014, 0.0145), it('12 kg', 0.0945, 0.2), it('5.', 0.08, 0.5, 0.014, 0.015), it('Next', 0.13, 0.5)];
+  assert.ok(Math.abs(Q.locate(page, 4).bot - 0.494) < 0.01);
+});
+test('options and answers close under a question do not end it, and are not questions', () => {
+  const options = [it('5.', 0.08, 0.1), it('Which is the largest?', 0.13, 0.1), it('(1)', 0.11, 0.15), it('409', 0.16, 0.15), it('(2)', 0.11, 0.2), it('iron', 0.16, 0.2), it('1) 24', 0.11, 0.25), it('6) 24', 0.11, 0.3), it('6.', 0.08, 0.5), it('Next', 0.13, 0.5)];
+  assert.ok(Math.abs(Q.locate(options, 5).bot - 0.494) < 0.01, JSON.stringify(Q.locate(options, 5)));
+  const answers = [it('8.', 0.08, 0.1), it('Do these.', 0.13, 0.1), it('1.', 0.08, 0.2), it('5 m', 0.13, 0.2), it('2.', 0.08, 0.25), it('3 m', 0.13, 0.25), it('9.', 0.08, 0.5), it('Next', 0.13, 0.5)];
+  assert.ok(Math.abs(Q.locate(answers, 8).bot - 0.494) < 0.01);
+  assert.equal(Q.locate(answers, 1, { words: 'How long is the whole rope in metres?' }), null, 'an answer numbered 1 is not question 1');
+  assert.equal(Q.locate(options, 2, { words: 'Which is the heaviest?' }), null, 'nor is option (2)');
+});
+
+const two = rows => rows.flatMap(([y, a, b]) => [...(a ? [it(a[0] + '.', 0.08, y, 0.014, 0.02), it(a[1], 0.12, y, 0.014, 0.3)] : []), ...(b ? [it(b[0] + '.', 0.54, y, 0.014, 0.02), it(b[1], 0.58, y, 0.014, 0.3)] : [])]);
+test('two questions side by side are cut apart, across or down', () => {
+  const across = [...two([[0.15, [1, 'A box holds 3 rows.'], [2, 'A tray holds 4 rows.']], [0.5, [3, '12 x 3 ='], [4, '13 x 4 =']]]), it('3', 0.49, 0.955)];
+  for (const [n, l, bot] of [[1, 0, 0.494], [2, 0.532, 0.494], [3, 0, 0.949], [4, 0.532, 0.949]]) {
+    const b = Q.locate(across, n); assert.ok(b && Math.abs(b.l - l) < 0.001 && Math.abs(b.bot - bot) < 0.01, n + ': ' + JSON.stringify(b)); assert.ok(l ? b.r === 1 : b.r < 0.54);
+  }
+  const down = two([[0.15, [1, 'One'], [4, 'Four']], [0.35, [2, 'Two'], [5, 'Five']], [0.55, [3, 'Three'], [6, 'Six']]]);
+  assert.ok(Q.locate(down, 5).l > 0.5 && Q.locate(down, 2).l === 0);
+});
+test('the columns end at a section line and at a question the width of the page', () => {
+  const page = [...two([[0.15, [1, 'One'], [2, 'Two']]]), it('3.', 0.08, 0.5, 0.014, 0.02), it('A long question that runs from one side of the paper to the other.', 0.12, 0.5, 0.014, 0.75)];
+  const b = Q.locate(page, 2), c = Q.locate(page, 3);
+  assert.ok(b.l > 0.5 && Math.abs(b.bot - 0.494) < 0.01, JSON.stringify(b)); assert.ok(c && c.l === undefined, 'question 3 is the whole width');
+  const sec = Q.locate([...two([[0.15, [1, 'One'], [2, 'Two']]]), it('Section B', 0.08, 0.5)], 2); assert.ok(Math.abs(sec.bot - 0.494) < 0.01);
+});
+test('options in two columns, a table and a list of answers are not two columns of questions', () => {
+  const mcq = sep => [7, 8].flatMap((n, k) => [it(n + '.', 0.08, 0.1 + k * 0.4, 0.014, 0.02), it('Which one is right?', 0.13, 0.1 + k * 0.4, 0.014, 0.3), ...[[1, 3], [2, 4]].flatMap(([a, b], r) => [it(sep(a), 0.13, 0.15 + k * 0.4 + r * 0.05, 0.014, 0.02), it('24', 0.18, 0.15 + k * 0.4 + r * 0.05), it(sep(b), 0.54, 0.15 + k * 0.4 + r * 0.05, 0.014, 0.02), it('36', 0.6, 0.15 + k * 0.4 + r * 0.05)])]);
+  for (const sep of [n => '(' + n + ')', n => n + ')', n => n + '.']) for (const n of [7, 8]) { const b = Q.locate(mcq(sep), n); assert.ok(b && b.l === undefined, sep(1) + ' ' + n); if (n === 7) assert.ok(Math.abs(b.bot - 0.494) < 0.01 || sep(1) === '1.', JSON.stringify(b)); }
+  const table = [it('9.', 0.08, 0.1, 0.014, 0.02), it('Look at the table.', 0.13, 0.1, 0.014, 0.3), it('12', 0.13, 0.2), it('10', 0.54, 0.2), it('13', 0.13, 0.25), it('11', 0.54, 0.25)];
+  assert.equal(Q.locate(table, 9).l, undefined);
+});

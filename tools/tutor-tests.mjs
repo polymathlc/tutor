@@ -1938,9 +1938,9 @@ ok('“is this maths” is decided in exactly ONE place',
 ok('…and every door asks THAT function',
    /if \(mathWorksheet\(\)\) return 'maths';/.test(html) &&      // the keyword check standing down
    /function mthAllowed\(\) \{ return mathWorksheet\(\); \}/.test(mthSrc) &&
-   /qline\.className = mathWorksheet\(\) \? 'hintMathLine'/.test(html) &&   // the hints line
+   /var maths = mathWorksheet\(\);[\s\S]{0,200}?qline\.className = maths \? 'hintMathLine'/.test(html) &&   // the hints line
    /var mathsHere = mathWorksheet\(\);/.test(html) &&                        // the live card's switch
-   /if \(mathWorksheet\(\)\) toggleMthPref\(\); else toggleKwQuizPref\(\);/.test(html));
+   /if \(maths\) toggleMthPref\(\); else toggleKwQuizPref\(\);/.test(html));
 
 /* THE WIRING. Both hooks are one line each and neither is reachable from
    the harness that runs the pad, so a hook quietly deleted is a feature
@@ -3283,7 +3283,7 @@ ok('…and it is drawn UNDER the student\'s own ink',
    /svg\.insertBefore\(g, svg\.firstChild\);/.test(POINT_SRC) && !/svg\.appendChild\(g\);/.test(POINT_SRC),
    'a finger over a child\'s answer covers the work it is meant to be helping with');
 ok('…and the zoom is part of what it is, because the stroke width is baked in',
-   /mine\[0\]\.made \+ ':' \+ mine\.length \+ ':' \+ group\.length \+ ':' \+ Math\.round\(Math\.max\(0\.25, scale\) \* 100\)/.test(POINT_SRC));
+   /mine\[0\]\.made \+ ':' \+ mine\.length \+ ':' \+ group\.length \+ ':' \+ Math\.round\(Math\.max\(0\.01, scale\) \* 1000\)/.test(POINT_SRC));
 /* ONE NODE FOR EVERY MARK ON THE PAGE. A node per mark is a fade-in per
    mark, and the wipe that steps over `g[data-point]` would then be stepping
    over several — so a pair would blink in one at a time rather than arriving
@@ -3334,7 +3334,7 @@ ok('the epoch is checked before it is painted',
    /m\.epoch === wsEpoch/.test(POINT_SRC) && /m\.page === p\.num/.test(POINT_SRC),
    'a gesture about the last worksheet standing over this one is the fault every floating box here guards against');
 ok('the ink is sized in screen pixels over the zoom, like the pins',
-   /3\.6 \/ Math\.max\(0\.25, scale\)/.test(POINT_SRC),
+   /3\.6 \/ Math\.max\(0\.01, scale\)/.test(POINT_SRC),
    'a finger that grew with the zoom would cover the question at 400%');
 ok('it is painted from renderOverlay, the one function every rebuild goes through',
    /renderPinsOn\(p\);\n\s*renderMarksOn\(p\);\n\s*renderTutorPointOn\(p\);/.test(html));
@@ -4017,7 +4017,7 @@ ok('the band takes its mark as an OPTIONAL argument, so every older caller is un
 /* THE PICTURES A HINT IS ASKED ABOUT. */
 const HIMG_SRC = between('function hintImagesFor(p, pt)', '/* WHAT THE TEACHER\'S EXEMPLARS', 'hintImagesFor');
 ok('the close-up carries the crosshair',
-   /bandJpeg\(p, Math\.max\(0, pt\.y - 220\), Math\.min\(p\.baseH, pt\.y \+ 320\), pt\)/.test(HIMG_SRC),
+   /bandJpeg\(p, Math\.max\(0, pt\.y - 220 \* u\), Math\.min\(p\.baseH, pt\.y \+ 320 \* u\), pt\)/.test(HIMG_SRC),
    'a band with no mark on it leaves the model guessing which of the two questions in it was tapped');
 ok('the whole page carries the grid AND the crosshair',
    /pageJpegForModel\(p, 1400, null, pt\)/.test(HIMG_SRC));
@@ -6159,7 +6159,7 @@ section('The bookshelf');
      /setData\('text\/plain', SHELF_DRAG_PREFIX \+ g\.shelf\)/.test(html));
   ok('ONE dispatcher decides which drag it is, and asks about the shelf FIRST',
      /shelf\.addEventListener\('dragover', function \(e\) \{\n\s*if \(_shelfOrderDragId\) \{/.test(html) &&
-     /shelf\.addEventListener\('drop', function \(e\) \{[\s\S]{0,200}?if \(_shelfOrderDragId\) \{/.test(html));
+     /shelf\.addEventListener\('drop', function \(e\) \{[\s\S]{0,400}?if \(_shelfOrderDragId\) \{/.test(html));
   /* A shelf may not be dropped on the unsorted shelf (always last by rule)
      or on itself, and `shelfOrderSlot` returning '' is what withholds the
      `preventDefault` that would make either a drop target. */
@@ -7398,7 +7398,7 @@ ok('…and `worksheetContextPages()` with no arguments is unchanged for every ot
    /var max = \(opts && opts\.max\) \|\| 3;/.test(html),
    'the chat, the hints and visiblePage() all read this');
 ok('the notes, the key and the raster are awaited TOGETHER',
-   /async function liveMakeReady\([\s\S]{0,60}\{\s*var here = true;\s*await Promise\.all\(\[\s*\n\s*aiWithDeadline\(function \(\) \{ return loadTeachingNotes\(\); \}[\s\S]{0,140}keyEnsureReady\(signal\),[\s\S]{0,120}await ensurePageRaster\(q\);/.test(html),
+   /async function liveMakeReady\([\s\S]{0,60}\{\s*var here = true;\s*await Promise\.all\(\[\s*\n\s*aiWithDeadline\(function \(\) \{ return loadTeachingNotes\(\); \}[\s\S]{0,140}keyEnsureReady\(signal\),[\s\S]{0,120}await ensurePageRaster\(q, 250\);/.test(html),
    'neither needs anything the other produces, so serially the shorter one is pure waiting');
 ok('the key and the notes are warmed as the session opens',
    /liveWarmContext\(\);\s*\n\s*liveStatus\('Allow your microphone/.test(html),
@@ -7517,7 +7517,7 @@ ok('…and a text annotation being written', /if \(editingId\) return false;/.te
 ok('text on the clipboard is never claimed at all',
    /if \(!hasImage\) return;   \/\/ text on the clipboard is not this feature's/.test(html));
 ok('a picture DROPPED on the page goes through the same door',
-   /area\.addEventListener\('drop'[\s\S]{0,260}?pasteImagesFromClipboard\(e\.dataTransfer\)/.test(html));
+   /area\.addEventListener\('drop'[\s\S]{0,500}?pasteImagesFromClipboard\(e\.dataTransfer\)/.test(html));
 ok('…and its `dragover` preventDefaults, or the browser refuses the drop',
    /area\.addEventListener\('dragover'[\s\S]{0,220}?e\.preventDefault\(\);/.test(html));
 /* The harnesses run slices of this file in a vm with a mock document. */
@@ -7527,7 +7527,7 @@ ok('the drop wiring is defensive about the document',
 /* ---------- the geometry and the resize, run for real ---------- */
 const PIC_SRC = between('var PASTE_IMG_MAX_PX = 1600;', '/* THE TWO QUESTIONS, ASKED IN ONE PLACE EACH.', 'paste constants') +
   SRC_PIC +
-  between('function pastePicBox(page, ratio, index) {', '/* WHERE A PASTE BELONGS,', 'pastePicBox') +
+  between('function pastePicBox(page, ratio, index, of) {', '/* WHERE A PASTE BELONGS,', 'pastePicBox') +
   between('function applyPicHandle(a, h, pt) {', "/* `delete` rather than `= false`", 'applyPicHandle');
 const pmod = new Function(`
   var annotations = [];
@@ -7539,6 +7539,12 @@ const A4 = { num: 1, baseW: 595, baseH: 842 };
 
 /* THE BOX **IS** THE PICTURE: nothing is added for a heading, so the box's own
    shape has to be the picture's. */
+for (const of of [2, 3, 5, 8]) {
+  const all = Array.from({ length: of }, (_, k) => pmod.pastePicBox(A4, [0.75, 2, 1][k % 3], k, of));
+  ok(of + ' pictures pasted at once: each in a place of its own, on the paper',
+     all.every((a, i) => a.x >= 0 && a.y >= 0 && a.x + a.w <= 595 && a.y + a.h <= 842 &&
+       all.every((b, j) => i === j || a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y)), JSON.stringify(all));
+}
 const wide = pmod.pastePicBox(A4, 16 / 9, 0);
 const tall = pmod.pastePicBox(A4, 3 / 4, 0);
 ok('a wide picture gets a wide box', wide.w > wide.h, JSON.stringify(wide));

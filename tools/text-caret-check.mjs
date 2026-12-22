@@ -101,7 +101,7 @@ function sub(src, from, to) {
 
 const NO_ESTIMATE = p =>
   sub(sub(p, 'var x = pt.x - ANN_TEXT_PAD_X;', 'var x = pt.x;'),
-      'var y = pt.y - ANN_TEXT_PAD_Y - fontSize * ANN_TEXT_LINE / 2;', 'var y = pt.y;');
+      'var y = pt.y - ANN_TEXT_PAD_Y - fs * ANN_TEXT_LINE / 2;', 'var y = pt.y;');
 
 const DELTA_RETURN = 'return { dx: (wantX - caret.x) / kx, dy: (wantY - caret.mid) / ky };';
 
@@ -110,7 +110,7 @@ const MUTANTS = [
     place: p => NO_ESTIMATE(sub(p, DELTA_RETURN, 'return null;')) },
   { name: 'the estimate forgets to lift the box by half a line',
     place: p => sub(sub(p, DELTA_RETURN, 'return null;'),
-                    'var y = pt.y - ANN_TEXT_PAD_Y - fontSize * ANN_TEXT_LINE / 2;',
+                    'var y = pt.y - ANN_TEXT_PAD_Y - fs * ANN_TEXT_LINE / 2;',
                     'var y = pt.y - ANN_TEXT_PAD_Y;') },
   /* The rects are in SCREEN pixels and the box's own x/y are in the SVG's
      user units. Dividing by nothing is the whole bug, and with the estimate
