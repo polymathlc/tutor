@@ -15147,7 +15147,8 @@ var MARK_BLANK_ANSWER = /^[\s(\[（【"'-]*(?:left\s+)?(?:blank|not\s+attempted|
 function markNumClean(n) {
   return String(n == null ? '' : n).trim()
     .replace(/^第\s*([^\s题題]+)\s*[题題]$/, '$1')
-    .replace(/^(?:questions?|qns?|qs?|nos?|number)[\s.:#-]*(?=[(（\[]?\s*[0-9０-９])/i, '');
+    .replace(/^(?:questions?|qns?|qs?|nos?|number)[\s.:#-]*(?=[(（\[]?\s*[0-9０-９])/i, '')
+    .replace(/[\s(（\[]+cont(?:inued|inuation|['’]?d)?[\s.)）\]]*$/i, '');     // "16 (cont'd)", at the top of the next page
 }
 function markNumKey(n) {
   var s = markNumClean(n);
@@ -15377,10 +15378,14 @@ function markKeyedOf(r) {
 /* IS THIS ROW REALLY THE REST OF THAT QUESTION? The marker calls 5(b) at the top
    of a page "a continuation" of 5(a), and joined on, its answer, its cross and
    its marks were written over 5(a)'s. A row that carries another number of its
-   own is another question, whatever it is called. */
+   own is another question, whatever it is called. But "5" is the rest of a 5(a)
+   nothing was marked on yet, and 5(a) goes on from a 5 that is only its opening
+   words: standing apart, that empty half was filed as a question skipped. */
 function markCarriesOn(prev, row) {
-  var own = markNumKey(row && row.number);
-  return !own || own === markNumKey(prev && prev.number);
+  var own = markNumKey(row && row.number), was = markNumKey(prev && prev.number);
+  if (!own || own === was) return true;
+  function within(a, b) { return b.indexOf(a) === 0 && /^[a-z]/.test(b.slice(a.length)); }
+  return !!was && !prev.marked && (within(own, was) || within(was, own));
 }
 function _markFoldRows(rows, pageNums, into, ctx) {
   (rows || []).forEach(function (r, i) {
@@ -17112,7 +17117,8 @@ async function runMarking(opts) {
     marking.items = markApplyBlanks(marking.items, markBlanksWrongOn());   // 📝 exam conditions
     // Unread: listed before and not read now, or lost now with nothing to keep.
     marking.unread = order.filter(function (n) {
-      return marking.unread.indexOf(n) >= 0 || (!!result.lost[n] && !beforeBy[n]) || (!!useGot[n] && useGot[n].complete === false);
+      return marking.unread.indexOf(n) >= 0 || (!!result.lost[n] && !beforeBy[n]) || (useGot[n] ? useGot[n].complete === false :
+        prior.unread.indexOf(n) >= 0);      // partly read before, and no better now: the rest of it is still to come
     });
     // Its reply stopped part-way: what was read is marked, and the page is still to be finished.
     targets.forEach(function (p) { if (useGot[p.num] && useGot[p.num].complete === false) partRead.push(p.num); });
@@ -44674,6 +44680,7 @@ function accountLeaves() {
   // (The two video windows hold a camera and an export: `lessonRoleChanged`
   // closes those through their own doors.)
   document.querySelectorAll('.modalBack.open:not(#lessonModal):not(#lessonExportModal)').forEach(function (m) { m.classList.remove('open'); });
+  document.querySelectorAll('.lpBack.open').forEach(dialogClose);      // their mistakes, as practice questions
   mistFilter = 'open'; mistSubject = 'all'; mistTopic = 'all'; mistLo = 'all'; mistGap = 'all'; mistQuery = ''; mistSort = 'topic';
   pracSel = {};
   lotSubject = '';

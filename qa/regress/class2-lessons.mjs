@@ -7,7 +7,7 @@ const video = (id, title) => ({ id, type: 'video', page: 1, x: 100, y: 100, labe
 const note = text => ({ v: 1, text, at: Date.now(), ms: 4000 });
 const doc = async (lab, c, id) => (await lab.db.collection(c).doc(id).get()).data();
 const recording = T => T.evaluate(() => !!lessonCapture && lessonCapture.phase === 'recording');
-async function record(lab, T) { await T.click('#lessonRecordBtn'); await lab.until(T, () => document.querySelector('#lessonModal.open')); await T.click('#lessonStartBtn'); const ok = await lab.until(T, () => lessonCapture && lessonCapture.phase === 'recording', null, 15000); await lab.write(T, 1, [[80, 160], [240, 170]]); await lab.wait(900); return ok; }
+async function record(lab, T) { await lab.until(T, () => !lessonPending && !lessonCapture, null, 15000); await T.click('#lessonRecordBtn'); await lab.until(T, () => document.querySelector('#lessonModal.open')); await T.click('#lessonStartBtn'); const ok = await lab.until(T, () => lessonCapture && lessonCapture.phase === 'recording', null, 15000); await lab.write(T, 1, [[80, 160], [240, 170]]); await lab.wait(900); return ok; }
 
 /* CLASS-1: the help level is changed, and the written summary stays. */
 export async function theSummaryStaysWhenTheLevelChanges(lab) {
