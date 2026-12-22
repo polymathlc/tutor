@@ -9,7 +9,7 @@ export async function tenPapersOnSunday(lab) {
   await K.shelf(L, 'WA1 papers', 'P5', 'math'); await L.locator('#wsList', { hasText: 'WA1 papers' }).waitFor({ timeout: 8000 }).catch(() => {}); lab.note('said', await said(L));
   /* The pile, while the AI is slow and now and then fails. */
   lab.aiBad = async (n, engine) => { if (n % 4 === 0) await lab.wait(2500); return n % 5 === 0 ? 503 : 0; };
-  await pick(L, [file('p5_maths_wa1_FINAL (2).pdf', pdf.M5A), file('scan0012.pdf', pdf.M5B), file('ratio rev.pdf', pdf.M6), file('Area & Perimeter.pdf', pdf.M4)], { shelf: await L.evaluate(() => [...document.querySelectorAll('#upShelf option')].map(o => o.textContent).find(t => /WA1/.test(t)) || 'WA1 papers').catch(() => 'WA1 papers') });
+  await pick(L, [file('p5_maths_wa1_FINAL (2).pdf', pdf.M5A), file('scan0012.pdf', pdf.M5B), file('ratio rev.pdf', pdf.M6), file('Area & Perimeter.pdf', pdf.M4)], { shelf: 'WA1 papers' });
   await lab.wait(3000); await lab.shot(L, 'a1-pile');
   /* Meanwhile, on the phone. */
   await pick(F, file('water cycle.pdf', pdf.S5)); await lab.wait(2500); await lab.shot(F, 'a2-phone');
@@ -51,3 +51,34 @@ export async function theLaptopBesideThePhone(lab) {
   await L.click('#mistakesBtn'); await lab.wait(400); await L.click('#brandHome'); await lab.wait(2500); show(lab, 'laptop, after leaving and coming back', await cards(L)); errs(lab, L, F, P);
 }
 theLaptopBesideThePhone.limit = 120000;
+
+/* 📌 “Set all for my class” on the phone, whose list is from before the laptop set two of them. */
+export async function setAllOnTheOtherScreen(lab) {
+  await lab.teacher(); K.ai(lab); const ids = []; for (const n of ['Beads paper', 'Ribbons paper', 'Marbles paper']) ids.push(await K.mine(lab, n)); const a = id => K.doc(lab, 'tutorAssignments', id);
+  const L = await open(lab, lab.TEACHER, { size: 'laptop' }), F = await open(lab, lab.TEACHER, { size: 'phone' }); await reach(lab, L, 'Beads paper'); await reach(lab, F, 'Beads paper'); const kid = await lab.student({ name: 'Aisha', level: 'P5', subject: 'math' });
+  await K.level(L, 'Beads paper', 0); await on(lab, async () => !!(await a(ids[0]))); await K.level(L, 'Ribbons paper', 3, true); await on(lab, async () => !!(await a(ids[1]))); lab.note('as he set them', [(await a(ids[0])).guidance, (await a(ids[0])).guidanceLocked], [(await a(ids[1])).guidance, (await a(ids[1])).guidanceLocked]);
+  const P = await open(lab, kid, { size: 'ipad' }); await reach(lab, P, 'Beads paper'); await tap(P, 'Beads paper', 'Start it'); await lab.wsReady(P); lab.note('pupil', await inside(P));
+  let q = ''; F.once('dialog', d => { q = d.message(); d.accept(); }); await F.locator('#setAllBtn').click(); await on(lab, async () => !!(await a(ids[2]))); await lab.wait(2500); lab.note('asked', q); lab.note('phone said', await said(F));
+  lab.ok('a paper that was set already keeps the level he chose for it', (await a(ids[0])).guidance === 'nudge' && (await a(ids[0])).guidanceLocked, [(await a(ids[0])).guidance, (await a(ids[0])).guidanceLocked]); lab.ok('…and the one the pupils may change stays theirs to change', (await a(ids[1])).guidance === 'answer' && !(await a(ids[1])).guidanceLocked, [(await a(ids[1])).guidance, (await a(ids[1])).guidanceLocked]);
+  lab.note('pupil', await inside(P)); await lab.shot(P, 'd1-pupil-after-set-all'); errs(lab, L, F, P);
+}
+/* 🎓 The read said P5 and it is a P6 paper: put right while two P5 pupils are in it. */
+export async function theWrongClassPutRight(lab) {
+  await lab.teacher(); K.ai(lab); const id = await K.mine(lab, 'Ratio paper'), T = await open(lab, lab.TEACHER, { size: 'laptop' }); await reach(lab, T, 'Ratio paper'); await K.shelf(T, 'P5 WA1', 'P5', 'math'); await lab.wait(800); await K.toShelf(T, 'Ratio paper', 'P5 WA1'); await lab.wait(600); await K.set(lab, T, 'Ratio paper');
+  const five = await lab.student({ name: 'Aisha', level: 'P5', subject: 'math' }), idle = await lab.student({ name: 'Bryan', level: 'P5', subject: 'math' }), six = await lab.student({ name: 'Farid', level: 'P6', subject: 'math' }); const [A, B, C] = await Promise.all([open(lab, five, { size: 'ipad' }), open(lab, idle, { size: 'phone' }), open(lab, six, { size: 'laptop' })]); await reach(lab, A, 'Ratio paper'); await tap(A, 'Ratio paper', 'Start it'); await lab.wsReady(A); await lab.write(A, 1);
+  await K.rename(T, 'Ratio paper', 'P6 Ratio', { level: 'P6' }); await lab.wait(1500); lab.note('teacher said', await said(T)); show(lab, 'teacher', await cards(T)); await lab.shot(T, 'e1-teacher');
+  lab.note('Aisha, inside', await inside(A), await said(A)); await tap(B, 'Ratio paper', 'Start it'); await lab.wait(2500); lab.note('Bryan pressed Start it on the old shelf', await B.evaluate(() => view), await said(B)); await lab.shot(B, 'e2-bryan');
+  await lab.write(A, 1, [[60, 300], [200, 310]]); await lab.until(A, () => !dirty && !savingNow); await A.click('#backBtn'); await lab.wait(2500); show(lab, 'Aisha’s shelf', await cards(A)); await lab.shot(A, 'e3-aisha'); await C.evaluate(() => { assignmentsAt = 0; document.dispatchEvent(new Event('visibilitychange')); }); lab.ok('Farid has it', await reach(lab, C, 'P6 Ratio')); show(lab, 'Farid', await cards(C)); errs(lab, T, A, B, C);
+}
+/* 🎬 A video and its words, while pupils are in the paper and his phone changes things. */
+export async function aVideoWhileTheyWork(lab) {
+  await lab.teacher(); K.ai(lab); const id = await K.mine(lab, 'Beads paper'), a = () => K.doc(lab, 'tutorAssignments', id), T = await open(lab, lab.TEACHER, { size: 'laptop' }); await reach(lab, T, 'Beads paper'); await K.set(lab, T, 'Beads paper'); const F = await open(lab, lab.TEACHER, { size: 'phone' }); await reach(lab, F, 'Beads paper');
+  const [k1, k2] = [await lab.student({ name: 'Aisha', level: 'P5', subject: 'math' }), await lab.student({ name: 'Bryan', level: 'P5', subject: 'math' })], [A, B] = await Promise.all([open(lab, k1, { size: 'ipad', engine: 'webkit' }), open(lab, k2, { size: 'phone' })]); await reach(lab, A, 'Beads paper'); await tap(A, 'Beads paper', 'Start it'); await lab.wsReady(A); await reach(lab, B, 'Beads paper');
+  await tap(T, 'Beads paper', 'Open'); await lab.wsReady(T); await tool(T, '#lessonRecordBtn'); await lab.until(T, () => document.querySelector('#lessonModal.open')); await T.click('#lessonStartBtn'); lab.ok('(recording)', await lab.until(T, () => lessonCapture && lessonCapture.phase === 'recording', null, 15000)); await lab.write(T, 1, [[80, 160], [240, 170]]);
+  await K.level(F, 'Beads paper', 1); await on(lab, async () => (await a()).guidance === 'concepts'); await K.rename(F, 'Beads paper', 'Beads and sharing'); await lab.wait(1200); await T.click('#lessonStopBtn'); lab.ok('the video is saved', await on(lab, async () => ((await a()).videos || []).length === 1, 30000)); lab.note('teacher said', await said(T)); await lab.wait(1000); await lab.shot(T, 'f1-teacher-video');
+  lab.ok('the pupil in the paper sees the video, the name and the level', await lab.until(A, () => wsVideos.length === 1 && docName === 'Beads and sharing' && wsMeta.guidance === 'concepts'), await inside(A)); await lab.shot(A, 'f2-aisha');
+  await tool(T, '#summaryBtn'); await T.waitForSelector('#lsModal .lsMsg'); await lab.shot(T, 'f3-summary-window'); lab.note('summary', (await lab.text(T, '#lsModal')).slice(0, 500));
+  await T.click('#lsModal .lsClose'); await lab.wait(3000); lab.note('teacher title', await T.evaluate(() => docName)); await lab.write(T, 2); await lab.until(T, () => !dirty && !savingNow, null, 15000); await lab.wait(800); lab.ok('his open copy does not put the old name back', (await a()).name === 'Beads and sharing' && (await K.doc(lab, 'tutorWorksheets', id)).name === 'Beads and sharing', [(await a()).name, (await K.doc(lab, 'tutorWorksheets', id)).name]);
+  await tap(B, /Beads/, 'Start it').catch(e => lab.note(e.message.split('\n')[0])); await lab.wsReady(B); lab.note('Bryan', await inside(B)); await lab.shot(B, 'f4-bryan'); await F.evaluate(() => { assignmentsAt = 0; document.dispatchEvent(new Event('visibilitychange')); }); await lab.wait(1500); show(lab, 'phone', await cards(F)); errs(lab, T, F, A, B);
+}
+aVideoWhileTheyWork.limit = 180000;

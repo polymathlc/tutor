@@ -38,7 +38,7 @@ export function ai(lab, { ms = 400, fail } = {}) {
 }
 export async function pick(T, files, { key, name, level, subject, shelf, push, drop } = {}) {
   await T.click('#uploadBtn'); await T.locator('#uploadModal.open').waitFor();
-  if (name) await T.fill('#upName', name); if (level) await T.selectOption('#upLevel', level); if (subject) await T.selectOption('#upSubject', subject); if (shelf) await T.selectOption('#upShelf', { label: shelf });
+  if (name) await T.fill('#upName', name); if (level) await T.selectOption('#upLevel', level); if (subject) await T.selectOption('#upSubject', subject); if (shelf) await T.selectOption('#upShelf', await T.evaluate(n => [...document.querySelectorAll('#upShelf option')].find(o => o.textContent.includes(n)).value, shelf));
   if (push !== undefined) await T.setChecked('#upPush', push);
   if (key) { const [k] = await Promise.all([T.waitForEvent('filechooser'), T.click('#upKeyBtn')]); await k.setFiles(key); }
   const [ch] = await Promise.all([T.waitForEvent('filechooser'), T.click('#upGo')]); await ch.setFiles(files);

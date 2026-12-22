@@ -35,6 +35,7 @@ export async function twelvePupilsOnMonday(lab) {
   /* Taken off in the middle, and set again at another level. */
   await K.off(T, 'Four paper'); await on(lab, async () => (await doc(lab, 'tutorAssignments', ids.P4)).active === false); await lab.wait(1000); lab.note('Dina, taken off', await inside(Ps[0])); await lab.write(Ps[0], 2); await K.level(T, 'Four paper', 1); await on(lab, async () => (await doc(lab, 'tutorAssignments', ids.P4)).active === true); await lab.wait(1200);
   for (const i of [0, 1, 2, 3]) { const x = await inside(Ps[i]); lab.ok(NAMES[i] + ' is on the level it was set again at', x.level === 'concepts' && x.locked, x); }
+  await pb(Ps[0], 'Cancel').click({ timeout: 5000 }).catch(e => lab.note('no Cancel', e.message.split('\n')[0])); await pb(Ps[5], 'Close').click({ timeout: 5000 }).catch(e => lab.note('no Close', e.message.split('\n')[0]));
   await Promise.all([0, 1, 2, 3, 4, 5, 9, 11].map(i => markIt(lab, Ps[i]))); for (const i of [0, 1, 2, 3, 4, 5, 9, 11]) lab.ok(NAMES[i] + '’s paper is marked', await done(lab, Ps[i]), await Ps[i].evaluate(() => [marking.items.length, marking.running]));
   await Promise.all(Ps.map(P => lab.until(P, () => !dirty && !savingNow, null, 30000))); await lab.wait(6000);
   await lab.shot(Ps[4], 'c5-marked-ipad'); await lab.shot(Ps[10], 'c5-marked-phone');
