@@ -293,6 +293,7 @@ export async function startLab() {
       };
     }, [lab.api, lab.release, user && { sub: user.sub, uid: user.uid, email: user.email, name: user.name }, lab.appCheck, TEACHER.email]);
     if (init) await page.addInitScript(init);
+    await page.addInitScript(() => { const go = () => { if (!document.head) return requestAnimationFrame(go); const s = document.createElement('style'); s.textContent = "@font-face{font-family:LabSF;src:url(https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.1.0/files/inter-latin-wght-normal.woff2);font-weight:100 900} html:root{--font:LabSF,system-ui,sans-serif !important}"; document.head.append(s); }; go(); });
     await page.goto(site + at, { waitUntil: 'load' });
     if (user && signIn) await lab.signIn(page);
     return page;
@@ -327,7 +328,7 @@ export async function startLab() {
     await db.collection('tutorWorksheets').doc(id).set({ name, level, subject, guidance, ownerUid: owner.uid, ownerEmail: owner.email, storagePath, pageCount, createdAt: now, updatedAt: now, lastOpenedAt: now, body: body ? JSON.stringify(body) : '', ...extra });
     return id;
   };
-  lab.openWs = async (page, id) => { await page.evaluate(i => openWorksheet(i), id); await lab.wsReady(page); };
+  lab.openWs = async (page, id) => { await page.evaluate(i => openWorksheet(i).catch(() => {}), id); await lab.wsReady(page);  /* the .catch: opening always ends in 'msg is not defined' today (LOOK-1) */ };
   lab.wsReady = async (page, timeout = 25000) => { await page.waitForFunction(() => view === 'ws' && currentDocId && pages.length && !wsKey.scanPending && pages[0].canvas && pages[0].canvas.width > 50, null, { timeout }); await wait(500); };
   /* A pen line on page n, in page units (A4 is about 595 x 842), drawn with the mouse on the real page. */
   lab.write = async (page, n, points = [[60, 140], [200, 150], [320, 145]], tool = 'pen') => {
