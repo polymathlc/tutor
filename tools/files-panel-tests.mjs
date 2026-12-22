@@ -83,6 +83,12 @@ test('a student\'s copy of a set paper: only their copy goes, the paper stays in
   assert.equal(s.note, '', 'the teacher\'s withdraw note is not for a student');
 });
 
+test('a copy of a paper taken off the class list is not promised back', () => {
+  const s = S.wsDeleteSpec({ id: 'c1', sharedPdf: true, assignmentId: 'a1' }, { name: 'P5 Fractions', setter: 'Mr Chung', withdrawn: true });
+  assert.ok(!s.keeps.some(k => /start it again/.test(k)) && !/Set for you/.test(s.done));
+  assert.match(s.note, /Mr Chung.*cannot start it again/);
+});
+
 test('the teacher\'s own copy of a paper the class reads keeps its PDF, and says how to withdraw it', () => {
   const w = { id: 't1', name: 'Prelim', storagePath: 'x.pdf', videos: [{ id: 'v' }] };
   const s = S.wsDeleteSpec(w, { name: 'Prelim', classReads: true, teacher: true });

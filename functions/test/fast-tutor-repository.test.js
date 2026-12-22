@@ -39,6 +39,13 @@ test('teacher assignment overrides client and worksheet ceiling/key but a withdr
   db.data.set('tutorAssignments/assigned', { ...db.data.get('tutorAssignments/assigned'), active: false });
   const withdrawn = await repo.resolve('child', body); assert.equal(withdrawn.ceiling, 'method'); assert.equal(withdrawn.authority.worksheetGuidance, 'answer'); assert.equal(withdrawn.authority.locked, false);
 });
+test('a big worksheet saved again under a new file name keeps the teaching already prepared', async () => {
+  const { db, repo, body } = setup(), sheet = db.data.get('tutorWorksheets/sheet');
+  const at = async bodyPath => { sheet.bodyPath = bodyPath; return (await repo.resolve('child', body)).authority.bodyPath; };
+  assert.equal(await at('tutor-worksheets/sheet.body.mk2x9.json'), await at('tutor-worksheets/sheet.body.mk3aa.json'));
+  assert.equal(await at('tutor-worksheets/sheet.body.mk2x9.json'), 'tutor-worksheets/sheet.body.json');
+  assert.equal(await at(''), '');
+});
 test('live tutoring preserves the final student step even when full answers are enabled on the worksheet', async () => {
   const { db, repo, body } = setup();
   db.data.get('tutorAssignments/assigned').guidance = 'answer';

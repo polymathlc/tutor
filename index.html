@@ -353,6 +353,7 @@
   .emptyPad .padIcon { font-size: 42px; }
   .emptyPad .padTitle { font-weight: 700; color: var(--ink); margin-top: 14px; font-size: 1.02rem; }
   .emptyPad .padSub { font-size: 0.88rem; margin-top: 8px; line-height: 1.6; }
+  .listNote, .upState { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; background: rgba(127,127,127,.12); color: var(--ink); font-size: 0.88rem; line-height: 1.5; }
 
   /* ---------- Worksheet view: toolbar ---------- */
   #wsView { flex-direction: column; }
@@ -2868,6 +2869,7 @@
             <button class="btn" id="findPaperBtn" title="Open an exam paper website, then bring a paper in by its link: no downloading">🔎 Find exam paper</button>
             <button class="btn btnPrimary" id="uploadBtn">⬆️ Upload a worksheet</button>
           </div>
+          <div id="upState" class="upState" role="status" aria-live="polite" hidden></div>
           <div id="shelfBar" class="shelfBar hidden"></div>
           <div id="wsList"></div>
         </div>
@@ -6259,19 +6261,34 @@ function setDirty(v) {
   if (v && typeof ContinuousMarking !== 'undefined') ContinuousMarking.changed();
   // 🎬 A lesson being recorded snapshots the page on its next tick.
   if (v && lessonCapture) lessonCapture.annotationsChanged = true;
+  if (v) { editCount++; if (!dirtySince) dirtySince = Date.now(); }
   dirty = v;
   // A failed save leaves `dirty` true and its own ⚠ on the button; a fresh
   // edit must not paint that back to a plain "Save" and read as though
   // nothing were wrong.
-  if (!(v && saveFails)) setSaveState(v ? 'dirty' : 'saved');
+  if (!(v && (saveFails || saveStuck))) setSaveState(v ? 'dirty' : 'saved');
   if (v) scheduleAutoSave();
 }
 
 /* ================= PDF loading & page rendering ================= */
-async function loadPdf(bytes, name) {
+/* The new PDF is read, every page of it, BEFORE the page on screen is touched:
+   a pupil goes on writing on the old one while the next is on its way. Then the
+   old one is left properly (`leaveWorksheet`), and only then is it replaced, in
+   one go. `still` says whether this paper is still the one that is wanted; when
+   it is not, nothing is touched and the answer is false. */
+async function loadPdf(bytes, name, still) {
+  bytes = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  // pdf.js transfers (detaches) the buffer it is given — hand it a copy.
+  var doc = await pdfjsLib.getDocument({ data: bytes.slice() }).promise, ready = [];
+  for (var i = 1; i <= doc.numPages && (!still || still()); i++) ready.push(await doc.getPage(i));
+  if (!still || still()) await leaveWorksheet();
+  if (still && !still()) { try { doc.destroy(); } catch (e) {} return false; }
+  // Nothing below waits for anything until the old page has gone.
+  resetPointerInput();
+  commitActiveTextEdit();
+  keepForLater();
   if (typeof ContinuousMarking !== 'undefined') ContinuousMarking.reset();
   fastTutorReset();
-  resetPointerInput();
   stopLiveTutor();
   liveTutor.transcript = [];
   // 🎬 A replay, a playlist and a list of videos all belong to the worksheet
@@ -6283,9 +6300,13 @@ async function loadPdf(bytes, name) {
   tutorMarksClear();                  // …and nor must a finger or a line of working on one of its questions
   if (typeof msWorksheetClosing === 'function') msWorksheetClosing();   // ✏️ a model open from this worksheet's picture lets go of it
   if (typeof wsInkSet === 'function' && wsInkHidden) wsInkSet(false);    // 🗒 a new worksheet always opens with its workings showing
-  pdfBytes = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  pdfBytes = bytes;
   docName = name || 'Untitled';
   currentDocId = null;
+  wsSync = null;
+  wsGone = [];
+  saveFails = 0;
+  dirtySince = 0;
   annotations = [];
   undoStack = [];
   redoStack = [];
@@ -6298,16 +6319,14 @@ async function loadPdf(bytes, name) {
   keyReset();
   wsMeta = { level: '', paperLevel: '', subject: '', school: '', topic: '', guidance: HINT_DEFAULT, assignmentId: '', setBy: '', guidanceLocked: false };
   setDirty(false);
-
-  // pdf.js transfers (detaches) the buffer it is given — hand it a copy.
-  pdfDoc = await pdfjsLib.getDocument({ data: pdfBytes.slice() }).promise;
+  pdfDoc = doc;
 
   var container = $('pagesContainer');
   container.innerHTML = '';
   pages = [];
 
   for (var n = 1; n <= pdfDoc.numPages; n++) {
-    var page = await pdfDoc.getPage(n);
+    var page = ready[n - 1];
     var viewport1 = page.getViewport({ scale: 1 });
     var wrap = document.createElement('div');
     wrap.className = 'pageWrap';
@@ -6339,6 +6358,7 @@ async function loadPdf(bytes, name) {
   applyKeyVisibility();
   fitWidth();
   setTool('pen');
+  return true;
 }
 
 var rasterTimer = null;
@@ -7525,6 +7545,9 @@ function bindTextEditNode(div, id) {
   div.addEventListener('input', function () {
     var a = annotations.find(function (x) { return x.id === id; });
     if (!a) return;
+    // Every letter is a change nobody has saved yet. The words themselves are
+    // read off the box when the save comes (`syncActiveTextEditValue`).
+    setDirty(true);
     var want = Math.max(div.scrollHeight, a.h || 0, (a.fontSize || 16) * 1.8);
     if (Math.abs(want - (a.h || 0)) < 0.5) return;
     a.h = round2(want);
@@ -19426,12 +19449,13 @@ async function sendChat(text) {
     chat.pop();
     chat.push({ who: 'buddy', text: String(out || '').trim() || 'Sorry — nothing came back. Try asking again.' });
   } catch (e) {
+    if (epoch !== wsEpoch) return;       // another worksheet's chat is open now
     chat.pop();
     chat.push({ who: 'buddy', text: 'Sorry — that did not go through. ' + ((e && e.message) || 'Please try again.') });
   } finally {
     aiBusy = false;
     renderChat();
-    setDirty(true);
+    if (epoch === wsEpoch) setDirty(true);
   }
 }
 
@@ -28043,7 +28067,8 @@ async function ensureCover(id, existing) {
   var url = await makeCoverDataUrl();
   if (!url) return '';
   try {
-    await db.collection(COLLECTION).doc(id).set({ cover: url }, { merge: true });
+    // `update`: a worksheet deleted meanwhile must not come back as a picture.
+    await db.collection(COLLECTION).doc(id).update({ cover: url });
   } catch (e) {
     console.warn('cover: not saved', e);
     return url;
@@ -29596,10 +29621,20 @@ function renderWorksheets() {
     var pad = document.createElement('div');
     pad.className = 'emptyPad';
     pad.innerHTML = '<img class="adventureEmpty" src="assets/companions/pip-welcome.webp" width="116" height="116" alt="" onerror="this.hidden=true">' +
-      '<div class="padTitle">No worksheets yet</div>' +
-      '<div class="padSub">Upload a PDF and start working through it with Chung GPT beside you.</div>';
+      '<div class="padTitle"></div><div class="padSub"></div>';
+    var words = listEmptyWords();
+    pad.querySelector('.padTitle').textContent = words[0];
+    pad.querySelector('.padSub').textContent = words[1];
     box.appendChild(pad);
     return;
+  }
+  if (listOffline) {
+    var off = document.createElement('div');
+    off.className = 'listNote';
+    off.setAttribute('role', 'status');
+    off.textContent = listRefused ? 'Your worksheets could not be read again just now, so this list may be a little old.'
+      : 'You are offline. These are the worksheets this device knew about.';
+    box.appendChild(off);
   }
   // THE BOOKSHELF: 🕒 Recently opened, then the teacher's own shelves in
   // the order they arranged them, then whatever is not on one — each a
@@ -30199,6 +30234,7 @@ function assignRulesHint() {
 
 async function loadAssignments() {
   if (!currentUser) { assignments = []; return; }
+  var uid = currentUser.uid;
   try {
     // Filtered but not ordered, for `loadWorksheets`' reason: `where` +
     // `orderBy` on different fields needs a composite index, and a student
@@ -30214,6 +30250,9 @@ async function loadAssignments() {
     // read the same truncated list. A cap on who sees what is a paper the
     // class never got; the whole list is read.
     var snap = await db.collection(ASSIGN_COLLECTION).where('active', '==', true).get();
+    if (!currentUser || currentUser.uid !== uid) return;
+    // Offline: out of Firestore's own memory, so no answer at all.
+    if (snap.metadata && snap.metadata.fromCache) return;
     var out = [];
     snap.forEach(function (d) {
       // 🗂 The shelf catalogue shares this collection, because that is the
@@ -30238,10 +30277,11 @@ async function loadAssignments() {
     // saying in the console, because it is also what a missing rule looks
     // like.
     console.warn('Set worksheets could not be read', e);
-    assignments = [];
-    // A read that FAILED is not proof that nothing is set, so the fallback
-    // below stays on the copy's own flag rather than unlocking the class.
-    assignmentsLoaded = false;
+    if (!currentUser || currentUser.uid !== uid) return;
+    // A read that FAILED is not proof that nothing is set: the papers already
+    // in hand stay, and with none the fallback below stays on the copy's own
+    // flag rather than unlocking the class.
+    if (!assignments.length) assignmentsLoaded = false;
   }
   renderAssignments();
 }
@@ -30253,17 +30293,30 @@ function myCopyOf(a) {
   return worksheets.find(function (w) { return w.assignmentId === a.id; });
 }
 
+var startingPaper = {};      // a set paper being started: a second tap is not a second copy
 async function startAssignment(id) {
   var a = assignments.find(function (x) { return x.id === id; });
   if (!a || !currentUser) return;
+  if (startingPaper[id]) {
+    await startingPaper[id];
+    var begun = myCopyOf(a);             // tapped again after a change of mind
+    return begun && begun.id !== currentDocId && !wsOpening ? openWorksheet(begun.id) : undefined;
+  }
+  try { return await (startingPaper[id] = startAssignmentNow(a)); }
+  finally { delete startingPaper[id]; }
+}
+async function startAssignmentNow(a) {
   // THE RULE IS ASKED HERE, NOT ONLY WHEN THE CARD IS DRAWN. A copy written
   // for a level this student is not is one `loadWorksheets` filters out and
   // `openWorksheet` cannot find — a worksheet that "starts" and never opens,
   // plus one more hidden copy per press. Said in words instead.
   if (!canSeeAssignment(a)) { toast(assignmentNotMineText(a), 8000); return; }
   var mine = myCopyOf(a);
-  if (mine) { openWorksheet(mine.id); return; }
+  if (mine) return openWorksheet(mine.id);
   toast('Getting “' + (a.name || 'the worksheet') + '” ready…', 15000);
+  // As in `openWorksheet`: the newest tap, and the same account, or nothing.
+  var seq = ++openSeq, uid = currentUser.uid;
+  function still() { return openSeq === seq && !!currentUser && currentUser.uid === uid; }
   try {
     // THE FILE IS CHECKED BEFORE THE COPY IS WRITTEN. `openWorksheet` makes
     // this same request a moment later anyway; making it first means a
@@ -30280,6 +30333,7 @@ async function startAssignment(id) {
       }
       // Any other refusal is left to openWorksheet to report in its own words.
     }
+    if (!still()) return;
     var body = JSON.stringify({
       annotations: [], hints: [], marking: { items: [] }, chat: [],
       // The key comes across ALREADY READ, so a class of thirty costs one
@@ -30328,10 +30382,10 @@ async function startAssignment(id) {
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     });
     await loadWorksheets();
-    await openWorksheet(docId);
+    if (still()) await openWorksheet(docId);
   } catch (e) {
     console.error(e);
-    toast('That worksheet could not be started: ' + ((e && e.message) || e), 6000);
+    if (still()) toast('That worksheet could not be started. ' + plainWhy(e), 6000);
   }
 }
 
@@ -30411,6 +30465,10 @@ async function pushWorksheet(id, level, locked, opts) {
        at…", the chip on the student's copy still says whose key it is, and
        the key pages are all there to scroll through. */
     if (currentDocId === id && dirty) await performSave(true);
+    if (currentDocId === id && dirty) {
+      say('Your last changes could not be saved, so it was not set. Check the connection and try again.', 6000);
+      return { ok: false, reason: 'its last changes could not be saved' };
+    }
     try {
       var fresh = await db.collection(COLLECTION).doc(id).get();
       if (fresh.exists) w = Object.assign({}, w, fresh.data(), { id: id });
@@ -30895,14 +30953,21 @@ function chipNode(text, cls) {
    A save that fails is the one thing a save must never do.
    ===================================================================== */
 var BODY_INLINE_LIMIT = 600000;   // bytes of JSON still carried inside the doc
-var bodyOverflow = false;
 
-function bodyStoragePath(id) { return STORAGE_DIR + '/' + id + '.body.json'; }
+/* A body too big for the document gets a NEW file on every save, and the
+   document says which one is current. One fixed name was overwritten BEFORE
+   anybody could see that another device had saved in between. Older versions
+   of the app read whatever `bodyPath` says and still write the plain
+   `<id>.body.json`, so both keep working. */
+function bodyStoragePath(id, tag) { return STORAGE_DIR + '/' + id + '.body' + (tag ? '.' + tag : '') + '.json'; }
 
-function worksheetBody() {
-  return JSON.stringify({
+function worksheetBody() { return JSON.stringify(bodyNow()); }
+function bodyNow() {
+  return {
     annotations: annotations,
     hints: hints,
+    // What was rubbed out — see TWO DEVICES, ONE WORKSHEET.
+    gone: goneNow(),
     // `unread` is the pages the last run could not read (v1.73.0), so ↻ Read
     // them again is still on screen when the worksheet is opened tomorrow.
     marking: { items: marking.items, runAt: marking.runAt, unread: marking.unread || [] },
@@ -30916,7 +30981,7 @@ function worksheetBody() {
            scanned: wsKey.scanned, shared: wsKey.shared, scanVersion: wsKey.scanVersion || 0,
            scanCursor: wsKey.scanCursor || 0, scanFound: wsKey.scanFound || [], scanPending: !!wsKey.scanPending,
            scanHoldFrom: wsKey.scanHoldFrom || 1, manualShown: wsKey.manualShown || [] }
-  });
+  };
 }
 /* ✂️ A boxed part's thumbnail is NOT saved (v1.74.0): twenty boxed questions
    would be a fifth of the body's inline budget in pictures nobody reads back.
@@ -30931,34 +30996,296 @@ function bodyByteLength(json) {
   try { return new Blob([json]).size; } catch (e) { return json.length * 3; }
 }
 
-async function writeBody(id, json, payload) {
-  if (bodyByteLength(json) <= BODY_INLINE_LIMIT) {
-    payload.body = json;
-    if (bodyOverflow) { payload.bodyPath = ''; bodyOverflow = false; }
-    await db.collection(COLLECTION).doc(id).set(payload, { merge: true });
-    return;
-  }
-  var path = bodyStoragePath(id);
-  await storage.ref(path).put(new Blob([json], { type: 'application/json' }));
-  payload.body = '';
-  payload.bodyPath = path;
-  bodyOverflow = true;
-  await db.collection(COLLECTION).doc(id).set(payload, { merge: true });
+/* Has anybody else written this worksheet since `base`, the last body this
+   page and the server agreed on? The body itself is compared, not a version
+   number: papers already in the database have none, and a device still running
+   an older version would never move it. */
+function bodyMoved(d, base) {
+  var path = d.bodyPath || '';
+  if (path !== base.path) return true;
+  // The old fixed file name can be overwritten in place, so it goes by time.
+  if (path) return path === bodyStoragePath(base.id) && stampOf(d.updatedAt) !== base.at;
+  return (d.body || '') !== base.json;
 }
 
-async function readBody(d) {
-  var json = '';
-  if (d && d.bodyPath) {
-    var url = await storage.ref(d.bodyPath).getDownloadURL();
-    var resp = await fetch(url, { cache: 'no-store' });
-    if (!resp.ok) throw new Error('the worksheet\'s notes could not be downloaded (HTTP ' + resp.status + ').');
-    json = await resp.text();
-  } else {
-    json = (d && d.body) || '';
+/* ONE CHECKED WRITE. The transaction reads the document first and refuses
+   (`movedDoc`) when another device got there, so nothing is ever written over
+   work this page has not seen; and it refuses (`wsDeleted`) when the document
+   has gone, so a save can never bring a deleted worksheet back as a stub. */
+async function writeBody(id, json, payload, job) {
+  job = job || {};
+  var ref = db.collection(COLLECTION).doc(id), base = job.base, path = '';
+  function check(snap) {
+    if (job.dead) throw new Error('this save was given up on');
+    if (!snap.exists) throw Object.assign(new Error('the worksheet is not there any more'), { wsDeleted: true });
+    var d = snap.data() || {};
+    if (base && bodyMoved(d, base)) throw Object.assign(new Error('another device saved first'), { movedDoc: d });
   }
+  payload.body = json;
+  payload.bodyPath = '';
+  if (bodyByteLength(json) > BODY_INLINE_LIMIT) {
+    path = bodyStoragePath(id, Date.now().toString(36) + Math.random().toString(36).slice(2, 7));
+    try { await putBody(path, json, job); }
+    catch (e) {
+      if (!/unauthorized/.test(String((e && e.code) || ''))) throw e;
+      // Storage rules that only know the old name: look first, then use it.
+      check(await ref.get());
+      path = bodyStoragePath(id);
+      await putBody(path, json, job);
+    }
+    payload.body = '';
+    payload.bodyPath = path;
+  }
+  job.path = path;
+  // Kept, because a write whose answer never arrived may still have landed:
+  // finding our own words on the server is not somebody else's save.
+  if (base) { base.sent.push({ json: json, ids: job.ids || [], gone: job.gone || [] }); base.sent = base.sent.slice(-3); }
+  try {
+    await db.runTransaction(async function (tx) {
+      var snap = await tx.get(ref), d = null, out = Object.assign({}, payload);
+      check(snap);
+      // A name or a level changed on another device while it was not touched
+      // here is not put back to the old one. (On a set paper both come live
+      // off the assignment, and the copy's own is meant to follow.)
+      d = snap.data() || {};
+      if (base && job.meta && !d.assignmentId) SAVE_META.forEach(function (k) {
+        if (base.meta[k] !== undefined && job.meta[k] === base.meta[k] && d[k] && d[k] !== job.meta[k]) delete out[k];
+      });
+      tx.set(ref, out, { merge: true });
+    });
+  } catch (e) {
+    if (path && e && (e.movedDoc || e.wsDeleted)) bodyFileDrop(id, path);
+    throw e;
+  }
+  if (base && base.path && base.path !== path) bodyFileDrop(id, base.path);
+}
+async function putBody(path, json, job) {
+  var task = storage.ref(path).put(new Blob([json], { type: 'application/json' }));
+  job.stop = function () { try { if (task && task.cancel) task.cancel(); } catch (e) {} };
+  try { await task; } finally { job.stop = null; }
+}
+/* A body nothing points at any more. Tidying up is never worth a failure. The
+   one fixed name is left alone: a device on an older version may have written it
+   this second and be about to point the document at it. */
+function bodyFileDrop(id, path) {
+  if (path === bodyStoragePath(id)) return;
+  try { Promise.resolve(storage.ref(path).delete()).catch(function () {}); } catch (e) {}
+}
+
+async function readBodyRaw(d) {
+  if (!d || !d.bodyPath) return (d && d.body) || '';
+  var url = await storage.ref(d.bodyPath).getDownloadURL();
+  var resp = await fetch(url, { cache: 'no-store' });
+  if (!resp.ok) throw new Error('the worksheet\'s notes could not be downloaded (HTTP ' + resp.status + ').');
+  return resp.text();
+}
+function bodyParse(json) {
   if (!json) return { annotations: [], hints: [], marking: { items: [] }, chat: [], key: null };
   return JSON.parse(json);
 }
+async function readBody(d) { return bodyParse(await readBodyRaw(d)); }
+
+/* ================= TWO DEVICES, ONE WORKSHEET =================
+   An iPad and a laptop with the same paper open each hold a whole body, and
+   the second to save used to write its own over the first one's work. Now
+   the save that finds the server has moved on JOINS the two and saves that.
+
+   - `wsSync` is the last body this page and the server agreed on. An item
+     that still reads as it did there was not touched HERE, so the other
+     side's version of it stands.
+   - NOTHING IS DROPPED FOR BEING ABSENT. A stroke goes only when it is named
+     in `gone`, the list of ids that were rubbed out, which is saved in the
+     body. An older version of the app does not write that list, so whatever
+     is missing from ITS body is put back rather than believed.
+   - In doubt, ink is kept: a stroke rubbed out on one device and changed on
+     the other stays, and two different wordings of one text box both stay.
+   ============================================================== */
+var GONE_MAX = 3000;
+var wsGone = [];            // ids rubbed out on the open worksheet, oldest first
+var wsSync = null;          // { id, epoch, json, path, at, ids, meta, sent }
+
+function textHash(s) {
+  var a = 0xdeadbeef, b = 0x41c6ce57;
+  for (var i = 0; i < s.length; i++) {
+    var c = s.charCodeAt(i);
+    a = Math.imul(a ^ c, 2654435761);
+    b = Math.imul(b ^ c, 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+function itemHash(x) { return textHash(JSON.stringify(x === undefined ? null : x)); }
+function markingPlain(m) {
+  m = m || {};
+  return { items: m.items || [], runAt: m.runAt || null, unread: m.unread || [] };
+}
+function bodyItems(body) {
+  return [].concat(Array.isArray(body.annotations) ? body.annotations : [], Array.isArray(body.hints) ? body.hints : []).filter(Boolean);
+}
+function itemId(x) { return x.id || '#' + itemHash(x); }
+function bodyIds(body) { return bodyItems(body).map(itemId); }
+/* What every part of a body read as: id -> hash. */
+function bodyHashes(body) {
+  var out = {};
+  bodyItems(body).forEach(function (x) { out[itemId(x)] = itemHash(x); });
+  out['#marking'] = itemHash(markingPlain(body.marking));
+  out['#key'] = itemHash(body.key || null);
+  return out;
+}
+function syncMake(id, d, json, ids, meta) {
+  return { id: id, epoch: wsEpoch, json: json, path: (d && d.bodyPath) || '', at: stampOf(d && d.updatedAt),
+           ids: ids, meta: meta || {}, sent: [], hashes: null, seen: null };
+}
+/* Worked out only when something needs it: a save needs only the ids.
+   `seen` is the key and the marking as this PAGE first read them: opening an
+   older body fills in its missing fields, which is not a change anybody made. */
+function syncHashes(sync) {
+  if (!sync) return null;
+  if (!sync.hashes) {
+    try { sync.hashes = bodyHashes(bodyParse(sync.json)); } catch (e) { sync.hashes = {}; }
+    if (sync.seen) Object.assign(sync.hashes, sync.seen);
+  }
+  return sync.hashes;
+}
+function syncSeen(sync) {
+  var now = bodyNow();
+  sync.seen = { '#marking+': itemHash(markingPlain(now.marking)), '#key+': itemHash(now.key) };
+}
+/* Rubbed out = was there the last time we and the server agreed, is not now. */
+function goneNow() {
+  var here = {}, out = [];
+  annotations.concat(hints).forEach(function (x) { if (x) here[itemId(x)] = 1; });
+  wsGone.concat((wsSync && wsSync.id === currentDocId && wsSync.ids) || []).forEach(function (id) {
+    if (!here[id]) { here[id] = 1; out.push(id); }
+  });
+  return out.slice(-GONE_MAX);
+}
+
+/* The two bodies as one. PURE. `base` is what `ours` last read as on the
+   server (`bodyHashes`), or null when nobody knows; `hold` names items being
+   worked on this moment, which nothing may replace. Objects of ours that are
+   kept are kept AS THE SAME OBJECTS, because a finger or a caret may be on
+   one. `fromThem` / `fromUs` say what each side brought that the other lacks:
+   fromThem.any = the page has to be redrawn, fromUs = it has to be saved. */
+function bodyMerge(ours, theirs, base, hold) {
+  hold = hold || {};
+  var knew = !!base, was = base || {};
+  var fromThem = { any: false }, fromUs = false;
+  var took = function (what) { fromThem[what] = true; fromThem.any = true; };
+  var asSet = function (a) { var o = {}; (Array.isArray(a) ? a : []).forEach(function (id) { o[id] = 1; }); return o; };
+  var list = function (o, k) { return Array.isArray(o[k]) ? o[k] : []; };
+  var ourGone = asSet(ours.gone), theirGone = asSet(theirs.gone);
+  var blind = !Array.isArray(theirs.gone);      // an older version of the app wrote it
+  var asWas = function (k, h) { return knew && (h === was[k] || h === was[k + '+']); };
+
+  function pick(x, t, what) {
+    var hx = itemHash(x), ht = itemHash(t);
+    if (hx === ht) return [x];
+    if (!hold[x.id]) {
+      if (knew && hx === was[x.id]) { took(what); return [t]; }
+      if (what === 'hints' && ht !== was[x.id] && (t.shown || 0) > (x.shown || 0)) { took(what); return [t]; }
+    }
+    fromUs = true;
+    if (what === 'ink' && x.type === 'text' && t.type === 'text' && ht !== was[x.id]) {
+      var a = String(x.text || '').trim(), b = String(t.text || '').trim();
+      if (b && a.indexOf(b) === -1) {
+        // Two wordings of one box. Both are somebody's answer.
+        took(what);
+        if (a && b.indexOf(a) !== -1 && !hold[x.id]) return [t];
+        return [x, Object.assign({}, t, { id: x.id + '~' + ht, y: (t.y || 0) + Math.max(x.h || 0, 24) + 4 })];
+      }
+    }
+    return [x];
+  }
+
+  function join(k, what) {
+    var mine = list(ours, k).filter(Boolean), other = list(theirs, k).filter(Boolean), byId = {}, here = {};
+    other.forEach(function (t) { byId[itemId(t)] = t; });
+    mine.forEach(function (x) { here[itemId(x)] = 1; });
+    /* Each side's own items stay just after the shared item they were drawn
+       after, their pictures under ours, so a photo pasted on one device is
+       not laid over what was written on the other. */
+    var slots = [{ at: [], own: [], add: [] }], slot = slots[0], bySlot = {};
+    mine.forEach(function (x) {
+      var id = itemId(x), t = byId[id];
+      if (t) {
+        slot = bySlot[id] = { at: pick(x, t, what), own: [], add: [] };
+        slots.push(slot);
+      } else if (theirGone[id] && asWas(id, itemHash(x)) && !hold[id]) {
+        took(what);                                       // rubbed out over there, untouched here
+      } else { slot.own.push(x); fromUs = true; }
+    });
+    slot = slots[0];
+    other.forEach(function (t) {
+      var id = itemId(t);
+      if (here[id]) { slot = bySlot[id]; return; }
+      // Rubbed out here. It comes back only if it was changed over there
+      // since, or put back on purpose.
+      if (ourGone[id] && (was[id] === undefined ? blind : was[id] === itemHash(t))) { fromUs = true; return; }
+      slot.add.push(t); took(what);
+    });
+    var pic = function (x) { return x.type === 'image'; };
+    var out = [];
+    slots.forEach(function (s) {
+      out = out.concat(s.at, s.add.filter(pic), s.own, s.add.filter(function (x) { return !pic(x); }));
+    });
+    return out;
+  }
+
+  var out = { annotations: join('annotations', 'ink'), hints: join('hints', 'hints') };
+  if (fromThem.hints) out.hints.sort(function (a, b) { return (a.at || 0) - (b.at || 0); });
+
+  // The chat only ever grows, so what both have is a beginning.
+  var a = list(ours, 'chat'), b = list(theirs, 'chat'), n = 0;
+  var line = function (m) { return m && !m.pending ? m.who + '\n' + m.text : null; };
+  while (n < a.length && n < b.length && line(a[n]) !== null && line(a[n]) === line(b[n])) n++;
+  if (n < b.length) took('chat');
+  if (a.slice(n).some(function (m) { return line(m) !== null; })) fromUs = true;
+  out.chat = a.slice(0, n).concat(b.slice(n), a.slice(n));
+
+  // Marking is one run over the whole paper, so it is one side's or the
+  // other's: whoever changed it, and the newest run when both did.
+  out.marking = markingPlain(ours.marking);
+  var hm = itemHash(out.marking), ht = itemHash(markingPlain(theirs.marking));
+  if (hm !== ht) {
+    var mineNewer = Number((ours.marking || {}).runAt || 0) >= Number((theirs.marking || {}).runAt || 0);
+    if (hold['#marking'] || (ours.marking && (asWas('#marking', ht) || (!asWas('#marking', hm) && mineNewer)))) fromUs = true;
+    else { out.marking = markingPlain(theirs.marking); took('marking'); }
+  }
+
+  // The answer key. In doubt a page stays HIDDEN: showing one that need not
+  // be hidden is a tap to put right, showing the answers is not.
+  out.key = ours.key || null;
+  var kh = itemHash(out.key), kt = itemHash(theirs.key || null);
+  if (kh !== kt) {
+    if (!ours.key || asWas('#key', kh)) { out.key = theirs.key || null; took('key'); }
+    else {
+      fromUs = true;
+      if (theirs.key && !asWas('#key', kt)) {
+        took('key');
+        var done = function (k) { return k.scanned && !k.scanPending; };
+        var lead = done(ours.key) || !done(theirs.key) ? ours.key : theirs.key, rest = lead === ours.key ? theirs.key : ours.key;
+        var hide = list(lead, 'pages').concat(list(rest, 'pages')).filter(function (p, i, all) { return all.indexOf(p) === i; });
+        hide.sort(function (x, y) { return x - y; });
+        out.key = Object.assign({}, lead, { pages: hide, rows: list(lead, 'rows').length ? lead.rows : list(rest, 'rows'),
+          manualShown: list(lead, 'manualShown').filter(function (p) { return hide.indexOf(p) === -1; }) });
+      }
+    }
+  }
+
+  var left = asSet(bodyIds(out));
+  out.gone = list(theirs, 'gone').concat(list(ours, 'gone')).filter(function (id) {
+    if (left[id]) return false;
+    left[id] = 1;
+    return true;
+  }).slice(-GONE_MAX);
+  if (list(theirs, 'gone').length !== out.gone.length) fromUs = true;
+  out.fromThem = fromThem;
+  out.fromUs = fromUs;
+  return out;
+}
+/* ================= End of two devices, one worksheet ================= */
 
 function scoreOf() {
   var c = markTally();
@@ -30981,13 +31308,51 @@ function scoreOf() {
    needed: the sync is wrapped so it can never cost the save (below),
    `saveCrashed` catches at every fire-and-forget call site, and `savingNow`
    is released in a `finally`. */
+/* HOW A PAGE IS SAVED, OPENED AND LEFT — read this before touching any of it.
+
+   One write is in the air at a time (`savingNow`, `saveFlight`). A save is a
+   JOB: the paper's id, whose it is, the body and `editCount`, all taken in
+   one go before the first await. When the answer comes back the job is
+   compared with what is on screen NOW, never assumed to be the same paper.
+     edited meanwhile     `editCount` moved: still `dirty`, still "Save", and it
+                          is saved again. Only an untouched page is "✓ Saved".
+     left meanwhile       the answer is about the paper that was left: it never
+                          touches the button, the flags or the copy of the open
+                          one. If it was refused it becomes a STRAY (below).
+     leaving a paper      every door (←, the logo, 📂, sign out, opening or
+                          uploading another) goes through `leaveWorksheet`: wait
+                          for the write in the air, save again while `dirty`,
+                          for a few seconds at most. `loadPdf`, the one place
+                          the page is replaced, does it too, last of all, and
+                          what is still unsaved then is kept as a STRAY.
+     a STRAY              a paper left before its last save landed. Its job is
+                          kept in memory and on the device, sent again later,
+                          and put back by `openWorksheet` if it is opened first.
+     signed out           saved first. In another tab, or if it cannot be, the
+                          copy on the device is written while we still know
+                          whose it is; only that account ever gets it back.
+     offline / refused    ⚠ within seconds, the copy on the device, and it keeps
+                          trying: `online`, a growing timer, the next stroke.
+                          No write is left queued blind inside Firestore: it
+                          could land hours later over another device's work.
+     another device       the write is a transaction that refuses when the
+                          server moved on; the two are joined (`bodyMerge`) and
+                          saved again. The page also looks when it comes back
+                          into view (`refreshOpenPaper`).
+     body in Storage      a new file each time, then the same transaction, so a
+                          refused save has overwritten nothing.
+     deleted elsewhere    the transaction sees no document and never makes one. */
 async function performSave(quiet) {
   if (!currentDocId || !currentUser) return false;
   // One write at a time. Auto-save, a hidden tab and a pressed button can
-  // all fire within a second of each other, and two writes of the same body
-  // racing is how the older one lands last.
-  if (savingNow) { saveAgain = true; return false; }
+  // all fire within a second of each other; whoever comes second waits for
+  // the first and then saves what is new since.
+  if (savingNow) return saveAfterFlight(quiet);
   savingNow = true;
+  var landed = null, job = null, ok = false, slow = null;
+  saveFlight = new Promise(function (done) { landed = done; });
+  saveFlightId = currentDocId;
+  clearTimeout(autoSaveTimer);
   // A TOOLBAR THAT IS NOT THERE MUST NOT STRAND THE SAVE. `btn.disabled` on
   // a null is a throw between the claim above and the `finally` below — the
   // same shape of silence this whole block exists to end.
@@ -31010,8 +31375,72 @@ async function performSave(quiet) {
     console.error('The open text box could not be read into the save', e);
   }
   try {
-    await writeBody(currentDocId, worksheetBody(), {
+    job = saveJobNow();
+    dirtySince = 0;
+    lastTryAt = Date.now();
+    slow = setTimeout(function () { saveIsStuck(job); }, navigator.onLine === false ? 0 : SAVE_SLOW_MS);
+    await sendSave(job);
+    ok = true;
+    if (saveIsLive(job)) {
+      wsSync = job.landed;
+      wsGone = job.gone;
+      saveFails = 0;
+      if (editCount === job.edit) {
+        dirty = false;
+        dirtySince = 0;
+        localBackupClear(job.id);
+        setSaveState('saved');
+        if (!quiet) toast('Saved.');
+      } else setSaveState('dirty');        // …written on while it was flying
+      fastTutorPrepareSoon();
+    } else if (strays[job.id]) strays[job.id].base = job.landed;
+    else localBackupClear(job.id);
+  } catch (e) {
+    console.error(e);
+    // THE WORK IS KEPT ON THE DEVICE THE MOMENT THE SERVER REFUSES IT, and it
+    // KEEPS TRYING. A school connection drops, and until this the only copy
+    // was in a tab the student was about to close.
+    if (job && !saveIsLive(job)) keepStray(job, e);
+    else saveRefused(e, quiet);
+  } finally {
+    /* RELEASED IN A `finally`. It used to be released after the catch, so
+       anything that threw between the claim and the write left it true and
+       every later save returned `false` without a word — a second way for
+       this app to stop saving and say nothing. */
+    clearTimeout(slow);
+    savingNow = false;
+    saveStuck = false;
+    if (btn) btn.disabled = false;
+    landed();
+  }
+  if (dirty) scheduleAutoSave();
+  return ok && !(saveIsLive(job) && dirty);
+}
+/* What is asked for while a write is in the air: wait, then save what is new. */
+function saveAfterFlight(quiet) {
+  if ((saveStuck || saveFails) && dirty) localBackupWrite(currentDocId);
+  if (!saveQueued) {
+    saveQueued = saveFlight.then(function () {
+      saveQueued = null;
+      return dirty ? performSave(quiet) : true;       // whichever paper is open by then
+    });
+  }
+  return saveQueued;
+}
+function saveIsLive(job) {
+  return !!job && currentDocId === job.id && wsEpoch === job.epoch && !!currentUser && currentUser.uid === job.uid;
+}
+function saveJobNow() {
+  var body = bodyNow();
+  return {
+    id: currentDocId, uid: currentUser.uid, epoch: wsEpoch, edit: editCount, name: docName,
+    body: JSON.stringify(body), ids: bodyIds(body), gone: body.gone, meta: saveMeta(),
+    base: wsSync && wsSync.id === currentDocId ? wsSync : null,
+    payload: {
       name: docName,
+      // Said on every save: a list asked for while a write is still on its way
+      // must not lose the paper for want of its owner.
+      ownerUid: currentUser.uid,
       level: wsMeta.level || '',
       subject: wsMeta.subject || '',
       // What the paper read at upload said about it: the school it came
@@ -31035,40 +31464,179 @@ async function performSave(quiet) {
       keyPath: wsKey.path || '',
       keyAnswers: wsKey.rows.length,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-    });
-    dirty = false;
-    saveFails = 0;
-    localBackupClear(currentDocId);
-    setSaveState('saved');
-    if (!quiet) toast('Saved.');
-    fastTutorPrepareSoon();
-  } catch (e) {
-    console.error(e);
-    saveFails++;
-    // THE WORK IS KEPT ON THE DEVICE THE MOMENT THE SERVER REFUSES IT. That
-    // is the whole difference between "auto-save" and "your work is safe":
-    // a school connection drops, and until this the only copy was in a tab
-    // the student was about to close.
-    localBackupWrite(currentDocId);
-    setSaveState('failed');
-    // AND IT KEEPS TRYING. It used to give up here — `dirty` stayed true and
-    // nothing re-armed the timer, so one blip mid-lesson meant no auto-save
-    // at all for the rest of it, silently.
-    scheduleAutoSave();
-    if (!quiet || saveFails === 1) {
-      toast('Could not save just yet — your work is kept on this device and ' +
-            'I will keep trying. ' + ((e && e.message) || e), 6000);
     }
-  } finally {
-    /* RELEASED IN A `finally`. It used to be released after the catch, so
-       anything that threw between the claim and the write left it true and
-       every later save returned `false` without a word — a second way for
-       this app to stop saving and say nothing. */
-    savingNow = false;
-    if (btn) btn.disabled = false;
+  };
+}
+var SAVE_META = ['name', 'level', 'subject', 'school', 'topic', 'paperLevel', 'guidance'];
+function saveMeta() {
+  return { name: docName, level: wsMeta.level || '', subject: wsMeta.subject || '', school: wsMeta.school || '',
+           topic: wsMeta.topic || '', paperLevel: wsMeta.paperLevel || '', guidance: wsMeta.guidance || HINT_DEFAULT };
+}
+function within(work, ms) {
+  return new Promise(function (yes, no) {
+    var t = setTimeout(function () { no(Object.assign(new Error('it took too long'), { tooSlow: true })); }, ms);
+    Promise.resolve(work).then(function (v) { clearTimeout(t); yes(v); }, function (e) { clearTimeout(t); no(e); });
+  });
+}
+/* One job to the server, joined with whatever another device put there. */
+async function sendSave(job) {
+  for (var turn = 0; ; turn++) {
+    var ms = bodyByteLength(job.body) > BODY_INLINE_LIMIT ? SAVE_LIMIT_BIG_MS : SAVE_LIMIT_MS;
+    try {
+      try {
+        await within(writeBody(job.id, job.body, job.payload, job), ms);
+        break;
+      } catch (e) {
+        if (!e || !e.movedDoc || turn >= 4) throw e;
+        await within(takeTheirs(job, e.movedDoc), ms);
+      }
+    } catch (e) {
+      // Given up on, and told so: an answer that turns up later must not act.
+      job.dead = true;
+      if (job.stop) job.stop();
+      throw e;
+    }
   }
-  if (saveAgain) { saveAgain = false; scheduleAutoSave(); }
-  return !dirty;
+  job.landed = syncMake(job.id, { bodyPath: job.path }, job.body, job.ids, job.meta);
+}
+async function takeTheirs(job, d) {
+  var raw = await readBodyRaw(d);
+  if (job.dead) return;
+  // Our own words back: nobody else wrote. Either only the time moved, or a
+  // save whose answer never reached us had landed after all.
+  var own = raw === job.base.json ? { ids: job.base.ids } : job.base.sent.filter(function (x) { return x.json === raw; })[0];
+  if (own) {
+    var same = syncMake(job.id, d, raw, own.ids, job.base.meta);
+    same.sent = job.base.sent;
+    same.seen = job.base.seen;
+    if (!saveIsLive(job)) { job.base = same; return; }
+    wsSync = same;
+    if (own.gone) wsGone = own.gone;
+    Object.assign(job, saveJobNow());
+    return;
+  }
+  var theirs = bodyParse(raw);
+  if (saveIsLive(job)) await handOffThePage();
+  if (job.dead) return;
+  if (saveIsLive(job)) {
+    mergeIntoPage(theirs, d, raw);
+    Object.assign(job, saveJobNow());
+    return;
+  }
+  // The paper was left: the same join, on the job itself.
+  var was = job.base.meta, m = bodyMerge(bodyParse(job.body), theirs, syncHashes(job.base));
+  SAVE_META.forEach(function (k) { if (job.meta[k] === was[k]) { delete job.payload[k]; job.meta[k] = d[k] || ''; } });
+  job.payload.attempts = Math.max(Number(job.payload.attempts) || 1, Number(d.attempts) || 1);
+  if (m.fromThem.marking) { delete job.payload.score; delete job.payload.diagnostic; }
+  if (m.key) {
+    job.payload.keyPages = m.key.pages || [];
+    job.payload.keyPath = m.key.path || '';
+    job.payload.keyAnswers = (m.key.rows || []).length;
+  }
+  job.base = syncMake(job.id, d, raw, bodyIds(theirs), saveMetaOf(d));
+  job.body = JSON.stringify({ annotations: m.annotations, hints: m.hints, gone: m.gone, marking: m.marking, chat: m.chat, key: m.key });
+  job.ids = bodyIds(m);
+  job.gone = m.gone;
+}
+function saveMetaOf(d) {
+  var out = {};
+  SAVE_META.forEach(function (k) { out[k] = d[k] || ''; });
+  return out;
+}
+/* A move, a resize or an eraser stroke holds a picture of the page from
+   before it began, and a stroke being drawn owns its own node. The page is
+   not swapped under a hand: it waits, and if the hand never lifts the save
+   simply comes round again. */
+async function handOffThePage() {
+  var until = Date.now() + 12000;
+  while (drawing || moving || erasing || resizingPic) {
+    if (Date.now() > until) throw new Error('the page is being written on');
+    await new Promise(function (r) { setTimeout(r, 80); });
+  }
+}
+/* The other device's work, joined into the page that is open. */
+function mergeIntoPage(theirs, d, raw) {
+  try { syncActiveTextEditValue(); } catch (e) { console.warn(e); }
+  var was = (wsSync && wsSync.meta) || {}, hold = {};
+  if (editingId) hold[editingId] = 1;
+  if (marking.running || _markFiling) hold['#marking'] = 1;
+  var ours = bodyNow();
+  ours.chat = chat;                                 // with a question still being answered
+  var m = bodyMerge(ours, theirs, syncHashes(wsSync), hold);
+  if (m.fromThem.ink) {
+    annotations = m.annotations;
+    // An undo step is a whole page from before this: stepping back to it
+    // would rub out the other device's writing.
+    undoStack = [];
+    redoStack = [];
+    if (selectedId && !annotations.some(function (x) { return x.id === selectedId; })) selectedId = null;
+    if (editingId && !annotations.some(function (x) { return x.id === editingId; })) editingId = null;
+  }
+  if (m.fromThem.hints) hints = m.hints;
+  if (m.fromThem.chat) chat = m.chat;
+  if (m.fromThem.marking) applyMarkingBody(m.marking);
+  if (m.fromThem.key) applyKeyBody(m.key || {}, { sharedPdf: wsKey.shared });
+  wsGone = m.gone;
+  SAVE_META.forEach(function (k) {
+    // A set paper's name and help level come live off the assignment.
+    if ((k === 'name' || k === 'guidance') && wsMeta.assignmentId) return;
+    var now = k === 'name' ? docName : (wsMeta[k] || '');
+    if (now !== (was[k] || '') || !d[k] || d[k] === now) return;
+    if (k === 'name') setWsTitle(d.name);
+    else wsMeta[k] = k === 'paperLevel' ? paperPrintedLevel(d[k]) : d[k];
+  });
+  attempts = Math.max(attempts, parseInt(d.attempts, 10) || 1);
+  wsSync = syncMake(currentDocId, d, raw, bodyIds(theirs), saveMeta());
+  if (m.fromThem.any) {
+    renderAllOverlays();
+    applyKeyVisibility();
+    renderHints();
+    renderMarking();
+    renderChat();
+    if (m.fromThem.ink) toast('Work from your other device has been added to this page.', 5000);
+  }
+  return m;
+}
+
+/* A save that was refused, or threw, on the page that is still open. */
+function saveRefused(e, quiet) {
+  if (e && e.wsDeleted) { paperDeletedElsewhere(); return; }
+  saveFails++;
+  localBackupWrite(currentDocId);
+  setSaveState('failed');
+  // AND IT KEEPS TRYING. It used to give up here — `dirty` stayed true and
+  // nothing re-armed the timer, so one blip mid-lesson meant no auto-save
+  // at all for the rest of it, silently.
+  scheduleAutoSave();
+  if (!quiet || saveFails === 1) saveTold();
+}
+function saveTold() {
+  toast((navigator.onLine === false ? 'You are offline. ' : 'Could not save just yet. ') + (copyKept
+    ? 'Your work is kept on this device and I will keep trying.'
+    : 'This worksheet is too big to keep a copy on this device, so leave this page open until it says ✓ Saved.'), 6000);
+}
+/* No answer yet. The write may still land and clear this by itself. */
+function saveIsStuck(job) {
+  if (!savingNow || !saveIsLive(job)) return;
+  var first = !saveStuck && !saveFails;
+  saveStuck = true;
+  localBackupWrite(currentDocId);
+  setSaveState('failed');
+  var btn = $('saveBtn');
+  if (btn) btn.disabled = false;
+  if (first) saveTold();
+}
+/* Deleted on another device while it is open here. Nothing may write it back,
+   so the one honest thing is to say so. */
+var wsDeletedId = '';
+function paperDeletedElsewhere() {
+  var id = wsDeletedId = currentDocId;
+  clearTimeout(autoSaveTimer);
+  localBackupClear(id);
+  setSaveState('failed');
+  toast('This worksheet was deleted on another device, so nothing more can be saved on it. Print it now if you want to keep what is on the page.', 10000);
+  worksheets = worksheets.filter(function (x) { return x.id !== id; });
+  renderWorksheets();
 }
 
 /* WHAT A FIRE-AND-FORGET SAVE DOES WITH A THROW. The timer, the flush and
@@ -31098,10 +31666,20 @@ function saveCrashed(e) {
    for the rest of it, with a button quietly reading "Save". */
 var AUTOSAVE_DELAY = 2500;
 var AUTOSAVE_MAX_DELAY = 30000;
+var AUTOSAVE_LATEST = 10000;       // a pupil who never pauses is still saved this often
+var SAVE_SLOW_MS = 6000;           // no answer by now is said out loud
+var SAVE_LIMIT_MS = 60000, SAVE_LIMIT_BIG_MS = 180000;   // …and by now it is given up on
 var autoSaveTimer = null;
 var savingNow = false;      // one write in flight at a time
-var saveAgain = false;      // …and something changed while it was flying
+var saveFlight = null;      // …settles when it is over, either way
+var saveFlightId = '';      // …and which worksheet it is about
+var saveQueued = null;      // …and the one save waiting behind it
+var saveStuck = false;      // no answer for a while
 var saveFails = 0;
+var lastTryAt = 0;
+var editCount = 0;          // moved by every change, so a save knows what it missed
+var dirtySince = 0;         // the first change no save has picked up yet
+var copyKept = false;       // whether the last copy for this device was really written
 
 /* The wait GROWS while saves are failing, up to half a minute. A tab that
    cannot reach the server must not spend the lesson retrying every two
@@ -31110,14 +31688,23 @@ function autoSaveDelay() {
   if (!saveFails) return AUTOSAVE_DELAY;
   return Math.min(AUTOSAVE_MAX_DELAY, AUTOSAVE_DELAY * Math.pow(2, saveFails));
 }
+/* Counted from the last TRY while saves are failing, and never past
+   AUTOSAVE_LATEST from the first unsaved change: a wait that starts again at
+   every stroke is one a pupil who writes without a pause never gets to. */
+function autoSaveWait() {
+  var now = Date.now();
+  if (saveFails) return Math.max(0, lastTryAt + autoSaveDelay() - now);
+  return Math.max(0, Math.min(AUTOSAVE_DELAY, (dirtySince || now) + AUTOSAVE_LATEST - now));
+}
 function scheduleAutoSave() {
   if (!currentDocId) return;
+  if (currentDocId === wsDeletedId) return;
   clearTimeout(autoSaveTimer);
   autoSaveTimer = setTimeout(function () {
     // .catch, ALWAYS — see saveCrashed. Nothing here awaits the save, so a
     // throw is a rejected promise with nobody holding it.
-    performSave(true).catch(saveCrashed);
-  }, autoSaveDelay());
+    if (dirty) performSave(true).catch(saveCrashed);
+  }, autoSaveWait());
 }
 
 /* WHAT THE STUDENT IS TOLD. It was the Save button's own label, which could
@@ -31131,7 +31718,9 @@ function setSaveState(st) {
   if (st === 'failed') {
     btn.textContent = '⚠ Not saved';
     btn.classList.add('saveBad');
-    btn.title = 'Your work is kept on this device and I am still trying. Tap to try now.';
+    btn.title = currentDocId && currentDocId === wsDeletedId ? 'This worksheet was deleted on another device, so it cannot be saved.'
+      : copyKept ? 'Your work is kept on this device and I am still trying. Tap to try now.'
+      : 'I am still trying. Leave this page open until it says ✓ Saved. Tap to try now.';
     return;
   }
   btn.classList.remove('saveBad');
@@ -31141,51 +31730,107 @@ function setSaveState(st) {
 }
 
 /* ---- The copy on the device ----
-   Only ever written when the server REFUSED one, and cleared the moment a
-   save lands. It is a rescue, not a cache: nothing reads it except the offer
-   below, so it can never quietly serve stale work in place of the real
-   thing. A body too big for localStorage is dropped rather than throwing —
-   the retry is still running, and half a worksheet is not a worksheet. */
+   Only ever written when the server has not got the work, and cleared the
+   moment a save lands. It is a rescue, not a cache: nothing reads it except
+   the next open of that paper, so it can never quietly serve stale work in
+   place of the real thing.
+
+   It carries `base`, what every item last read as on the server, so putting it
+   back is the same join two devices get and can overwrite nothing. A body too
+   big for the whole copy is kept as a PART: only what the server has not got,
+   under a key of its own, because an older version of the app would put that
+   part back as if it were the whole worksheet. */
 function localBackupKey(id) { return 'polymath.tutor.unsaved:' + id; }
+function localBackupPartKey(id) { return 'polymath.tutor.unsavedPart:' + id; }
+var TAB_ID = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+var copyTaken = {};         // worksheet id + tab -> that tab's copy was put back here
 /* localStorage is a few megabytes for the WHOLE origin, and a worksheet
    heavy enough to overflow into Storage can be most of that on its own. A
    body past this is not written rather than being allowed to evict whatever
    else is in there — the retry is still the real rescue, and this is the
    belt beside it. */
 var LOCAL_BACKUP_MAX = 2 * 1024 * 1024;
-function localBackupWrite(id) {
-  if (!id) return;
-  try {
-    var body = worksheetBody();
-    if (bodyByteLength(body) > LOCAL_BACKUP_MAX) return;
-    localStorage.setItem(localBackupKey(id), JSON.stringify({
-      at: Date.now(), name: docName, body: body
-    }));
-  } catch (e) { /* out of room, or a private window. The retry stands. */ }
+/* True only when the work really is on the device: the pupil is told so. */
+function localBackupWrite(id, job) {
+  if (!id) return false;
+  var kept = false;
+  try { kept = localBackupPut(id, job); } catch (e) { console.warn('no copy could be kept on this device', e); }
+  if (!job) copyKept = kept;
+  return kept;
+}
+function localBackupPut(id, job) {
+  var body = job ? job.body : worksheetBody(), sync = job ? job.base : wsSync;
+  var base = sync && sync.id === id ? syncHashes(sync) : null;
+  // Another tab's unsaved work on the same paper is joined, not replaced.
+  var old = localBackupRead(id);
+  if (old && old.base && old.tab !== TAB_ID && !copyTaken[id + '|' + old.tab]) {
+    var both = bodyMerge(bodyParse(body), bodyParse(old.body), base);
+    body = JSON.stringify({ annotations: both.annotations, hints: both.hints, gone: both.gone, marking: both.marking, chat: both.chat, key: both.key });
+    copyTaken[id + '|' + old.tab] = 1;
+  }
+  // `tab` stays first: `localBackupOurs` reads it off the front of the text.
+  var copy = { tab: TAB_ID, at: Date.now(), uid: job ? job.uid : (currentUser ? currentUser.uid : ''),
+               name: job ? job.name : docName, body: body };
+  if (base) copy.base = base;
+  if (bodyByteLength(body) <= LOCAL_BACKUP_MAX) {
+    try {
+      localStorage.setItem(localBackupKey(id), JSON.stringify(copy));
+      localStorage.removeItem(localBackupPartKey(id));
+      return true;
+    } catch (e) { /* no room for all of it: the part below */ }
+  }
+  if (!base) return false;
+  copy.body = JSON.stringify(bodyPart(bodyParse(body), base));
+  copy.part = true;
+  if (bodyByteLength(copy.body) > LOCAL_BACKUP_MAX) return false;
+  localStorage.setItem(localBackupPartKey(id), JSON.stringify(copy));
+  if (localBackupOurs(localStorage.getItem(localBackupKey(id)), id)) localStorage.removeItem(localBackupKey(id));
+  return true;
+}
+/* Only what the server does not have. `bodyMerge` drops nothing for being
+   absent, so a part joins exactly as a whole body does. */
+function bodyPart(body, base) {
+  var changed = function (x) { return base[itemId(x)] !== itemHash(x); };
+  var out = { annotations: (body.annotations || []).filter(changed), hints: (body.hints || []).filter(changed),
+              gone: body.gone || [], chat: body.chat || [] };
+  if (base['#marking'] !== itemHash(markingPlain(body.marking))) out.marking = body.marking;
+  if (base['#key'] !== itemHash(body.key || null)) out.key = body.key;
+  return out;
+}
+/* One tab's save is no reason to throw another tab's unsaved work away. */
+function localBackupOurs(raw, id) {
+  if (!raw) return false;
+  var m = /^\{"tab":"([^"]*)"/.exec(raw.slice(0, 60));
+  return !m || m[1] === TAB_ID || !!copyTaken[id + '|' + m[1]];
 }
 function localBackupClear(id) {
   if (!id) return;
-  try { localStorage.removeItem(localBackupKey(id)); } catch (e) {}
+  [localBackupKey(id), localBackupPartKey(id)].forEach(function (k) {
+    try { if (localBackupOurs(localStorage.getItem(k), id)) localStorage.removeItem(k); } catch (e) {}
+  });
+}
+/* The worksheet itself has gone, so nobody's copy of it is any use. */
+function localBackupForget(id) {
+  try { localStorage.removeItem(localBackupKey(id)); localStorage.removeItem(localBackupPartKey(id)); } catch (e) {}
 }
 function localBackupRead(id) {
   if (!id) return null;
   try {
-    var raw = localStorage.getItem(localBackupKey(id));
+    var raw = localStorage.getItem(localBackupKey(id)) || localStorage.getItem(localBackupPartKey(id));
     if (!raw) return null;
     var o = JSON.parse(raw);
     return (o && o.body && o.at) ? o : null;
   } catch (e) { return null; }
 }
 
-/* IT IS OFFERED, NEVER APPLIED. The copy on the device is work that never
-   reached the server — but the server's copy may be NEWER, written from
-   another device or another tab, and quietly overwriting that with whatever
-   this browser happened to be holding is a worse bug than the one this
-   rescues. So it only speaks up when it is genuinely ahead, and then it
-   asks. */
+/* A COPY FROM AN OLDER VERSION OF THE APP IS OFFERED, NEVER APPLIED. It does
+   not say what it was made from, so nothing can tell which side of a
+   difference is the newer one. It only speaks up when it is genuinely ahead,
+   and then it asks. (A copy that carries `base` never comes this way:
+   `openWorksheet` joins it to the page, which can overwrite nothing.) */
 function offerLocalBackup(id, serverStamp) {
   var b = localBackupRead(id);
-  if (!b) return;
+  if (!b || b.base) return;
   if (serverStamp && b.at <= serverStamp) { localBackupClear(id); return; }
   var mins = Math.max(1, Math.round((Date.now() - b.at) / 60000));
   var msg = 'There is work on this device from about ' + mins + ' minute' +
@@ -31194,7 +31839,8 @@ function offerLocalBackup(id, serverStamp) {
     if (currentDocId !== id) return;         // they have moved on
     if (!window.confirm(msg)) { localBackupClear(id); return; }
     try {
-      applyWorksheetBody(JSON.parse(b.body));
+      var both = bodyMerge(bodyParse(b.body), bodyNow(), null);
+      applyWorksheetBody(both);
       renderAllOverlays();
       applyKeyVisibility();
       renderHints();
@@ -31202,12 +31848,141 @@ function offerLocalBackup(id, serverStamp) {
       renderChat();
       setDirty(true);
       toast('Put back. Saving it now.', 4000);
-      performSave(true);
+      performSave(true).catch(saveCrashed);
     } catch (e) {
       console.error(e);
       toast('That copy could not be read back.', 5000);
     }
   }, 400);
+}
+
+/* What this device holds of a paper that the server never got, joined to the
+   body just read from the server. Nothing is asked and nothing can be lost by
+   it: see `bodyMerge`. Every copy is read, one tab's or another's. */
+function joinDeviceCopies(id, body) {
+  var copies = [], out = { body: body, changed: false, attempts: 0 };
+  if (strays[id]) {
+    copies.push({ body: strays[id].body, base: syncHashes(strays[id].base) || {} });
+    out.attempts = Number(strays[id].payload.attempts) || 0;
+  }
+  [localBackupKey(id), localBackupPartKey(id)].forEach(function (k) {
+    try {
+      var c = JSON.parse(localStorage.getItem(k) || 'null');
+      if (!c || !c.body || !c.base) return;                       // none, or an older version's: `offerLocalBackup`
+      if (c.uid && currentUser && c.uid !== currentUser.uid) return;
+      copyTaken[id + '|' + c.tab] = 1;
+      copies.push(c);
+    } catch (e) { console.warn('the copy on this device could not be read', e); }
+  });
+  copies.forEach(function (c) {
+    try {
+      var m = bodyMerge(bodyParse(c.body), out.body, c.base);
+      if (!m.fromUs) return;
+      out.body = { annotations: m.annotations, hints: m.hints, gone: m.gone, marking: m.marking, chat: m.chat, key: m.key };
+      out.changed = true;
+    } catch (e) { console.warn('the copy on this device could not be put back', e); }
+  });
+  return out;
+}
+
+/* ---- Papers left before their last save landed ---- */
+var strays = {};            // worksheet id -> its job
+var strayTimer = null, strayFails = 0;
+function keepStray(job, e) {
+  if (_wsDeleting[job.id] || (e && e.wsDeleted)) { delete strays[job.id]; localBackupClear(job.id); return; }
+  if (!strays[job.id]) strays[job.id] = job;          // a later one already holds more
+  localBackupWrite(job.id, strays[job.id]);
+  strayLater();
+}
+/* The open page is about to go, and it is not saved. */
+function keepForLater() {
+  if (!currentDocId || !currentUser || !dirty) return;
+  if (currentDocId === wsDeletedId) return;
+  try { syncActiveTextEditValue(); } catch (e) { console.warn(e); }
+  strays[currentDocId] = saveJobNow();
+  localBackupWrite(currentDocId);
+  strayLater();
+}
+function strayLater() {
+  clearTimeout(strayTimer);
+  strayTimer = setTimeout(function () { sendStrays().catch(function (e) { console.warn(e); }); },
+    Math.min(AUTOSAVE_MAX_DELAY, 3000 * Math.pow(2, strayFails)));
+}
+async function sendStrays() {
+  if (!currentUser) return;
+  var mine = Object.keys(strays).filter(function (id) { return strays[id].uid === currentUser.uid && id !== currentDocId; });
+  if (!mine.length) return;
+  if (savingNow) { strayLater(); return; }
+  savingNow = true;
+  var landed = null, sent = 0;
+  saveFlight = new Promise(function (done) { landed = done; });
+  try {
+    for (var i = 0; i < mine.length; i++) {
+      var id = mine[i], kept = strays[id];
+      if (!kept || !currentUser || currentUser.uid !== kept.uid) continue;
+      saveFlightId = id;
+      try {
+        await sendSave(Object.assign({}, kept, { dead: false, meta: Object.assign({}, kept.meta), payload: Object.assign({}, kept.payload) }));
+        if (strays[id] === kept) { delete strays[id]; localBackupClear(id); }
+        sent++;
+        strayFails = 0;
+      } catch (e) {
+        console.warn('a worksheet that was left is still not saved', id, e);
+        if (e && e.wsDeleted) { delete strays[id]; localBackupClear(id); continue; }
+        strayFails++;
+        break;
+      }
+    }
+  } finally {
+    savingNow = false;
+    landed();
+  }
+  if (Object.keys(strays).length) strayLater();
+  if (sent && view === 'home') loadWorksheets().catch(function () {});
+}
+
+/* THE ONE WAY OFF A PAPER. Resolves true when everything on it is on the
+   server, false when it is not; either way within `ms`, and never without a
+   copy on this device first. A save that is REFUSED does not hold the pupil
+   there: it carries on by itself. */
+async function leaveWorksheet(ms) {
+  commitActiveTextEdit();
+  if (!currentDocId || !currentUser || !dirty) return true;
+  if (currentDocId === wsDeletedId) return false;
+  var id = currentDocId, epoch = wsEpoch, until = Date.now() + (ms || LEAVE_WAIT_MS);
+  localBackupWrite(id);
+  if (navigator.onLine === false) { performSave(true).catch(saveCrashed); return false; }
+  while (dirty && Date.now() < until) {
+    var saved = false;
+    try { saved = await within(performSave(true), until - Date.now()); }
+    catch (e) { if (!(e && e.tooSlow)) saveCrashed(e); }
+    if (currentDocId !== id || wsEpoch !== epoch) return true;     // somebody else took it off, by this same road
+    commitActiveTextEdit();
+    if (!saved && saveFails) break;
+  }
+  return !dirty;
+}
+var LEAVE_WAIT_MS = 8000;
+
+/* The same paper may have been worked on elsewhere while this tab was away. */
+async function refreshOpenPaper() {
+  if (view !== 'ws' || !currentDocId || !currentUser || dirty || savingNow || currentDocId === wsDeletedId) return;
+  var id = currentDocId, epoch = wsEpoch, base = wsSync;
+  if (!base || base.id !== id) return;
+  function still() { return currentDocId === id && wsEpoch === epoch && !savingNow && wsSync === base; }
+  try {
+    var snap = await db.collection(COLLECTION).doc(id).get();
+    if (!still() || (snap.metadata && snap.metadata.fromCache)) return;
+    if (!snap.exists) { paperDeletedElsewhere(); return; }
+    var d = snap.data() || {};
+    if (!bodyMoved(d, base)) return;
+    var raw = await readBodyRaw(d);
+    if (!still()) return;
+    if (raw === base.json) { base.at = stampOf(d.updatedAt); return; }
+    await handOffThePage();
+    if (!still()) return;
+    if (mergeIntoPage(bodyParse(raw), d, raw).fromUs) setDirty(true);
+  } catch (e) { console.warn('the open worksheet could not be looked at again', e); }
 }
 
 /* BOTH EVENTS, because neither is enough on its own: Safari on iOS very
@@ -31227,13 +32002,35 @@ function flushSave() {
   }
 }
 document.addEventListener('visibilitychange', function () {
-  if (document.visibilityState === 'hidden') flushSave();
-  else if (view === 'ws' && currentDocId && wsKey.scanPending && !wsKey.scanPaused) keyAutoScan(false);
+  if (document.visibilityState === 'hidden') { flushSave(); return; }
+  if (view === 'ws' && currentDocId && wsKey.scanPending && !wsKey.scanPaused) keyAutoScan(false);
+  refreshOpenPaper();
 });
 window.addEventListener('pagehide', flushSave);
+/* The internet is back: nothing waits out a timer that grew while it was gone. */
+window.addEventListener('online', function () {
+  saveFails = 0;
+  strayFails = 0;
+  if (dirty && currentDocId) performSave(true).catch(saveCrashed);
+  strayLater();
+  if (currentUser && (listOffline || !worksheetsLoaded)) loadWorksheets().catch(function () {});
+});
+window.addEventListener('offline', function () {
+  if (dirty && currentDocId && savingNow) saveIsStuck({ id: currentDocId, epoch: wsEpoch, uid: currentUser && currentUser.uid });
+});
 
-async function loadWorksheets() {
+
+/* `worksheets` is an ANSWER once this is true; before it, an empty list means
+   nothing more than "not yet" and the screen must not say otherwise. */
+var worksheetsLoaded = false;
+var listOffline = false;          // the last answer was not the server's
+var _listJob = null, _listSeq = 0;
+/* Only the newest reading of the list is painted; whoever asked for an older
+   one is given the newest. */
+function loadWorksheets() { return (_listJob = readWorksheets(++_listSeq)); }
+async function readWorksheets(seq) {
   if (!currentUser) { worksheets = []; assignments = []; renderWorksheets(); return; }
+  var uid = currentUser.uid;
   // WHO IS WORKING DECIDES WHAT MAY BE SHOWN, so the roster is waited for
   // before a single row is filtered — see THE ROSTER IS SETTLED. Every later
   // caller (the back button, switching student, a save) finds it already
@@ -31241,6 +32038,8 @@ async function loadWorksheets() {
   await rosterReady();
   // Signed out while we waited: the next sign-in paints its own list.
   if (!currentUser) { worksheets = []; assignments = []; renderWorksheets(); return; }
+  function old() { return seq !== _listSeq || !currentUser || currentUser.uid !== uid; }
+  if (old()) return _listJob;
   try {
     // Filtered but not ordered in the query on purpose: `where` + `orderBy`
     // on different fields needs a composite index in the console, and a
@@ -31250,13 +32049,20 @@ async function loadWorksheets() {
     // `.limit(200)` keeps the first 200 BY DOCUMENT ID, so past it a
     // student's own paper — with their working on it — simply vanished from
     // their shelf, with nothing on any screen saying it was still there.
-    var snap = await db.collection(COLLECTION).where('ownerUid', '==', currentUser.uid).get();
-    var out = [];
+    var snap = await db.collection(COLLECTION).where('ownerUid', '==', uid).get();
+    if (old()) return _listJob;
+    // With no connection Firestore answers out of its own memory, which holds
+    // next to nothing. That is not "you have no worksheets".
+    if (snap.metadata && snap.metadata.fromCache) { listIsOffline(); return; }
+    var out = [], have = {};
     snap.forEach(function (d) {
       var w = d.data() || {};
       w.id = d.id;
+      have[w.id] = 1;
       out.push(w);
     });
+    out = out.concat(await listMissing(have, uid));
+    if (old()) return _listJob;
     out.sort(function (a, b) {
       var av = a.updatedAt && a.updatedAt.toMillis ? a.updatedAt.toMillis() : 0;
       var bv = b.updatedAt && b.updatedAt.toMillis ? b.updatedAt.toMillis() : 0;
@@ -31267,7 +32073,7 @@ async function loadWorksheets() {
     // document only, never the class's PDF, and never a copy with work on
     // it. Fire and forget: a delete that fails is a duplicate that shows
     // again next time, which is where it was.
-    var dupes = duplicateBlankCopies(out);
+    var dupes = duplicateBlankCopies(out).filter(function (w) { return w.id !== currentDocId && !strays[w.id]; });
     if (dupes.length) {
       out = out.filter(function (w) { return dupes.indexOf(w) === -1; });
       dupes.forEach(function (w) {
@@ -31277,10 +32083,16 @@ async function loadWorksheets() {
       });
     }
     worksheets = out.filter(canSeeWorksheet);
+    worksheetsLoaded = true;
+    listOffline = false;
   } catch (e) {
+    if (old()) return _listJob;
     console.warn('Worksheets could not be read', e);
-    worksheets = [];
-    toast('Your worksheets could not be loaded — check your connection.', 5000);
+    // What was on the shelf a moment ago is still the best answer there is.
+    // And nothing is painted against a list that did not come: a set paper
+    // already begun would offer to start all over again.
+    listIsOffline(true);
+    return;
   }
   // AFTER the student's own worksheets, never before: whether an assignment
   // has been started is read off them, so a set card painted first says "not
@@ -31292,27 +32104,69 @@ async function loadWorksheets() {
   // throws: with none, every paper is unsorted and this is the home screen
   // the app had before shelves existed.
   await loadShelves();
+  if (old()) return _listJob;
   renderWorksheets();
+}
+/* A PAPER THAT WAS ON THE SHELF IS NEVER DROPPED ON THE LIST'S WORD ALONE. The
+   query matches on `ownerUid`, and while a small write to a paper is still on
+   its way (when it was opened, its cover, a video) Firestore can leave that
+   paper out of the answer altogether. So each one that is missing is asked for
+   by name. More than a few missing at once is a clear-out, not this. */
+async function listMissing(have, uid) {
+  var lost = worksheets.filter(function (w) { return w && w.id && !have[w.id] && !_wsDeleting[w.id] && w.id !== wsDeletedId; });
+  if (!lost.length || lost.length > 12) return [];
+  var found = await Promise.all(lost.map(function (w) {
+    return db.collection(COLLECTION).doc(w.id).get().then(function (d) {
+      return d.exists && (d.data() || {}).ownerUid === uid ? Object.assign({}, d.data(), { id: w.id }) : null;
+    }, function (e) { return /permission/i.test(String((e && e.code) || '')) ? null : w; });
+  }));
+  return found.filter(Boolean);
+}
+/* No connection: the shelf stays as it was and says so. `online` reads it
+   again; the timer is for a connection that came back without saying so. */
+var listRefused = false;
+function listIsOffline(refused) {
+  listOffline = true;
+  listRefused = !!refused && navigator.onLine !== false;
+  renderWorksheets();
+  clearTimeout(listIsOffline.timer);
+  listIsOffline.timer = setTimeout(function () {
+    if (listOffline && currentUser && navigator.onLine !== false) loadWorksheets().catch(function () {});
+  }, refused ? 15000 : 5000);
+}
+/* What stands where the papers would be, when there are none to show. */
+function listEmptyWords() {
+  if (listOffline && listRefused) return ['Your worksheets could not be loaded', 'Check the internet connection. This page keeps trying by itself.'];
+  if (listOffline) return ['You are offline', 'Your worksheets will come back by themselves when the internet does.'];
+  if (currentUser && !worksheetsLoaded) return ['Getting your worksheets…', 'This takes a moment.'];
+  return ['No worksheets yet', 'Upload a PDF and start working through it with Chung GPT beside you.'];
 }
 
 /* THE ONE PLACE A SAVED BODY BECOMES THE OPEN WORKSHEET. Opening one and
    putting back a copy the server never received are the same job, and a
    second copy of this list is one that forgets a field the day another is
    added to `worksheetBody`. It sets the body-derived state and NOTHING else
-   — not `currentDocId`, not `bodyOverflow` — because the rescue is putting
+   — not `currentDocId`, not `wsSync` — because the rescue is putting
    work back into a worksheet that is already open. */
 function applyWorksheetBody(body, w) {
   w = w || {};
   annotations = Array.isArray(body.annotations) ? body.annotations : [];
   hints = Array.isArray(body.hints) ? body.hints : [];
-  marking = { items: (body.marking && Array.isArray(body.marking.items)) ? (typeof markDedupe === 'function' ? markDedupe(body.marking.items) : body.marking.items) : [],
-              runAt: (body.marking && body.marking.runAt) || null, running: false,
-              unread: (body.marking && Array.isArray(body.marking.unread))
-                ? body.marking.unread.map(Number).filter(function (n) { return n >= 1; }) : [] };
+  wsGone = Array.isArray(body.gone) ? body.gone : [];
+  applyMarkingBody(body.marking);
   chat = Array.isArray(body.chat) ? body.chat : [];
-  // Older saves need a complete backwards check before unverified pages
-  // can be shown. Saved labels and manual choices remain authoritative.
-  var k = body.key || {};
+  applyKeyBody(body.key || {}, w);
+  selectedId = null;
+  editingId = null;
+}
+function applyMarkingBody(m) {
+  marking = { items: (m && Array.isArray(m.items)) ? (typeof markDedupe === 'function' ? markDedupe(m.items) : m.items) : [],
+              runAt: (m && m.runAt) || null, running: false,
+              unread: (m && Array.isArray(m.unread)) ? m.unread.map(Number).filter(function (n) { return n >= 1; }) : [] };
+}
+// Older saves need a complete backwards check before unverified pages
+// can be shown. Saved labels and manual choices remain authoritative.
+function applyKeyBody(k, w) {
   wsKey.pages = Array.isArray(k.pages) ? k.pages.filter(function (n) { return n >= 1; }) : [];
   wsKey.rows = Array.isArray(k.rows) ? k.rows : [];
   wsKey.path = k.path || '';
@@ -31326,8 +32180,6 @@ function applyWorksheetBody(body, w) {
   wsKey.scanPaused = false;
   wsKey.scanHoldFrom = Math.max(1, Number(k.scanHoldFrom) || 1);
   wsKey.manualShown = Array.isArray(k.manualShown) ? k.manualShown.filter(function (n) { return Number.isInteger(n) && n >= 1; }) : [];
-  selectedId = null;
-  editingId = null;
 }
 
 /* 📄 THE ONE PLACE THE OPEN PAPER'S NAME IS SET. `performSave` writes
@@ -31359,31 +32211,80 @@ function cerPhotoIsOld(w) {
   return !!made && made < CER_PHOTO_FIX_AT;
 }
 var CER_PHOTO_OLD_MSG = 'These pages were photographed by the Science portal before its 3 Nov fix, so some text may sit high in its boxes. Send the worksheet to Study Buddy again from the Science portal for clean pages.';
+var wsOpening = null;       // the open that was asked for last
+var openSeq = 0;            // …and its number: an older one that lands later is dropped
 async function openWorksheet(id) {
+  // A second tap on the paper that is already on its way is not a second open.
+  if (wsOpening && wsOpening.id === id && wsOpening.still()) return wsOpening.done;
   var w = worksheets.find(function (x) { return x.id === id; });
   // Silence here was the whole of "nothing happens": a copy filtered out of
   // the list by its level came through this door and left without a word.
   if (!w) { toast('That worksheet is not in your list.', 5000); return; }
-  toast('Opening “' + worksheetName(w, assignments, assignmentsLoaded) + '”…');
+  /* THE NEWEST TAP WINS, and only for the account that made it. Asked after
+     every await: a slow paper used to land over the one the pupil had chosen
+     since, or on the screen of whoever signed in next. */
+  var seq = ++openSeq, uid = currentUser && currentUser.uid, finished = null;
+  function still() { return openSeq === seq && !!currentUser && currentUser.uid === uid; }
+  var req = wsOpening = { id: id, still: still, done: null };
+  req.done = new Promise(function (r) { finished = r; });
+  var name = worksheetName(w, assignments, assignmentsLoaded);
+  toast('Opening “' + name + '”…', 15000);
   try {
+    if (currentDocId === id && pages.length) {
+      // It never left the screen. If its last save has not landed, what is on
+      // the page is newer than anything the server could send back.
+      var clean = await leaveWorksheet();
+      if (!still()) return;
+      if (!clean && currentDocId === id) { showView('ws'); toast('Opened “' + name + '”.'); return; }
+    }
+    if (navigator.onLine === false) throw Object.assign(new Error('offline'), { code: 'unavailable' });
+    // Left a moment ago with its last writing still on the way: let it land,
+    // or the body read below is the one from before it.
+    if (savingNow && saveFlightId === id) { try { await within(saveFlight, LEAVE_WAIT_MS); } catch (e) {} }
+    if (strays[id]) { try { await within(sendStrays(), LEAVE_WAIT_MS); } catch (e) {} }
     // Whatever the list is holding can be old news — always open from the
     // live document, or a second open writes a stale copy back over the real
     // one on the next auto-save.
-    var fresh = await db.collection(COLLECTION).doc(id).get();
-    if (fresh.exists) w = Object.assign({ id: id }, fresh.data());
+    var ref = db.collection(COLLECTION).doc(id);
+    var fresh = await ref.get();
+    if (!still()) return;
+    if (!fresh.exists) { paperIsGone(id, name); return; }
+    w = Object.assign({ id: id }, fresh.data());
     var url = await storage.ref(w.storagePath).getDownloadURL();
     var resp = await fetch(url);
     if (!resp.ok) throw new Error('the PDF could not be downloaded (HTTP ' + resp.status + ').');
     var buf = await resp.arrayBuffer();
-    await loadPdf(new Uint8Array(buf), worksheetName(w, assignments, assignmentsLoaded));
-    // Read BEFORE currentDocId is set, deliberately: if the body cannot be
+    if (!still()) return;
+    // Read BEFORE the page is touched, deliberately: if the body cannot be
     // read the open fails outright rather than leaving a blank worksheet
     // that auto-save would then write over the real one.
-    var body = await readBody(w);
-    applyWorksheetBody(body, w);
-    bodyOverflow = !!w.bodyPath;
+    var raw = '', body = null;
+    try {
+      try { raw = await readBodyRaw(w); }
+      catch (e) {
+        // Another device saved in between, and its new file took this one's place.
+        fresh = await ref.get();
+        if (!fresh.exists || (fresh.data() || {}).bodyPath === w.bodyPath) throw e;
+        w = Object.assign({ id: id }, fresh.data());
+        raw = await readBodyRaw(w);
+      }
+      body = bodyParse(raw);
+    } catch (e) { console.error(e); throw Object.assign(new Error('body'), { bodyUnread: true, code: (e && e.code) || '' }); }
+    // A LOCKED level is read live from the assignment, so on a cold start
+    // the list has to be in hand before it is asked. One query, only for a
+    // worksheet the teacher set, and only when it has not loaded yet —
+    // otherwise the whole session runs at the level the copy happens to
+    // carry and the lock is a lock nobody applied.
+    if (w.assignmentId && !assignmentsLoaded) { try { await loadAssignments(); } catch (e) {} }
+    if (await loadPdf(new Uint8Array(buf), worksheetName(w, assignments, assignmentsLoaded), still) === false) return;
+    var kept = joinDeviceCopies(id, body);
+    delete strays[id];
+    applyWorksheetBody(kept.body, w);
     currentDocId = id;
+    wsSync = syncMake(id, w, raw, bodyIds(body));
+    if (!kept.changed) { localBackupClear(id); syncSeen(wsSync); }
     attempts = Math.max(1, parseInt(w.attempts, 10) || 1);
+    if (kept.changed) attempts = Math.max(attempts, kept.attempts);
     wsMeta.level = w.level || '';
     wsMeta.paperLevel = paperPrintedLevel(w.paperLevel);
     wsMeta.subject = w.subject || '';
@@ -31391,12 +32292,6 @@ async function openWorksheet(id) {
     wsMeta.topic = w.topic || '';
     wsMeta.assignmentId = w.assignmentId || '';
     wsMeta.setBy = w.setBy || '';
-    // A LOCKED level is read live from the assignment, so on a cold start
-    // the list has to be in hand before it is asked. One query, only for a
-    // worksheet the teacher set, and only when it has not loaded yet —
-    // otherwise the whole session runs at the level the copy happens to
-    // carry and the lock is a lock nobody applied.
-    if (wsMeta.assignmentId && !assignmentsLoaded) { try { await loadAssignments(); } catch (e) {} }
     // A LOCKED level is the teacher's, live, and it beats whatever is on
     // this copy — including a level the student set before it was locked.
     var rule = guidanceRule(w);
@@ -31404,8 +32299,7 @@ async function openWorksheet(id) {
     wsMeta.guidance = rule.level;
     if (rule.by) wsMeta.setBy = rule.by;
     // 📄 AND ITS NAME, live off the assignment for exactly the same reason
-    // and re-read HERE rather than at `loadPdf`: the list may not have
-    // arrived until the await above. A paper the teacher renamed this
+    // and re-read HERE: a paper the teacher renamed this
     // morning opens under its new name on a copy begun yesterday — and
     // because `performSave` writes `name: docName`, that copy's own stale
     // field converges on it at the student's very next save.
@@ -31421,8 +32315,10 @@ async function openWorksheet(id) {
     // page that need not be hidden and showing the answers, only one of
     // those is worth risking. A page hidden by mistake is un-ticked on the
     // teacher's own copy.
-    keyPagesFromAssignment(w);
+    wsSync.meta = saveMeta();
     setDirty(false);
+    keyPagesFromAssignment(w);          // …which may leave something to save
+    if (kept.changed) setDirty(true);
     renderAllOverlays();
     applyKeyVisibility();
     renderHints();
@@ -31451,12 +32347,17 @@ async function openWorksheet(id) {
     var mine = worksheets.find(function (x) { return x && x.id === id; });
     if (mine) mine.lastOpenedAt = w.lastOpenedAt;
     try {
+      // `update`: a paper deleted this second must not come back as a stub.
       db.collection(COLLECTION).doc(id)
-        .set({ lastOpenedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true })
+        .update({ lastOpenedAt: firebase.firestore.FieldValue.serverTimestamp() })
         .catch(function (e) { console.warn('lastOpenedAt could not be written', e); });
     } catch (e) { console.warn('lastOpenedAt could not be written', e); }
     // Anything this device holds that never reached the server, offered back
     // against what the server actually has.
+    if (kept.changed) {
+      toast('Put back the writing this device was keeping for you.', 5000);
+      performSave(true).catch(saveCrashed);
+    } else toast('Opened “' + docName + '”.');
     offerLocalBackup(id, stampOf(w.updatedAt));
     // Every worksheet older than covers gets one here, the first time it is
     // opened — the pages are already rendered, so it costs a canvas and one
@@ -31464,8 +32365,18 @@ async function openWorksheet(id) {
     ensureCover(id, w.cover).then(function (u) { if (u) renderWorksheets(); });
   } catch (e) {
     console.error(e);
-    toast(openFailureText(e, w), 8000);
+    if (still()) toast(openFailureText(e, w), 8000);
+  } finally {
+    if (wsOpening === req) wsOpening = null;
+    finished();
   }
+}
+/* Deleted on another device since this list was read. */
+function paperIsGone(id, name) {
+  worksheets = worksheets.filter(function (x) { return x.id !== id; });
+  renderWorksheets();
+  toast('“' + name + '” was deleted on another device, so it cannot be opened.', 6000);
+  loadWorksheets().catch(function () {});
 }
 
 /* "Object 'tutor-worksheets/…pdf' does not exist" is true and no use to a
@@ -31479,8 +32390,7 @@ function pdfMissingError(e) {
   return /object-not-found/.test(code + ' ' + msg);
 }
 function openFailureText(e, w) {
-  var msg = (e && e.message) || String(e);
-  if (pdfMissingError(e)) {
+  if (pdfMissingError(e) && !(e && e.bodyUnread)) {
     if (w && (w.sharedPdf || w.assignmentId)) {
       return 'The PDF behind this worksheet is no longer in Storage — ' + setterName() +
              '’s own copy of it was deleted. Ask for it to be uploaded and set again. ' +
@@ -31489,7 +32399,18 @@ function openFailureText(e, w) {
     return 'The PDF behind this worksheet is no longer in Storage, so it cannot be opened. ' +
            'Upload it again to carry on.';
   }
-  return 'Could not open it: ' + msg;
+  if (e && e.bodyUnread) return 'The writing on this worksheet could not be read, so it was not opened. Nothing on it has changed. ' + plainWhy(e);
+  return 'That worksheet could not be opened. ' + plainWhy(e);
+}
+/* WHY, in words a child can use. What the browser or Firebase said about it is
+   in the console, where it is some use. */
+function plainWhy(e) {
+  var t = ((e && e.name) || '') + ' ' + ((e && e.code) || '') + ' ' + ((e && e.message) || String(e || ''));
+  if (/password/i.test(t)) return 'The PDF is locked with a password. Save a copy without the password, then try again.';
+  if (/InvalidPDF|Invalid PDF|MissingPDF|PDF file is empty|FormatError/i.test(t)) return 'The file is damaged, or it is not really a PDF. Try another copy of it.';
+  if (navigator.onLine === false || /offline|unavailable|network|Failed to fetch|Load failed|retry-limit|took too long/i.test(t)) return 'There is no internet just now. Check the connection, then try again.';
+  if (/permission|unauthorized|unauthenticated/i.test(t)) return 'This account was not allowed to. Sign out and in again, or ask your teacher.';
+  return 'Please try again in a moment.';
 }
 
 /* A Firestore timestamp, a Date, a number or nothing — all of which turn up
@@ -31568,6 +32489,7 @@ async function deleteWorksheet(id) {
     teacher: isAdmin(currentUser),
     open: currentDocId === id,
     setter: setterName(),
+    withdrawn: worksheetIsBackup(w, assignments, assignmentsLoaded),
     cover: coverOf(w),
     when: filesWhen(w),
     now: Date.now()
@@ -31610,10 +32532,15 @@ function wsDeleteSpec(w, o) {
   if (o.teacher && !copy && !classKeeps && Array.isArray(w.videos) && w.videos.length) {
     goes.push('Its 🎬 video solutions');
   }
-  if (copy && !classKeeps) {
+  // A paper taken off the class list is not on anybody's list to start again.
+  var backThere = copy && !o.withdrawn;
+  if (copy && !classKeeps && backThere) {
     keeps.push('The paper ' + (o.setter || 'your teacher') + ' set — it stays in 📌 Set for you, so you can start it again from the beginning');
   }
   var note = '';
+  if (copy && !classKeeps && !backThere) {
+    note = (o.setter || 'Your teacher') + ' has taken this paper off the class list, so you cannot start it again. This copy is the only one you have.';
+  }
   if (classKeeps) {
     keeps.push('The PDF and its videos, where the class reads them');
     keeps.push('Every student’s own copy');
@@ -31640,7 +32567,7 @@ function wsDeleteSpec(w, o) {
     no: 'Keep it',
     busy: 'Deleting “' + name + '”…',
     done: classKeeps ? 'Deleted your copy. The class still has it.'
-        : (copy ? 'Deleted your copy. The paper is still in 📌 Set for you.' : 'Deleted.')
+        : (copy ? 'Deleted your copy.' + (backThere ? ' The paper is still in 📌 Set for you.' : '') : 'Deleted.')
   };
 }
 
@@ -31656,6 +32583,12 @@ async function deleteWorksheetNow(w, classReads) {
     // timer, waits for a write already in flight and drops `currentDocId`
     // (both savers return at once without it) BEFORE anything is deleted.
     if (currentDocId === id) await wsDeleteLetGo(id);
+    delete strays[id];                   // …and so does a last save still to be sent
+    // Its body may have moved to another file since the list was read.
+    try {
+      var live = await db.collection(COLLECTION).doc(id).get();
+      if (live && live.exists) w = Object.assign({}, w, { bodyPath: (live.data() || {}).bodyPath || '' });
+    } catch (e) { /* the list's own answer will do */ }
     // A worksheet SET BY THE TEACHER shares the teacher's PDF rather than
     // holding a copy of it, so deleting a student's own copy must not delete
     // the file every other student in the class is reading — and neither
@@ -31663,6 +32596,7 @@ async function deleteWorksheetNow(w, classReads) {
     if (w.storagePath && !w.sharedPdf && !classReads) { try { await storage.ref(w.storagePath).delete(); } catch (e) {} }
     if (w.keyPath && !w.sharedPdf && !classReads) { try { await storage.ref(w.keyPath).delete(); } catch (e) {} }
     if (w.bodyPath) { try { await storage.ref(w.bodyPath).delete(); } catch (e) {} }
+    if (w.bodyPath && w.bodyPath !== bodyStoragePath(id)) { try { await storage.ref(bodyStoragePath(id)).delete(); } catch (e) { /* seldom there */ } }
     // 🎬 Its video solutions go the way its PDF goes: only when no class
     // reads it, because a set paper's videos are what every copy plays.
     if (!w.sharedPdf && !classReads) await lessonDeleteFiles(lessonVideosClean(w.videos));
@@ -31671,7 +32605,7 @@ async function deleteWorksheetNow(w, classReads) {
     // Gone from the screen NOW, before the list comes back from the server:
     // a row that stays put after "Deleted." reads as a delete that failed.
     worksheets = worksheets.filter(function (x) { return x.id !== id; });
-    try { localBackupClear(id); } catch (e) {}
+    try { localBackupForget(id); } catch (e) {}
     renderWorksheets();
     loadWorksheets().catch(function (e) { console.warn('the list could not be read again after a delete', e); });
     return true;
@@ -31691,7 +32625,6 @@ async function wsDeleteLetGo(id) {
   autoSaveTimer = null;
   currentDocId = null;
   dirty = false;
-  saveAgain = false;
   // A write already on its way is let land (it is on a document that is
   // about to go) rather than racing the delete and landing after it.
   var until = Date.now() + WS_DELETE_SAVE_WAIT_MS;
@@ -32123,7 +33056,9 @@ function filesRender() {
   if (!rows.total) {
     var none = document.createElement('div');
     none.className = 'filesEmpty';
-    none.textContent = currentUser ? 'No worksheets yet. Upload one from the home screen.' : 'Sign in to see your worksheets.';
+    none.textContent = !currentUser ? 'Sign in to see your worksheets.'
+      : (listOffline || !worksheetsLoaded) ? listEmptyWords().join('. ').replace('…. ', '… ')
+      : 'No worksheets yet. Upload one from the home screen.';
     list.appendChild(none);
     return;
   }
@@ -32197,13 +33132,13 @@ function filesClose(giveBack) {
 }
 function filesToggle() { if (filesState.open) filesClose(); else filesOpen(); }
 
-/* Open a paper from the side bar: the ← rule first (save what is open),
-   then the shelf's own door. */
+/* Open a paper from the side bar. What is open starts saving at once, and
+   `loadPdf` waits for that before it replaces the page. */
 async function filesGo(r) {
   if (!r) return;
   if (!r.set && r.id === currentDocId) { filesClose(); return; }
   try { commitActiveTextEdit(); } catch (e) {}
-  if (dirty && currentDocId) { try { await performSave(true); } catch (e) {} }
+  if (dirty && currentDocId) performSave(true).catch(saveCrashed);
   filesClose(false);
   if (r.set) await startAssignment(r.id);
   else await openWorksheet(r.id);
@@ -32412,7 +33347,8 @@ async function freshDropSheet(w) {
     try { await lessonDeleteFiles(lessonVideosClean(w.videos)); } catch (e) {}
   }
   await db.collection(COLLECTION).doc(w.id).delete();
-  localBackupClear(w.id);
+  delete strays[w.id];
+  localBackupForget(w.id);
 }
 async function freshDropMistake(uid, m) {
   var paths = freshMistakePaths(m);
@@ -32433,7 +33369,7 @@ function freshClearDeviceCaches(whole, sheetIds) {
       if (!k) continue;
       if (whole && (k.indexOf('lp1:') === 0 || k.indexOf('lp2:') === 0)) drop.push(k);
     }
-    (sheetIds || []).forEach(function (id) { drop.push(localBackupKey(id)); });
+    (sheetIds || []).forEach(function (id) { drop.push(localBackupKey(id), localBackupPartKey(id)); });
     drop.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
   } catch (e) { /* a private window: nothing was cached */ }
 }
@@ -32836,6 +33772,84 @@ function fillUploadShelves() {
    starting work.
    ===================================================================== */
 
+/* The PDF, then the worksheet that points at it, in that order: a card whose
+   file never arrived is a card that can never be opened. It touches nothing on
+   screen, so it can finish behind whatever the pupil has moved on to. */
+var UPLOAD_EMPTY_BODY = '[]';
+async function uploadRecord(bytes, count, name, s, owner) {
+  function same() { return !!currentUser && currentUser.uid === owner; }
+  var id = db.collection(COLLECTION).doc().id, path = STORAGE_DIR + '/' + id + '.pdf';
+  await uploadPut(path, new Blob([bytes], { type: 'application/pdf' }), name);
+  if (!same()) return '';
+  await db.collection(COLLECTION).doc(id).set({
+    name: name,
+    level: s.level,
+    subject: s.subject,
+    guidance: s.grade,
+    ownerUid: owner,
+    ownerEmail: currentUser.email || '',
+    ownerName: currentUser.displayName || '',
+    storagePath: path,
+    pageCount: count,
+    // 🗂 The shelf this pile was sent to. An id that is not on the bookcase
+    // reads as unsorted wherever it is drawn, so nothing here can strand a
+    // paper.
+    shelf: s.shelf || '',
+    body: UPLOAD_EMPTY_BODY,
+    bodyPath: '',
+    score: { correct: 0, attempted: 0 },
+    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  });
+  if (s.landed) s.landed.push(name);
+  return same() ? id : '';
+}
+/* With no internet the paper WAITS, and says so for as long as it waits. The
+   ten minutes Firebase tries for in silence is a screen that did nothing. */
+var UPLOAD_RETRY_MS = 60000;
+async function uploadPut(path, blob, name) {
+  for (;;) {
+    if (navigator.onLine === false) {
+      var words = 'There is no internet. “' + name + '” will go up by itself when it is back. Keep this page open.';
+      uploadSays(words);
+      toast(words, 8000);
+      await new Promise(function (r) { window.addEventListener('online', r, { once: true }); });
+    }
+    uploadSays('Uploading “' + name + '”…');
+    try {
+      if (storage.setMaxUploadRetryTime) storage.setMaxUploadRetryTime(UPLOAD_RETRY_MS);
+      await storage.ref(path).put(blob);
+      return;
+    } catch (e) { if (navigator.onLine !== false) throw e; }
+    finally {
+      if (storage.setMaxUploadRetryTime) storage.setMaxUploadRetryTime(600000);
+      uploadSays('');
+    }
+  }
+}
+/* One quiet line above the shelf, there for as long as it is true. */
+function uploadSays(text) {
+  var el = $('upState');
+  if (!el) return;
+  el.textContent = text || '';
+  el.hidden = !text;
+}
+/* A paper from a pile the pupil has walked away from: onto the shelf without
+   opening it. It is read and checked for an answer key the first time it is
+   opened, exactly as any worksheet that has not been checked yet. */
+async function uploadQuietly(file, s, name) {
+  var owner = currentUser && currentUser.uid;
+  if (!owner) return;
+  var bytes = new Uint8Array(await file.arrayBuffer());
+  var doc = await pdfjsLib.getDocument({ data: bytes.slice() }).promise, count = doc.numPages;
+  try { doc.destroy(); } catch (e) {}
+  usageNote('upload', name);
+  if (await uploadRecord(bytes, count, name, s, owner)) {
+    toast('“' + name + '” is on your shelf now.', 5000);
+    loadWorksheets().catch(function () {});
+  }
+}
+
 var UPLOAD_MAX_FILES = 40;   // a pile bigger than this is a folder, not a batch
 
 function isPdfFile(f) {
@@ -32891,44 +33905,43 @@ function uploadSettings() {
    (a batch gives it to the first paper only) and `solo` is true when this
    is the only paper. It returns what the paper ended up as, so the door
    can count what was set for the class. */
+/* A paper on its way up belongs to the account and the page it was started
+   with. A pupil who opens another paper meanwhile keeps that one, untouched,
+   and the upload finishes behind it (`ours` is false from then on); somebody
+   who signs out stops it. `s.landed` lists what reached the shelf either way. */
 async function uploadOne(file, s, keyFile, solo) {
   var nm = uploadName(file, s, solo);
   var name = nm.name, nameTyped = nm.typed;
   var level = s.level;
   var subject = s.subject;
   toast(s.step + 'Uploading “' + name + '”…', solo ? 20000 : 90000);
+  var seq = s.seq = ++openSeq, uploadOwner = currentUser && currentUser.uid;
+  function wanted() { return openSeq === seq && !!currentUser && currentUser.uid === uploadOwner; }
   var buf = await file.arrayBuffer();
-  await loadPdf(new Uint8Array(buf), name);
+  if (await loadPdf(new Uint8Array(buf), name, wanted) === false) {
+    // Another paper was asked for before this one was even read.
+    if (currentUser && currentUser.uid === uploadOwner) await uploadQuietly(file, s, name);
+    return;
+  }
+  var uploadEpoch = wsEpoch, bytes = pdfBytes, count = pdfDoc.numPages;
+  function ours() { return wanted() && wsEpoch === uploadEpoch; }
   wsMeta.level = level;
   wsMeta.subject = subject;
   wsMeta.guidance = s.grade;
   if (typeof tvPrimeSoon === 'function') tvPrimeSoon();   // 📖 a paper the teacher has answered in Ans Key
   usageNote('upload', name);
-  var id = db.collection(COLLECTION).doc().id;
-  await storage.ref(STORAGE_DIR + '/' + id + '.pdf')
-    .put(new Blob([pdfBytes], { type: 'application/pdf' }));
-  await db.collection(COLLECTION).doc(id).set({
-    name: name,
-    level: level,
-    subject: subject,
-    guidance: s.grade,
-    ownerUid: currentUser.uid,
-    ownerEmail: currentUser.email || '',
-    ownerName: currentUser.displayName || '',
-    storagePath: STORAGE_DIR + '/' + id + '.pdf',
-    pageCount: pdfDoc.numPages,
-    // 🗂 The shelf this pile was sent to. An id that is not on the bookcase
-    // reads as unsorted wherever it is drawn, so nothing here can strand a
-    // paper.
-    shelf: s.shelf || '',
-    body: '[]',
-    bodyPath: '',
-    score: { correct: 0, attempted: 0 },
-    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-  });
+  var id = await uploadRecord(bytes, count, name, s, uploadOwner);
+  if (!id) return;                       // signed out while it was going up
+  if (!ours()) {
+    toast('“' + name + '” is on your shelf now.', 5000);
+    loadWorksheets().catch(function () {});
+    return;
+  }
   currentDocId = id;
-  bodyOverflow = false;
+  wsSync = syncMake(id, null, UPLOAD_EMPTY_BODY, [], saveMeta());
+  // The next upload may start: once this one has been read, which gives it its
+  // name and subject, or soon anyway if the read is slow.
+  if (s.free) setTimeout(s.free, 12000);
   setWsTitle(docName);
   setDirty(false);
   renderHints();
@@ -32948,7 +33961,6 @@ async function uploadOne(file, s, keyFile, solo) {
   // subject, the level and the name that were left blank, and names the
   // answer-key pages the scan below then puts away. A read that fails is
   // an upload exactly as it always was.
-  var uploadEpoch = wsEpoch, uploadOwner = currentUser && currentUser.uid;
   function uploadCurrent() { return currentDocId === id && wsEpoch === uploadEpoch &&
     !!currentUser && currentUser.uid === uploadOwner; }
   var read = null;
@@ -32972,6 +33984,7 @@ async function uploadOne(file, s, keyFile, solo) {
       if (solo) toast('✨ Chung GPT read the paper: ' + got.filled.join(' · '), 6000);
     }
   }
+  if (s.free) s.free();
   // The key is dealt with AFTER the worksheet is on screen and saved: it
   // takes AI calls and tens of seconds, and a student watching a spinner
   // before they can write on their own paper is the wrong trade. Every
@@ -33059,7 +34072,9 @@ async function uploadOne(file, s, keyFile, solo) {
 
 /* THE ONE DOOR. Every route — the picker, and anything added later —
    hands its files here. */
+var uploadJob = null;        // the last upload asked for
 async function handleUpload(files) {
+  if (!currentUser) { signIn(); return; }
   var all = [];
   if (files) for (var i = 0; i < files.length; i++) if (files[i]) all.push(files[i]);
   var skipped = all.filter(function (f) { return !isPdfFile(f); })
@@ -33083,15 +34098,59 @@ async function handleUpload(files) {
   upKeyFile = null;
   $('uploadModal').classList.remove('open');
   var solo = pdfs.length === 1;
-  var done = [], failed = [], notSet = [], offShelf = [], pushed = 0, keyOn = '';
+  s.landed = [];
+  /* ONE UPLOAD AT A TIME, and the next one waits its turn: two at once load two
+     PDFs into the one viewer and each ends up holding the other's pages. It
+     waits until the first is safely on the shelf (`free`), not until it has
+     been read and checked. */
+  var before = uploadJob, free = null, owner = currentUser.uid;
+  var turn = uploadJob = new Promise(function (r) { free = r; });
+  s.free = solo ? free : null;
+  try {
+    if (before) {
+      toast('“' + pdfBaseName(pdfs[0]) + '”' + (solo ? ' goes' : ' and the rest go') + ' up next, as soon as the one before is in.', 6000);
+      await before;
+      if (!currentUser || currentUser.uid !== owner) return;
+    }
+    await uploadPile(pdfs, s, solo, skipped, over, owner);
+    // On the shelf under the name the read may have given it, wherever the
+    // pupil is by now.
+    if (solo && s.landed.length) loadWorksheets().catch(function () {});
+  } finally {
+    free();
+    if (uploadJob === turn) uploadJob = null;
+  }
+}
+async function uploadPile(pdfs, s, solo, skipped, over, owner) {
+  var done = [], failed = [], notSet = [], offShelf = [], pushed = 0, keyOn = '', quiet = null;
   for (var n = 0; n < pdfs.length; n++) {
     s.step = solo ? '' : '📚 ' + (n + 1) + ' of ' + pdfs.length + ' · ';
     try {
       // THE ATTACHED KEY BELONGS TO ONE PAPER, so in a batch it goes on
       // the first and the summary says which. Spreading one marking
       // scheme over ten papers would key nine of them wrongly.
-      var out = await uploadOne(pdfs[n], s, n === 0 ? s.keyFile : null, solo);
-      if (!out) return; // worksheet or account changed during the upload's key scan
+      // (Another paper asked for since the last one? Then this pile no longer
+      // has the screen, and none of it may take the page back.)
+      var out = n && s.seq !== undefined && openSeq !== s.seq ? null
+        : await uploadOne(pdfs[n], s, n === 0 ? s.keyFile : null, solo);
+      if (!out) {
+        var at = s.landed.length + failed.length;          // how far the pile really got
+        // Signed out: the rest is nobody's now, and what is missing is named.
+        if (!currentUser || currentUser.uid !== owner) {
+          var lost = pdfs.map(pdfBaseName).slice(at);
+          if (lost.length) toast('Not uploaded, because the account changed: ' + lost.join(', ') + '.', 9000);
+          return;
+        }
+        // Another paper was opened: it stays open, and the rest of the pile
+        // goes onto the shelf behind it.
+        quiet = pdfs.length - at;
+        for (n = at; n < pdfs.length; n++) {
+          try { await uploadQuietly(pdfs[n], s, uploadName(pdfs[n], s, solo).name); }
+          catch (e) { console.error(e); failed.push(pdfBaseName(pdfs[n])); }
+          if (!currentUser || currentUser.uid !== owner) return;
+        }
+        break;
+      }
       done.push(out);
       if (out.pushed) pushed++;
       else if (out.setSkip) notSet.push({ name: out.name, why: out.setSkip });
@@ -33107,10 +34166,16 @@ async function handleUpload(files) {
     } catch (e) {
       console.error(e);
       failed.push(pdfBaseName(pdfs[n]));
-      if (solo) toast('Upload failed: ' + ((e && e.message) || e), 6000);
+      if (currentUser && currentUser.uid === owner && solo) toast('“' + pdfBaseName(pdfs[n]) + '” was not uploaded. ' + plainWhy(e), 9000);
     }
   }
   if (solo) return;
+  if (quiet !== null) {
+    toast('📚 ' + s.landed.length + ' of ' + pdfs.length + ' worksheets are on your shelf.' +
+      (failed.length ? ' Could not be read: ' + failed.join(', ') + '.' : '') +
+      (s.push && quiet ? ' You opened another paper, so the last ' + quiet + ' are NOT set for the class: open each one, then set it.' : ''), 12000);
+    return;
+  }
   // A BATCH ENDS ON THE SHELF, with everything it just filed on it.
   await loadWorksheets();
   showView('home');
@@ -33833,10 +34898,12 @@ function activeStudent() {
    student keeps their own uploads and is shown no set worksheet at all. */
 var ROSTER_WAIT_MS = 8000;
 var _rosterWait = null, _rosterDone = null;
+var _rosterLate = false;      // a list was painted without knowing who is working
 /* A fresh account is a fresh wait. Called on every account change, before
    anything reads the list. */
 function rosterReset() {
   myStudents = [];
+  _rosterLate = false;
   _rosterWait = new Promise(function (res) { _rosterDone = res; });
 }
 /* Who is working is now known — or is never going to be. Idempotent, so
@@ -33845,6 +34912,8 @@ function rosterSettled() {
   var done = _rosterDone;
   _rosterDone = null;
   if (done) done();
+  // Slower than ROSTER_WAIT_MS: the class's papers were left off the list.
+  if (_rosterLate && currentUser) { _rosterLate = false; loadWorksheets().catch(function () {}); }
   if (typeof StudyAdventure !== 'undefined') StudyAdventure.sync();
 }
 function rosterReady() {
@@ -33853,6 +34922,7 @@ function rosterReady() {
   return new Promise(function (res) {
     var t = setTimeout(function () {
       console.warn('roster: nobody answered in time — showing only this account\u2019s own worksheets');
+      if (_rosterWait === wait) _rosterLate = true;
       res();
     }, ROSTER_WAIT_MS);
     wait.then(function () { clearTimeout(t); res(); });
@@ -35312,8 +36382,37 @@ function signIn() {
 }
 function signOut() {
   if (typeof CentreAdmin !== 'undefined' && CentreAdmin.isPractice()) return CentreAdmin.endPractice();
-  if (auth) auth.signOut();
+  if (!auth || signingOut) return;
+  signingOut = signOutProperly().catch(function (e) {
+    console.error(e);
+    toast('Could not sign out. ' + plainWhy(e), 5000);
+  }).then(function () { signingOut = null; });
+  return signingOut;
 }
+/* EVERYTHING THIS ACCOUNT STILL OWES IS SENT WHILE IT IS STILL SIGNED IN. The
+   moment it is not, the rules refuse every write and the last thing a pupil
+   wrote is gone. Each wait is bounded: a dead connection must not keep anybody
+   signed in on a shared iPad. */
+var signingOut = null;
+async function signOutProperly() {
+  var btn = $('signOutBtn'), words = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+  try {
+    var saved = await leaveWorksheet(SIGN_OUT_WAIT_MS);
+    if (!saved && !copyKept && currentDocId !== wsDeletedId &&
+        !window.confirm('Your last writing could not be saved, and there is no room to keep it on this device. Sign out and lose it?')) return;
+    var owed = [sendStrays()];
+    if (typeof usageFlush === 'function') { owed.push(usageFlush(true)); _usageOn = false; }
+    // 🙋 A question to the teacher ends properly, not as a dropped line.
+    if (typeof TutorConsult !== 'undefined' && TutorConsult.endStudent && TutorConsult.state().student.id) owed.push(TutorConsult.endStudent('left'));
+    await within(Promise.all(owed.map(function (p) { return Promise.resolve(p).catch(function (e) { console.warn(e); }); })), 3000).catch(function () {});
+    await auth.signOut();
+    if (!saved && copyKept) toast('You are signed out. Your last writing could not be sent, so it is kept on this device: open the worksheet here again to put it back.', 9000);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = words; }
+  }
+}
+var SIGN_OUT_WAIT_MS = 6000;
 
 
 /* =====================================================================
@@ -39433,11 +40532,41 @@ $('summaryBtn').addEventListener('click', summaryOpen);
    listener is skipped rather than throwing on `auth.` and taking the
    wiring at the bottom of the file down with it. */
 var authChangeEpoch = 0;
+/* THE LAST ACCOUNT'S WORK STOPS HERE, before anything is waited for. What it
+   had not saved (signed out in another tab, or by the service) is written to
+   this device while we still know whose it is. Then the epoch moves, so an open,
+   an upload or a marking run still in the air belongs to nobody: it can neither
+   land on the next pupil's screen nor count as their work. */
+function accountLeaves() {
+  try { commitActiveTextEdit(); keepForLater(); } catch (e) { console.warn('the last writing could not be kept', e); }
+  clearTimeout(autoSaveTimer);
+  currentDocId = null;
+  dirty = false;
+  wsSync = null;
+  wsEpoch++;
+  openSeq++;
+  marking.running = false;
+  worksheetsLoaded = false;
+  listOffline = false;
+  assignments = [];
+  assignmentsLoaded = false;
+  uploadSays('');
+  $('toast').textContent = '';           // it may name one of their papers
+  // Its windows, and how it had sorted its mistake book.
+  if (typeof askDeleteAnswer === 'function') askDeleteAnswer(false);
+  // (The two video windows hold a camera and an export: `lessonRoleChanged`
+  // closes those through their own doors.)
+  document.querySelectorAll('.modalBack.open:not(#lessonModal):not(#lessonExportModal)').forEach(function (m) { m.classList.remove('open'); });
+  mistFilter = 'open'; mistSubject = 'all'; mistTopic = 'all'; mistLo = 'all'; mistGap = 'all'; mistQuery = ''; mistSort = 'topic';
+  pracSel = {};
+  lotSubject = '';
+}
 if (!auth) selectStudyInterface(null, authChangeEpoch);
 if (auth) auth.onAuthStateChanged(async function (user) {
   // On a handover, release the mic and retire a private owner document before
   // waiting on centre verification, including during an anonymous class pass.
   if (currentUser && currentUser.uid !== user?.uid) {
+    accountLeaves();
     stopLiveTutor();
     if (typeof ContinuousMarking !== 'undefined') ContinuousMarking.reset();
   }
@@ -39498,6 +40627,7 @@ if (auth) auth.onAuthStateChanged(async function (user) {
   // on the same device is shown — and the list must WAIT for whoever this
   // account turns out to be rather than painting itself against nobody.
   rosterReset();
+  keepForLater();                        // the same account again, with a paper open
   currentDocId = null;
   showView('home');
   renderAuth();
@@ -40080,15 +41210,18 @@ window.addEventListener('pagehide', function () { stopLiveTutor(); });
 $('signInBtn').addEventListener('click', signIn);
 $('signInBtn2').addEventListener('click', signIn);
 $('signOutBtn').addEventListener('click', signOut);
-$('brandHome').addEventListener('click', function () { showView('home'); });
+$('brandHome').addEventListener('click', goHome);
 askDeleteBind();
 filesBind();
-$('backBtn').addEventListener('click', function () {
-  commitActiveTextEdit();   // before the `dirty` test — see flushSave
-  if (dirty && currentDocId) performSave(true);
+/* ← and the logo are the same way out. The shelf is on screen at once and the
+   save goes on behind it; the list is read again only when that is over, so it
+   says what the paper says. */
+function goHome() {
+  var left = leaveWorksheet();
   showView('home');
-  loadWorksheets();
-});
+  left.catch(function (e) { console.error(e); }).then(function () { return loadWorksheets(); }).catch(function () {});
+}
+$('backBtn').addEventListener('click', goHome);
 $('mistakesBtn').addEventListener('click', function () { showView('mistake'); loadMistakes(); });
 $('quickPracBtn').addEventListener('click', function () { qpOpen(true); });
 $('qpClose').addEventListener('click', qpClose);
@@ -40244,6 +41377,8 @@ function paperMsg(text, kind) {
   el.textContent = text || '';
   el.classList.toggle('bad', kind === 'bad');
   el.classList.toggle('good', kind === 'good');
+  // It stands under the list, which on a small screen is below what shows.
+  if (text && el.scrollIntoView) { try { el.scrollIntoView({ block: 'nearest' }); } catch (e) { /* old Safari */ } }
 }
 
 function paperSitesPaint() {
@@ -40271,6 +41406,7 @@ function paperReset() {
   if (paperList === null) paperListLoad();
   if ($('upLink')) $('upLink').value = '';
   paperMsg('');
+  paperLetGo();
   paperBusy = false;
   paperAwaitingLink = false;
   if ($('upFind')) $('upFind').classList.remove('nudge');
@@ -40361,9 +41497,10 @@ function paperFailWords(code, message) {
   return 'That paper could not be brought in. Try again, or download it and upload it below.';
 }
 
-async function paperFetch(url) {
+async function paperFetch(url, hold) {
   if (!currentUser) return { ok: false, code: 'sign_in', message: 'Sign in first.' };
   var controller = typeof AbortController !== 'undefined' ? new window.AbortController() : null;
+  if (hold) hold.stop = function () { if (controller) controller.abort(); };
   var timer = setTimeout(function () { if (controller) controller.abort(); }, PAPER_TIMEOUT_MS);
   try {
     if (typeof window.liveAppCheckToken !== 'function') return { ok: false, code: 'app_check' };
@@ -40395,6 +41532,14 @@ async function paperFetch(url) {
   }
 }
 
+/* The paper being fetched belongs to the window it was picked in. Closed or
+   opened afresh, that window is another one, and the paper that was on its way
+   must not arrive in it wearing whatever has been typed there since. */
+var paperAsk = null;
+function paperLetGo() {
+  if (paperAsk && paperAsk.stop) paperAsk.stop();
+  paperAsk = null;
+}
 async function paperBringIn() {
   if (paperBusy) return;
   var box = $('upLink');
@@ -40406,7 +41551,11 @@ async function paperBringIn() {
   paperMsg('Fetching the paper… this takes a few seconds.');
   // Blur the box so the iPad keyboard goes down and the message shows.
   try { if (box) box.blur(); } catch (e) { /* ignore */ }
-  var got = await paperFetch(c.url);
+  paperLetGo();
+  var ask = paperAsk = { stop: null };
+  var got = await paperFetch(c.url, ask);
+  if (paperAsk !== ask) return;                                // another window by now
+  paperAsk = null;
   paperBusy = false;
   paperButtons();
   if (!got.ok) { paperMsg(paperFailWords(got.code, got.message), 'bad'); return; }
@@ -40799,7 +41948,7 @@ document.addEventListener('keydown', function (e) {
   }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
     e.preventDefault();
-    performSave();
+    performSave().catch(saveCrashed);
     return;
   }
   if (e.key === 'Escape') {
@@ -40843,7 +41992,8 @@ document.addEventListener('keydown', function (e) {
 window.addEventListener('beforeunload', function (e) {
   commitActiveTextEdit();   // before the `dirty` test — see flushSave
   if (dirty && currentDocId) {
-    performSave(true);
+    localBackupWrite(currentDocId);
+    performSave(true).catch(saveCrashed);
     e.preventDefault();
     e.returnValue = '';
   }

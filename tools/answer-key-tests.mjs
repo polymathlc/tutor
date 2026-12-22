@@ -28,7 +28,7 @@ function harness(count = 10, kinds = {}, options = {}) {
       if (kind !== 'canvas') return node();
       return { width: 600, height: 800, getContext: () => ({}), toDataURL: () => 'data:image/jpeg;base64,c3ludGhldGlj' };
     } }, $: id => dom.get(id), view: 'ws', currentUser: { uid: 'fixture-user' }, wsEpoch: 1,
-    annotations: [], hints: [], marking: { items: [] }, chat: [], wsMeta: {}, pages: [],
+    annotations: [], hints: [], marking: { items: [] }, chat: [], wsMeta: {}, pages: [], goneNow: () => [],
     pdfDoc: { async getPage(n) { return {
       getViewport: ({ scale }) => ({ width: 600 * scale, height: 800 * scale }),
       render() { renders.push(n); return { promise: options.render ? options.render(n) : Promise.resolve(), cancel() {} }; }

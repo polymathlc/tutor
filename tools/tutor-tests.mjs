@@ -82,7 +82,10 @@ const SRC_BODY   = between('/* THE ONE PLACE A SAVED BODY BECOMES',
 const SRC_STAMP  = between('/* A Firestore timestamp, a Date, a number or nothing',
                            'async function deleteWorksheet', 'the timestamp reader');
 const SRC_SAVE   = between('/* ================= AUTO-SAVE =================',
-                           'async function loadWorksheets', 'auto-save');
+                           '/* `worksheets` is an ANSWER once', 'auto-save');
+/* 📱💻 The join of two devices' work on one paper, which the copy on the device
+   is put back through as well. */
+const SRC_JOIN   = between('/* ================= TWO DEVICES, ONE WORKSHEET', '/* ================= End of two devices', 'the join');
 const SRC_PRAC   = between('var pracSel = {};',
                            '/* THE ONE PLACE ANYTHING IN THIS APP IS COPIED', 'practising the mistakes');
 const SRC_PEOPLE = between('var PEOPLE_COL =', 'function renderAuth() {', 'the first sign-in and the roster');
@@ -171,7 +174,7 @@ const sandbox = {
 vm.createContext(sandbox);
 vm.runInContext(learnerSource, sandbox, { filename: 'learner-guidance.js' });
 vm.runInContext(SRC_DEADLINES + '\n' + SRC_CORE + '\n' + SRC_ANN + '\n' + SRC_PIC + '\n' + SRC_KEY + '\n' + SRC_BUDDY +
-                '\n' + SRC_SIZE + '\n' + SRC_BODY + '\n' + SRC_STAMP + '\n' + SRC_SAVE +
+                '\n' + SRC_SIZE + '\n' + SRC_BODY + '\n' + SRC_STAMP + '\n' + SRC_JOIN + '\n' + SRC_SAVE +
                 '\n' + SRC_PRAC + '\n' + SRC_PEOPLE + '\n' + SRC_COVER + '\n' + SRC_GUIDE +
                 '\n' + SRC_REBUILD + '\n' + SRC_TIERS + '\n' + SRC_MIRROR + '\n' + SRC_QNODES + '\n' + SRC_PALM +
                 '\n' + SRC_RULER,
@@ -2100,7 +2103,7 @@ ok('…and the order the paper is put back together in is the student\'s pages, 
 /* The key is remembered with the worksheet, or every reopen reads the
    marking scheme again — which costs an AI call a page and makes the pages
    reappear in the viewer meanwhile. */
-const body = html.slice(html.indexOf('function worksheetBody'), html.indexOf('function worksheetBody') + 900);
+const body = html.slice(html.indexOf('function worksheetBody'), html.indexOf('function worksheetBody') + 1300);
 ok('the key is saved with the worksheet', /key:\s*\{\s*pages: wsKey\.pages/.test(body),
    body.replace(/\s+/g, ' ').slice(0, 300));
 
@@ -2140,8 +2143,8 @@ ok('a student\'s copy never asks — it is never theirs to delete',
 
 /* A set worksheet whose file has gone must not leave a copy behind that can
    never be opened: the file is checked BEFORE the copy is written. */
-const startA = html.slice(html.indexOf('async function startAssignment'),
-                          html.indexOf('async function startAssignment') + 2600);
+const startA = html.slice(html.indexOf('async function startAssignmentNow'),
+                          html.indexOf('async function startAssignmentNow') + 2600);
 ok('Start it checks the PDF exists before a copy is written',
    /getDownloadURL\(\)/.test(startA) &&
    startA.indexOf('getDownloadURL()') < startA.indexOf('db.collection(COLLECTION).doc(docId).set('),
@@ -2154,8 +2157,8 @@ const openFail = html.slice(html.indexOf('function openFailureText'), html.index
 ok('a missing PDF on a set worksheet is explained, and the work is said to be kept',
    /pdfMissingError\(e\)/.test(openFail) && /sharedPdf \|\| w\.assignmentId/.test(openFail) &&
    /Your work on this copy is kept/.test(openFail));
-ok('…and any other failure still reads as it always did',
-   /return 'Could not open it: ' \+ msg;/.test(openFail));
+ok('…and any other failure is said in plain words, never in the browser\'s own',
+   /return 'That worksheet could not be opened\. ' \+ plainWhy\(e\);/.test(openFail) && !/\+ msg/.test(openFail));
 ok('openWorksheet reports through it', /toast\(openFailureText\(e, w\)/.test(html));
 
 /* The teacher is told which set worksheets have lost their file — and only
@@ -2476,19 +2479,19 @@ ok('…and the box being typed in is read by its real name',
    'the words a child is still typing reach the save through this and nothing else');
 ok('…and it is still the non-destructive half, never the full commit',
    !/^\s*commitActiveTextEdit\(\);/m.test(
-     html.slice(html.indexOf('async function performSave('), html.indexOf('await writeBody('))),
+     html.slice(html.indexOf('async function performSave('), html.indexOf('await sendSave('))),
    'the save runs on a timer armed the moment a box is made — committing here closes it under a child still typing');
 
 /* READING THAT BOX MUST NEVER COST THE SAVE. It is ONE annotation; the
    worksheet is the whole lesson — and for forty-eight versions it cost all
    of it. Its own try/catch is what makes that impossible. */
-const SYNC_ARM = between('try {\n    syncActiveTextEditValue();', 'try {\n    await writeBody(', 'the wrapped sync');
+const SYNC_ARM = between('try {\n    syncActiveTextEditValue();', 'try {\n    job = saveJobNow();', 'the wrapped sync');
 ok('a read of the open box that throws costs the box and never the save',
    /catch \(e\) \{[\s\S]{0,200}console\.error/.test(SYNC_ARM));
 
 /* NOTHING THAT CALLS THE SAVE MAY DROP ITS FAILURE ON THE FLOOR. */
 ok('the auto-save timer catches',
-   /performSave\(true\)\.catch\(saveCrashed\);\s*\}, autoSaveDelay\(\)\);/.test(html));
+   /performSave\(true\)\.catch\(saveCrashed\);\s*\}, autoSaveWait\(\)\);/.test(html));
 ok('…the flush on the way out of the tab catches',
    /localBackupWrite\(currentDocId\);[^\n]*\n\s*performSave\(true\)\.catch\(saveCrashed\);/.test(html));
 ok('…and so does the Save button',
@@ -2527,11 +2530,14 @@ S.saveFails = 40;
 eq('…but never past the ceiling, or a phone spends the lesson retrying',
    S.autoSaveDelay(), S.AUTOSAVE_MAX_DELAY);
 ok('a failed save RE-ARMS the timer rather than giving up',
-   /scheduleAutoSave\(\);[\s\S]{0,400}?\} catch|catch \(e\) \{[\s\S]{0,700}?scheduleAutoSave\(\);/.test(html));
+   /function saveRefused\(e, quiet\) \{[\s\S]{0,700}?scheduleAutoSave\(\);/.test(html) &&
+   /\} finally \{[\s\S]{0,700}?if \(dirty\) scheduleAutoSave\(\);/.test(SAVE_PATH));
 ok('…and keeps what it could not send on the device',
-   /catch \(e\) \{[\s\S]{0,500}?localBackupWrite\(currentDocId\)/.test(html));
+   /function saveRefused\(e, quiet\) \{[\s\S]{0,200}?localBackupWrite\(currentDocId\)[\s\S]{0,400}?scheduleAutoSave\(\);/.test(html) &&
+   /else saveRefused\(e, quiet\);/.test(SAVE_PATH));
 ok('a save that lands clears that copy',
-   /dirty = false;[\s\S]{0,200}?localBackupClear\(currentDocId\)/.test(html));
+   /dirty = false;[\s\S]{0,200}?localBackupClear\(job\.id\)/.test(html),
+   'the paper that was SAVED, which need not be the one that is open by now');
 
 /* BOTH EVENTS. Safari on iOS very often gives a swiped-away tab `pagehide`
    and nothing else; a desktop tab switched away gets `visibilitychange` long
@@ -5121,8 +5127,8 @@ ok('…and so is the PDF check, or a folded list never learns a file has gone',
 ok('…and a non-admin still gets nothing, before any of it',
    asgRender.indexOf('isAdmin(currentUser) ? assignmentsForMe()') <
    asgRender.indexOf("$('assignCount')"));
-const startGate = html.slice(html.indexOf('async function startAssignment'),
-                             html.indexOf('async function startAssignment') + 900);
+const startGate = html.slice(html.indexOf('async function startAssignmentNow'),
+                             html.indexOf('async function startAssignmentNow') + 900);
 ok('Start it asks the strict rule again in the handler, before anything is written',
    /if \(!canSeeAssignment\(a\)\) \{ toast\(assignmentNotMineText\(a\), 8000\); return; \}/.test(startGate) &&
    startGate.indexOf('canSeeAssignment(a)') < startGate.indexOf('myCopyOf(a)'),
@@ -5152,10 +5158,10 @@ eq('a newer copy WITH work on it stays, whatever came before it',
    S.duplicateBlankCopies([c('n2', { body: inkedBody }), c('n1')]), []);
 eq('copies of different assignments are not each other\'s duplicates',
    S.duplicateBlankCopies([c('n2', { assignmentId: 'a6' }), c('n1')]), []);
-const loadWs = html.slice(html.indexOf('async function loadWorksheets'),
-                          html.indexOf('async function loadWorksheets') + 3200);
+const loadWs = html.slice(html.indexOf('async function readWorksheets'),
+                          html.indexOf('/* A PAPER THAT WAS ON THE SHELF'));
 ok('loadWorksheets drops only what duplicateBlankCopies names, the document alone, and never the PDF',
-   /var dupes = duplicateBlankCopies\(out\);/.test(loadWs) &&
+   /var dupes = duplicateBlankCopies\(out\)\.filter/.test(loadWs) &&
    /db\.collection\(COLLECTION\)\.doc\(w\.id\)\.delete\(\)/.test(loadWs) &&
    !/storage\.ref/.test(loadWs));
 ok('…before the list is filtered, so a duplicate the student can see is gone from the screen at once',
@@ -5172,7 +5178,7 @@ S.currentUser = null;
   ok('the class list is read WHOLE — no .limit() on the assignments query',
      /collection\(ASSIGN_COLLECTION\)\.where\('active', '==', true\)\.get\(\)/.test(la) && !/\.limit\(/.test(la.replace(/\/\/.*$/gm, '')));
   ok('…and a student\'s own papers are read whole too — no .limit() on their worksheets',
-     /where\('ownerUid', '==', currentUser\.uid\)\.get\(\)/.test(loadWs) && !/\.limit\(/.test(loadWs.replace(/\/\/.*$/gm, '')));
+     /where\('ownerUid', '==', uid\)\.get\(\)/.test(loadWs) && /var uid = currentUser\.uid;/.test(loadWs) && !/\.limit\(/.test(loadWs.replace(/\/\/.*$/gm, '')));
 }
 
 section('Who is working right now');
@@ -5286,8 +5292,8 @@ ok('the wait is BOUNDED, so the home screen can never hang on it',
 
 /* ④ AND THE LIST REALLY AWAITS IT, before it filters anything. */
 {
-  const load = html.slice(html.indexOf('async function loadWorksheets()'),
-                          html.indexOf('async function loadWorksheets()') + 2600);
+  const load = html.slice(html.indexOf('async function readWorksheets('),
+                          html.indexOf('/* A PAPER THAT WAS ON THE SHELF'));
   ok('loadWorksheets awaits the roster', /await rosterReady\(\);/.test(load));
   ok('…BEFORE it reads or filters a single row',
      load.indexOf('await rosterReady()') < load.indexOf('.where(\'ownerUid\'') &&
@@ -6103,7 +6109,8 @@ section('The bookshelf');
      /\.shelf\.shelfOrderBefore, \.shelf\.shelfOrderAfter \{ transition: none; transform: none; \}/.test(html));
   /* 🕒 `lastOpenedAt` must never be the reason a worksheet does not open. */
   ok('when it was last opened is written fire-and-forget, as one merged field',
-     /\.set\(\{ lastOpenedAt: firebase\.firestore\.FieldValue\.serverTimestamp\(\) \}, \{ merge: true \}\)\n\s*\.catch\(/.test(html));
+     /\.update\(\{ lastOpenedAt: firebase\.firestore\.FieldValue\.serverTimestamp\(\) \}\)\n\s*\.catch\(/.test(html),
+     '`update`, never a merged `set`: that one would bring a paper deleted this second back as a stub');
   ok('…and locally too, so the shelf is right without waiting for a reload',
      /if \(mine\) mine\.lastOpenedAt = w\.lastOpenedAt;/.test(html));
   /* THE SHELF TRAVELS WITH THE PAPER, or the class is looking at a
@@ -6630,7 +6637,7 @@ section('The bookshelf');
      may not have arrived when `loadPdf` ran, so reading it there alone is
      a session spent under the name the copy happens to carry. */
   ok('opening a paper reads its name live, and again once the class list is in',
-     /await loadPdf\(new Uint8Array\(buf\), worksheetName\(w, assignments, assignmentsLoaded\)\);/.test(html) &&
+     /await loadPdf\(new Uint8Array\(buf\), worksheetName\(w, assignments, assignmentsLoaded\), still\)/.test(html) &&
      /if \(rule\.by\) wsMeta\.setBy = rule\.by;\n[\s\S]{0,600}setWsTitle\(worksheetName\(w, assignments, assignmentsLoaded\)\);/.test(html));
   ok('the card\'s heading is the live name, never the copy\'s own stale field',
      /h\.textContent = worksheetName\(w, assignments, assignmentsLoaded\);/.test(html));
@@ -6691,7 +6698,7 @@ eq('a worksheet with no pages the student can see has no cover',
 /* ---- Writing it ---- */
 function coverWriter() {
   const writes = [];
-  S.db = { collection: () => ({ doc: () => ({ set: (p, o) => { writes.push({ p, o }); return Promise.resolve(); } }) }) };
+  S.db = { collection: () => ({ doc: () => ({ update: p => { writes.push({ p }); return Promise.resolve(); } }) }) };
   S.currentUser = { uid: 'u1' };
   return writes;
 }
@@ -6699,7 +6706,8 @@ coverStub({});
 let cw = coverWriter();
 await S.ensureCover('w1', '');
 eq('a worksheet without one gets one', cw.length, 1);
-eq('…written as a MERGE, never a set', cw[0].o && cw[0].o.merge, true);
+/* `update`, which the stub above insists on: a set, merged or not, would bring
+   a worksheet deleted meanwhile back as a document holding nothing but a picture. */
 ok('…and it is the only field it touches',
    Object.keys(cw[0].p).length === 1 && /^data:image\//.test(cw[0].p.cover));
 
@@ -6708,7 +6716,7 @@ await S.ensureCover('w1', 'data:image/jpeg;base64,AAAA');
 eq('a worksheet that already has one is never redrawn', cw.length, 0);
 
 cw = coverWriter();
-S.db = { collection: () => ({ doc: () => ({ set: () => Promise.reject(new Error('denied')) }) }) };
+S.db = { collection: () => ({ doc: () => ({ update: () => Promise.reject(new Error('denied')) }) }) };
 const keptCover = await S.ensureCover('w1', '');
 ok('a cover that could not be saved is never an error at the student',
    /^data:image\//.test(keptCover));
@@ -6879,7 +6887,7 @@ ok('a copy starts locked or free as the assignment says',
    before it is asked — otherwise the whole session runs at whatever level
    the copy happens to carry and the lock is a lock nobody applied. */
 ok('opening a set worksheet waits for the class list before it reads the level',
-   /if \(wsMeta\.assignmentId && !assignmentsLoaded\) \{[^}]*loadAssignments\(\)/.test(html));
+   /if \(w\.assignmentId && !assignmentsLoaded\) \{[^}]*loadAssignments\(\)/.test(html));
 
 /* =====================================================================
    ↻ PRACTISING IT AGAIN
@@ -7986,7 +7994,7 @@ S.console = { warn() {}, info() {}, log() {}, error() {} };
     { number: '2', question: 'How many apples did Ali buy in all?', page: 2, marked: true, verdict: 'correct', studentAnswer: '24', marks: '2/2' }]);
   ok('a twin\'s marking is kept when the first copy had none', twin.length === 1 && twin[0].verdict === 'correct' && twin[0].studentAnswer === '24');
   ok('markAssemble always returns the paper through markDedupe', /return markDedupe\(out\);/.test(html.slice(html.indexOf('function markAssemble('), html.indexOf('function markCarryBefore('))));
-  ok('a saved paper is cleaned of v1.72.0\'s twins when it is opened', /markDedupe\(body\.marking\.items\)/.test(html));
+  ok('a saved paper is cleaned of v1.72.0\'s twins when it is opened', /function applyMarkingBody\(m\) \{[\s\S]{0,200}markDedupe\(m\.items\)/.test(html) && /applyMarkingBody\(body\.marking\);/.test(html));
 
   /* The carry a page that starts mid-question is asked again under. */
   const got2 = { 1: { rows: [Q('1', 'one'), Q('2', 'The first half')] } };
@@ -8725,7 +8733,7 @@ section('⚡ The run, end to end');
   ok('a re-read never touches usage or the adventure', /if \(!only\) \{\n\s*if \(typeof StudyAdventure !== 'undefined'\) StudyAdventure\.marked/.test(RUN_SRC));
   ok('the pages that could not be read are saved with the worksheet, and read back',
      /marking: \{ items: marking\.items, runAt: marking\.runAt, unread: marking\.unread \|\| \[\] \}/.test(html) &&
-     /unread: \(body\.marking && Array\.isArray\(body\.marking\.unread\)\)/.test(html));
+     /unread: \(m && Array\.isArray\(m\.unread\)\)/.test(html));
   ok('six pages at once is for the streamed route only, and the callable keeps its three',
      (() => { const src = between('function markParallel() {', '\nvar MARK_TRIES', 'the page count');
        const n = on => new Function('window', 'MARK_PARALLEL', 'MARK_PARALLEL_FAST', src + '; return markParallel();')(on === null ? {} : { askStreamReady: () => on }, 3, 6);

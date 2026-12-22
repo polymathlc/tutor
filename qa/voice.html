@@ -1,0 +1,15 @@
+<!doctype html><title>voice</title><script>
+const calls = {};
+async function answer(id, offer) {
+  const pc = new RTCPeerConnection(), call = calls[id] = { pc, ch: null };
+  const ac = new AudioContext(), osc = ac.createOscillator(), gain = call.gain = ac.createGain(), out = ac.createMediaStreamDestination();
+  osc.frequency.value = 220; gain.gain.value = 0; osc.connect(gain).connect(out); osc.start();
+  pc.ondatachannel = e => { call.ch = e.channel; e.channel.onmessage = m => __heard(id, m.data); };
+  await pc.setRemoteDescription({ type: 'offer', sdp: offer });
+  out.stream.getTracks().forEach(t => pc.addTrack(t, out.stream));
+  await pc.setLocalDescription(await pc.createAnswer());
+  if (pc.iceGatheringState !== 'complete') await new Promise(r => { pc.onicegatheringstatechange = () => pc.iceGatheringState === 'complete' && r(); setTimeout(r, 2500); });
+  return pc.localDescription.sdp;
+}
+async function whenOpen(id) { for (let i = 0; i < 200; i++) { if (calls[id]?.ch?.readyState === 'open') return; await new Promise(r => setTimeout(r, 50)); } throw new Error('never opened'); }
+</script>
