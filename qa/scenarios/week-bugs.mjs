@@ -1,6 +1,6 @@
 /* Faults Mei meets in her first two weeks. Each fails on v1.109.0 and should pass once mended. */
 import { quiet, hands, drag, tapPage, said, heard, P4, tool, free, book, mistake, poll } from '../week-kit.mjs';
-import { KEY, ink, marks, ended } from '../help-marking.mjs';
+import { KEY, ink, marks, ended, door } from '../help-marking.mjs';
 const S = { size: 'ipad', engine: 'webkit', init: hands };
 const body = { annotations: [], hints: [], chat: [], marking: { items: [] }, key: KEY };
 const mei = (lab, subject = 'math') => lab.student({ name: 'Mei Lin Tan', level: 'P4', subject });
@@ -42,4 +42,11 @@ export async function howToChangeChildCanBeSeen(lab) {
 /* WEEK-6. Everything sorted is good news, not a filter to clear. */
 export async function everythingSortedIsGoodNews(lab) {
   const u = await mei(lab); await mistake(lab, u.uid, { id: 'm1', level: 'P4' }); const page = await lab.page({ ...S, user: u }); await page.locator('#mistakesBtn').tap(); await lab.until(page, () => document.querySelectorAll('#mistList .mistCard').length === 1); await page.locator('#mistList button', { hasText: 'I can do this now' }).tap(); await lab.wait(1200); const t = await lab.text(page, '#mistList'); await page.evaluate(() => document.querySelector('#mistList').scrollIntoView({ block: 'center' })); await lab.shot(page, 'all-sorted'); lab.ok('the last mistake sorted is not "Clear the filters"', !/Clear the filters/.test(t), t); quiet(lab, page);
+}
+/* WEEK-7. Her brother takes the iPad while her paper is being marked: her mistake is hers. */
+export async function herMistakeIsNotHisBrothers(lab) {
+  const d = door(); marks(lab, async () => { await d; return JSON.stringify({ questions: [Q(1), Q(2, { verdict: 'wrong', marks: '0/2' })] }); }); const u = await lab.student({ students: [{ name: 'Mei Lin Tan', level: 'P4', subject: 'math' }, { name: 'Jun Wei Tan', level: 'P3', subject: 'science' }] }), id = await lab.worksheet(u, { name: 'P4 Maths', level: 'P4', pdf: await lab.pdf(P4.slice(0, 1)), pageCount: 1, body: { ...body, annotations: [ink(1, 200)] } }), page = await lab.page({ ...S, user: u });
+  const mine = async () => { await page.locator('#mistakesBtn').tap(); await lab.wait(1500); return page.evaluate(() => [activeStudent().name, myMistakes().map(m => m.number).join()]); };
+  await lab.openWs(page, id); await page.evaluate(() => openBuddy('marking')); await page.locator('#buddyFoot .footRow .btnPrimary').tap(); await lab.until(page, () => marking.running); await lab.wait(800); await page.locator('#whoAmI').tap(); await lab.wait(1000); d.open(); await poll(lab, async () => (await book(lab, u.uid)).length); await lab.wait(1000);
+  const his = await mine(); await lab.shot(page, 'his-book'); lab.ok('it is not in his book', his[0] === 'Jun Wei Tan' && his[1] === '', his); await page.locator('#whoAmI').tap(); await lab.wait(1500); const hers = await mine(); lab.ok('it is in hers', hers[0] === 'Mei Lin Tan' && hers[1] === '2', { hers, saved: (await book(lab, u.uid)).map(m => ({ q: m.number, child: m.child, level: m.level })) }); quiet(lab, page);
 }
