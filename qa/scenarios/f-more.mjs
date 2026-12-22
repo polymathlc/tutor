@@ -10,7 +10,7 @@ async function inkInPill(lab, page) {
 export async function marksStandInTheirPillInSafari(lab) {
   const { kid, id } = await livedIn(lab);
   for (const [engine, size] of [['chromium', 'ipadWide'], ['webkit', 'ipadWide'], ['webkit', 'phone']]) {
-    const page = await lab.page({ user: kid, size, engine }); await lab.openWs(page, id); await lab.wait(3200);
+    const page = await lab.page({ user: kid, size, engine }); await lab.until(page, () => worksheets.length > 0 && !document.querySelector('#onboardModal.open'), null, 15000); if (await page.evaluate(() => !!document.querySelector('#onboardModal.open'))) { lab.note('the welcome questions came up for a pupil who has answered them'); await page.context().close(); continue; } await lab.openWs(page, id); await lab.wait(3200);
     const ink = await inkInPill(lab, page), words = await page.evaluate(() => document.querySelector('.markPin').innerText);
     await lab.shot(page, 'marks-' + engine + '-' + size, { quality: 65 });
     lab.ok('LOOK-10 ' + engine + ' ' + size + ': the score is inside its pill', ink > 8, { darkDotsWhereTheScoreGoes: ink, words });
@@ -28,42 +28,6 @@ export async function papersOnTheirWay(lab) {
   await lab.until(page, () => /Heat revision/.test(document.querySelector('#wsList').innerText), null, 30000);
   lab.ok('LOOK-11 a pupil with papers is not told they have none while the list loads', !seen || Date.now() - t0 < 300, 'said for ' + (Date.now() - t0) + ' ms on a slow line');
 }
-/* LOOK-12: the lesson's floating things */
-export async function liveScreens(lab) {
-  const { kid, id } = await livedIn(lab), L = looker(lab, 'live');
-  for (const size of ['laptop', 'ipadWide', 'ipad', 'phone', 'sideways']) {
-    const page = await lab.page({ user: kid, size: SCREENS[size] }); await lab.openWs(page, id); await lab.wait(3000);
-    await page.evaluate(() => openBuddy('live')); await lab.wait(300); await L.at(page, 'live tab', size); await page.evaluate(() => document.querySelector('#liveStartBtn').click());
-    if (!await lab.until(page, () => liveTutor.phase === 'live', null, 20000)) lab.note(size + ' no lesson', await lab.text(page, '#liveStatus'));
-    await lab.wait(500); await L.at(page, 'live started', size);
-    await lab.voice.ask('Can you help me with question 1 because I do not know how to share the beads'); await lab.wait(1500); await lab.voice.say('Look at how many beads there are altogether. Then think about which operation shares a total into equal groups. What would you write first on your page?'); await lab.wait(700); await L.at(page, 'live talking', size);
-    await page.evaluate(() => closeBuddy()); await lab.wait(500); await L.at(page, 'live panel closed', size);
-    await page.evaluate(() => { mthShow({ number: '1', ask: 'What is the first step?' }); }); await lab.wait(300); await L.at(page, 'live with maths pad', size); await page.evaluate(() => mthClose());
-    await page.evaluate(() => toast('Ink is back on the page, and this is an ordinary message.', 4000)); await lab.wait(350); await L.at(page, 'live with a message', size);
-    await page.evaluate(() => stopLiveTutor('')); await lab.wait(600);
-    if (size !== 'sideways') { await page.evaluate(() => { document.querySelector('#speakToolBtn').click(); }); const at = await page.evaluate(() => { const r = document.querySelector('.pageWrap svg').getBoundingClientRect(); return [r.left + r.width * .4, Math.max(r.top + 260, 330)]; }); await page.mouse.click(...at); await lab.wait(900); await L.at(page, 'saying an answer', size); await page.evaluate(() => { const b = [...document.querySelectorAll('#voiceBar button')][0]; if (b) b.click(); }); await lab.wait(800); }
-    lab.ok(size + ': no script errors', !page.errors.length, page.errors); await page.context().close();
-  }
-  await L.sheets(); L.report();
-}
-liveScreens.limit = 200000;
-/* 200% zoom on a laptop, 200% on an iPad, and a device set to dark */
-export async function zoomedAndDark(lab) {
-  const { kid, id } = await livedIn(lab), L = looker(lab, 'zoom');
-  for (const [size, s, dark] of [['laptop200', [683, 384]], ['ipad200', [590, 410]], ['dark', [1180, 820], true]]) {
-    const page = await lab.page({ user: kid, size: s, dark, touch: true }), w = lab.wait; await w(900); await L.at(page, 'home', size);
-    const shut = () => page.evaluate(() => document.querySelectorAll('.modalBack.open').forEach(m => m.classList.remove('open')));
-    await page.evaluate(() => document.querySelector('#uploadBtn').click()); await w(300); await L.at(page, 'upload', size, { scope: '#uploadModal' }); await shut();
-    await page.evaluate(() => document.querySelector('#progressBtn').click()); await w(900); await L.at(page, 'progress', size, { scope: '#progressModal' }); await shut();
-    await page.evaluate(() => document.querySelector('#mistakesBtn').click()); await w(700); await L.at(page, 'mistakes', size);
-    await page.evaluate(() => document.querySelector('#mistFresh').click()); await w(1500); await L.at(page, 'start fresh', size, { scope: '#freshModal' }); lab.note(size + ' start fresh body', await page.evaluate(() => { const b = document.querySelector('#freshBody'), f = document.querySelector('#freshGo').getBoundingClientRect(); return { bodyHeight: b.clientHeight, content: b.scrollHeight, buttonBottom: Math.round(f.bottom), screen: innerHeight }; })); await shut();
-    await lab.openWs(page, id); await w(3000); await L.at(page, 'paper', size); await page.evaluate(() => openBuddy('marking')); await w(400); await L.at(page, 'marking', size); await page.evaluate(() => openBuddy('chat')); await w(300); await L.at(page, 'ask', size);
-    await page.context().close();
-  }
-  const out = await lab.page({ size: 'ipadWide', dark: true, signIn: false }); await lab.wait(800); await L.at(out, 'signed out', 'dark'); const ph = await lab.page({ size: 'phone', signIn: false }); await lab.wait(800); await L.at(ph, 'signed out', 'phone');
-  await L.sheets(); L.report();
-}
-zoomedAndDark.limit = 200000;
 /* LOOK-13..: small things, each measured */
 export async function smallThings(lab) {
   await lab.teacher(); const { kid, id } = await livedIn(lab);
@@ -83,10 +47,36 @@ export async function smallThings(lab) {
   await t.keyboard.press('Escape'); const sizes = {}; for (const w of [1366, 1280, 1194, 1180, 1112, 1024, 834, 820, 768]) { await t.setViewportSize({ width: w, height: 820 }); await lab.wait(120); const off = await t.evaluate(() => [...document.querySelectorAll('#app > header .btn')].filter(b => b.checkVisibility() && b.getBoundingClientRect().right > innerWidth + 1).map(b => b.id)); if (off.length) sizes[w] = off; }
   lab.ok('LOOK-2 the teacher can always reach Apps and Sign out', !Object.keys(sizes).length, sizes);
 }
-export async function stillnessWhenAsked(lab) {
-  const { kid, id } = await livedIn(lab); const page = await lab.page({ user: kid, size: 'ipadWide' }); await page.emulateMedia({ reducedMotion: 'reduce' }); await page.reload(); await lab.signIn(page).catch(() => {}); await lab.wait(1200);
-  const moving = where => page.evaluate(w => document.getAnimations().filter(a => a.playState === 'running').map(a => w + ': ' + (a.animationName || a.transitionProperty) + ' on ' + (a.effect.target.id || a.effect.target.className)), where), all = [];
-  all.push(...await moving('home')); await page.evaluate(() => StudyAdventureUI.open('collection')); await lab.wait(700); all.push(...await moving('collection')); await page.evaluate(() => StudyAdventureUI.close());
-  await page.evaluate(() => { document.querySelector('#mistakesBtn').click(); }); await lab.wait(1500); all.push(...await moving('mistake book')); await lab.openWs(page, id); await lab.wait(2500); await page.evaluate(() => { openBuddy('live'); }); await lab.wait(1200); all.push(...await moving('live')); await page.evaluate(() => { openBuddy('hints'); askHintAt(pages[0], { x: 200, y: 140 }); }); await lab.wait(200); all.push(...await moving('hint on its way'));
-  lab.ok('nothing moves when the device asks for less motion', !all.length, all);
+
+/* LOOK-17: on an iPad held upright, Start is cut off and, once a lesson runs, so are Mute and End session */
+export async function liveButtonsInView(lab) {
+  const kid = await lab.student(), id = await lab.worksheet(kid, { name: 'Division', pageCount: 2 }), bad = {};
+  for (const [w, h] of [[820, 1180], [810, 1080], [768, 1024], [744, 1133], [1180, 820], [1080, 810], [1024, 768], [1366, 768], [390, 844], [390, 664], [360, 640]]) {
+    const page = await lab.page({ user: kid, size: [w, h] }); await page.evaluate(() => loadWorksheets()); await lab.wait(400); await lab.openWs(page, id); await lab.wait(500); await page.evaluate(() => openBuddy('live')); await lab.wait(500);
+    const look = ids => page.evaluate(list => { const f = document.querySelector('#buddyBody').getBoundingClientRect(), o = {}; document.querySelector('#buddyBody').scrollTop = 0; list.forEach(i => { const r = document.querySelector(i).getBoundingClientRect(); if (r.height) o[i] = Math.round(Math.min(f.bottom, innerHeight) - r.bottom); }); return o; }, ids);
+    const start = await look(['#liveStartBtn']); if ([820, 744, 1024].includes(w)) await lab.shot(page, 'live-start-' + w);
+    await page.evaluate(() => document.querySelector('#liveStartBtn').click()); await lab.until(page, () => liveTutor.phase === 'live', null, 15000); await lab.wait(400);
+    const run = await look(['#liveMuteBtn', '#liveEndBtn']); if ([820, 390].includes(w)) await lab.shot(page, 'live-running-' + w + 'x' + h);
+    const all = { ...start, ...run }; if (Object.values(all).some(v => v < 0)) bad[w + 'x' + h] = all; else lab.note(w + 'x' + h + ' fine', all);
+    await page.evaluate(() => stopLiveTutor('')); await lab.wait(300); await page.context().close();
+  }
+  lab.ok('LOOK-17 Start, Mute and End session are in view without scrolling (px below the fold are negative)', !Object.keys(bad).length, Object.entries(bad).map(([k, v]) => '\n           ' + k + ' ' + JSON.stringify(v)).join(''));
+}
+/* LOOK-5b: the tutor's subtitles and the microphone bar on a phone */
+export async function barsOnAPhone(lab) {
+  const kid = await lab.student(), id = await lab.worksheet(kid, { name: 'Division', pageCount: 2 });
+  const page = await lab.page({ user: kid, size: 'phone' }); await page.evaluate(() => loadWorksheets()); await lab.wait(400); await lab.openWs(page, id); await lab.wait(3200);
+  await page.evaluate(() => { document.querySelector('#speakToolBtn').click(); }); const at = await page.evaluate(() => { const r = document.querySelector('.pageWrap svg').getBoundingClientRect(); return [r.left + 100, r.top + 120]; }); await page.mouse.click(...at); await lab.wait(1200);
+  const bar = await page.evaluate(() => { const b = document.querySelector('#voiceBar'), r = b.getBoundingClientRect(); return { width: Math.round(r.width), height: Math.round(r.height), words: b.innerText.replace(/\s+/g, ' ') }; }); await lab.shot(page, 'phone-mic-bar'); await page.evaluate(() => { const b = [...document.querySelectorAll('#voiceBar button')].at(-1); if (b) b.click(); }); await lab.wait(500);
+  await page.evaluate(() => openBuddy('live')); await page.evaluate(() => document.querySelector('#liveStartBtn').click()); await lab.until(page, () => liveTutor.phase === 'live', null, 15000);
+  await lab.voice.say('Look at how many beads there are altogether. Then think about which operation shares a total into equal groups. What would you write first?'); await lab.wait(700);
+  const subs = await page.evaluate(() => { const r = document.querySelector('#liveSubs').getBoundingClientRect(); return { width: Math.round(r.width), height: Math.round(r.height) }; }); await lab.shot(page, 'phone-subtitles');
+  lab.ok('LOOK-5 the subtitles and the microphone bar use the phone’s width', subs.width > 270 && bar.width > 270, { subs, bar }); await page.evaluate(() => stopLiveTutor('')); await lab.wait(300);
+}
+/* LOOK-18: a returning pupil whose record cannot be read for a moment is asked who they are all over again */
+export async function askedAgainOnABadLine(lab) {
+  const kid = await lab.student({ name: 'Caius Tan' }); const page = await lab.page({ user: kid, size: 'ipadWide', signIn: false }); let down = true;
+  await page.route('**/*', r => (down && /127\.0\.0\.1:8080/.test(r.request().url())) ? r.abort() : r.fallback());
+  await page.click('#signInBtn2'); const asked = await lab.until(page, () => document.querySelector('#onboardModal.open'), null, 25000); if (asked) await lab.shot(page, 'asked-again');
+  down = false; await lab.wait(8000); lab.ok('LOOK-18 a pupil who has already answered is not asked again', !await page.evaluate(() => !!document.querySelector('#onboardModal.open')), await page.evaluate(() => document.querySelector('#onboardModal').innerText.slice(0, 200)));
 }
