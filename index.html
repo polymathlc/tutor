@@ -34492,6 +34492,7 @@ async function writeBody(id, json, payload, job) {
       // here is not put back to the old one. (On a set paper both come live
       // off the assignment, and the copy's own is meant to follow.)
       d = snap.data() || {};
+      job.opened = stampOf(d.lastOpenedAt);
       if (base && job.meta && !d.assignmentId) SAVE_META.forEach(function (k) {
         if (base.meta[k] !== undefined && job.meta[k] === base.meta[k] && d[k] && d[k] !== job.meta[k]) delete out[k];
       });
@@ -35466,7 +35467,7 @@ function landedKeep(job) {
     if (!job.base || job.body.length > LANDED_MAX) { localStorage.removeItem(LANDED_PRE + job.id); return; }
     var row = worksheets.find(function (x) { return x.id === job.id; });
     localStorage.setItem(LANDED_PRE + job.id, JSON.stringify({ at: Date.now(), uid: job.uid, tries: Number(job.payload.attempts) || 1,
-      made: stampOf(row && row.createdAt), base: syncOther(job.base), body: job.body }));
+      made: stampOf(row && row.createdAt), opened: job.opened || 0, base: syncOther(job.base), body: job.body }));
     var keys = landedKeys();
     if (keys.length > LANDED_KEEP) {
       var at = function (k) { var m = /^\{"at":(\d+)/.exec(localStorage.getItem(k) || ''); return m ? Number(m[1]) : 0; };
@@ -35483,7 +35484,23 @@ function landedToJoin(id, body, w) {
   if (!o || !o.made || o.made !== stampOf(w.createdAt) || (parseInt(w.attempts, 10) || 1) > o.tries) return null;
   var had = Object.keys(o.base).some(function (k) { return k.charAt(0) !== '#'; });
   if (had && !bodyItems(body).length) return null;
+  /* Nor when the old device had seen all of it: it opened the paper after our last
+     save, and holds something of ours. What is missing there was rubbed out, and
+     joined in, it came back, with the old wording of an answer over the new one. */
+  var opened = stampOf(w.lastOpenedAt), theirs = {};
+  if (o.opened && opened > o.opened && !(Math.abs(opened - (o.again || 0)) < 120000)) {
+    bodyIds(body).forEach(function (k) { theirs[k] = 1; });
+    if (bodyIds(bodyParse(o.body)).some(function (k) { return theirs[k] && o.base[k] === undefined; })) {
+      try { localStorage.removeItem(LANDED_PRE + id); } catch (e) {}      // for good, or our next look at it would join it
+      return null;
+    }
+  }
   return o;
+}
+/* Opened HERE again since: a later opening is then not somebody else's by itself. */
+function landedReopened(id, o) {
+  o.again = Date.now();
+  try { localStorage.setItem(LANDED_PRE + id, JSON.stringify(o)); } catch (e) { landedForget(); }
 }
 
 /* ---- Papers left before their last save landed ---- */
@@ -35924,6 +35941,7 @@ async function openWorksheet(id) {
     wsSync = syncMake(id, w, raw, bodyIds(body));
     var ownLast = landedRead(id);
     if (ownLast && ownLast.body === raw) wsSync.other = ownLast.base;      // nobody else has written since
+    if (ownLast) landedReopened(id, ownLast);
     if (!kept.changed) { localBackupClear(id); syncSeen(wsSync); }
     attempts = Math.max(1, parseInt(w.attempts, 10) || 1);
     if (kept.changed) attempts = Math.max(attempts, kept.attempts);
@@ -46011,6 +46029,8 @@ function dialogClose(m) {
   else if (m.id === 'qpModal') qpClose();
   else if (m.id === 'cropModal') $('cropCancel').click();
   else if (m.id === 'lsModal') m.querySelector('.lsClose').click();
+  // These are not shut by a class (`DIALOG_WHILE_THERE`), or have work running behind them (`.lpBack`).
+  else if (m.matches('.lpBack, ' + DIALOG_WHILE_THERE)) m.querySelector('.lpX, .caClose, .pwa-sheet-actions button').click();
   else m.classList.remove('open');
 }
 function dialogDress(m) {
