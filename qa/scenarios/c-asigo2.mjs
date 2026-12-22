@@ -2,7 +2,7 @@ import { marks, row, KEY, ink, ended } from '../help-marking.mjs';
 import { goOn, status, pins, checked, goTo, type } from '../r4-new.mjs';
 import { free } from '../view2-kit.mjs';
 const J = rows => JSON.stringify({ questions: rows });
-export async function go(lab, { size = 'ipadWide', engine, pages = 3, annotations = [], pdf, on = true, body = {}, guidance = 'method', release = 'published' } = {}) {
+async function go(lab, { size = 'ipadWide', engine, pages = 3, annotations = [], pdf, on = true, body = {}, guidance = 'method', release = 'published' } = {}) {
   lab.release = release; const kid = await lab.student({ name: 'Caius Tan', level: 'P5' }), id = await lab.worksheet(kid, { pageCount: pages, pdf: pdf || await lab.pdf(pages), guidance, body: { annotations, hints: [], chat: [], marking: { items: [] }, key: KEY, ...body } });
   const page = await lab.page({ user: kid, size, engine }); await page.evaluate(() => { window.__said = []; const t = toast; toast = (m, n) => { if (m) window.__said.push(m); return t(m, n); }; }); await lab.openWs(page, id); if (on) await goOn(page); return { page, kid, id };
 }
