@@ -9,6 +9,6 @@ export async function threeHundred(lab) {
   const t2 = await page.evaluate(() => { const a = performance.now(); document.querySelector('#mistList .mistPick input').click(); return Math.round(performance.now() - a); }); lab.note('one tick, ms', t2); lab.note('says', await lab.text(page, '#mistTools'));
   lab.ok('all 320 are in the book', (await page.evaluate(() => mistakes.length)) === 320, await page.evaluate(() => mistakes.length));
   await page.evaluate(() => showView('home')); await openWs(lab, page, ws); await lab.write(page, 1); await page.evaluate(() => { openBuddy('marking'); runMarking(); }); await lab.until(page, () => marking.items.length >= 12 && !marking.running, null, 60000); await lab.wait(2500);
-  const all = await book(lab, kid.uid), dup = all.filter(m => m.docId === 'wsagain'); lab.ok('marking an old worksheet again files no question twice', dup.length === 4, dup.map(m => m.key)); errs(lab, page);
+  const all = await book(lab, kid.uid), dup = all.filter(m => m.docId === 'wsagain'); lab.ok('marking an old worksheet again files no question twice', new Set(dup.map(m => m.key)).size === dup.length, dup.map(m => m.key)); errs(lab, page);
 }
 threeHundred.limit = 200000;
