@@ -28,6 +28,7 @@ export async function begunOnTheOtherDevice(lab) {
   await ipad.locator('.setCard button', { hasText: 'Start it' }).first().click(); await lab.wsReady(ipad); await lab.write(ipad, 1); await lab.until(ipad, () => !dirty && !savingNow); await lab.wait(500);
   await laptop.locator('.setCard button', { hasText: 'Start it' }).first().click(); await lab.wait(6000); await lab.shot(laptop, 'begun-elsewhere'); const r = await laptop.evaluate(() => ({ view, id: currentDocId, ink: annotations.length })); lab.note('on the laptop', await said(laptop), r);
   lab.ok('the laptop opens the copy with the writing', r.view === 'ws' && r.ink === 1, [r, await said(laptop)]);
+  await laptop.waitForTimeout(1500); lab.note('the shelf on the laptop now', (await laptop.evaluate(() => document.getElementById('wsList').innerText.replace(/\s+/g, ' ').slice(0, 260))));
   const copies = (await lab.db.collection('tutorWorksheets').where('ownerUid', '==', kid.uid).get()).docs.map(d => ({ id: d.id, n: JSON.parse(d.data().body || '{}').annotations?.length })); lab.ok('one copy, with the writing', copies.length === 1 && copies[0].n === 1, copies); quiet(lab, ipad); quiet(lab, laptop);
 }
 /* Both devices tapped at the same moment. */
