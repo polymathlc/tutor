@@ -1,4 +1,4 @@
-import * as save from '../later/a-save.mjs';
+import * as save from './a-save.mjs';
 import { open, count, drag, S, at, tool, tapAt, scrollTo, clean, pen, body } from '../w.mjs';
 const safari = fn => async lab => { lab.engine = 'webkit'; try { await fn(lab); } finally { lab.engine = null; } };
 export const reloadInSafari = safari(save.strokeDuringSaveThenReload);
