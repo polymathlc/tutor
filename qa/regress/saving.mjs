@@ -40,9 +40,9 @@ export async function anOlderVersionStillOpenSomewhere(lab) {
   // …and its big worksheets live in one fixed file.
   const path = 'tutor-worksheets/' + id + '.body.json', put = b => lab.bucket.file(path).save(JSON.stringify(b), { contentType: 'application/json', metadata: { metadata: { firebaseStorageDownloadTokens: 'tok' } } });
   await put({ ...KEYED, annotations: [pen('big1')] }); await doc.set({ body: '', bodyPath: path, updatedAt: lab.Timestamp.now() }, { merge: true });
-  await page.click('#backBtn'); await page.evaluate(i => openWorksheet(i), id); lab.ok('a body in the old file opens', await page.evaluate(() => annotations.length) === 1);
+  await page.click('#backBtn'); await page.evaluate(i => openWorksheet(i), id); lab.ok('a body in the old file opens, and what this device had saved last is joined in (landedKeep)', await page.evaluate(() => annotations.length === 5 && annotations.some(x => x.id === 'big1')), await page.evaluate(() => annotations.map(x => x.id)));
   await put({ ...KEYED, annotations: [pen('big1'), pen('big2', 600)] }); await doc.set({ updatedAt: lab.Timestamp.now() }, { merge: true });
-  await line(lab, page, 440); await quiet(lab, page); lab.ok('written over in place, it is still joined', await ink(lab, id) === 3, await ink(lab, id)); noErrors(lab, page);
+  await line(lab, page, 440); await quiet(lab, page); lab.ok('written over in place, it is still joined', await ink(lab, id) === 7, await ink(lab, id)); noErrors(lab, page);
 }
 export async function aHeavyWorksheetReopenedAtOnce(lab) {
   const { id, page } = await start(lab); await page.evaluate(() => { annotations.push({ id: 'photo', page: 1, type: 'image', x: 50, y: 400, w: 200, h: 100, src: 'data:image/png;base64,' + 'A'.repeat(700000) }); renderAllOverlays(); setDirty(true); });
