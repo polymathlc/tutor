@@ -1,5 +1,3 @@
-class-links
-class-consult:theLiveTutorDuringAConsult
-class-consult:thePupilsPageReloadsMidCall
-class-consult:stillWaitingAfterHalfAnHour
-class-consult:aQuestionAndItsRecordedAnswer
+class-more
+class-consult:theTeacherSwitchesBetweenTwo
+class-consult:twoPupilsAskAtOnce
