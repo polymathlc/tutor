@@ -151,6 +151,7 @@ function installContinuousMarking(root) {
       keyEnsureReady(signal),
       aiWithDeadline(function () { return paperLevelEnsure(); }, 10000, signal)
     ]);
+    if (typeof markRefsReady === 'function') await markRefsReady();
     if (!same() || document.hidden || marking.running || wsInkHidden || !ready()) return;
     var entry = { page: p, ink: ink, context: premarkCtxSig(), ask: premarkPageSig(p.num),
       source: keySourceStamp(wsKey), guidance: wsMeta.guidance };
@@ -170,7 +171,7 @@ function installContinuousMarking(root) {
         return markBatchAsk([{ mimeType: 'image/jpeg', data: picture.data }],
           [p.num], studentPages().length, '', { lane: 'bg', signal: requestSignal });
       }, MARK_CALL_MS, signal);
-      var got = markReadRows(raw);
+      var got = markReadRows(raw, p.num);
       if (!current(s)) return;
       syncActiveTextEditValue();
       if (!same() || !valid(entry, premarkCtxSig())) return;

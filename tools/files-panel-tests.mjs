@@ -41,7 +41,7 @@ function sandbox() {
   vm.createContext(ctx);
   const src = [
     fn('levelLabel'), fn('subjectLabel'), fn('stampOf'), fn('shelfAgo'), fn('setterName'),
-    fn('wsDeleteSpec'), fn('filesWhen'), fn('filesCanDelete'), fn('filesNorm'), fn('filesMatch'),
+    fn('scoreWords'), fn('wsDeleteSpec'), fn('filesWhen'), fn('filesCanDelete'), fn('filesNorm'), fn('filesMatch'),
     fn('filesRows'), fn('filesSortRows'), fn('filesSafeUrl'), fn('filesSortPref'),
     'var FILES_SORT_KEY = "k"; var FILES_SORTS = ' + JSON.stringify([['recent', ''], ['name', ''], ['made', '']]) + ';'
   ].join('\n');

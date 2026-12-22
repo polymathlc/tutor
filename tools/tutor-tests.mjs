@@ -1319,7 +1319,7 @@ ok('the LAST pass waits for the line, and is the one that sees the whole paper',
    /var sheet = markSheetNow\(\);\n\s*mistOwe\(sheet\);[\s\S]{0,900}var endGot = await markFileSheet\(filer, sheet\);/.test(MARKRUN),
    '🕳 where the skipped blanks are judged');
 ok('ONE toast a paper, over everything the batches filed as well',
-   /mistFiled \+= endGot\.filed;[\s\S]{0,200}if \(mistFiled\) \{[\s\S]{0,120}added to your mistake book/.test(MARKRUN));
+   /mistFiled \+= endGot\.filed;[\s\S]{0,200}if \(mistFiled\) \{[\s\S]{0,120}added to ' \+ \(paperOfAnother\(\) \? 'the' : 'your'\) \+ ' mistake book/.test(MARKRUN));
 ok('…and the skipped ones are still named separately in it',
    /mistPast \? ' — ' \+ mistPast \+ ' you skipped past' : ''/.test(MARKRUN));
 
@@ -1462,7 +1462,9 @@ eq('a row carries the question, what they put and the answer',
 /* THE CENSUS. Everything here is a decision about a child's privacy, so the
    row is pinned BY NAME and a field nobody decided to send fails the run. */
 eq('…and nothing else at all', Object.keys(mrow).sort(),
-   ['ans', 'at', 'doc', 'done', 'figs', 'id', 'img', 'lo', 'lvl', 'mine', 'mk', 'n', 'q', 'sh', 'sub', 'tg', 'top', 'v', 'why']);
+   ['ans', 'at', 'doc', 'done', 'figs', 'id', 'img', 'kid', 'lo', 'lvl', 'mine', 'mk', 'n', 'q', 'sh', 'sub', 'tg', 'top', 'v', 'why']);
+/* `kid` (round 3): which of the children on one login it is, by the name the row's own list already has.
+   Empty for an account with one child. */
 /* 🎯 v1.76.0 decided to send three more: the concept tag, its one-line
    reason and the mistake's id, which is how Ans Key's gap view links a
    tagged slip back to this row. */
@@ -3061,7 +3063,7 @@ ok('…and the fold is told the subject and level, or nothing is filed',
    /_markFoldRows\(rows, \[num\], out, ctx\);/.test(assembleSrc));
 ok('the reply shape asks for the objective id', /"lo":"the learning objective/.test(html));
 const saveSrc = html.slice(html.indexOf('async function performSave('), html.indexOf('function applyWorksheetBody('));
-ok('the summary rides every save beside the score', /score: scoreOf\(\),[\s\S]{0,300}diagnostic: diagSummary\(\),/.test(saveSrc));
+ok('the summary rides every save beside the score', /score: marks\.score,[\s\S]{0,300}diagnostic: marks\.diagnostic,/.test(saveSrc) && /return \{ score: scoreOf\(\), diagnostic: d \};/.test(html));
 ok('a filed mistake carries its objective', /lo: it\.lo \|\| '',\s*sylTopic: it\.sylTopic \|\| '',/.test(html));
 ok('the report draws the table', /body\.appendChild\(diagTableNode\(dg\.groups/.test(html));
 ok('…and the copy prints it', /DIAGNOSTIC — BY TOPIC AND LEARNING OBJECTIVE/.test(html));
@@ -7706,7 +7708,7 @@ section('⏩ Marking ahead');
     MARK_SYS: 'SYS', markBlankRule: () => '', aiGrounding: () => '[G]', keyRuleBlock: () => '', tutorMethodRule: () => '',
     markSyllabusBlock: () => '', markKeyFirstRule: () => '', markConceptBlock: () => '', markLoLevel: () => 'P5',
     MARK_CALL_MS: 210000, MARK_ROUTE_MS: 150000,
-    aiAvailable: () => true, loadTeachingNotes: async () => [], keyEnsureReady: async () => true,
+    aiAvailable: () => true, loadTeachingNotes: async () => [], keyEnsureReady: async () => true, markRefsReady: async () => {}, markDropReferred: rows => rows,
     _parseAIJson: raw => JSON.parse(raw), _mkStr: (v) => String(v || ''),
     _jsonEndIndex: s => { try { JSON.parse(s); return s.length; } catch (e) { return -1; } },
     window: {}
@@ -8062,7 +8064,7 @@ S.console = { warn() {}, info() {}, log() {}, error() {} };
     { number: '2', question: 'How many apples did Ali buy in all?', page: 1, marked: false },
     { number: '2', question: 'How many apples did Ali buy in all?', page: 2, marked: true, verdict: 'correct', studentAnswer: '24', marks: '2/2' }]);
   ok('a twin\'s marking is kept when the first copy had none', twin.length === 1 && twin[0].verdict === 'correct' && twin[0].studentAnswer === '24');
-  ok('markAssemble always returns the paper through markDedupe', /return markDedupe\(out\);/.test(html.slice(html.indexOf('function markAssemble('), html.indexOf('function markCarryBefore('))));
+  ok('markAssemble always returns the paper through markDedupe', /return markFromSheet\(markDedupe\(out\), !!how\.final\);/.test(html.slice(html.indexOf('function markAssemble('), html.indexOf('function markCarryBefore('))));
   ok('a saved paper is cleaned of v1.72.0\'s twins when it is opened', /function applyMarkingBody\(m\) \{[\s\S]{0,200}markDedupe\(m\.items\)/.test(html) && /applyMarkingBody\(body\.marking\);/.test(html));
 
   /* The carry a page that starts mid-question is asked again under. */
@@ -8503,8 +8505,9 @@ section('⚡ The run, end to end');
     renderMarking: () => { renders++; }, renderMarkPagesOnly: () => {},
     markProgress: (d, t, text) => progress.push(text), aiEngineName: () => 'Chung GPT',
     aiFailText: e => e.message,
-    aiWithDeadline: fn => fn(), loadTeachingNotes: async () => [], keyEnsureReady: async () => true,
-    paperLevelEnsure: async () => '', loSheetSync: () => null,
+    aiWithDeadline: fn => fn(), loadTeachingNotes: async () => [], keyEnsureReady: async () => true, markRefsReady: async () => {}, markDropReferred: rows => rows,
+    paperLevelEnsure: async () => '', loSheetSync: () => null, paperOfAnother: () => '',
+    _markFields: S._markFields, markUnsure: S.markUnsure, MARK_SHEET_WORDS: S.MARK_SHEET_WORDS,
     usageNote: (k) => usage.push(k), usageAdd: () => {},
     markTally: () => ({ correct: 0, partial: 0, wrong: 0, blank: 0 }), markMarkTally: () => ({ has: false }),
     setDirty: () => {}, scheduleRaster: () => {},
@@ -8864,7 +8867,7 @@ section('⚡ The run, end to end');
     fresh(); verdicts = { 1: 'correct', 2: 'wrong', 3: '', 4: '' }; await R.runMarking({ type: 'click' });
     for (const k in totals) delete totals[k];
     verdicts = { 1: 'correct', 2: 'wrong', 3: 'correct', 4: 'wrong' }; R._premark.pages = {}; await R.runMarking({ mode: 'remaining' });
-    eq('✅ Mark remaining adds the marks as well as the questions', totals, { questions: 2, correct: 1, partial: 0, wrong: 1, blank: 0, awarded: 2, total: 4 });
+    eq('✅ Mark remaining adds the marks as well as the questions', totals, { questions: 0, correct: 1, partial: 0, wrong: 1, blank: -2, awarded: 2, total: 4 });   // its 4 questions were counted the first time, 2 of them blank
 
     /* 📝 the box survives 🔁 Remark all, which starts from no marks at all. */
     fresh(); verdicts = { 1: 'correct', 2: 'wrong', 3: '', 4: '' }; await R.runMarking({ type: 'click' });
@@ -9075,7 +9078,7 @@ section('🔑 Key-first marking and 🎯 concept tags');
      /tutorLos: out,/.test(loSrc) && /\}, \{ merge: true \}\);/.test(loSrc) && /isAdmin\(currentUser\)/.test(loSrc) && /peopleRef\(uid\)/.test(loSrc));
   ok('…bounded, the oldest deleted in the same write', /LoMarks\.pruneIds\(_loSeen\.map, LoMarks\.SHEETS_MAX\)/.test(loSrc) && /FieldValue\.delete\(\)/.test(loSrc));
   ok('…and a catch-up that writes nothing when every paper is there', /if \(!Object\.keys\(out\)\.length\) return null;/.test(loSrc) &&
-     /Number\(had\.at\) === Number\(x\.entry\.at\)/.test(loSrc));
+     /onlyMissing && had && sameData\(had, x\.entry\)/.test(loSrc));
   ok('the catch-up runs once the shelf has loaded', /loadWorksheets\(\)\.then\(function \(x\) \{[\s\S]{0,300}loSheetCatchUp\(\);/.test(html));
   ok('My progress draws the dense table', /LoMarks\.mount\(host, \{\s*sheets: loSheets/.test(html));
   ok('lo-marks.js and its CSS are loaded, versioned with the app', (function () {

@@ -128,7 +128,7 @@ test('late sibling rewards cannot overwrite the active sibling or celebrate in t
   h.api.marked([task], oldContext);
   await until(() => h.calls.some(c => c.body.action === 'attempt'));
   h.switchStudent(1); await until(() => h.last()?.profile?.learnerKey === learnerKey('parent', 'Ben'));
-  h.api.marked([task], oldContext); // A marking call that finished after switching is also stale.
+  h.api.marked([task], oldContext); // The same answer again: still on its way, so it is not sent twice.
   h.api.marked([task], h.api.capture('science'));
   old.resolve({ ...h.snapshot(0, 'math', { xp: 15, completed: 1 }), award: { xp: 15, kind: 'practice' } });
   await until(() => h.celebrations.length === 1);
@@ -137,6 +137,16 @@ test('late sibling rewards cannot overwrite the active sibling or celebrate in t
   assert.equal(attempts[1].body.learnerKey, learnerKey('parent', 'Ben'));
   assert.equal(h.last().profile.learnerKey, learnerKey('parent', 'Ben'));
   assert.ok(h.closeCount >= 2, 'switching learners dismisses the previous private modal');
+});
+
+test('a paper marked after a sibling was chosen is rewarded under the name of the child who did it', async () => {
+  const h = harness(); await h.ready(); const amy = h.api.capture('math');
+  h.handler = body => { const data = h.snapshot(body.studentIndex, body.subject, {}); if (body.action === 'attempt') data.award = { xp: 15, kind: 'practice' }; return data; };
+  h.switchStudent(1); await until(() => h.last()?.profile?.learnerKey === learnerKey('parent', 'Ben'));
+  h.api.marked([task], amy); await new Promise(resolve => setTimeout(resolve, 30));
+  assert.equal(h.calls.filter(c => c.body.action === 'attempt').length, 0, 'nothing is sent while the sibling is on screen');
+  h.switchStudent(0); await until(() => h.celebrations.length === 1);
+  assert.deepEqual(h.calls.filter(c => c.body.action === 'attempt').map(c => c.body.studentIndex), [0]);
 });
 
 test('changing account while authentication is pending prevents the old attempt from being sent', async () => {
