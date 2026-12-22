@@ -27,6 +27,7 @@ export async function setStartLockAndTakeOff(lab) {
   lab.ok('SECRET42 is not in the page text', !(await P.evaluate(() => document.body.innerHTML.includes('SECRET42'))));
   await P.click('#printBtn'); await lab.wait(300); lab.note('print', await lab.text(P, '#printModal')); lab.ok('no print-with-key', !(await P.locator('#printWithKey').isVisible())); await lab.shot(P, 'pupil-print'); await P.keyboard.press('Escape');
   await lab.shot(P, 'pupil-ws');
+  lab.ok('the card offers the class level and take-off without a reload', /take it off/.test(await cardText(T, 'Beads paper')), await cardText(T, 'Beads paper')); await reload(lab, T);
   await toasts(T); await cardBtn(T, 'Beads paper', 'Level for the class'); await lab.wait(200); await lab.shot(T, 'level-modal');
   lab.note('grades', await T.locator('#pushGradeGrid > *').allInnerTexts());
   await T.locator('#pushGradeGrid > *').first().click(); await T.click('#pushGo'); await lab.until(T, () => window.__toasts.some(t => /Set at/.test(t)));
