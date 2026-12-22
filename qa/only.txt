@@ -1,5 +1,0 @@
-ink
-find
-boards
-uploads
-keys

@@ -19,7 +19,7 @@ export async function tenPapersOneReader(lab) {
   lab.note('workers after each paper', w); lab.ok('one or two PDF readers are running, not one for every paper opened', page.workers().length <= 2, page.workers().length); quiet(lab, page);
 }
 /* A PDF dragged out of a folder onto the app. */
-export async function aPdfDroppedOnTheApp(lab) {
+async function aPdfDroppedOnTheApp(lab) {
   const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path'); const file = path.join(os.tmpdir(), 'Dropped paper.pdf'); fs.writeFileSync(file, makePdf([{ w: 595, h: 842 }]));
   const kid = await lab.student(), page = await lab.page({ user: kid, size: 'laptop' }), id = await lab.worksheet(kid, { name: 'Open paper' }), cdp = await page.context().newCDPSession(page); await hear(page); await page.evaluate(() => { window.__alive = 1; });
   const drop = async (x, y) => { const data = { items: [], files: [file], dragOperationsMask: 1 }; for (const type of ['dragEnter', 'dragOver', 'drop']) { await cdp.send('Input.dispatchDragEvent', { type, x, y, data }).catch(e => lab.note(type, e.message)); await lab.wait(150); } await lab.wait(1500); };

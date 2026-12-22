@@ -6,7 +6,7 @@ const WORDS = {
 const q = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => `<p style="margin:14px 0">${a + i}. Which one of the following is a living thing?<br>(1) mould &nbsp; (2) paper &nbsp; (3) sand &nbsp; (4) a cup</p>`).join('');
 const sheet = (size, pad, body, font = 'Times New Roman') => `<div style="font:${size}pt '${font}',Times,serif;line-height:1.3;padding:0 ${pad}px">${body}</div>`;
 /* An ordinary Singapore paper: Booklet A's first page of questions tells the pupil to shade the Optical Answer Sheet. Of many ordinary sizes and margins, how many are taken for an answer key? */
-async function theOpticalAnswerSheetIsNotAKey(lab) {
+export async function theOpticalAnswerSheetIsNotAKey(lab) {
   const kid = await lab.student({ subject: 'science' }), page = await lab.page({ user: kid }), made = [];
   for (const [k, w] of Object.entries(WORDS)) for (const font of ['Times New Roman', 'Arial']) for (const size of [11, 12, 13, 14]) for (const pad of [0, 20, 40, 60]) made.push({ k, font, size, pad, html: sheet(size, pad, (k === 'science' ? '<b>Booklet A (56 marks)</b><br>' : '') + w + q(1, 4), font) });
   const all = await lab.pdf(made.map(m => m.html)); const r = await page.evaluate(async b64 => { const d = await pdfjsLib.getDocument({ data: Uint8Array.from(atob(b64), c => c.charCodeAt(0)) }).promise, out = []; for (let i = 1; i <= d.numPages; i++) { const t = await pageText({ page: await d.getPage(i) }); out.push([keyPageLooksLikeKey(t), t.split('\n').map(s => s.trim()).filter(Boolean).find(s => /Answer Sheet/.test(s)) || '']); } return out; }, all.toString('base64'));

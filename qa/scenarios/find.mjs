@@ -14,6 +14,12 @@ async function linksThatArePasted(lab) {
   quiet(lab, page);
 }
 linksThatArePasted.limit = 170000;
+/* A link copied while signed in to Google with two accounts has /u/0/ in it. */
+export async function linksWithAnAccountNumber(lab) {
+  const kid = await lab.student(), page = await lab.page({ user: kid }); await lab.until(page, () => paperListReady(), null, 9000); lab.paper = () => file();
+  for (const link of ['https://drive.google.com/file/u/0/d/' + ID + '/view', 'https://docs.google.com/document/u/1/d/' + ID + '/edit']) { await page.click('#findPaperBtn'); await lab.wait(300); await page.evaluate(() => { document.getElementById('upAdv').open = true; document.getElementById('upPaste').open = true; }); await page.fill('#upLink', link); await page.click('#upLinkGo'); const ok = await lab.until(page, () => view === 'ws' && currentDocId, null, 8000); lab.ok(link.slice(8, 40) + '… comes in', ok, await lab.text(page, '#upLinkMsg')); if (!ok) await page.click('#upCancel'); else { await page.evaluate(() => performSave(true)); await page.click('#backBtn'); await lab.until(page, () => view === 'home'); } }
+  quiet(lab, page);
+}
 /* A row tapped; the fetch is slow; the window is closed and another paper opened instead. Then a good one, all the way. */
 async function aPaperPickedFromTheList(lab) {
   const kid = await lab.student({ level: 'P5', subject: 'math' }), own = await lab.worksheet(kid, { name: 'My own' }), page = await lab.page({ user: kid, size: 'phone' }); await hear(page); await lab.until(page, () => paperListReady(), null, 9000);
@@ -24,7 +30,7 @@ async function aPaperPickedFromTheList(lab) {
   await page.click('#findPaperBtn'); await lab.wait(300); await page.fill('#upPickSearch', 'nan hua'); await lab.wait(200); lab.note('nan hua', await lab.text(page, '#upPickCount')); await page.fill('#upPickSearch', ''); await page.locator('#upPickList .upPickRow').first().click(); lab.ok('it opens', await lab.until(page, i => view === 'ws' && currentDocId && currentDocId !== i && !wsKey.scanPending, own, 40000), await said(page)); lab.note(await page.evaluate(() => [docName, wsMeta.level, wsMeta.subject]), await said(page)); await lab.wait(500); await lab.shot(page, 'find-arrived'); quiet(lab, page);
 }
 /* What the cover says, however it says it. */
-export async function whatTheCoverSays(lab) {
+async function whatTheCoverSays(lab) {
   const kid = await lab.student({ level: 'P5', subject: 'math' }), page = await lab.page({ user: kid }); await hear(page);
   for (const p of [{ subject: 'science', level: 'P6', title: 'Science Prelim 2025', school: 'Nan Hua Primary School', exam: true, topic: 'Heat', keyPages: [] }, { subject: '华文', level: '小五', title: '五年级华文练习：词语搭配与理解问答综合复习（附答案）', school: '', exam: false, topic: '理解问答', keyPages: [99, -4, 'x'] }, { subject: null, level: 5, title: '<script>window.__xss=1</script>', school: { a: 1 }, exam: 'true', topic: ['x'], keyPages: 'none' }, []]) {
     lab.ai.paper = p; await lab.upload(page, { name: '', pdf: makePdf([{ w: 595, h: 842 }, { w: 595, h: 842 }]) }); await lab.wsReady(page); await lab.until(page, () => !wsKey.scanPending, null, 20000); await lab.wait(300); lab.note(JSON.stringify(p).slice(0, 60), '→', await page.evaluate(() => [docName, wsMeta.level, wsMeta.subject, wsMeta.paperLevel, wsMeta.topic, wsMeta.school, wsKey.pages]), await said(page)); await page.evaluate(() => performSave(true)); await page.click('#backBtn'); await lab.until(page, () => view === 'home');
@@ -32,7 +38,7 @@ export async function whatTheCoverSays(lab) {
   lab.ok('nothing in a title runs', !await page.evaluate(() => window.__xss)); await lab.wait(600); await page.locator('#wsList .wsCard').first().scrollIntoViewIfNeeded(); await lab.wait(300); await lab.shot(page, 'cover-names'); quiet(lab, page);
 }
 /* A key of its own: a good one, then a locked one, a broken one, and a photo. */
-async function aKeyOfItsOwn(lab) {
+export async function aKeyOfItsOwn(lab) {
   const kid = await lab.student(), page = await lab.page({ user: kid }); await hear(page); const put = async (name, buffer, mimeType = 'application/pdf') => { const [c] = await Promise.all([page.waitForEvent('filechooser'), page.click('#keyAttach')]); await c.setFiles([{ name, buffer, mimeType }]); await lab.wait(2500); };
   await lab.upload(page, {}); await lab.wsReady(page); await lab.until(page, () => !wsKey.scanPending, null, 20000); await lab.wait(800); await said(page); await page.click('#keyChip'); await put('key.pdf', await lab.pdf(1)); const now = () => page.evaluate(() => [wsKey.name, wsKey.rows.length, document.getElementById('keyState').innerText.replace(/\s+/g, ' ')]); lab.note('good', await now(), await said(page)); await lab.shot(page, 'key-good');
   for (const [n, b, m] of [['locked.pdf', fixture('locked.pdf')], ['cut.pdf', fixture('cut.pdf')], ['key.jpg', Buffer.from('x'), 'image/jpeg']]) { await put(n, b, m); const r = await now(); lab.note(n, r, await said(page)); if (n !== 'key.jpg') lab.ok(n + ': the good key is not lost to a file that cannot be read', r[1] === 12, r); await lab.shot(page, 'key-' + n); }

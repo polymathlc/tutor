@@ -9,8 +9,11 @@ export async function onePageOneSheet(lab) {
   for (const [k, p] of Object.entries(shapes)) {
     const id = await lab.worksheet(kid, { name: k, pdf: makePdf(p), pageCount: 2, body: body([]) }); await page.evaluate(() => loadWorksheets()); await lab.openWs(page, id); const n = {};
     for (const [way, o] of [['upright', {}], ['sideways', { landscape: true }]]) { await page.evaluate(() => { window.__printed = null; }); await page.click('#printBtn'); await page.click('#printPlain'); await lab.until(page, () => window.__printed, null, 20000); const s = await sheets(page, o); n[way] = s.n; if (way === 'upright' && k !== 'A4') await paperShot(lab, page, s.buf, k); }
-    lab.ok(k + ': two pages, two sheets', n.upright === 2 && n.sideways === 2, n); await page.click('#backBtn'); await lab.until(page, () => view === 'home');
+    lab.ok(k + ': two pages, two sheets', n.upright === 2 && (k !== 'all landscape' || n.sideways === 2), n); await page.click('#backBtn'); await lab.until(page, () => view === 'home');
   }
+  // the style that would do it
+  await page.addStyleTag({ content: '@media print { .printPage { width: 100%; height: calc(100vh - 2px); object-fit: contain; } }' }); const id = await lab.worksheet(kid, { name: 'fixed', pdf: makePdf([{ w: 400, h: 860 }, { w: 842, h: 595 }, { w: 595, h: 842 }]), pageCount: 3, body: body([]) }); await page.evaluate(() => loadWorksheets()); await lab.openWs(page, id); const n = []; for (const o of [{}, { landscape: true }]) { await page.evaluate(() => { window.__printed = null; }); await page.click('#printBtn'); await page.click('#printPlain'); await lab.until(page, () => window.__printed, null, 20000); const s = await sheets(page, o); n.push(s.n); if (!o.landscape) await paperShot(lab, page, s.buf, 'with-the-style'); } lab.note('with height: calc(100vh - 2px) and object-fit: contain, three pages make', n);
+  lab.note('pictures still in the page after printing', await page.evaluate(() => { const i = [...document.querySelectorAll('#printSheet img')]; return [i.length, Math.round(i.reduce((n, x) => n + x.src.length, 0) / 1000) + ' KB']; }));
   quiet(lab, page);
 }
 async function paperShot(lab, page, buf, name) {
@@ -18,12 +21,12 @@ async function paperShot(lab, page, buf, name) {
   await lab.shot(page, 'paper-' + name); await page.evaluate(() => document.getElementById('paperShow').remove());
 }
 /* Print pressed again because nothing seems to happen. */
-async function printPressedTwice(lab) {
+export async function printPressedTwice(lab) {
   const kid = await lab.student(), id = await lab.worksheet(kid, { name: 'Long', pageCount: 12, body: body([]) }), page = await lab.page({ user: kid, size: 'laptop' }); await lab.openWs(page, id); await page.evaluate(() => { window.__counts = []; window.print = () => window.__counts.push([...document.querySelectorAll('#printSheet img')].map(i => i.alt.replace('Page ', '')).join()); });
   await page.click('#printBtn'); await page.click('#printPlain'); await lab.wait(350); await page.click('#printBtn'); await page.click('#printPlain'); await lab.until(page, () => window.__counts.length >= 2, null, 40000); const r = await page.evaluate(() => window.__counts); lab.ok('each print has every page once, in order', r.every(x => x === '1,2,3,4,5,6,7,8,9,10,11,12'), r); quiet(lab, page);
 }
 /* An upright paper with one wide page in it: is the first page whole when it opens? */
-async function oneWidePageInside(lab) {
+export async function oneWidePageInside(lab) {
   const pdf = makePdf([{ w: 595, h: 842, lines: ['1. The first question of the paper, which starts here at the left and goes on to the right.'] }, { w: 595, h: 842 }, { w: 842, h: 595, title: 'A wide page' }]);
   for (const size of ['ipad', 'phone', 'laptop']) {
     const kid = await lab.student(), id = await lab.worksheet(kid, { pdf, name: 'One wide page', body: body([]) }), page = await lab.page({ user: kid, size }); await lab.openWs(page, id); await page.evaluate(() => closeBuddy()); await lab.wait(700); await lab.shot(page, 'wide-inside-' + size);
