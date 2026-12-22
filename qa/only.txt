@@ -1,6 +1,3 @@
-k-stuck
-n-deadline
-c-boards:twoSavesOfOneBoardCross
-a-lines:secondDeviceStartsTheSameSetPaper
-a-lines:secondDeviceStartsWhileTheFirstIsWriting
-d-teacher
+k-stuck:theSameWithATimeLimit
+k-stuck:aSlowPhotoThenTheNextPaper
+m-marks
