@@ -48,7 +48,7 @@ const DRAW  = between('function drawAnnsOnCtx(ctx, kx, ky, anns, pageNum)', '\n/
    HAS WORDS IN IT, which is the one case the text tool never produces and
    therefore the one nothing here was exercising. */
 const SPOKEN = between('function placeSpokenAnswer(p, pt, text)', '\nfunction ', 'the spoken placement');
-const FONTVAR = between('    --font:', ';', 'the font stack').replace('    --font:', '').trim();
+const FONTVAR = between('    --paper-font:', ';', 'the font stack').replace('    --paper-font:', '').trim();
 
 /* A page is 595 x 842 (A4 at 72dpi), which is what pdf.js hands back. */
 const BASE_W = 595, BASE_H = 842;
@@ -194,7 +194,7 @@ async function usePage(dpr) {
 
 async function load(PLACE, cssExtra) {
 await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>
-  :root { --font: ${FONTVAR}; }
+  :root { --paper-font: ${FONTVAR}; --font: var(--paper-font); }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { background: #fff; }
   #stage { position: absolute; left: 40px; top: 30px; }
@@ -218,6 +218,8 @@ var fontSize = 16, color = '#1A1A1A';
 var annotations = [], editingId = null, selectedId = null;
 function newAnnId() { return 'a' + (annotations.length + 1); }
 function pushUndo() {}
+function snapshot() { return ''; }
+var textEdit = null;
 function setDirty() {}
 function annFrame(a) {
   var h = a.type === 'text' ? Math.max(a.h || 0, (a.fontSize || 16) * 1.8) : (a.h || 0);
@@ -513,28 +515,22 @@ const FLAT_CASES = [
   { t: 'The water evaporated from the beaker because the temperature of the ' +
        'surroundings was higher than the boiling point.', w: 320, fs: 16, at: 'a wrapped sentence' },
   { t: 'line one\nline two\nline three', w: 320, fs: 16, at: 'typed newlines' },
-  /* KNOWN, and older than the caret fix. The screen is
-     `white-space: pre-wrap; overflow-wrap: break-word`; the canvas splits on
-     /\s+/. So the words and their order agree and the LINE BREAKS do not.
-     They are listed rather than hidden, and `known` is an allowlist with a
-     reason — anything NOT on it fails the run, and a case that starts
-     PASSING fails too, because a stale note is how a fixed thing goes on
-     being described as broken. Matching pre-wrap and break-word in canvas is
-     its own change with its own risks; it is not what a misplaced caret is. */
+  /* These three were known limits until the picture started taking its lines
+     from the browser itself (`annSeenLines`). They now have to agree like the
+     rest. `known` still works, for a limit somebody decides to live with. */
   { t: 'double  spaced  words  here  in  the  answer  box  wrapping  over',
-    w: 200, fs: 16, at: 'double spaces, which pre-wrap keeps on screen',
-    known: 'the canvas collapses runs of spaces' },
+    w: 200, fs: 16, at: 'double spaces, which pre-wrap keeps on screen' },
   { t: 'supercalifragilisticexpialidociousandthensomemoreletters end',
-    w: 160, fs: 16, at: 'a word longer than the box, which break-word splits on screen',
-    known: 'the canvas never breaks inside a word' },
+    w: 160, fs: 16, at: 'a word longer than the box, which break-word splits on screen' },
   { t: 'tab\tseparated\tvalues in the answer', w: 320, fs: 16,
-    at: 'a tab, which pre-wrap keeps',
-    known: 'the canvas turns a tab into one space' }
+    at: 'a tab, which pre-wrap keeps' },
+  { t: '水从烧杯里蒸发，因为周围的温度比较高，所以水变成了水蒸气，升到空中去了。', w: 200, fs: 16,
+    at: 'Chinese, which has no spaces to break at' }
 ];
 
 async function loadFlatten() {
   await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>
-  :root { --font: ${FONTVAR}; }
+  :root { --paper-font: ${FONTVAR}; --font: var(--paper-font); }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { background: #fff; }
   #host { position: absolute; left: 0; top: 0; visibility: hidden; }
@@ -594,7 +590,7 @@ window.__flat = function (text, w, fs, k) {
   var fm = ctx.measureText('Mg');
   var asc = fm.fontBoundingBoxAscent;
   var can = drawn.map(function (d) {
-    return { text: d.t, top: (d.y - asc - ANN_TEXT_PAD_Y * k) / k, left: (d.x - ANN_TEXT_PAD_X * k) / k };
+    return { text: d.t.replace(/\\s+$/, ''), top: (d.y - asc - ANN_TEXT_PAD_Y * k) / k, left: (d.x - ANN_TEXT_PAD_X * k) / k };
   });
   return { dom: dom, can: can };
 };
@@ -646,7 +642,7 @@ if (flatBad.length) code = 1;
    ==================================================================== */
 async function loadSpoken(PLACE) {
   await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>
-  :root { --font: ${FONTVAR}; }
+  :root { --paper-font: ${FONTVAR}; --font: var(--paper-font); }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { background: #fff; }
   #stage { position: absolute; left: 40px; top: 30px; }

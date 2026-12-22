@@ -105,6 +105,8 @@ async function account() {
 }
 
 async function fits(selector, label) {
+  // The header folds on `resize`, which the browser sends just before it paints: look after that, as a person does.
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
   const box = await page.locator(selector).boundingBox();
   const width = page.viewportSize().width;
   assert.ok(box && box.x >= -1 && box.x + box.width <= width + 1, label + ' fits the viewport');
@@ -122,14 +124,14 @@ try {
   assert.deepEqual(errors, [], 'the real app loads without uncaught exceptions');
   await page.locator('#peopleBtn').click();
   await page.locator('#peopleAddStudent').click();
-  assert.match(await page.getByRole('dialog').innerText(), /does not need a Gmail address/);
-  assert.equal(await page.getByRole('dialog').locator('input[type=email]').count(), 0, 'centre creation does not ask for an email');
+  assert.match(await page.locator('.centreModalCard').innerText(), /does not need a Gmail address/);
+  assert.equal(await page.locator('.centreModalCard').locator('input[type=email]').count(), 0, 'centre creation does not ask for an email');
   await page.getByRole('button', { name: 'Add student', exact: true }).click();
   assert.equal(requests.length, 0, 'missing fields cannot submit');
   await page.getByLabel('Student name', { exact: true }).fill('Cara <Fixture>');
-  await page.getByRole('dialog').getByLabel('Level', { exact: true }).selectOption('P3');
+  await page.locator('.centreModalCard').getByLabel('Level', { exact: true }).selectOption('P3');
   assert.deepEqual(await page.getByLabel('Subject access').locator('option').evaluateAll(options => options.map(option => option.value)), ['science']);
-  await page.getByRole('dialog').getByLabel('Level', { exact: true }).selectOption('P4');
+  await page.locator('.centreModalCard').getByLabel('Level', { exact: true }).selectOption('P4');
   await page.getByLabel('Subject access').selectOption('both');
   await fits('.centreModalCard', 'desktop creation dialog'); await shot('centre-create-desktop');
   await page.setViewportSize({ width: 390, height: 844 });
@@ -145,16 +147,16 @@ try {
   assert.match(requestId, /^[a-f0-9-]{36}$/i);
   assert.equal(requests.at(-1).body.email, undefined);
   assert.equal(profiles['centre-fixture'].email, undefined);
-  assert.equal(await page.getByRole('dialog').locator('fixture').count(), 0, 'student names remain literal text');
+  assert.equal(await page.locator('.centreModalCard').locator('fixture').count(), 0, 'student names remain literal text');
   assert.equal(requests.at(-1).headers.authorization, 'Bearer fixture-admin-token');
   assert.equal(requests.at(-1).headers['x-firebase-appcheck'], 'fixture-appcheck');
-  await page.getByRole('dialog').getByRole('button', { name: 'Done', exact: true }).click();
+  await page.locator('.centreModalCard').getByRole('button', { name: 'Done', exact: true }).click();
 
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.locator('.peopleRow').filter({ hasText: 'Ben Fixture' }).click();
   let selectedRow = page.locator('.centreStudentRow').filter({ hasText: 'Ben Fixture' });
   await selectedRow.getByRole('button', { name: 'Edit access', exact: true }).click();
-  await page.getByRole('dialog').getByLabel('Level', { exact: true }).selectOption('P6');
+  await page.locator('.centreModalCard').getByLabel('Level', { exact: true }).selectOption('P6');
   await page.getByLabel('Subject access').selectOption('both');
   await page.getByRole('button', { name: 'Save access', exact: true }).click();
   await page.waitForFunction(() => !document.querySelector('.centreModalCard'));
@@ -170,7 +172,7 @@ try {
   await fits('.centreAccountControls', 'mobile student access'); await shot('centre-access-mobile');
   await selectedRow.getByRole('button', { name: 'Practise as Ben Fixture', exact: true }).click();
   await fits('.centreModalCard', 'mobile practice confirmation');
-  assert.match(await page.getByRole('dialog').innerText(), /ends your admin session/);
+  assert.match(await page.locator('.centreModalCard').innerText(), /ends your admin session/);
   await page.evaluate(() => { window.__events = []; dirty = true; currentDocId = 'fixture-worksheet'; window.__saveFails = true; });
   const beforeFailedSave = requests.length;
   await page.getByRole('button', { name: 'Start practice', exact: true }).click();
@@ -210,7 +212,7 @@ try {
   await fits('#centrePracticeBanner', 'mobile session banner'); await shot('centre-practice-mobile');
   const beforeDenied = requests.length;
   await page.evaluate(() => { CentreAdmin.openCreate(); CentreAdmin.appendAccountControls(document.body, { id: 'family-fixture' }); });
-  assert.equal(await page.getByRole('dialog').count(), 0, 'student cannot open creation directly');
+  assert.equal(await page.locator('.centreModalCard').count(), 0, 'student cannot open creation directly');
   assert.equal(await page.locator('.centreAccountControls').count(), 0, 'student cannot append admin actions directly');
   assert.equal(requests.length, beforeDenied);
 

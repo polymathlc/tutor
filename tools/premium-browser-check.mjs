@@ -46,7 +46,23 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const address = 'http://127.0.0.1:' + server.address().port;
 const browser = await chromium.launch({ ...(process.env.BROWSER_CHANNEL ? { channel: process.env.BROWSER_CHANNEL } : {}) });
 
-const SIZES = [['phone', 390, 844], ['small phone', 360, 700], ['iPad upright', 820, 1180], ['iPad sideways', 1180, 820], ['laptop', 1366, 768]];
+const SIZES = [['phone', 390, 844], ['small phone', 360, 700], ['phone sideways', 844, 390], ['small iPad upright', 744, 1133], ['iPad upright', 820, 1180], ['iPad sideways', 1180, 820], ['laptop', 1366, 768]];
+/* The whole header a real account has. Until these were shown here, the row was measured half empty and a name printed over the logo passed. */
+const WHO = [['a pupil', ['adventureNav', 'consultLogBtn', 'installAppBtn'], 'Nur Aisyah Binte Mohammad · P5 Maths & Science ▾'],
+  ['a teacher', ['adventureNav', 'consultLogBtn', 'installAppBtn', 'peopleBtn', 'notesBtn', 'engineBtn'], 'Mr Chung']];
+const headerOf = (page, ids, name) => page.evaluate(([ids, name]) => {
+  ids.forEach(id => { const b = document.getElementById(id); b.hidden = false; b.classList.remove('hidden'); b.removeAttribute('data-pwa-hidden'); });
+  document.getElementById('whoAmI').textContent = name;
+  return new Promise(done => setTimeout(() => {
+    const head = document.querySelector('#app > header'), bad = [];
+    const row = [...head.querySelectorAll('.brandMark, .brandText, #whoAmI, .btn, summary')].filter(b => b.checkVisibility() && b.getBoundingClientRect().width > 1).map(b => ({ is: b.id || b.className, r: b.getBoundingClientRect() }));
+    row.forEach((a, i) => { if (a.r.right > innerWidth + 1 || a.r.left < -1) bad.push(a.is + ' is off the screen');
+      row.slice(i + 1).forEach(b => { if (Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 1 && Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 4) bad.push(a.is + ' lies over ' + b.is); }); });
+    const more = head.querySelector('#moreBtn, .studyTools summary');
+    ids.concat('signOutBtn', 'mistakesBtn', 'appsBtn').forEach(id => { const b = document.getElementById(id); if (!b.checkVisibility() && !(more && more.checkVisibility() && b.closest('.morePanel, .studyTools'))) bad.push(id + ' cannot be reached'); });
+    done(bad.join(', '));
+  }, 60));
+}, [ids, name]);
 
 async function open(width, height, preview) {
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 1200, reducedMotion: 'reduce' });
@@ -116,6 +132,8 @@ try {
       const wide = [];
       await shot('home');
       wide.push(['home', await sideways(page)]);
+      const heads = [];
+      for (const [who, ids, name] of WHO) { const wrong = await headerOf(page, ids, name); if (wrong) heads.push(who + ': ' + wrong); await shot('header-' + who.replace(/ /g, '-')); }
       const header = await page.evaluate(() => {
         const row = [...document.querySelectorAll('#app > header .btn')].filter(b => b.checkVisibility()).map(b => b.getBoundingClientRect()).filter(b => b.width);
         const middles = row.map(b => (b.top + b.bottom) / 2);
@@ -147,6 +165,7 @@ try {
       });
       const bad = wide.filter(row => row[1]);
       ok(name + ': nothing runs off the side', !bad.length, JSON.stringify(bad));
+      ok(name + ': the whole header fits, long name and all, for a pupil and a teacher', !heads.length, heads.join(' | '));
       ok(name + ': the header is one row of buttons big enough to press', header.rows === 1 && !header.small, JSON.stringify(header));
       ok(name + ': 🧭 Apps opens over the papers, inside the screen', !menu.covered && menu.inside, JSON.stringify(menu));
       ok(name + ': Start live tutoring is on screen without scrolling', start.below <= 0 && start.height >= 44, JSON.stringify(start));

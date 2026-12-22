@@ -13,6 +13,7 @@ function section(start, end) {
 }
 const source = [
   section('/* Unrotated frame of an x/y/w/h annotation.', '/* ================= Undo / redo'),
+  section('var undoPics = [];', 'function pushUndo(snap)'),
   // From the rebuild COUNTER, not the function under it: `renderOverlay`
   // reads `overlayRebuilding`, which is declared a few lines above it, and a
   // cut that starts at the function leaves the vm with a renderer that throws

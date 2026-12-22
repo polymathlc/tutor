@@ -101,7 +101,7 @@
     border-bottom: 1px solid var(--line);
     position: relative; z-index: 60;
   }
-  header .btn { flex: none; }
+  header .btn, .appsMenu, .moreMenu { flex: none; }
   .brand { display: flex; align-items: center; gap: 11px; margin-right: auto; min-width: 0; cursor: pointer; }
   .brandTitle, .brandSub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* THE MARK IS A BOX AND NOTHING ELSE — no tile behind the logo. It was an
@@ -123,7 +123,9 @@
   .brandTitle { font-size: 1.06rem; font-weight: 700; letter-spacing: -0.01em; }
   .brandSub { font-size: 0.74rem; color: var(--ink-faint); }
   #versionTag { font-size: 0.7rem; color: var(--ink-faint); }
-  #whoAmI { font-size: 0.8rem; color: var(--ink-soft); white-space: nowrap; }
+  /* A long name ends in "…"; it never pushes the row off the screen and
+     never prints over the logo. */
+  #whoAmI { font-size: 0.8rem; color: var(--ink-soft); white-space: nowrap; flex: 0 1 auto; min-width: 0; max-width: 26ch; overflow: hidden; text-overflow: ellipsis; }
   /* 🧭 the apps menu */
   .appsMenu { position: relative; }
   .appsPanel { position: absolute; right: 0; top: calc(100% + 8px); min-width: 268px; background: #fff; border: 1px solid var(--line, #e3e1dc);
@@ -140,42 +142,35 @@
   .appsFoot { font-size: 0.72rem; color: var(--ink-faint, #8a8680); padding: 8px 10px 4px; line-height: 1.4; }
   @media (max-width: 640px) { .appsPanel { position: fixed; left: 12px; right: 12px; top: 64px; min-width: 0; } }
   /* 📲 Install app — an ordinary header button (pwa-install.js shows it; see 📲 in CLAUDE.md).
-     From 721px up the header is ONE row that does not wrap and nothing in it scrolls, and a
-     student's row on an iPad was already full: one more button pushed 🧭 Apps and Sign out off the
-     right edge, or folded 🧭 Apps onto two lines. Three things make the room, all only while the
-     📲 is showing (so the installed app's header is exactly as it was):
-       • the brand gives way FIRST — its subtitle already ends in "…" — rather than 🧭 Apps folding;
-       • up to 1100px, and in the teacher's longer row (👥 People is the teacher's alone), the
-         button is the 📲 alone; its name stays in aria-label and the title. The words come back
-         where they fit: wide screens, and the phone header, which wraps instead;
-       • the row's buttons take a little less side padding (12px up to 1100px, and 13px in the
-         teacher's row above it) — measured, that is what keeps every width that fitted before
-         fitting now, and 🧭 Apps on one line wherever it was on one line before.
-     A 360px phone takes the 📲 alone too, or the words add a third row of header above the page. */
+     How the header finds the room for it is ⋯ THE HEADER IS ONE ROW, below. */
   .pwaInstallBtn { white-space: nowrap; }
-  @media (min-width: 721px) {
-    header:has(#installAppBtn:not([data-pwa-hidden])) .brand { flex-shrink: 40; }
-    header:has(#peopleBtn:not(.hidden)) .pwaInstallBtn .pwaInstallWord { display: none; }
-  }
-  @media (min-width: 721px) and (max-width: 1100px), (max-width: 374px) {
-    .pwaInstallBtn .pwaInstallWord { display: none; }
-  }
-  @media (min-width: 721px) and (max-width: 1100px) {
-    header:has(#installAppBtn:not([data-pwa-hidden])) { padding-left: 12px; padding-right: 12px; gap: 8px; }
-    header:has(#installAppBtn:not([data-pwa-hidden])) .btn { padding-left: 12px; padding-right: 12px; }
-  }
-  @media (min-width: 1101px) {
-    header:has(#peopleBtn:not(.hidden)):has(#installAppBtn:not([data-pwa-hidden])) .btn { padding-left: 13px; padding-right: 13px; }
-  }
-  /* 🧭 Apps is one word and stays on one line (v1.93.0): on an iPad standing
-     up a student's row folded it into a two-line button, taller than the
-     rest of the row, while the brand beside it was squeezed to "S…". Up to
-     900px a signed-in row shows the logo alone — the logo is the way home,
-     the name was only a label, and it was not readable at that width anyway. */
   #appsBtn { white-space: nowrap; }
-  @media (min-width: 721px) and (max-width: 900px) {
-    header:has(#signOutBtn:not(.hidden)) .brandText { display: none; }
-  }
+  /* ⋯ THE HEADER IS ONE ROW, ON EVERY SCREEN. `headerFit` measures it and
+     sets `data-fold`: 1 drops the line under the name, 2 puts the lesser
+     buttons in ⋯ More, 3 leaves the logo alone (it is the way home), 4 puts
+     Sign out in ⋯ More too and leaves 📲 its icon. Measured, not guessed from
+     the width: a teacher has four more buttons than a pupil, a name can be 50
+     letters, and a count can appear on a button at any time. */
+  #app > header[data-fold] { flex-wrap: nowrap; }
+  #app > header[data-fold]:has(.centrePracticeBanner) { flex-wrap: wrap; }
+  #app > header[data-fold] .brand { flex: 0 0 auto; min-width: 0; }
+  #app > header[data-fold="0"] .brandText, #app > header[data-fold="1"] .brandText, #app > header[data-fold="2"] .brandText { display: flex; }
+  #app > header:is([data-fold="1"], [data-fold="2"]) .brandSub { display: none; }
+  #app > header:is([data-fold="3"], [data-fold="4"]) .brandText { display: none; }
+  #app > header[data-fold="4"] .pwaInstallWord { display: none; }
+  .moreMenu { position: relative; }
+  #moreBtn { white-space: nowrap; }
+  #moreBtn .moreDots { display: none; }
+  /* Something new is waiting behind ⋯. */
+  #moreBtn.hasNews::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--accent-deep); vertical-align: 2px; }
+  .morePanel { position: absolute; right: 0; top: calc(100% + 8px); width: 236px; max-width: calc(100vw - 24px); background: #fff; border: 1px solid var(--line);
+    border-radius: 14px; box-shadow: 0 12px 32px rgba(20, 18, 16, 0.16); padding: 8px; z-index: 80; }
+  #app > header .morePanel .btn { display: flex; align-items: center; width: 100%; min-height: 44px; padding: 8px 12px; text-align: left; font-size: 14px; background: transparent; color: var(--ink); }
+  #app > header .morePanel .btn.hidden, #app > header .morePanel .btn[hidden] { display: none !important; }
+  /* A menu taller than the screen scrolls inside itself: on a phone held
+     sideways the last apps could not be reached at all. */
+  .appsPanel, .morePanel { max-height: calc(var(--app-h, 100vh) - 76px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  @media (max-width: 640px) { .morePanel { position: fixed; right: 12px; top: 64px; } }
   @media (max-width: 720px) {
     #whoAmI, .brandSub { display: none; }
     header { padding: 10px 12px; gap: 8px; }
@@ -407,6 +402,15 @@
   #zoomLabel { font-size: 0.78rem; color: var(--ink-faint); min-width: 42px; text-align: center; }
   /* Not saved is a STATE, not a missing tick. It has to read as one across a
      room, because the student it is for is about to close the tab. */
+  /* THE BUTTON IS ALWAYS AS WIDE AS ITS LONGEST WORDS. It said “Save”, then
+     “Saving…”, then “✓ Saved” every few seconds, each a different width, and
+     in a full toolbar that was enough to wrap a button on to a new row and
+     back: the whole page jumped under the pencil at every save. The longest
+     label is laid out inside it, out of sight, in whatever font it wears. */
+  #saveBtn::after, #inkToggleBtn::after {
+    content: '⚠ Not saved'; display: block; height: 0; overflow: hidden; visibility: hidden; white-space: nowrap;
+  }
+  #inkToggleBtn::after { content: '🙈 Workings off'; }
   .saveBad { background: var(--warn-bg, #fdecec); border-color: var(--warn-line, #e6b0b0); color: #8a2b2b; }
 
   /* ---------- Worksheet view: the pages ---------- */
@@ -445,6 +449,10 @@
     padding-left: 4px; letter-spacing: .01em;
   }
   @media (max-width: 1100px) { .zoomTip { display: none; } }
+  /* Two rows of tools on an iPad lying down, not three, and three standing up,
+     not four: the paper's name gives way first (its title says it whole), and
+     the lit tool says what the size is the size of. */
+  @media (min-width: 641px) and (max-width: 1300px) { #wsTitle { max-width: 160px; } #sizeLabel { display: none; } }
   /* ⬆⬇ THE PAGE MOVES FROM THE TOOLBAR (v1.86.0). A press-and-hold button
      must not open iOS's callout or start selecting the toolbar's text, and
      the one being held says so — a press that keeps scrolling needs to look
@@ -657,7 +665,7 @@
   .shelfPick { display: flex; align-items: center; gap: 8px; font-size: .84rem; font-weight: 700; color: var(--ink-faint); }
   .shelfPick select {
     font: inherit; font-weight: 600; color: var(--ink); padding: 7px 11px;
-    border-radius: 9px; border: 1px solid var(--line); background: #fff; cursor: pointer;
+    border-radius: 9px; border: 1px solid var(--line); background-color: #fff; cursor: pointer; padding-right: 34px;
   }
   /* 📅 THE YEAR PLATE OVER A RACK. Drawn in the app's own ink rather
      than in the timber's, because it is not part of the bookcase — it is
@@ -783,13 +791,12 @@
      ⏹ Done button they cannot find. z-index sits above the buddy's phone
      button (85), which is the one thing it could otherwise hide behind. */
   #voiceBar {
-    position: fixed; left: 50%; transform: translateX(-50%);
-    bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 90; display: none;
+    position: fixed; left: 16px; right: 16px; margin: 0 auto; width: fit-content;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px) + var(--kb, 0px)); z-index: 90; display: none;
     align-items: center; gap: 12px;
     background: var(--card, #fff); border: 1px solid var(--line);
     border-radius: 999px; padding: 9px 14px 9px 16px;
     box-shadow: 0 10px 30px rgba(0,0,0,.16);
-    max-width: calc(100% - 32px);
   }
   #voiceBar.on { display: flex; }
   #voiceBar .vMsg { font-size: 0.86rem; font-weight: 600; white-space: nowrap; }
@@ -807,7 +814,7 @@
   @media (prefers-reduced-motion: reduce) { .toolBtn.recording, .iconBtn.recording { animation: none; } }
   @media (max-width: 640px) {
     /* Above the buddy's phone button rather than on top of it. */
-    #voiceBar { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); padding: 8px 10px 8px 12px; gap: 8px; }
+    #voiceBar { bottom: calc(78px + env(safe-area-inset-bottom, 0px) + var(--kb, 0px)); padding: 8px 10px 8px 12px; gap: 8px; }
     #voiceBar .vMsg { font-size: 0.78rem; }
   }
   .pageNumTag {
@@ -819,7 +826,13 @@
   .annText {
     white-space: pre-wrap; word-break: break-word; line-height: 1.35;
     font-family: var(--paper-font); padding: 2px 3px; outline: none; min-height: 1em;
+    letter-spacing: normal;    /* never the app's own: the picture sent to marking has none */
   }
+  /* A drag that starts on the furniture, or slides off the paper, paints none
+     of it blue. What is typed can still be selected, and so can every word the
+     tutor has written. */
+  #app > header, #wsTop, #viewerArea, .buddyHead, .buddyTabs, .buddyGrip, .buddyFoot, .modalHead, .kwqHead, .mthHead { -webkit-user-select: none; user-select: none; }
+  .annText[contenteditable="true"], #wsTop input, .buddyFoot textarea, .modalHead input, .tutorFocusCard { -webkit-user-select: text; user-select: text; }
   .annText[contenteditable="true"] { background: rgba(255,224,178,.28); border-radius: 3px; }
   .handFont { font-family: 'Comic Sans MS', 'Segoe Print', cursive; }
 
@@ -1369,9 +1382,10 @@
   .mistPickBox > span { font-size: 0.72rem; font-weight: 700; color: var(--ink-soft); letter-spacing: .01em; }
   .mistPickBox select, .mistPickBox input {
     font-family: var(--font); font-size: 0.85rem; padding: 8px 10px;
-    border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 10px; background-color: var(--bg); color: var(--ink);
     max-width: 100%;
   }
+  .mistPickBox select { padding-right: 34px; }
   .mistSearch { flex: 1 1 240px; }
   .mistGroup { margin-bottom: 26px; }
   .mistGroupHead {
@@ -1641,8 +1655,8 @@
   }
   .progChip.on { background: #1F4E79; border-color: #1F4E79; color: #fff; font-weight: 600; }
   .progSort {
-    font: inherit; font-size: 0.82rem; padding: 5px 8px; border-radius: 8px;
-    border: 1px solid var(--line, #E2E2DD); background: var(--bg, #fff); color: var(--ink, #1F1F1C);
+    font: inherit; font-size: 0.82rem; padding: 5px 34px 5px 10px; border-radius: 8px;
+    border: 1px solid var(--line, #E2E2DD); background-color: var(--bg, #fff); color: var(--ink, #1F1F1C);
   }
   .progPractise { border-color: #C9A227; background: #FFF6D8; font-weight: 600; }
   .progTip { margin: 2px 0 8px; }
@@ -1773,8 +1787,8 @@
     border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink);
   }
   .filesTools select {
-    flex: none; max-width: 42%; font: inherit; font-size: 0.82rem; padding: 7px 8px;
-    border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink);
+    flex: none; max-width: 42%; font: inherit; font-size: 0.82rem; padding: 7px 34px 7px 10px;
+    border: 1px solid var(--line); border-radius: 9px; background-color: #fff; color: var(--ink);
   }
   .filesList { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 6px 8px 12px; }
   .filesGroup {
@@ -1939,6 +1953,11 @@
     background: rgba(26,26,26,.36);
   }
   .modalBack.open { display: flex; }
+  /* ⌨ With the on-screen keyboard up, a window lives in what is left above it.
+     `kbUp` and `--kb` are `appFitSync`'s. */
+  html.kbUp :is(.modalBack, .adv-modal-backdrop, .lpBack, .centreModalBack) { bottom: var(--kb, 0px); padding-top: 8px; padding-bottom: 8px; }
+  html.kbUp :is(.modalBack, .adv-modal-backdrop, .centreModalBack) > * { max-height: 100% !important; }
+  html.kbUp .consultPanel { bottom: calc(var(--kb, 0px) + 8px); max-height: calc(var(--app-h, 100vh) - 16px); }
   .modalCard {
     background: var(--bg); border-radius: var(--radius); box-shadow: var(--shadow-modal);
     width: 100%; max-width: 520px; max-height: 88vh; display: flex; flex-direction: column;
@@ -1952,6 +1971,7 @@
     padding: 20px 24px; border-bottom: 1px solid var(--line);
   }
   .modalHead h2 { font-size: 1.05rem; font-weight: 700; margin: 0; }
+  .modalBack > :focus { outline: none; }      /* the window itself, holding the focus for its first Tab */
   .modalBody { padding: 24px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .modalFoot {
     display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap;
@@ -2088,13 +2108,17 @@
 
   /* ---------- Toast ---------- */
   #toast {
-    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(14px);
-    z-index: 400; max-width: min(560px, calc(100vw - 32px));
+    /* Centred between two edges, never by `left: 50%`: a box placed that way
+       has only the right half of the screen to be wide in, and on a phone a
+       sentence stood in a column. Every floating box below does the same. */
+    position: fixed; left: 16px; right: 16px; margin: 0 auto; width: fit-content;
+    bottom: calc(28px + env(safe-area-inset-bottom, 0px) + var(--kb, 0px)); transform: translateY(14px);
+    z-index: 400; max-width: 560px;
     background: var(--ink); color: #fff; font-size: 0.86rem; line-height: 1.55;
     padding: 13px 20px; border-radius: 13px; box-shadow: var(--shadow-modal);
     opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease;
   }
-  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #toast.show { opacity: 1; transform: none; }
 
   /* ---------- Phones ----------
      The buddy panel becomes a sheet over the worksheet rather than a column
@@ -2103,7 +2127,7 @@
      a worksheet on a 780px screen, before the buddy sheet took its 72%. It
      becomes ONE row you swipe sideways instead, which keeps every tool
      rather than deciding for the student which four they can live without. */
-  @media (max-width: 640px) {
+  @media (max-width: 640px), (max-height: 500px) {
     #wsTop { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; }
     #wsTop > * { flex: none; }
     #wsTitle { max-width: 30vw; }
@@ -2134,6 +2158,21 @@
     #wsTitle { max-width: 34vw; }
   }
 
+  /* A PHONE HELD SIDEWAYS (and a laptop zoomed in until it is as short). The
+     panel's own heading goes, its ✕ joins the tabs, and Live opens on its
+     button rather than on the words about it. */
+  @media (max-height: 500px) {
+    #app > header { padding-top: 4px; padding-bottom: 4px; }
+    #buddy .buddyHead { position: absolute; right: 8px; top: 14px; z-index: 2; padding: 0; background: none; border: 0; }
+    #buddy .buddyHead > :not(#buddyClose) { display: none; }
+    #buddy .buddyTabs { margin-right: 60px; }
+    #pane-live .liveCard :is(h3, p:not(#liveStatus):not(.hint)) { display: none; }
+    #buddy .buddyBody { padding-top: 8px; }
+  }
+  @media (max-height: 500px) and (max-width: 900px) {
+    #buddy { height: min(var(--buddy-h, 84vh), calc(var(--app-h, 100vh) - 40px)); }
+  }
+
   /* ▤ AN iPAD STANDING UP — THE PANEL DOCKS UNDER THE PAGE (v1.93.0).
      In portrait a tablet is too narrow for the 400px side panel (it left the
      page a strip) and the phone's sheet covered 72% of the worksheet — the
@@ -2159,11 +2198,12 @@
        `--dock-h` is the panel's height while it is open (0 when closed). */
     /* `body` in front: each box's own phone rule comes later in the sheet. */
     body #liveOrbFloat { bottom: calc(var(--dock-h, 0px) + 18px); }
-    body #liveSubs { bottom: calc(var(--dock-h, 0px) + 16px); }
-    body #workStep { right: 16px; bottom: calc(var(--dock-h, 0px) + 16px); }
-    body #voiceBar { bottom: calc(var(--dock-h, 0px) + 16px); }
+    /* With the panel closed, "Open control panel" is what they stand on. */
+    body #liveSubs { bottom: calc(max(var(--dock-h, 0px) + 16px, 78px) + var(--kb, 0px)); }
+    body #workStep { right: 16px; bottom: calc(max(var(--dock-h, 0px) + 16px, 78px) + var(--kb, 0px)); }
+    body #voiceBar { bottom: calc(max(var(--dock-h, 0px) + 16px, 78px) + var(--kb, 0px)); }
     body #kwQuiz, body #mthPad {
-      bottom: calc(var(--dock-h, 0px) + 16px);
+      bottom: calc(max(var(--dock-h, 0px) + 16px, 78px) + var(--kb, 0px));
       max-height: min(560px, calc(var(--app-h, 100vh) - var(--dock-h, 0px) - 200px));
     }
     /* The pages have room to the bottom of their own pane now, not to a
@@ -2297,10 +2337,11 @@
      writes on with a stylus, and a box that swallowed a stroke would be far
      worse than no subtitles. */
   #liveSubs {
-    position: fixed; left: 50%; transform: translateX(-50%);
-    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    /* Over the PAGE: `--side-w` is the panel beside it, 0 when there is none. */
+    position: fixed; left: 16px; right: calc(16px + var(--side-w, 0px)); margin: 0 auto; width: fit-content;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px) + var(--kb, 0px));
     z-index: 95; display: none; pointer-events: none;
-    max-width: min(760px, calc(100% - 32px));
+    max-width: 760px;
     padding: 11px 20px; border-radius: 14px;
     background: rgba(118, 124, 132, .55);
     -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
@@ -2348,8 +2389,8 @@
      written on while it is open; the subtitle bar is lifted clear of it. */
   #kwQuiz {
     position: fixed; left: 24px; z-index: 96; display: none;
-    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-    width: min(460px, calc(100% - 48px)); max-height: min(70vh, 560px); overflow-y: auto;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px) + var(--kb, 0px));
+    width: min(460px, calc(100% - 48px)); max-height: min(70vh, 560px, calc(var(--app-h, 100vh) - 48px)); overflow-y: auto;
     background: var(--bg); border: 1px solid var(--accent-deep); border-radius: var(--radius);
     box-shadow: var(--shadow-modal); padding: 18px 20px 16px;
   }
@@ -2379,7 +2420,7 @@
   .hintQuizLine { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; font-size: 0.8rem; }
   @media (max-width: 900px) {
     /* A bottom sheet over the page, clear of the 💬 button. */
-    #kwQuiz { left: 12px; right: 12px; width: auto; bottom: calc(78px + env(safe-area-inset-bottom, 0px)); padding: 14px 16px 12px; }
+    #kwQuiz { left: 12px; right: 12px; width: auto; bottom: max(calc(78px + env(safe-area-inset-bottom, 0px)), calc(var(--kb, 0px) + 10px)); padding: 14px 16px 12px; }
     .kwqSentence { font-size: 0.95rem; }
   }
   @media print { #kwQuiz { display: none !important; } }
@@ -2389,8 +2430,8 @@
      open, and the subtitle bar is lifted clear of whichever box it is. */
   #mthPad {
     position: fixed; left: 24px; z-index: 96; display: none;
-    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-    width: min(470px, calc(100% - 48px)); max-height: min(72vh, 600px); overflow-y: auto;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px) + var(--kb, 0px));
+    width: min(470px, calc(100% - 48px)); max-height: min(72vh, 600px, calc(var(--app-h, 100vh) - 48px)); overflow-y: auto;
     background: var(--bg); border: 1px solid var(--accent-deep); border-radius: var(--radius);
     box-shadow: var(--shadow-modal); padding: 18px 20px 16px;
   }
@@ -2463,7 +2504,7 @@
   .hintMathLine { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; font-size: 0.8rem; }
   @media (max-width: 900px) {
     /* A bottom sheet over the page, clear of the 💬 button. */
-    #mthPad { left: 12px; right: 12px; width: auto; bottom: calc(78px + env(safe-area-inset-bottom, 0px)); padding: 14px 16px 12px; }
+    #mthPad { left: 12px; right: 12px; width: auto; bottom: max(calc(78px + env(safe-area-inset-bottom, 0px)), calc(var(--kb, 0px) + 10px)); padding: 14px 16px 12px; }
     .mthPalLabel { width: 100%; }
     /* A finger, not a pencil: the keys go back to the size they were. */
     .mthKey { min-width: 36px; min-height: 36px; padding: 4px 8px; font-size: 1rem; }
@@ -2471,6 +2512,30 @@
     .mthTotal { margin-left: 66px; }
   }
   @media print { #mthPad { display: none !important; } }
+  /* ▤ ON A PHONE THE WORKING LINE AND THE PANEL SHARE THE SCREEN. The box
+     used to be laid over the panel, on top of End session, Mute and the Ask
+     box. Now it is the foot of one sheet: the box at the bottom, the panel
+     standing on it, and the page above both. `floatBoxLayout` decides which:
+       padUp      the two are stacked
+       padBeside  a phone held sideways: the box on the left, the panel right
+       padAlone   the keyboard leaves room for one, and it is the box in use
+       padAway    …or the one in use is the panel's own Ask box */
+  body:is(.padUp, .padAlone, .padBeside) :is(#kwQuiz, #mthPad) {
+    left: 0; right: 0; bottom: var(--kb, 0px); border-radius: 0; border-width: 1px 0 0; box-shadow: none;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); max-height: min(46vh, calc(var(--app-h, 100vh) - 8px));
+  }
+  body.padAlone :is(#kwQuiz, #mthPad) { max-height: calc(var(--app-h, 100vh) - 8px); border-radius: 18px 18px 0 0; }
+  body.padUp #buddy { bottom: calc(var(--pad-h, 0px) + var(--kb, 0px)); height: auto; max-height: min(46vh, calc(var(--app-h, 100vh) - var(--pad-h, 0px) - 120px)); }
+  body.padAlone #buddy { display: none; }
+  body.padAway :is(#kwQuiz, #mthPad) { visibility: hidden; }
+  body.padBeside :is(#kwQuiz, #mthPad) { right: 50%; top: auto; max-height: calc(var(--app-h, 100vh) - 48px); border-radius: 0 18px 0 0; }
+  body.padBeside #buddy { left: 50%; border-radius: 18px 0 0 0; }
+  body.padUp #pane-live :is(h3, p:not(#liveStatus), .liveOrb, .liveVisual, #liveTranscript) { display: none; }
+  /* Room for both: the panel's own heading goes, and its ✕ joins the tabs. */
+  body.padUp #buddy .buddyHead { position: absolute; right: 8px; top: 14px; z-index: 2; padding: 0; background: none; border: 0; }
+  body.padUp #buddy .buddyHead > :not(#buddyClose) { display: none; }
+  body.padUp #buddy .buddyTabs { margin-right: 60px; }
+  body.padUp #buddy .buddyBody { padding-bottom: 12px; }
   .buddyTabs .bTab { min-width: 0; padding-left: 7px; padding-right: 7px; }
 
   /* =====================================================================
@@ -3032,7 +3097,7 @@
             <button class="btn btnSm btnGhost" id="buddyClose" type="button" aria-label="Close control panel" title="Close control panel">✕</button>
           </div>
           <div class="buddyTabs">
-            <button class="bTab on" data-bpane="hints">💡 Hints</button>
+            <button class="bTab on" data-bpane="hints" aria-pressed="true">💡 Hints</button>
             <button class="bTab" data-bpane="marking">✅ Marking</button>
             <button class="bTab" data-bpane="chat">💬 Ask</button>
             <button class="bTab" data-bpane="live">🎧 Live</button>
@@ -6124,6 +6189,7 @@ var lineDash = 'solid';     // 'solid' | 'dashed' | 'dotted'
 var lineHeads = 'end';      // 'none' | 'end' | 'both' — see annHeads()
 var selectedId = null;
 var editingId = null;       // the text box being typed in
+var textEdit = null;        // …the undo step waiting for it, and the words it began with (null = a new box)
 var dirty = false;
 var annIdCounter = 0;
 /* Bumped every time a different worksheet is opened. A hint or a marking run
@@ -6133,6 +6199,7 @@ var annIdCounter = 0;
 var wsEpoch = 0;
 
 var PEN_COLORS = ['#1A1A1A', '#E53935', '#1E88E5', '#43A047', '#FB8C00', '#8E24AA'];
+var PEN_COLOR_NAMES = ['Black', 'Red', 'Blue', 'Green', 'Orange', 'Purple'];
 
 function newAnnId() { return 'a' + Date.now().toString(36) + (annIdCounter++); }
 
@@ -6227,28 +6294,58 @@ function pathFromPoints(pts) {
 }
 
 /* ================= Undo / redo ================= */
-function snapshot() { return JSON.stringify(annotations); }
+/* A STEP HOLDS THE WRITING, NEVER THE PHOTOS. Every stroke used to put a full
+   copy of every pasted photo on the stack, so ten photos and a page of
+   writing was hundreds of megabytes and the iPad threw the tab away. A
+   picture's data is kept ONCE, in `undoPics`, and a step only says which. */
+var undoPics = [];
+var UNDO_PIC = '\u0001pic:';
+function snapshotOf(list) {
+  return JSON.stringify(list.map(function (a) {
+    if (a.type !== 'image' || typeof a.src !== 'string' || a.src.length < 200) return a;
+    var i = undoPics.indexOf(a.src);
+    if (i < 0) i = undoPics.push(a.src) - 1;
+    return Object.assign({}, a, { src: UNDO_PIC + i });
+  }));
+}
+function snapshot() { return snapshotOf(annotations); }
+function snapshotRead(snap) {
+  var list = JSON.parse(snap);
+  list.forEach(function (a) {
+    if (a.type === 'image' && typeof a.src === 'string' && a.src.indexOf(UNDO_PIC) === 0) {
+      a.src = undoPics[Number(a.src.slice(UNDO_PIC.length))];
+    }
+  });
+  return list;
+}
 function pushUndo(snap) {
-  undoStack.push(snap !== undefined ? snap : snapshot());
+  var step = snap !== undefined ? snap : snapshot();
+  // Something else is being changed while an answer is being typed: the
+  // typing's own step goes down first, or undoing would play them backwards.
+  if (textEdit && textEdit.snap !== null) { undoStack.push(textEdit.snap); textEdit.snap = null; }
+  undoStack.push(step);
   if (undoStack.length > 100) undoStack.shift();
   redoStack = [];
 }
 function undo() {
+  commitActiveTextEdit();
   if (!undoStack.length) return;
   redoStack.push(snapshot());
-  annotations = JSON.parse(undoStack.pop());
+  annotations = snapshotRead(undoStack.pop());
   afterHistoryChange();
 }
 function redo() {
+  commitActiveTextEdit();
   if (!redoStack.length) return;
   undoStack.push(snapshot());
-  annotations = JSON.parse(redoStack.pop());
+  annotations = snapshotRead(redoStack.pop());
   afterHistoryChange();
 }
 function afterHistoryChange() {
   cancelStaleGesture();
   if (selectedId && !annotations.some(function (a) { return a.id === selectedId; })) selectedId = null;
   editingId = null;
+  textEdit = null;
   renderAllOverlays();
   setDirty(true);
 }
@@ -6287,8 +6384,11 @@ async function loadPdf(bytes, name) {
   annotations = [];
   undoStack = [];
   redoStack = [];
+  undoPics = [];
+  wsSpot = null; wsSpotPut = null; wsRoomSet(0);
   selectedId = null;
   editingId = null;
+  textEdit = null;
   hints = [];
   marking = { items: [], runAt: null, running: false };
   chat = [];
@@ -6461,10 +6561,76 @@ function zoomBy(factor) {
 }
 function fitWidth() {
   if (!pages.length) return;
-  var avail = $('viewerArea').clientWidth - 48;
+  var area = $('viewerArea'), avail = area.clientWidth - 48;
+  // Read before the pages change size; a screen that has just turned has
+  // moved everything already, so there the last place read is the true one.
+  if (wsSpot && area.offsetWidth === wsArea.w) wsSpot = lessonView();
   scale = Math.min(4, Math.max(0.25, avail / pages[0].baseW));
   fittedWidth = true;
   applyScale();
+  wsSpotRestore();
+}
+
+/* THE PLACE ON THE PAPER IS KEPT. Turning an iPad re-fits the page, and the
+   scroll was left where it was in PIXELS, so a pupil on page 7 came round on
+   page 5. The point of the paper at the middle of the screen is remembered as
+   they scroll (`wsSpot`) and put back in the middle whenever the pages change
+   size: a turn, ⤢ Fit, or the panel opening beside a fitted page, which now
+   makes the page fit what is left instead of hiding its right-hand side.
+
+   The toolbar growing or losing a row (or a tutor card opening above the page)
+   moves the page itself up or down the screen, so the scroll follows it, and
+   at the very top, where there is nothing to scroll, a little room is left
+   above the first page: the line being written on stays under the pencil. */
+var wsSpot = null;                 // { page, x, y } in page units, null until they have scrolled
+var wsSpotPut = null;              // the scroll we set ourselves, which is not a new place
+var wsArea = { w: 0, top: 0 };     // the viewer's own width and top, as last seen
+function wsSpotRead() {
+  var area = $('viewerArea');
+  if (view !== 'ws' || !pages.length || !area.offsetWidth || area.offsetWidth !== wsArea.w) return;
+  if (wsSpotPut && Math.abs(area.scrollTop - wsSpotPut.top) < 2 && Math.abs(area.scrollLeft - wsSpotPut.left) < 2) return;
+  wsSpotPut = null;
+  wsSpot = lessonView();
+}
+function wsSpotRestore() {
+  if (!wsSpot) return;
+  var area = $('viewerArea');
+  lessonApplyView({ page: wsSpot.page, x: wsSpot.x, y: wsSpot.y, zoom: scale }, true);
+  wsSpotPut = { top: area.scrollTop, left: area.scrollLeft };
+}
+var wsAreaTimer = null;
+var wsRoom = 0;                    // that room above the first page
+function wsRoomSet(px) {
+  wsRoom = px;
+  $('pagesContainer').style.marginTop = px ? px + 'px' : '';
+}
+function wsAreaMoved() {
+  var area = $('viewerArea');
+  if (!area || view !== 'ws' || !pages.length || !area.offsetWidth) return;
+  var w = area.offsetWidth, top = area.getBoundingClientRect().top;
+  if (w !== wsArea.w) {
+    // Never under a pen that is down: wait for it to lift.
+    if (drawing || erasing || moving || resizingPic || nav.mode) {
+      clearTimeout(wsAreaTimer);
+      wsAreaTimer = setTimeout(wsAreaMoved, 200);
+      return;
+    }
+    wsRoomSet(0);
+    if (fittedWidth) fitWidth(); else wsSpotRestore();
+    wsArea = { w: w, top: top };
+  } else if (top !== wsArea.top) {
+    var by = top - wsArea.top, writing = drawing || undoStack.length;
+    wsArea.top = top;
+    if (by > 0 && (area.scrollTop > 0 || writing)) {
+      var given = Math.min(wsRoom, by);
+      if (given) wsRoomSet(wsRoom - given);
+      area.scrollTop += by - given;
+    } else if (by < 0) {
+      var taken = Math.min(area.scrollTop, -by);
+      if (-by > taken && writing) wsRoomSet(wsRoom - by - taken);
+      area.scrollTop -= taken;
+    }
+  }
 }
 
 /* =====================================================================
@@ -6753,7 +6919,9 @@ function renderOverlay(p) {
   var svg = p.svg;
   // Rebuilding the overlay throws away the node of the box being typed in —
   // and with it the caret, the focus and (on an iPad) the keyboard, mid-word.
-  // So that ONE node is lifted out before the rebuild and put back into it.
+  // So that ONE node is stepped over, never lifted out: put back, it came with
+  // its caret at the front (72 / 3 = 24 turned into "2472 / 3 =") and it broke
+  // a Chinese word off half-way through its pinyin.
   var keepId = editingId;
   var kept = keepId ? svg.querySelector('g[data-id="' + keepId + '"]') : null;
   /* 👉 The tutor's finger and ✍️ its working are left ATTACHED through the
@@ -6771,21 +6939,21 @@ function renderOverlay(p) {
   // zero for the rest of the session — and the blur backstop is then silently
   // dead, which is the hardest kind of dead to notice.
   try {
-    if (kept && kept.parentNode) kept.parentNode.removeChild(kept);
+    if (kept && !annotations.some(function (a) { return a.id === keepId && a.page === p.num; })) kept = null;
     Array.prototype.slice.call(svg.childNodes).forEach(function (n) {
-      if (tutorNodes.indexOf(n) === -1) svg.removeChild(n);
+      if (n !== kept && tutorNodes.indexOf(n) === -1) svg.removeChild(n);
     });
+    var under = kept;          // what is written before the box goes in under it
     annotations.forEach(function (a) {
       if (a.page !== p.num) return;
-      if (kept && a.id === keepId) { svg.appendChild(kept); return; }
-      svg.appendChild(annNode(a));
+      if (kept && a.id === keepId) { under = null; return; }
+      svg.insertBefore(annNode(a), under);
     });
   } finally {
     setTimeout(function () { if (overlayRebuilding > 0) overlayRebuilding--; }, 0);
   }
-  // Taking the node out of the document drops the focus even though the very
-  // same node goes back in. Put it back where it was, or the child carries on
-  // typing into nothing — and on an iPad the keyboard goes down with it.
+  // The focus stays with a node that was not moved. If a browser drops it all
+  // the same, put it back, or the child carries on typing into nothing.
   if (hadFocus && keptDiv && keptDiv.isConnected && document.activeElement !== keptDiv) {
     try { keptDiv.focus({ preventScroll: true }); } catch (e) { keptDiv.focus(); }
   }
@@ -6966,20 +7134,11 @@ function drawAnnsOnCtx(ctx, kx, ky, anns, pageNum) {
       var x = a.x * kx + ANN_TEXT_PAD_X * kx;
       var top = a.y * ky + ANN_TEXT_PAD_Y * ky;      // top of the first line box
       var maxW = Math.max(10, ((a.w || 200) - ANN_TEXT_PAD_X * 2) * kx);
-      String(a.text || '').split('\n').forEach(function (para) {
-        var line = '';
-        para.split(/\s+/).forEach(function (w) {
-          if (!w) return;
-          var t = line ? line + ' ' + w : w;
-          if (ctx.measureText(t).width > maxW && line) {
-            ctx.fillText(line, x, top + half + asc);
-            line = w;
-            top += lineH;
-          } else {
-            line = t;
-          }
-        });
-        ctx.fillText(line, x, top + half + asc);
+      var lines = annSeenLines(a) ||
+        annWrapText(a.text, maxW, function (t) { return ctx.measureText(t).width; });
+      lines.forEach(function (line) {
+        line = line.replace(/\s+$/, '');
+        if (line) ctx.fillText(line, x, top + half + asc);
         top += lineH;
       });
     } else if (a.type === 'image') {
@@ -6992,6 +7151,75 @@ function drawAnnsOnCtx(ctx, kx, ky, anns, pageNum) {
     }
     ctx.restore();
   });
+}
+
+/* THE LINES OF A TYPED ANSWER, AS THE SCREEN BROKE THEM. This used to split
+   at spaces and nowhere else, so a Chinese answer, which has none, was drawn
+   as one long line and ran off the paper: cut on the printed sheet and cut in
+   the picture the marking reads. So the BROWSER is asked. The words are laid
+   out once more, out of sight, at the box's own width and size, and read back
+   line by line. Remembered, because a page is composited again and again. */
+var annRuler = null, annLinesSeen = {}, annLinesCount = 0;
+function annSeenLines(a) {
+  var text = String(a.text || ''), fs = a.fontSize || 16, w = Math.max(a.w || 0, 40);
+  var key = fs + '|' + w + '|' + text;
+  if (Object.prototype.hasOwnProperty.call(annLinesSeen, key)) return annLinesSeen[key];
+  var out = null;
+  try {
+    if (!annRuler || !annRuler.isConnected) {
+      annRuler = document.createElement('div');
+      annRuler.setAttribute('aria-hidden', 'true');
+      // In step with `.annText`, letter for letter.
+      annRuler.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;z-index:-1;' +
+        'box-sizing:border-box;letter-spacing:normal;white-space:pre-wrap;word-break:break-word;line-height:' +
+        ANN_TEXT_LINE + ';padding:' + ANN_TEXT_PAD_Y + 'px ' + ANN_TEXT_PAD_X + 'px;font-family:' + ANN_TEXT_FONT;
+      document.body.appendChild(annRuler);
+    }
+    annRuler.style.width = w + 'px';
+    annRuler.style.fontSize = fs + 'px';
+    annRuler.textContent = text;
+    var node = annRuler.firstChild, range = document.createRange(), lines = [''], top = null, measured = false;
+    for (var i = 0; node && i < text.length;) {
+      var ch = String.fromCodePoint(text.codePointAt(i)), end = i + ch.length;
+      if (ch === '\n') { lines.push(''); top = null; i = end; continue; }
+      range.setStart(node, i); range.setEnd(node, end);
+      var r = range.getClientRects()[0];
+      if (r && r.height > 0) {
+        measured = true;
+        if (top !== null && r.top - top > fs * 0.5) { lines.push(''); top = r.top; }
+        if (top === null) top = r.top;
+      }
+      lines[lines.length - 1] += ch;
+      i = end;
+    }
+    annRuler.textContent = '';
+    if (measured || !text.trim()) out = lines;
+  } catch (e) { out = null; }
+  if (!out) return null;                     // nothing to measure with: annWrapText does it
+  if (annLinesCount > 400) { annLinesSeen = {}; annLinesCount = 0; }
+  annLinesSeen[key] = out; annLinesCount++;
+  return out;
+}
+/* The same rules in plain arithmetic, for a browser that measures nothing:
+   spaces are kept, Chinese may break after any character but never before a
+   full stop or a comma, and a word wider than the box is broken inside. */
+function annWrapText(text, maxW, width) {
+  var out = [];
+  String(text || '').split('\n').forEach(function (para) {
+    var line = '';
+    var bits = para.match(/\s+|[（「『【《“‘]*[\u2E80-\u9FFF\uF900-\uFAFF\uFF01-\uFF60][、，。！？；：）」』】》”’]*|[^\s\u2E80-\u9FFF\uF900-\uFAFF\uFF01-\uFF60]+/g) || [];
+    bits.forEach(function (bit) {
+      if (/^\s/.test(bit) || width(line + bit) <= maxW) { line += bit; return; }
+      if (line) { out.push(line); line = ''; }
+      if (width(bit) <= maxW) { line = bit; return; }
+      Array.from(bit).forEach(function (ch) {
+        if (line && width(line + ch) > maxW) { out.push(line); line = ''; }
+        line += ch;
+      });
+    });
+    out.push(line);
+  });
+  return out;
 }
 
 /* The whole page, with every annotation on it, as base64 JPEG (no data:
@@ -7257,10 +7485,12 @@ function appendDrawingSamples(e, p) {
 
 function setTool(t) {
   commitActiveTextEdit();
+  if (wsInkHidden) wsInkBack();
   tool = t;
   if (t !== 'select') { selectedId = null; renderAllOverlays(); }
   document.querySelectorAll('.toolBtn[data-tool]').forEach(function (b) {
     b.classList.toggle('active', b.getAttribute('data-tool') === t);
+    b.setAttribute('aria-pressed', b.getAttribute('data-tool') === t ? 'true' : 'false');
   });
   updateToolCursor();
   renderMicBtns();
@@ -7280,6 +7510,7 @@ function setColor(c) {
   color = c;
   document.querySelectorAll('#colorGroup .swatch').forEach(function (s) {
     s.classList.toggle('on', s.getAttribute('data-color') === c);
+    s.setAttribute('aria-pressed', s.getAttribute('data-color') === c ? 'true' : 'false');
   });
   if (selectedId) {
     var a = annotations.find(function (x) { return x.id === selectedId; });
@@ -7481,11 +7712,15 @@ function syncActiveTextEditValue() {
 function commitActiveTextEdit() {
   if (!editingId) return;
   syncActiveTextEditValue();
-  var id = editingId;
+  var id = editingId, began = textEdit;
   var a = annotations.find(function (x) { return x.id === id; });
   editingId = null;
+  textEdit = null;
   if (!a) { renderAllOverlays(); return; }
   // An empty box is not an annotation — it is a tap that changed its mind.
+  // …and not an undo step either: only words that really changed are one.
+  var words = String(a.text || '').trim();
+  if (began && began.snap !== null && (began.text === null ? words : began.text !== a.text)) pushUndo(began.snap);
   if (!String(a.text || '').trim()) {
     annotations = annotations.filter(function (x) { return x.id !== id; });
   }
@@ -7639,8 +7874,51 @@ function textCaretDelta(p, div, pt) {
   return { dx: (wantX - caret.x) / kx, dy: (wantY - caret.mid) / ky };
 }
 
+/* 🅣 ON WORDS ALREADY TYPED OPENS THOSE WORDS. The tap used to start a second,
+   empty box on top of the first, so a typed answer could never be put right.
+   It is the WORDS that are asked, not the box: a box is wider than a short
+   answer, and a number written beside it is a new answer. */
+function typedTextAt(p, cx, cy) {
+  for (var i = annotations.length - 1; i >= 0; i--) {
+    var a = annotations[i];
+    if (a.type !== 'text' || a.page !== p.num) continue;
+    var div = p.svg.querySelector('g[data-id="' + a.id + '"] .annText');
+    if (!div || !div.firstChild) continue;
+    var range = document.createRange();
+    range.selectNodeContents(div);
+    var on = Array.prototype.some.call(range.getClientRects(), function (r) {
+      return cx >= r.left - 6 && cx <= r.right + 6 && cy >= r.top - 4 && cy <= r.bottom + 4;
+    });
+    if (on) return a;
+  }
+  return null;
+}
+function editTextBox(p, a, cx, cy) {
+  textEdit = { snap: snapshot(), text: a.text };
+  editingId = a.id;
+  selectedId = a.id;
+  // The words' own node, made writable where it stands.
+  var div = p.svg.querySelector('g[data-id="' + a.id + '"] .annText');
+  div.contentEditable = 'true';
+  bindTextEditNode(div, a.id);
+  renderOverlay(p);
+  div.focus({ preventScroll: true });
+  // The caret goes where the tap was, or to the end if the browser will not say.
+  var sel = window.getSelection(), at = null;
+  try {
+    if (document.caretRangeFromPoint) at = document.caretRangeFromPoint(cx, cy);
+    else if (document.caretPositionFromPoint) {
+      var c = document.caretPositionFromPoint(cx, cy);
+      if (c) { at = document.createRange(); at.setStart(c.offsetNode, c.offset); }
+    }
+  } catch (e) { at = null; }
+  if (!at || !div.contains(at.startContainer)) { at = document.createRange(); at.selectNodeContents(div); at.collapse(false); }
+  // `collapse`, never `removeAllRanges`: with no selection at all the box lets go of the focus.
+  if (sel) sel.collapse(at.startContainer, at.startOffset);
+}
+
 function startTextBox(p, pt) {
-  pushUndo();
+  textEdit = { snap: snapshot(), text: null };
   // The estimate first, so a browser that will not hand back a computed
   // style still lands within a pixel rather than half a line out.
   var x = pt.x - ANN_TEXT_PAD_X;
@@ -7878,7 +8156,7 @@ function cancelStaleGesture(restoreTouch) {
   }
   if (restoreTouch && (erasing || moving || resizingPic)) {
     var gesture = erasing || moving || resizingPic;
-    annotations = JSON.parse(gesture.snap);
+    annotations = snapshotRead(gesture.snap);
     if (moving && moving.dragged && undoStack[undoStack.length - 1] === moving.snap) undoStack.pop();
     if (resizingPic && resizingPic.sized && undoStack[undoStack.length - 1] === resizingPic.snap) undoStack.pop();
     renderOverlay(gesture.page);
@@ -7925,7 +8203,7 @@ function commitTouchStrokeForNav() {
     : true;
   if (keep) {
     var before = annotations.filter(function (x) { return x.id !== an.id; });
-    pushUndo(JSON.stringify(before));
+    pushUndo(snapshotOf(before));
     setDirty(true);
   } else {
     annotations = annotations.filter(function (x) { return x.id !== an.id; });
@@ -8312,7 +8590,9 @@ function attachOverlayHandlers(p) {
 
     if (tool === 'text') {
       e.preventDefault();
-      startTextBox(p, pt);
+      var typed = typedTextAt(p, e.clientX, e.clientY);
+      if (typed) editTextBox(p, typed, e.clientX, e.clientY);
+      else startTextBox(p, pt);
       return;
     }
 
@@ -8446,7 +8726,7 @@ function attachOverlayHandlers(p) {
     // The undo entry is pushed at the END of the stroke, with the stroke
     // itself removed: one stroke is one undo step.
     var before = annotations.filter(function (x) { return x.id !== an.id; });
-    pushUndo(JSON.stringify(before));
+    pushUndo(snapshotOf(before));
     setDirty(true);
   }
   svg._finishGesture = endStroke;
@@ -11339,19 +11619,51 @@ function floatBoxLayout() {
     (kwQuiz.open && kq && kq.offsetHeight) ? kq.offsetHeight : 0,
     (mthPad.open && mp && mp.offsetHeight) ? mp.offsetHeight : 0
   );
-  var phone = (window.innerWidth || 1200) <= 900;
-  // 📐 Docked under the page (an iPad standing up), the boxes stand on the
-  // panel, so the subtitles go up from the panel's top, not the screen's foot.
-  var docked = typeof buddyDocked === 'function' && buddyDocked();
-  var up = !h ? '' : docked ? 'calc(var(--dock-h, 0px) + ' + (h + 28) + 'px)'
-    : 'calc(' + (h + (phone ? 90 : 36)) + 'px + env(safe-area-inset-bottom, 0px))';
-  if (subs) subs.style.bottom = up;
-  /* ✍️ THE STEP CHIP IS LIFTED WITH THE SUBTITLES, and only a phone needs
-     it: on a wide screen the chip stands in the right-hand corner and both
-     boxes stand in the left, so nothing is in anybody's way. On a phone they
-     go full width, and a chip buried under the maths pad is the one control
-     that fills the working in, unreachable. */
-  if (step) step.style.bottom = (h && phone) ? up : '';
+  var b = $('buddy'), root = document.documentElement, on = document.body && document.body.classList;
+  if (!b || !b.classList || !root || !root.style || !on || typeof buddyLayoutName !== 'function') return;
+  var kind = buddyLayoutName(), open = view === 'ws' && !b.classList.contains('closed');
+  var seen = appVisibleHeight(), wide = window.innerWidth || 1200, active = document.activeElement;
+  // ▤ On a phone the box and the panel share the screen. See the stylesheet.
+  var both = kind === 'sheet' && open && h > 0;
+  var beside = both && seen <= 500 && wide >= 600;
+  var room = seen - h, typing = !!(active && /^(TEXTAREA|INPUT)$/.test(active.tagName) && b.contains(active));
+  on.toggle('padBeside', beside);
+  on.toggle('padUp', both && !beside && room >= 300);
+  on.toggle('padAlone', both && !beside && room < 300 && !typing);
+  on.toggle('padAway', both && !beside && room < 300 && typing);
+  root.style.setProperty('--pad-h', h + 'px');
+  var side = kind === 'side' && open ? b.offsetWidth : 0;
+  root.style.setProperty('--side-w', side + 'px');
+
+  /* The chip and the subtitles stand on whatever is lowest and in their way:
+     the chip never on the panel's own buttons, the subtitles never on the
+     chip. `foot` is measured up from the bottom of what can be seen. */
+  var stepOn = step && !step.hidden, stepW = stepOn ? step.offsetWidth : 0, stepH = stepOn ? step.offsetHeight : 0;
+  var area = wide - side, foot, stepAt, subsAt;
+  if (kind === 'side') {
+    foot = h ? h + 36 : 24;
+    stepAt = h && area - 494 < stepW + 40 ? foot : 24;       // the box is 470 wide, 24 from the left
+    subsAt = foot;
+  } else {
+    if (kind === 'dock') foot = Math.max((open ? b.offsetHeight : 0) + 16, 78) + (h ? h + 12 : 0);
+    else if (beside) foot = h + 12;
+    else if (open && !on.contains('padAlone')) foot = seen - b.getBoundingClientRect().top + 12;
+    else foot = h ? h + (open ? 12 : 90) : 78;
+    stepAt = subsAt = foot;
+  }
+  // A small phone with the working line up has no room for the chip as well. It
+  // is back when the line is closed.
+  var tight = both && seen - foot < 150;
+  if (step) step.style.visibility = tight ? 'hidden' : '';
+  if (tight) stepOn = false;
+  if (stepOn && subsAt < stepAt + stepH + 10 && subsAt + 60 > stepAt &&
+      area / 2 + Math.min(760, area - 32) / 2 > area - stepW - 36) subsAt = stepAt + stepH + 10;
+  var from = function (px) { return 'calc(' + Math.round(px) + 'px + env(safe-area-inset-bottom, 0px) + var(--kb, 0px))'; };
+  if (subs) subs.style.bottom = from(subsAt);
+  if (step) {
+    step.style.bottom = from(stepAt);
+    step.style.right = side ? side + 24 + 'px' : '';
+  }
 }
 function kwQuizRender() {
   var box = $('kwQuiz');
@@ -13468,7 +13780,32 @@ function renderTutorWorkOn(p) {
    wait for an `<img>`, so a sheet printed the instant it is built comes out
    blank — the same lesson the mistake worksheet learned. Each page is
    rasterised, composited and decoded first. */
-var PRINT_MAX_SIDE = 1700;   // a page big enough to read 9pt print off paper
+var PRINT_MAX_SIDE = 2000;   // the long side of a printed page, in pixels: about 170 to the inch on A4
+
+/* One page for the printer, drawn afresh from the PDF at the printer's size.
+   The picture on the screen is as big as the screen, which on a phone is
+   half of what paper needs. PRINT FOLLOWS THE SCREEN: with 👁 Workings off it
+   is the clean paper. The screen's own picture is still the way back. */
+async function printPageData(p) {
+  var c = document.createElement('canvas');
+  try {
+    var vp = p.page.getViewport({ scale: PRINT_MAX_SIDE / Math.max(p.baseW, p.baseH) });
+    c.width = Math.max(1, Math.floor(vp.width));
+    c.height = Math.max(1, Math.floor(vp.height));
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, c.width, c.height);
+    if (p.renderTask) { try { await p.renderTask.promise; } catch (e) {} }
+    await p.page.render({ canvasContext: ctx, viewport: vp }).promise;
+    if (!wsInkHidden) drawAnnsOnCtx(ctx, c.width / p.baseW, c.height / p.baseH, annotations, p.num);
+    return c.toDataURL('image/jpeg', 0.92).split(',')[1] || null;
+  } catch (e) {
+    console.warn('🖨 Page ' + p.num + ' could not be drawn afresh, so the screen\'s picture is printed', e);
+    if (wsInkHidden) throw e;       // …which has the workings on it
+    await ensurePageRaster(p);
+    return compositeJpeg(p, PRINT_MAX_SIDE, 0.92);
+  } finally { c.width = 0; c.height = 0; }
+}
 
 function printKeyAllowed() {
   return !keyLocked() || isAdmin(currentUser);
@@ -13496,8 +13833,7 @@ async function printWorksheet(withKey) {
   try {
     for (var i = 0; i < wanted.length; i++) {
       var p = wanted[i];
-      await ensurePageRaster(p);
-      var data = compositeJpeg(p, PRINT_MAX_SIDE, 0.92);
+      var data = await printPageData(p);
       if (!data) continue;
       var img = document.createElement('img');
       img.className = 'printPage';
@@ -13529,6 +13865,7 @@ function openPrintModal() {
     : can
       ? n + ' page' + (n === 1 ? ' is' : 's are') + ' marked as the answer key.'
       : keyLockedNote();
+  if (wsInkHidden) note.textContent = 'Workings are off, so the clean paper prints. ' + note.textContent;
   $('printPlain').textContent = '🖨 Print the worksheet' +
     (printHasKeyPages() ? ' (' + studentPages().length + ' page' + (studentPages().length === 1 ? '' : 's') + ')' : '');
   $('printModal').classList.add('open');
@@ -13590,6 +13927,7 @@ async function practiseAgain() {
   attempts = (parseInt(attempts, 10) || 1) + 1;
   selectedId = null;
   editingId = null;
+  textEdit = null;
 
   tutorMarksClear();       // the hints have gone, so their finger and working go too
   renderAllOverlays();     // takes the hint pins off with the ink
@@ -20923,6 +21261,13 @@ function wsInkSet(hidden) {
   }
 }
 
+/* A pen that leaves nothing on the page reads as a broken pen. So picking up
+   a tool, or writing on the page, while the workings are off brings them back. */
+function wsInkBack() {
+  wsInkSet(false);
+  toast('Your workings are showing again, so you can write.', 3600);
+}
+
 /* ---- Accounts ---- */
 function wbAuthChanged() {
   var uid = currentUser ? currentUser.uid : '';
@@ -20959,6 +21304,11 @@ function wbBind() {
   }).observe($('wbTargetModal'), { attributes: true, attributeFilter: ['class'] });
   $('wsBoardBtn').addEventListener('click', function () { wbSnipStart(); });
   $('inkToggleBtn').addEventListener('click', function () { wsInkSet(!wsInkHidden); });
+  $('viewerArea').addEventListener('pointerdown', function (e) {
+    if (!wsInkHidden || e.button > 0 || !e.target.closest || !e.target.closest('.pageWrap')) return;
+    if (e.pointerType === 'touch' && stylusOnly && isDrawTool(tool)) return;   // a finger is scrolling
+    wsInkBack();
+  });
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden' && wb.inst && wb.id && wbDirty()) wbSaveNow();
   });
@@ -23237,9 +23587,11 @@ function appFitSync() {
   if (!vv || zoomed || !inner || inner - seen < 2) {
     root.style.removeProperty('--app-h');
     root.style.removeProperty('--kb');
+    root.classList.remove('kbUp');
   } else {
     root.style.setProperty('--app-h', seen + 'px');
     root.style.setProperty('--kb', Math.max(0, Math.round(inner - seen - (vv.offsetTop || 0))) + 'px');
+    root.classList.toggle('kbUp', inner - seen > 60);
     // Safari scrolled the whole page up to show the box being typed in; the
     // app now fits above the keyboard, so put the page back where it was —
     // otherwise the header and the panel's tabs stay scrolled off the top.
@@ -23248,6 +23600,19 @@ function appFitSync() {
     }
   }
   buddyShareApply();
+  if (root.classList.contains('kbUp')) kbReveal();
+}
+/* What is being typed in is moved into what is left of its own window, or of
+   the page. Safari's own way of showing it is undone above, on purpose. */
+function kbReveal() {
+  var a = document.activeElement;
+  if (!a || !a.closest) return;
+  if (a.closest('.modalBack, .adv-modal-backdrop, #kwQuiz, #mthPad')) {
+    try { a.scrollIntoView({ block: 'nearest' }); window.scrollTo(0, 0); } catch (e) { /* it stays where it is */ }
+  } else if (a.classList && a.classList.contains('annText')) {
+    var area = $('viewerArea'), v = area.getBoundingClientRect(), r = a.getBoundingClientRect();
+    if (r.bottom > v.bottom - 16) area.scrollTop += Math.min(r.bottom - v.bottom + 32, r.top - v.top - 16);
+  }
 }
 function appFitSoon() {
   if (_appFitRaf) return;
@@ -23315,7 +23680,10 @@ function buddyGripBind() {
   // The panel opens, closes and is resized by things other than the handle
   // (a tab with a taller foot, the keyboard); the floats follow it.
   if (typeof ResizeObserver === 'function') {
-    try { new ResizeObserver(function () { buddyDockSync(); }).observe(document.getElementById('buddy')); } catch (e) { /* the share still applies */ }
+    try {
+      var floats = new ResizeObserver(function () { buddyDockSync(); });
+      ['buddy', 'kwQuiz', 'mthPad', 'workStep'].forEach(function (id) { if (document.getElementById(id)) floats.observe(document.getElementById(id)); });
+    } catch (e) { /* the share still applies */ }
   }
   appFitSync();
 })();
@@ -23357,6 +23725,7 @@ function showBuddyPane(pane) {
   }
   document.querySelectorAll('.bTab').forEach(function (b) {
     b.classList.toggle('on', b.getAttribute('data-bpane') === pane);
+    b.setAttribute('aria-pressed', b.getAttribute('data-bpane') === pane ? 'true' : 'false');
     if (studyUpdated()) b.setAttribute('aria-pressed', String(b.getAttribute('data-bpane') === pane));
   });
   document.querySelectorAll('.buddyPane').forEach(function (p) {
@@ -23560,6 +23929,7 @@ function renderBuddyFoot() {
     ta.id = 'chatInput';
     ta.rows = 1;
     ta.placeholder = picked ? 'Ask about this part…' : 'Ask Chung GPT anything…';
+    ta.setAttribute('aria-label', 'Ask Chung GPT');
     ta.addEventListener('input', function () {
       ta.style.height = 'auto';
       ta.style.height = Math.min(120, ta.scrollHeight) + 'px';
@@ -27610,6 +27980,7 @@ function pracRender(finished) {
   body.appendChild(lab);
   var ta = document.createElement('textarea');
   ta.id = 'pracAnswer';
+  ta.setAttribute('aria-label', 'Your answer');
   ta.className = 'pracAnswer';
   ta.rows = 3;
   ta.placeholder = drawn ? (drawn.drawFirst ? 'Anything to add to your drawing? (optional)' : 'Write it out again, or draw on the picture above…')
@@ -27810,12 +28181,16 @@ function printThis(el) {
     el.classList.remove('printMe');
     window.removeEventListener('afterprint', done);
   }
+  // Only ever one thing at a time, whatever the last one was waiting for.
+  document.querySelectorAll('.printMe').forEach(function (n) { n.classList.remove('printMe'); });
   el.classList.add('printMe');
   window.addEventListener('afterprint', done);
   window.print();
-  // `print()` blocks until the dialog closes almost everywhere; iOS Safari
-  // is the exception and fires afterprint instead. Both routes end here.
-  setTimeout(done, 800);
+  // `print()` blocks until the dialog closes almost everywhere. On an iPad it
+  // comes straight back while the preview is still being drawn, and taking the
+  // sheet away then printed a blank page: so it is `afterprint` that ends it,
+  // and the clock is only for a browser that never says so.
+  setTimeout(done, 120000);
 }
 
 async function mwsExport(ids, withKey) {
@@ -31210,6 +31585,7 @@ function applyWorksheetBody(body, w) {
   wsKey.manualShown = Array.isArray(k.manualShown) ? k.manualShown.filter(function (n) { return Number.isInteger(n) && n >= 1; }) : [];
   selectedId = null;
   editingId = null;
+  textEdit = null;
 }
 
 /* 📄 THE ONE PLACE THE OPEN PAPER'S NAME IS SET. `performSave` writes
@@ -31220,7 +31596,7 @@ function applyWorksheetBody(body, w) {
 function setWsTitle(name) {
   docName = String(name || '') || 'Untitled';
   var el = $('wsTitle');
-  if (el) el.textContent = docName;
+  if (el) { el.textContent = docName; el.title = docName; }
   return docName;
 }
 
@@ -39947,12 +40323,14 @@ window.addEventListener('pagehide', function () { stopLiveTutor(); });
 
 (function fillColors() {
   var g = $('colorGroup');
-  PEN_COLORS.forEach(function (c) {
+  PEN_COLORS.forEach(function (c, i) {
     var s = document.createElement('button');
     s.className = 'swatch' + (c === color ? ' on' : '');
     s.style.background = c;
     s.setAttribute('data-color', c);
-    s.title = 'Ink colour';
+    s.title = PEN_COLOR_NAMES[i] + ' ink';
+    s.setAttribute('aria-label', PEN_COLOR_NAMES[i] + ' ink');
+    s.setAttribute('aria-pressed', c === color ? 'true' : 'false');
     s.addEventListener('click', function () { setColor(c); });
     g.appendChild(s);
   });
@@ -40534,6 +40912,96 @@ function paperPickTake(p, btn) {
 $('gradeCancel').addEventListener('click', function () { $('gradeModal').classList.remove('open'); });
 $('gradeSave').addEventListener('click', saveGrade);
 $('pushCancel').addEventListener('click', function () { $('pushModal').classList.remove('open'); });
+/* =====================================================================
+   🪟 EVERY WINDOW TAKES THE KEYBOARD, AND GIVES IT BACK
+
+   Twenty-five `.modalBack` boxes, each opened by adding `open` in its own
+   place. None moved the focus in, so Tab went on walking through the page
+   behind and a screen reader said nothing at all. One observer does it for
+   all of them, the ones made later included:
+
+   • it is announced (role, aria-modal, named by its own heading);
+   • the focus goes to the window itself, never to a text box (that would put
+     an iPad's keyboard up), and never when the box has already placed it;
+   • the app behind is `inert`, and so is a window with another on top;
+   • closed, the focus goes back to the button that opened it.
+
+   Only `#app` and the windows are made inert. A teacher's call, a toast and
+   the other apps' own boxes stand over a window and must still be pressed.
+   ===================================================================== */
+var dialogStack = [];            // { el, back }, the top one last
+var dialogPressed = null;        // the last control pressed: Safari does not focus a button it taps
+function dialogTop() {
+  var open = document.querySelectorAll('.modalBack.open');
+  var last = dialogStack[dialogStack.length - 1];
+  return last && last.el.classList.contains('open') ? last.el : open[open.length - 1] || null;
+}
+function dialogClose(m) {
+  if (m.id === 'pracModal') pracClose();
+  else if (m.id === 'qpModal') qpClose();
+  else if (m.id === 'cropModal') $('cropCancel').click();
+  else if (m.id === 'lsModal') m.querySelector('.lsClose').click();
+  else m.classList.remove('open');
+}
+function dialogDress(m) {
+  var box = m.matches('[role]') ? m : m.querySelector('[role="dialog"], [role="alertdialog"]') || m;
+  if (!box.hasAttribute('role')) box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-modal', 'true');
+  if (box.hasAttribute('aria-label') || box.hasAttribute('aria-labelledby')) return;
+  var head = m.querySelector('.modalHead h2, h2, h3');
+  if (!head) return;
+  if (!head.id) head.id = m.id + 'Heading';
+  box.setAttribute('aria-labelledby', head.id);
+}
+function dialogSync() {
+  var shut = dialogStack.filter(function (d) { return !d.el.isConnected || !d.el.classList.contains('open'); });
+  dialogStack = dialogStack.filter(function (d) { return shut.indexOf(d) < 0; });
+  var at = document.activeElement, opened = null;
+  document.querySelectorAll('.modalBack.open').forEach(function (m) {
+    if (dialogStack.some(function (d) { return d.el === m; })) return;
+    dialogDress(m);
+    var back = at && at !== document.body && !m.contains(at) ? at : dialogPressed;
+    // One window that opened as another closed goes back to where the first came from.
+    shut.forEach(function (d) { if (back && d.el.contains(back)) back = d.back; });
+    dialogStack.push({ el: m, back: back });
+    opened = m;
+  });
+  if (!opened && !shut.length) return;
+  var top = dialogStack.length ? dialogStack[dialogStack.length - 1].el : null;
+  if (top) {
+    top.inert = false;
+    if (!top.contains(document.activeElement)) {
+      var last = shut[shut.length - 1], card = top.firstElementChild || top;
+      if (!opened && last && last.back && top.contains(last.back)) last.back.focus({ preventScroll: true });
+      else { if (!card.hasAttribute('tabindex')) card.tabIndex = -1; card.focus({ preventScroll: true }); }
+    }
+  }
+  $('app').inert = !!top;
+  dialogStack.forEach(function (d) { d.el.inert = d.el !== top; });
+  shut.forEach(function (d) { d.el.inert = false; });
+  if (!top && shut.length) {
+    var now = document.activeElement, give = shut[0].back;
+    if ((!now || now === document.body || shut.some(function (d) { return d.el.contains(now); })) &&
+        give && give.isConnected && give.checkVisibility && give.checkVisibility()) give.focus({ preventScroll: true });
+  }
+}
+(function dialogBind() {
+  if (typeof MutationObserver !== 'function') return;
+  var watch = new window.MutationObserver(function (list) {
+    list.forEach(function (r) {
+      Array.prototype.forEach.call(r.addedNodes || [], function (n) {
+        if (n.classList && n.classList.contains('modalBack')) watch.observe(n, { attributes: true, attributeFilter: ['class'] });
+      });
+    });
+    dialogSync();
+  });
+  document.querySelectorAll('.modalBack').forEach(function (m) { watch.observe(m, { attributes: true, attributeFilter: ['class'] }); });
+  watch.observe(document.body, { childList: true });
+  document.addEventListener('click', function (e) {
+    dialogPressed = (e.target.closest && e.target.closest('button, a, summary, select, input, textarea, [tabindex]')) || null;
+  }, true);
+})();
+
 /* 🗂 The shelf dialogs. Escape closes them with every other dialog through
    the one `.modalBack.open` sweep, so there is nothing to add there. */
 $('shelfNameCancel').addEventListener('click', function () {
@@ -40638,12 +41106,14 @@ $('buddyFab').addEventListener('click', function () {
 });
 
 $('viewerArea').addEventListener('scroll', scheduleRaster, { passive: true });
+$('viewerArea').addEventListener('scroll', wsSpotRead, { passive: true });
+if (typeof ResizeObserver === 'function') new window.ResizeObserver(wsAreaMoved).observe($('viewerArea'));
 $('viewerArea').addEventListener('scroll', function () { fastTutorPrepareSoon(); }, { passive: true });
 /* ⏩ When the scrolling STOPS, the pages behind them are marked ahead — kept,
    never shown, until they press Mark (see MARKING AHEAD). */
 $('viewerArea').addEventListener('scroll', function () { premarkSoon(); }, { passive: true });
 window.addEventListener('resize', function () {
-  if (fittedWidth) fitWidth();
+  wsAreaMoved();
   scheduleRaster();
   syncHintPinSizes();
 });
@@ -40696,9 +41166,10 @@ document.addEventListener('keydown', function (e) {
     // 📂 The side bar closes first when it is the top thing — a dialog
     // over it is closed before it, by the sweep below.
     if (filesState.open && !document.querySelector('.modalBack.open')) { filesClose(); return; }
-    document.querySelectorAll('.modalBack.open:not(#onboardModal):not(.freshBusy):not(.delBusy):not(#delModal)').forEach(function (m) {
-      m.classList.remove('open');
-    });
+    // One window at a time, the top one first, each through its own way out:
+    // taking the class off ▶ Practise left the practice running behind it.
+    var top = dialogTop();
+    if (top && top.matches('.modalBack.open:not(#onboardModal):not(.freshBusy):not(.delBusy):not(#delModal)')) dialogClose(top);
     commitActiveTextEdit();
     return;
   }
@@ -40709,6 +41180,14 @@ document.addEventListener('keydown', function (e) {
   // that wants a fatter pen is on the page, not in the toolbar.
   // ⏺ Shift+R opens Record a video solution — the teacher's, on their own worksheet.
   if (e.shiftKey && e.key.toLowerCase() === 'r' && lessonTeacher()) { e.preventDefault(); lessonOpen(); return; }
+  // Delete takes off the one thing that is selected. Never a locked picture,
+  // and never from under a window that is open over the page.
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId && !editingId &&
+      !document.querySelector('.modalBack.open, .msFloat.open')) {
+    e.preventDefault();
+    if (!annLockedId(selectedId)) removePictureAnn(selectedId);
+    return;
+  }
   if (e.key === '[') { e.preventDefault(); nudgeAnnSize(-1); return; }
   if (e.key === ']') { e.preventDefault(); nudgeAnnSize(1); return; }
   // `s` is the MODE, not a tool, so it is handled before the tool table.
@@ -40729,6 +41208,89 @@ window.addEventListener('beforeunload', function (e) {
     e.returnValue = '';
   }
 });
+
+/* ⋯ THE HEADER IS ONE ROW. See the stylesheet for what each step of `data-fold`
+   gives up. The buttons themselves are MOVED into ⋯ More, never copied, so
+   their listeners, their counts and who may see them all go with them, and a
+   button that is hidden in the row is hidden in the menu. The new look has a
+   ⋯ of its own (study-ui.js), and calls `headerFitStop` first. */
+var headerFitStop = function () {};
+(function headerFitBind() {
+  var header = document.querySelector('#app > header');
+  if (!header || typeof MutationObserver !== 'function') return;
+  var LESSER = ['adventureNav', 'consultLogBtn', 'peopleBtn', 'notesBtn', 'engineBtn'], LAST = 'signOutBtn';
+  var slots = LESSER.concat(LAST).map(function (id) {
+    var button = $(id), slot = document.createComment(id);
+    button.before(slot);
+    return { id: id, button: button, slot: slot };
+  });
+  var menu = document.createElement('div');
+  menu.className = 'moreMenu'; menu.id = 'moreMenu'; menu.hidden = true;
+  menu.innerHTML = '<button class="btn" id="moreBtn" type="button" aria-expanded="false" aria-controls="morePanel" aria-label="More" title="More">' +
+    '<span class="moreWord">More</span><svg class="uiIcon moreDots" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.4"/></svg></button>' +
+    '<div class="morePanel" id="morePanel" hidden></div>';
+  $('appsMenu').after(menu);
+  var more = menu.firstChild, panel = menu.lastChild, stopped = false, last = '';
+  function shown(n) { return !n.hidden && !n.classList.contains('hidden') && !n.hasAttribute('data-pwa-hidden'); }
+  function open(yes) { panel.hidden = !yes; more.setAttribute('aria-expanded', yes ? 'true' : 'false'); }
+  function place(fold) {
+    header.setAttribute('data-fold', fold);
+    slots.forEach(function (s) {
+      var inside = fold >= (s.id === LAST ? 4 : 2);
+      if (inside !== (s.button.parentNode === panel)) { if (inside) panel.appendChild(s.button); else s.slot.after(s.button); }
+    });
+    menu.hidden = !slots.some(function (s) { return s.button.parentNode === panel && shown(s.button); });
+    if (menu.hidden) open(false);
+  }
+  // What the row needs, with the name allowed to shrink to a readable stub.
+  function fits() {
+    var cs = getComputedStyle(header), need = 0, n = 0;
+    Array.prototype.forEach.call(header.children, function (c) {
+      if (c.classList.contains('centrePracticeBanner') || getComputedStyle(c).display === 'none') return;
+      var w = c.offsetWidth;
+      if (c.id === 'whoAmI') { if (!c.textContent) return; w = Math.min(c.scrollWidth, 116); }
+      if (c.id === 'brandHome') {
+        var words = c.querySelector('.brandText');
+        w = c.querySelector('.brandMark').offsetWidth;
+        if (getComputedStyle(words).display !== 'none') w += 11 + Math.max.apply(null, Array.prototype.map.call(words.children, function (x) { return x.scrollWidth; }));
+      }
+      if (w) { need += w; n++; }
+    });
+    return need + (parseFloat(cs.columnGap) || 0) * (n - 1) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) <= header.clientWidth;
+  }
+  function layout(force) {
+    if (stopped || !header.clientWidth) return;
+    var now = header.clientWidth + '|' + Array.prototype.map.call(header.querySelectorAll('.btn, #whoAmI, .brandText > div'), function (n) {
+      return n === more ? '' : n.id + (shown(n) ? ':' + n.textContent : '');
+    }).sort().join('|');
+    if (now === last && force !== true) return;
+    last = now;
+    var held = header.contains(document.activeElement) ? document.activeElement : null;
+    var fold = 0;
+    do place(fold); while (!fits() && ++fold <= 4);
+    more.classList.toggle('hasNews', slots.some(function (s) { return s.button.parentNode === panel && shown(s.button) && /·\s*\d/.test(s.button.textContent) && s.id === 'consultLogBtn'; }));
+    if (held && document.activeElement !== held && held.isConnected) held.focus({ preventScroll: true });
+    watch.takeRecords();
+  }
+  var watch = new window.MutationObserver(function () { layout(); });
+  watch.observe(header, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden', 'data-pwa-hidden'] });
+  window.addEventListener('resize', layout);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { layout(true); });
+  more.addEventListener('click', function () { open(panel.hidden); });
+  panel.addEventListener('click', function (e) { if (e.target.closest('button')) open(false); });
+  document.addEventListener('click', function (e) { if (!panel.hidden && !menu.contains(e.target)) open(false); }, true);
+  document.addEventListener('focusin', function (e) { if (!panel.hidden && !menu.contains(e.target)) open(false); });
+  menu.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || panel.hidden) return;
+    e.preventDefault(); e.stopPropagation(); open(false); more.focus();
+  });
+  headerFitStop = function () {
+    if (stopped) return;
+    stopped = true; watch.disconnect(); place(0); menu.remove(); header.removeAttribute('data-fold');
+    slots.forEach(function (s) { s.slot.remove(); });
+  };
+  layout();
+})();
 
 renderAuth();
 renderWorksheets();
