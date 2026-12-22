@@ -3821,7 +3821,8 @@ ok('level, subject and date are always in the bar once there is something to sor
    /mistSelect\(pickRow, 'Level', mistLevel/.test(html) && /mistSelect\(pickRow, 'Subject', mistSubject/.test(html) &&
    /mistSelect\(pickRow, 'Date added', mistDate/.test(html) && /if \(mistakes\.length > 1\) \{\s*mistSelect\(pickRow, 'Sort by'/.test(html));
 ok('tapping a tag on a card clears the level and date with the rest, or it could open on nothing',
-   (html.match(/mistAnyWhen\(\);/g) || []).length === 4);
+   (html.match(/mistAnyWhen\(\);/g) || []).length === 5, 'four on the cards and the bar, and one when somebody signs out');
+ok('the next pupil on the same iPad opens their own book on everything', /mcReset\(\);[\s\S]{0,160}mistAnyWhen\(\);\n  mistFilter = 'open'; mistSort = 'topic';/.test(html));
 ok('the card says when its question was added', /'Added ' \+ mistWhenText\(stampOf\(m\.createdAt\)\)/.test(html));
 
 // Back to the book the filter cases below were written against.
