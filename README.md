@@ -17,6 +17,11 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.106.1 — The PIN box lines up
+
+The class PIN box on the sign-in page stands in line with the words above it, and stays light and readable on a device
+set to dark mode.
+
 ## v1.106.0 — Quicker answers, and a quieter look
 
 **Marking shows each question as soon as it is marked.** A page used to appear only when its last question was done,
