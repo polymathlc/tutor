@@ -338,6 +338,21 @@ test('a class cannot be given a paper whose every page looks like a key until th
   assert.equal(result.ok, false); assert.match(result.reason, /every page looks like/); assert.equal(writes, 0);
 });
 
+/* 📌 A paper the teacher has left is checked behind the open one: same steps, its own PDF, pages and key (`options.on`). */
+test('a paper that is not on the screen is checked by the same rules and never touches the one that is', async () => {
+  const h = harness(2); h.c.wsKey.pages = [2]; const before = JSON.stringify(h.c.wsKey), drawn = [], cleaned = [];
+  const kinds = { 6: 'key', 5: 'key', 4: 'question' };
+  h.c.window.askGemini = async prompt => { const [, n, of] = prompt.match(/page (\d+) of (\d+)/); assert.equal(of, '6'); return JSON.stringify({ kind: kinds[n], confidence: 0.98 }); };
+  const key = { pages: [], manualShown: [], scanFound: [], scanUnsure: [], textFlagged: null, textMaybe: [] };
+  const source = { getPage: async n => ({ getViewport: ({ scale }) => ({ width: 600 * scale, height: 800 * scale }), render() { drawn.push(n); return { promise: Promise.resolve(), cancel() {} }; }, cleanup() { cleaned.push(n); } }) };
+  const pages = [1, 2, 3, 4, 5, 6].map(num => ({ num, page: { getTextContent: async () => ({ items: [] }) } }));
+  let waits = 0; const opt = { source, check() {}, ready: async () => { waits++; }, on: { key, pages, ink: [{ page: 5 }], locked: false } };
+  const found = await h.c.keyScanPdf(null, opt);
+  assert.deepEqual(plain(found), [6], 'a page written on is never put away'); assert.equal(found.scanComplete, true); assert.equal(found.scanBoundary, 4);
+  assert.deepEqual(drawn, [6, 5, 4]); assert.deepEqual(cleaned, drawn, 'each page gives its pictures back'); assert.equal(waits, 3);
+  assert.equal(JSON.stringify(h.c.wsKey), before); assert.deepEqual(h.renders, []);
+});
+
 test('manual shown pages and student handwriting survive automatic classification', async () => {
   const h = harness(6, { 6: 'key', 5: 'key', 4: 'key', 3: 'key' });
   h.c.wsKey.manualShown = [5]; h.c.annotations = [{ page: 4, text: 'student work' }];
