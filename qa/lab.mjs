@@ -177,7 +177,7 @@ export async function startLab() {
         if (!delegate) return null; const id = 'dlg_' + Date.now() + Math.random().toString(36).slice(2, 6);
         await lab.voice.send({ type: 'session.delegation.created', delegation: { id, target: 'client' } }); return id;
       },
-      say: text => lab.voice.send({ type: 'session.output_transcript.delta', delta: text }),
+      say: text => { const at = Date.now() - (lab.voice.calls.at(-1)?.at || Date.now()); return lab.voice.send({ type: 'session.output_transcript.delta', delta: text, start_ms: at, end_ms: at + 200 }); },
       // sound from the tutor, so the page's orb has something to hear
       talk: on => voicePage.evaluate(([i, o]) => calls[i]?.gain && (calls[i].gain.gain.value = o ? 0.4 : 0), [last(), on]),
       drop: () => voicePage.evaluate(i => calls[i]?.pc.close(), last()),

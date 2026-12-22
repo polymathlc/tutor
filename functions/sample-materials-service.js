@@ -13,6 +13,8 @@ const GUEST_SECONDS = 15 * 60;
 const QUESTION_LIMIT = 15;
 const IP_LIMIT = 25;
 const DAILY_LIMIT = 300;
+const REFUND_LIMIT = 60;                  // questions given back to one visitor because no answer came
+const GIVE_UP_MS = 2 * 60 * 60 * 1000;    // a five-minute call that would not close this long ago is long over
 class SampleError extends Error { constructor(status, code, message) { super(message); this.status = status; this.code = code; } }
 const hash = value => createHash('sha256').update(value).digest('hex');
 function subjectOf(body) { if (!['math', 'science'].includes(body?.subject)) throw new SampleError(400, 'invalid_subject', 'Choose Maths or Science.'); return body.subject; }
@@ -50,22 +52,34 @@ function createSampleRepository(db) {
       return { ...data, id: ref.id, liveExpiresAt: action === 'start' ? now + TRIAL_SECONDS * 1000 : data.liveExpiresAt };
     });
   }
+  // A question that got no answer is not one of the visitor's fifteen.
+  async function refund(guest) {
+    await db.runTransaction(async tx => { const ref = sessions.doc(guest.id), data = (await tx.get(ref)).data(), given = Number(data?.refunds) || 0;
+      if (data && data.questions > 0 && given < REFUND_LIMIT) tx.update(ref, { questions: data.questions - 1, refunds: given + 1 }); });
+  }
   async function activate(guest, sessionId) { await sessions.doc(guest.id).update({ sessionId, pending: false }); }
   async function recover(guest, sessionId) { await sessions.doc(guest.id).set({ subject: guest.subject, sessionId, pending: false, liveExpiresAt: guest.liveExpiresAt }, { merge: true }); }
   async function release(guest) { await sessions.doc(guest.id).update({ sessionId: null, pending: false, liveStarts: Math.max(0, guest.liveStarts || 0), liveExpiresAt: require('firebase-admin/firestore').FieldValue.delete() }); }
   async function find(token, subject) { if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) return null; const snap = await sessions.doc(hash(token)).get(); return snap.exists && snap.data().subject === subject ? { ...snap.data(), id: snap.id } : null; }
   async function clear(guest) { await sessions.doc(guest.id).update({ sessionId: null, pending: false, liveExpiresAt: require('firebase-admin/firestore').FieldValue.delete() }); }
   // A trial call whose close was not confirmed: due again at `at`, after the ones behind it.
-  async function retry(guest, at) { await sessions.doc(guest.id).update({ liveExpiresAt: at }); }
+  // `failed` and `since` are how often and from when, so that it is not asked for ever.
+  async function retry(guest, at, failed, since) { await sessions.doc(guest.id).update({ liveExpiresAt: at, closeFailed: failed, closeFailedAt: since }); }
   async function expired(now, limit = 50) { const snap = await sessions.where('liveExpiresAt', '<=', now).limit(limit).get(); return snap.docs.map(doc => ({ ...doc.data(), id: doc.id })); }
   async function publish(subject, worksheet) { await config.set({ sampleMaterials: { [subject]: { worksheet } } }, { mergeFields: [`sampleMaterials.${subject}.worksheet`] }); }
-  return { selected, open, use, activate, recover, release, find, clear, retry, expired, publish };
+  return { selected, open, use, refund, activate, recover, release, find, clear, retry, expired, publish };
 }
 function createSampleService({ auth, repository, liveProvider, teachProvider, questionService, bucket, now = Date.now, report = () => {} }) {
   async function close(guest) {
     if (guest.sessionId) {
       try { await liveProvider.close(guest.sessionId); }
-      catch (error) { try { await repository.retry(guest, now() + 60000); } catch { report('sample_close_retry_needed'); } throw error; }
+      catch (error) {
+        const failed = (Number(guest.closeFailed) || 0) + 1, since = Number(guest.closeFailedAt) || now();
+        if (now() - since > GIVE_UP_MS) { await repository.clear(guest); report('sample_close_given_up'); return; }   // nothing is left to close
+        // A minute, then two, then three… so one that hangs is not in front of every visitor.
+        try { await repository.retry(guest, now() + Math.min(failed, 60) * 60000, failed, since); } catch { report('sample_close_retry_needed'); }
+        throw error;
+      }
     }
     await repository.clear(guest);
   }
@@ -74,11 +88,11 @@ function createSampleService({ auth, repository, liveProvider, teachProvider, qu
      next visitor to any sample page closes a few expired calls beside their own
      request (never a stop: that one is a call being closed already). */
   const tidy = occasionally(async () => { await Promise.allSettled((await repository.expired(now(), 5)).map(close)); }, 20000, now);
-  async function publicAction(body, req) {
+  async function publicAction(body, req, abandoned) {
     const tidying = body.action === 'stop' ? null : tidy();
-    try { return await answer(body, req); } finally { if (tidying) await within(tidying, 1000); }
+    try { return await answer(body, req, abandoned); } finally { if (tidying) await within(tidying, 1000); }
   }
-  async function answer(body, req) {
+  async function answer(body, req, abandoned = () => false) {
     const subject = subjectOf(body);
     // The teacher-selected sample questions on the public pages (home page card,
     // Sample Materials tab) are always open: no guest session, no expiry, no
@@ -92,7 +106,8 @@ function createSampleService({ auth, repository, liveProvider, teachProvider, qu
       return { ...guest, worksheet: { id: worksheet.id, title: worksheet.title, pdfUrl: worksheet.pdfUrl, level: normalizeLevel(worksheet.level) || '' } };
     }
     // Stopping a paid call is possible even after the guest token expires.
-    if (body.action === 'stop') { const guest = await repository.find(body.token, subject); if (guest?.sessionId && guest.sessionId === body.sessionId) await close(guest); return { stopped: true }; }
+    // `pending`: a page closed while it was connecting never learned the call's name, only that it had asked for one.
+    if (body.action === 'stop') { const guest = await repository.find(body.token, subject); if (guest?.sessionId && (guest.sessionId === body.sessionId || body.pending === true)) await close(guest); return { stopped: true }; }
     if (!['ask', 'start'].includes(body.action)) throw new SampleError(400, 'invalid_action', 'Choose a valid sample activity.');
     if (body.action === 'ask') validateTeaching(body);
     if (body.action === 'start') validateSdp(body.sdp);
@@ -102,12 +117,17 @@ function createSampleService({ auth, repository, liveProvider, teachProvider, qu
     if (['ask', 'start'].includes(body.action) && (!validWorksheet(current, subject) || !known?.worksheetId || known.worksheetId !== current.id)) throw new SampleError(409, 'worksheet_changed', 'This worksheet has changed. Open the sample again.');
     const guest = await repository.use(body.token, subject, now(), body.action);
     if (body.action === 'ask') {
-      const text = await teachProvider.fresh({ ceiling: 'method', authority: { level: normalizeLevel(current.level), subject: subject === 'math' ? 'Maths' : 'Science', keyRows: [] } }, { message: body.message, page: body.page, image: body.image, workContext: body.working || '', history: body.history || [], grounding: [] });
+      let text;
+      try { text = await teachProvider.fresh({ ceiling: 'method', authority: { level: normalizeLevel(current.level), subject: subject === 'math' ? 'Maths' : 'Science', keyRows: [] } }, { message: body.message, page: body.page, image: body.image, workContext: body.working || '', history: body.history || [], grounding: [] }); }
+      catch (error) { try { await repository.refund(guest); } catch { report('sample_refund_failed'); } throw error; }
       return { text: String(text).slice(0, 2000) };
     }
     let session;
-    try { const config = sessionConfig({ worksheetLevel: normalizeLevel(current.level) }); config.instructions += `\nThis is a short public ${subject === 'math' ? 'Maths' : 'Science'} worksheet trial. Do not ask for student identity. Teach only from the delegated worksheet tutor.`;
-      session = await liveProvider.create(body.sdp, config); await repository.activate(guest, session.sessionId);
+    /* The page can be closed while the call is being made. Its answer then goes to
+       nobody, so nobody would ever end it: it is ended here. */
+    const stillThere = () => { if (abandoned()) throw new Error('The visitor has left.'); };
+    try { stillThere(); const config = sessionConfig({ worksheetLevel: normalizeLevel(current.level) }); config.instructions += `\nThis is a short public ${subject === 'math' ? 'Maths' : 'Science'} worksheet trial. Do not ask for student identity. Teach only from the delegated worksheet tutor.`;
+      session = await liveProvider.create(body.sdp, config); await repository.activate(guest, session.sessionId); stillThere();
       return { sessionId: session.sessionId, sdp: session.sdp, expiresAt: guest.liveExpiresAt, maxDurationSeconds: TRIAL_SECONDS };
     } catch (error) {
       const sessionId = session?.sessionId || error.sessionId;
@@ -132,6 +152,7 @@ function createSampleService({ auth, repository, liveProvider, teachProvider, qu
     return { worksheet };
   }
   function wrapper(action, admin = false) { return async (req, res) => {
+    let gone = false; res.on?.('close', () => { if (!res.writableFinished) gone = true; }); const abandoned = () => gone || Boolean(res.destroyed);
     res.set('Cache-Control', 'no-store'); res.set('Vary', 'Origin'); const origin = req.get('origin');
     if (!allowedOrigin(origin)) return res.status(403).json({ error: { code: 'origin_not_allowed', message: 'Open sample materials from Polymath Learning Centre.' } });
     res.set('Access-Control-Allow-Origin', origin); res.set('Access-Control-Allow-Methods', 'POST, OPTIONS'); res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
@@ -143,8 +164,8 @@ function createSampleService({ auth, repository, liveProvider, teachProvider, qu
       if (simpleCleanup) { if (req.rawBody?.length > 2048 || typeof body !== 'string') throw new SampleError(400, 'invalid_request', 'Send a valid cleanup request.'); try { body = JSON.parse(body); } catch { throw new SampleError(400, 'invalid_request', 'Send a valid cleanup request.'); } if (body?.action !== 'stop') throw new SampleError(400, 'invalid_request', 'Use JSON for sample activities.'); }
       if ((!simpleCleanup && !/^application\/json(?:;|$)/i.test(req.get('content-type') || '')) || !body || typeof body !== 'object' || Array.isArray(body)) throw new SampleError(400, 'invalid_request', 'Send a valid sample request.');
       if (req.rawBody?.length > (admin ? 15 * 1024 * 1024 : body.action === 'check' && body.subject === 'science' ? 8 * 1024 * 1024 : 2 * 1024 * 1024)) throw new SampleError(413, 'request_too_large', 'This sample request is too large.');
-      return res.status(200).json(await action(body, req));
-    } catch (error) { if (error instanceof SampleError || (Number.isInteger(error.status) && error.status >= 400 && error.status < 500 && typeof error.code === 'string')) return res.status(error.status).json({ error: { code: error.code, message: error.message } });
+      return res.status(200).json(await action(body, req, abandoned));
+    } catch (error) { if (abandoned()) return undefined; if (error instanceof SampleError || (Number.isInteger(error.status) && error.status >= 400 && error.status < 500 && typeof error.code === 'string')) return res.status(error.status).json({ error: { code: error.code, message: error.message } });
       report(admin ? 'sample_admin_request_failed' : 'sample_request_failed'); return res.status(503).json({ error: { code: 'sample_unavailable', message: 'Sample materials are unavailable just now. Please try again shortly.' } }); }
   }; }
   async function sweep() { const leases = await repository.expired(now()); let failures = 0; for (let i = 0; i < leases.length; i += 5) { const result = await Promise.allSettled(leases.slice(i, i + 5).map(close)); failures += result.filter(item => item.status === 'rejected').length; } if (failures) throw new Error('Some sample calls could not be closed.'); }

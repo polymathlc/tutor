@@ -69,3 +69,24 @@ test('admin upload publishes a server-generated download URL after successful PD
 test('failed publication removes the just-uploaded PDF and never reports success', async () => { const h = harness(); h.deps.repository.publish = async () => { throw new Error('unavailable'); }; const r = await h.request({ action: 'uploadWorksheet', subject: 'math', title: 'Example', pdfBase64: Buffer.from('%PDF-1.4\n%%EOF').toString('base64') }, { admin: true }); assert.equal(r.statusCode, 503); assert.deepEqual(h.calls.map(c => c[0]), ['auth', 'file', 'save', 'delete', 'report']); });
 test('malformed uploaded files cannot be stored', async () => { const h = harness(), r = await h.request({ action: 'uploadWorksheet', subject: 'science', title: 'Example', pdfBase64: Buffer.from('<script>alert(1)</script>').toString('base64') }, { admin: true }); assert.equal(r.statusCode, 400); assert.deepEqual(h.calls.map(c => c[0]), ['auth']); });
 test('CORS permits both website domains and rejects lookalikes before work', async () => { for (const origin of ['https://polymathlc.com.sg', 'https://www.polymathlc.com.sg', 'https://polymathlc.github.io', 'http://localhost:8080']) { const h = harness(), r = await h.request({}, { method: 'OPTIONS', headers: { origin } }); assert.equal(r.statusCode, 204); assert.equal(r.headers['Access-Control-Allow-Origin'], origin); assert.deepEqual(h.calls, []); } const h = harness(), r = await h.request({ action: 'initialize', subject: 'math' }, { headers: { origin: 'https://polymathlc.github.io.attacker.test' } }); assert.equal(r.statusCode, 403); assert.deepEqual(h.calls, []); });
+test('a page closed while its call is being made leaves no paid call behind', async () => {
+  const h = harness(); let gone; h.deps.liveProvider.create = async () => { h.calls.push(['create']); gone(); return { sessionId: 'live-1', sdp }; };
+  const headers = { origin: 'https://polymathlc.github.io', 'content-type': 'application/json' }, res = { set() { return this; }, status() { return this; }, json() { h.calls.push(['answered']); return this; }, send() { return this; }, on(_name, f) { gone = f; }, writableFinished: false };
+  await h.service.handler({ method: 'POST', body: { action: 'start', subject: 'math', token, sdp }, get: k => headers[k.toLowerCase()] }, res);
+  assert.deepEqual(h.calls.map(c => c[0]), ['use', 'create', 'activate', 'recover', 'close', 'clear']);
+});
+test('a page that never learned its call\'s name can still end it, and only its own', async () => {
+  const h = harness(); await h.request({ action: 'stop', subject: 'math', token, pending: true }); assert.deepEqual(h.calls.map(c => c[0]), ['close', 'clear']);
+  const other = harness(); other.deps.repository.find = async () => null; await other.request({ action: 'stop', subject: 'math', token: 'b'.repeat(64), pending: true }); assert.deepEqual(other.calls, []);
+});
+test('a question with no answer is given back, and an answered one is not', async () => {
+  const body = { action: 'ask', subject: 'math', token, message: 'Help', page: 1, image: 'data:image/jpeg;base64,AAAA' }, h = harness(); h.deps.repository.refund = async guest => h.calls.push(['refund', guest.id]);
+  await h.request(body); assert.equal(h.calls.some(c => c[0] === 'refund'), false); h.deps.teachProvider.fresh = async () => { throw new Error('down'); }; assert.equal((await h.request(body)).statusCode, 503); assert.deepEqual(h.calls.filter(c => c[0] === 'refund'), [['refund', 'hashed-token']]);
+});
+test('a close that keeps failing is asked less and less often, and given up two hours on', async () => {
+  const h = harness(); let now = 1000; const waits = []; h.deps.now = () => now; const service = createSampleService(h.deps), row = { id: 'x', sessionId: 'dead' }; let listed = true;
+  h.deps.liveProvider.close = async () => { throw new Error('no'); }; h.deps.repository.expired = async () => listed ? [{ ...row }] : []; h.deps.repository.clear = async () => { listed = false; };
+  h.deps.repository.retry = async (_guest, at, closeFailed, closeFailedAt) => { waits.push((at - now) / 60000); Object.assign(row, { closeFailed, closeFailedAt }); now = at; };
+  for (let i = 0; i < 100 && listed; i++) await service.sweep().catch(() => {});
+  assert.equal(listed, false); assert.deepEqual(waits.slice(0, 4), [1, 2, 3, 4]); assert.ok(waits.length < 25, waits.length);
+});
