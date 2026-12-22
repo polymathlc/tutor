@@ -1,0 +1,6 @@
+import { begin, ask, reply, fresh, said, words } from '../live-help.mjs';
+import { LINE } from '../voice-help.mjs';
+export async function whereIsIt(lab) {
+  for (const size of ['laptop', 'ipad']) { const { page } = await begin(lab, { size }); for (const y of [150, 300]) { await page.evaluate(() => { mthPad.lastLiveAt = 0; }); await fresh(lab); reply(lab, `[[focus p1 | 1 | 3 equal groups contain 72 beads]] [[work p1 520,${y} | 3 groups = 72 | 1 group = 72 ÷ 3 | 1 group = ?]] ` + LINE); const out = await ask(lab, page, ' is my working for question 1 right'); await lab.wait(500);
+    lab.note(size, y, out, await page.evaluate(() => { const g = document.querySelector('g[data-work]'), r = g && g.getBoundingClientRect(), p = pages[0].svg.getBoundingClientRect(); return { work: tutorWork, geom: tutorWork && tutorWorkGeom(tutorWork, pages[0].baseW, pages[0].baseH), base: [pages[0].baseW, pages[0].baseH], g: g && g.outerHTML.slice(0, 500), r: r && [r.x, r.y, r.width, r.height], svg: [p.x, p.y, p.width, p.height], n: document.querySelectorAll('g[data-work]').length }; })); await page.evaluate(() => mthClose()); await lab.wait(300); await lab.shot(page, 'where-' + size + y); await page.click('#workStep .btn').catch(() => {}); await lab.wait(400); await lab.shot(page, 'where-' + size + y + '-next'); } await page.context().close(); }
+}
