@@ -4531,7 +4531,8 @@ ok('a picture that will not load takes itself off the sheet',
 /* Getting it right is what the book is for, so a correct retry files it
    under Sorted — and it must be reversible, which is the card's own ↩︎. */
 ok('a correct retry clears the mistake',
-   /prac\.result\.verdict === 'correct'[\s\S]{0,400}setMistakeCleared\(m\.id, true\)/.test(html));
+   // pracFile: by the id it was asked under, so a mark that comes late still lands on its own question.
+   /function pracFile\([\s\S]{0,500}if \(verdict !== 'correct'\) return;[\s\S]{0,600}setMistakeCleared\(m\.id, true\)/.test(html));
 ok('a blank retry is never marked wrong',
    /if \(!mine && !drew\) \{\s*toast\(pen \? 'Have a go first/.test(html));
 ok('the answer is not on screen until the question has been answered',

@@ -119,6 +119,83 @@ test('summary counts what the list shows', () => {
   assert.deepEqual(s, { items: 4, pictures: 1, notes: 1, questions: 2, done: 1, strokes: 2 });
 });
 
+/* ---------------- two devices, one board ---------------- */
+const line = (id, x = 0) => ({ id, c: '#1f1f1f', w: 4, hl: 0, p: [x, 0, x + 10, 10] });
+const note = (id, text, o) => ({ id, t: 'note', x: 0, y: 0, w: 220, h: 150, text, ...o });
+const board = (strokes, items = [], o) => P.cleanBoard({ id: 'b', title: 'T', strokes, items, ...o });
+// What each device then holds, and what goes up.
+function meet(mine, theirs, base, opts) {
+  const m = P.merge(mine, theirs, base, opts), out = P.applyPatch({ ...mine, title: mine.title }, m.patch);
+  return { m, out, up: P.withGone(P.forSave(out), P.baseOf(theirs), m.gone), s: out.strokes.map(x => x.id), i: out.items.map(x => x.id), texts: out.items.map(x => x.text) };
+}
+test('merge: lines drawn on both devices are all kept', () => {
+  const was = board([line('a')]), r = meet(board([line('a'), line('mine')]), board([line('a'), line('t1'), line('t2')], [], { gone: [] }), P.baseOf(was));
+  assert.deepEqual(r.s.sort(), ['a', 'mine', 't1', 't2']);
+  assert.ok(r.m.took && r.m.extra);
+});
+test('merge: nothing new on either side is nothing to do', () => {
+  const was = board([line('a')], [note('n', 'x')]), r = P.merge(was, was, P.baseOf(was));
+  assert.ok(!r.took && !r.extra);
+  // A card measured taller on another screen is not a change.
+  assert.ok(!P.merge(board([line('a')], [note('n', 'x', { h: 400 })]), was, P.baseOf(was)).took);
+});
+test('merge: what was rubbed out on one device goes from the other, and stays gone', () => {
+  const was = board([line('a'), line('b')]);
+  const up = P.withGone(P.forSave(board([line('b')])), P.baseOf(was), []);
+  assert.deepEqual(up.gone, ['a']);
+  const r = meet(was, up, P.baseOf(was));
+  assert.deepEqual(r.s, ['b']);
+  assert.deepEqual(r.up.gone, ['a'], 'a third device hears of it too');
+  // …and mine, rubbed out here, does not come back from the cloud.
+  const mine = meet(board([line('b')]), was, P.baseOf(was));
+  assert.deepEqual(mine.s, ['b']); assert.ok(mine.m.extra); assert.deepEqual(mine.up.gone, ['a']);
+});
+test('merge: a line that is merely MISSING was overwritten (an older Study Buddy), and is put back', () => {
+  const was = board([line('a'), line('b')]), old = board([line('a'), line('c')]);     // no `gone`, no 'b'
+  const r = meet(was, old, P.baseOf(was));
+  assert.deepEqual(r.s.sort(), ['a', 'b', 'c']); assert.ok(r.m.extra);
+});
+test('merge: a line rubbed out and then brought back with undo is back everywhere', () => {
+  const gone = board([], [], { gone: ['a'] });
+  const back = meet(board([line('a')]), gone, P.baseOf(gone));
+  assert.deepEqual(back.s, ['a']); assert.deepEqual(back.up.gone, []);
+  assert.deepEqual(meet(gone, back.up, P.baseOf(gone)).s, ['a']);
+});
+test('merge: a thing changed here is not taken off because the other device deleted it', () => {
+  const was = board([], [note('n', 'one')]), r = meet(board([], [note('n', 'one two')]), board([], [], { gone: ['n'] }), P.baseOf(was));
+  assert.deepEqual(r.texts, ['one two']);
+});
+test('merge: two people typed in one note — both texts are kept, and it settles', () => {
+  const was = board([], [note('n', 'heat')]), theirs = board([], [note('n', 'heat rises')], { gone: [] });
+  const r = meet(board([], [note('n', 'heat is energy')]), theirs, P.baseOf(was));
+  assert.deepEqual(r.texts.sort(), ['heat is energy', 'heat rises']);
+  assert.equal(new Set(r.i).size, 2);
+  const again = P.merge(r.out, r.up, P.baseOf(r.up)); assert.ok(!again.took && !again.extra);
+  const them = meet(theirs, r.up, P.baseOf(theirs)); assert.deepEqual(them.texts.sort(), r.texts.sort()); assert.ok(!them.m.extra);
+  // A save that did not land is tried again: no third copy.
+  assert.deepEqual(meet(r.out, theirs, P.baseOf(theirs)).i.length, 2);
+});
+test('merge: with no base (a draft an older Study Buddy left) everything on both sides is kept', () => {
+  const r = meet(board([line('a'), line('d')], [note('n', 'my words')]), board([line('a'), line('c')], [note('n', 'other words')]), null, { newer: true });
+  assert.deepEqual(r.s.sort(), ['a', 'c', 'd']); assert.deepEqual(r.texts.sort(), ['my words', 'other words']);
+  assert.deepEqual(meet(board([], [note('n', 'my words')]), board([], [note('n', 'other words')]), null, { newer: false }).texts.sort(), ['my words', 'other words']);
+});
+test('merge: a move and the name of the board travel; the untouched side takes them', () => {
+  const was = board([line('a')], [note('n', 'x')]), moved = board([line('a', 50)], [note('n', 'x', { x: 90 })], { title: 'New', gone: [] });
+  const r = meet(was, moved, P.baseOf(was));
+  assert.equal(r.out.strokes[0].p[0], 50); assert.equal(r.out.items[0].x, 90); assert.equal(r.out.title, 'New'); assert.ok(!r.m.extra);
+});
+test('applyPatch goes into undo steps: undo does not take the other device\'s lines off', () => {
+  const m = P.merge(board([line('a'), line('b')]), board([line('a'), line('t')], [], { gone: [] }), P.baseOf(board([line('a')])));
+  assert.deepEqual(P.applyPatch(P.snapshot(board([line('a')])), m.patch).strokes.map(s => s.id), ['a', 't']);
+});
+test('an older Study Buddy still opens a board saved now, and its boards still open here', () => {
+  const now = P.withGone(P.forSave(board([line('a')], [note('n', 'x')])), null, ['z']);
+  assert.equal(now.v, 1); assert.ok(Array.isArray(now.strokes) && Array.isArray(now.items));
+  const old = P.cleanBoard({ v: 1, id: 'b', title: 'Old', view: { x: 1, y: 2, z: 1 }, items: [], strokes: [line('a')] });
+  assert.equal(old.strokes.length, 1); assert.equal(old.gone, undefined);
+});
+
 /* ---------------- strokes ---------------- */
 test('simplify keeps the ends and the corners and drops the straight middle', () => {
   const line = []; for (let i = 0; i <= 100; i++) line.push(i, 0);
@@ -274,14 +351,17 @@ test('the glue saves boards in the student\'s own folder, which the rules alread
   assert.ok(!/collection\(/.test(glue), 'no Firestore collection the rules have never heard of');
 });
 test('the glue uploads pictures FIRST and never saves a data: picture that has a path', () => {
-  const save = glue.slice(glue.indexOf('async function wbSaveNow'), glue.indexOf('/* ---- The board, full screen'));
+  const save = glue.slice(glue.indexOf('function wbSaveRec('), glue.indexOf('/* ---- The board, full screen'));
   assert.ok(save.indexOf('wbUploadPic(') < save.indexOf('wbWriteJson(wbBodyPath('), 'pictures before the board');
-  assert.match(save, /Whiteboard\.pure\.forSave\(b\)/);
-  assert.match(save, /if \(wb\.saving\) \{ wb\.again = true; return wb\.saving; \}/, 'one save at a time');
+  assert.match(save, /P\.forSave\(b\)/);
+  assert.match(save, /if \(rec\.saving\) \{ rec\.again = true; return rec\.saving; \}/, 'one save at a time, for each board');
+  const run = save.slice(save.indexOf('async function wbSaveRun('));
+  assert.ok(run.indexOf('await wbTakeCloud(rec)') > 0 && run.indexOf('await wbTakeCloud(rec)') < run.indexOf('wbWriteJson('), 'the cloud is looked at before it is written over');
 });
 test('the glue reads the list fresh before it writes it', () => {
   const ch = glue.slice(glue.indexOf('async function wbIndexChange'), glue.indexOf('/* ---- The draft'));
   assert.ok(ch.indexOf('wbReadJson(') < ch.indexOf('wbWriteJson('));
+  assert.ok(!/wb\.list \|\| \[\]/.test(ch.slice(0, ch.indexOf('wbWriteJson('))), 'a list that could not be read is never made up from what is on screen');
 });
 test('the glue only ever deletes inside the student\'s own boards folder', () => {
   assert.match(glue, /async function wbDeletePath\(path\) \{\n  if \(!path \|\| !wbIsMine\(path\)\) return;/);
@@ -323,4 +403,7 @@ test('the editor sits under every dialog, so ▶ Practise and the pickers open o
 });
 test('Ctrl+Z on the whiteboard never undoes the worksheet loaded behind it', () => {
   assert.match(html, /if \(view === 'board' && \(e\.ctrlKey \|\| e\.metaKey\) && \/\^\[zys\]\$\/i\.test\(e\.key\)\) \{/);
+});
+test('📝 every letter typed in a note is a change', () => {
+  assert.match(js, /tx\.oninput = function \(\) \{[\s\S]{0,140}opts\.onChange\('typing'\);/);
 });
