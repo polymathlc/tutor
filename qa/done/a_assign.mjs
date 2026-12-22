@@ -14,7 +14,7 @@ export async function setStartLockAndTakeOff(lab) {
   const P = await pupilPage(lab, kid), O = await pupilPage(lab, other);
   lab.ok('the P5 pupil has it', await cardText(P, 'Beads paper') !== null); lab.note('pupil card', await cardText(P, 'Beads paper'));
   lab.ok('the P6 pupil does not', await cardText(O, 'Beads paper') === null);
-  lab.note('answer keys the P6 pupil\'s device was sent', await O.evaluate(() => assignments.map(a => [a.name, a.level, JSON.stringify(a.keyRows)])));
+  const sent = await O.evaluate(() => assignments.map(a => [a.name, a.level, JSON.stringify(a.keyRows || [])])); lab.ok('a P6 pupil\'s device is not sent the P5 answer key', !JSON.stringify(sent).includes('SECRET42'), sent);
   await lab.shot(P, 'pupil-home');
   await card(P, 'Beads paper').locator('button', { hasText: 'Start it' }).dblclick();
   await lab.wsReady(P).catch(e => lab.note('not ready', e.message.split('\n')[0])); await lab.wait(2500);
