@@ -299,7 +299,7 @@ export async function startLab() {
   };
   lab.signIn = async page => {
     await page.waitForFunction(() => { const b = document.getElementById('signInBtn2'), h = document.getElementById('homeSignedIn'); return (b && b.checkVisibility()) || (h && !h.classList.contains('hidden')); }, null, { timeout: 15000 });
-    if (await page.locator('#signInBtn2').isVisible()) await page.click('#signInBtn2');
+    if (await page.locator('#signInBtn2').isVisible()) await page.click('#signInBtn2', { timeout: 4000 }).catch(() => {});   // it can vanish: a remembered sign-in arrived
     await page.waitForFunction(() => currentUser && (() => { const h = document.getElementById('homeSignedIn'); return (h && !h.classList.contains('hidden')) || document.querySelector('#onboardModal.open'); })(), null, { timeout: 20000 }); console.log('  ..   signed in as ' + await page.evaluate(() => currentUser.uid + ' / ' + currentUser.email));
     await wait(600);
   };

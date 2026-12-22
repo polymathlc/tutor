@@ -6,8 +6,8 @@ export async function open(lab, { size = 'ipadWide', annotations = [], pages = 3
   kid = kid || await lab.student({ name: 'Caius Tan' });
   id = id || await lab.worksheet(kid, { pageCount: pages, pdf, body: body(annotations), name, extra });
   const page = await lab.page({ user: kid, size, engine, dark, context });
-  await lab.until(page, i => worksheets.some(w => w.id === i), id);
-  await lab.openWs(page, id);
+  const listed = await lab.until(page, i => worksheets.some(w => w.id === i), id);
+  try { await lab.openWs(page, id); } catch (e) { lab.note('could not open', { listed, threw: await page.evaluate(() => [window.__openThrew, worksheets.length, assignmentsLoaded, (document.querySelector('#toast') || {}).textContent, view, currentDocId, pages.length]), logs: page.logs.slice(0, 12), errors: page.errors, leaks: page.leaks.slice(0, 5) }); throw e; }
   return { kid, id, page };
 }
 export const stored = async (lab, id) => { const d = (await lab.db.collection('tutorWorksheets').doc(id).get()).data(); if (!d) return null; if (d.bodyPath) return JSON.parse((await lab.bucket.file(d.bodyPath).download())[0].toString()); return d.body ? JSON.parse(d.body) : null; };
