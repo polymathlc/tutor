@@ -1,6 +1,6 @@
 k-stuck
-j-boards:b4
-j-boards:b5
-j-boards:b6
-f-storm1
-g-storm2
+n-deadline
+c-boards:twoSavesOfOneBoardCross
+a-lines:secondDeviceStartsTheSameSetPaper
+a-lines:secondDeviceStartsWhileTheFirstIsWriting
+d-teacher
