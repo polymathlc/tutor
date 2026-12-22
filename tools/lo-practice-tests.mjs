@@ -339,6 +339,36 @@ test('✍️ an answer is checked the way a pupil writes it', () => {
   assert.equal(LP.optionIsKey('36', { label: '2', text: '36' }, 1), true, 'a key that names the option by its text');
 });
 
+/* key, what the pupil wrote, and what they are told: right, not right, or
+   null = "compare yours". A ✓ on a wrong answer and a ✗ on a right one are
+   both worse than null. */
+const SAID = [
+['32','32',true],['32 students',' 32 ',true],['(1) 32','32',true],['1200','1,200',true],['1200','1 200',true],['1 200','1200',true],['3/4','0.75',true],['2 1/2','2½',true],['2½','2.5',true],['2 h 30 min','2 h 30 min',true],['32','36',false],['32','',false],['','32',null],
+['24 beads','72 ÷ 3 = 24',true],['24 beads','72 / 3 = 24 beads',true],['24 beads','24 = 72 ÷ 3',true],['24 beads','72 ÷ 3 = 23',false],['24 beads','23',false],['24 beads','72 ÷ 3',null],['18 litres','24 x 3/4 = 18',true],['18 litres','18',true],['18 litres','= 18 l',true],['72 ÷ 3 = 24 beads','24',true],['72 ÷ 3 = 24','72',false],
+['The water gains heat and evaporates to become water vapour.','heat',null],['The water gains heat and evaporates to become water vapour.','the',null],['The water gains heat and evaporates to become water vapour.','become',null],['The water gains heat and evaporates to become water vapour.','It freezes',null],['The water gains heat and evaporates to become water vapour.','the water gains heat and evaporates to become water vapour',true],
+['Evaporation','evaporation.',true],['Evaporation','It is evaporation',true],['evaporation','condensation',null],['evaporation','evaporation and condensation',null],['heat','the heat',true],
+['The water boils at 100 °C so it becomes steam','100',null],['H2O','2',null],['Insect with 6 legs','6',null],['P5','5',null],
+['-5','5',false],['-5','-5',true],['5','-5',false],['5 < 7','5 > 7',null],['3 - 2','3 + 2',null],
+['24 cm','24 m',false],['24 cm','24',true],['24','24 cm',true],['2 m','200 cm',null],['24 cm²','24 cm2',true],['24 cm²','24 cm^2',true],['24 cm²','24',true],['24 cm²','24 cm',false],['24 cm','24 centimetres',true],['$4.50','4.5',true],['$4.50','$4.50',true],['$4.50','450 cents',null],['25%','25',true],['25%','0.25',null],
+['24 girls','24 boys',null],['24 girls','24 girl',true],['There are 24 beads in each group.','24',true],['1 : 3','1:3',true],['1 : 3','3:1',false],['1 : 3','1 3',null],['a) 24 b) 36','36',null],['a) 24 b) 36','24',null],['a) 24 b) 36','24, 36',null],['24 beads','24 cm',null],['24 cm','24 beads',null],['24 cm','24 cm long',true],
+['36 (2 marks)','36',true],['36 [2]','36',true],['(2) 36','2',null],['(2) 36','(2)',true],['(2) 36','(3)',null],['(2) 36','35',false],['5 tens','5',null],['2x','2',null],['2x + 3','2x+3',true],['x = 5','5',true],['x = 5','x=6',false],
+['9:30 a.m.','9.30 am',null],['true','false',false],['True','true',true],['yes','no',false],['3 5/8 m','3 5/8',true],['1/2 h = 30 min','30',true],['1/2 h = 30 min','1/2 h',null],['24 beads','not 24',null],['24 beads','twenty-four',null],['24 beads','24 or 25',null],['2 h 30 min','150 min',null],['2 h 30 min','2 h',null],['2 h 30 min','2 h 40 min',false],['100','72',false],['0.5','.5',true],['3 million','3',null],['12 : 5','12/5',false],['10 cm','10cm',true],['1.5 kg','1500 g',null],['5 days','5',true],['24','24.0',true],['24 apples and 3 pears','24',null],['John has 24 beads','24',null],['Ali','ali',true],['24 more','24',true],['Q5: 36 students','36',true],['4 + 5','9',null],['Answer: 24','24',true],['8 and 9','8, 9',true],['3 r 2','3 R 2',true],['3 R 2','3',null],['15 – 20','15',null],['1/4','2/8',true],['40°','40',true],['40°','40 degrees',true],['240 000','240000',true],['120','1 20',false],['24 x 3 = 72','72',true],
+];
+test('✍️ never a false ✓ and never a false ✗: the number after the last "=", and a sentence is never marked by one word', () => {
+  for (const [key, given, want] of SAID) assert.equal(LP.answerMatches(key, given), want, JSON.stringify([key, given]));
+});
+test('🔘 the option tapped: a key that begins with "A" or a number is not a label, and a key that names no option marks nobody wrong', () => {
+  const opts = (...t) => t.map((text, i) => ({ label: String(i + 1), text }));
+  const abc = (...t) => t.map((text, i) => ({ label: 'ABCD'[i], text }));
+  assert.equal(LP.optionVerdict('3 cm', opts('3 cm', '5 cm', '7 cm'), 2), false);
+  assert.equal(LP.optionVerdict('3 cm', opts('3 cm', '5 cm', '7 cm'), 0), true);
+  assert.equal(LP.optionVerdict('A magnet attracts iron', abc('A mirror', 'A magnet attracts iron'), 0), false);
+  assert.equal(LP.optionVerdict('A magnet attracts iron', abc('A mirror', 'A magnet attracts iron'), 1), true);
+  assert.equal(LP.optionVerdict('(2) 21', opts('12', '21'), 1), true);
+  assert.equal(LP.optionVerdict('2', opts('2', '4'), 1), null, 'option 2, or the option that says 2?');
+  assert.equal(LP.optionVerdict('It gains heat', opts('It gains heat from the air', 'It loses heat'), 0), null);
+});
+
 test('the file never reaches a model or the network by itself', () => {
   assert.doesNotMatch(SRC, /fetch\(|XMLHttpRequest|askGemini|firebase/);
   const rhs = [...SRC.matchAll(/\.innerHTML\s*=\s*([^;]+);/g)].map(x => x[1].trim());
