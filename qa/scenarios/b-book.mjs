@@ -37,7 +37,7 @@ export async function tickKeepsPlace(lab) {
   for (const engine of ['chromium', 'webkit']) {
     const kid = await lab.student({ email: engine + '@example.com' });
     for (let i = 0; i < 16; i++) await mistake(lab, kid.uid, { id: 'p' + i, number: String(i + 1), topic: 'Division', question: 'Question ' + i, pic: Q(i + 1, 'Share ' + (i + 3) * 24 + ' beads among ' + (i + 3) + ' children.'), picH: 420, ago: i });
-    const page = await lab.page({ user: kid, size: 'ipad', engine }); await openBook(lab, page, 16); await lab.wait(1500);
+    const page = await lab.page({ user: kid, size: 'ipad', engine }); await openBook(lab, page, 16); await lab.wait(1500); lab.note(engine + ' first questions asked again', await page.evaluate(() => document.getElementById('onboardModal').classList.contains('open')), page.logs.slice(0, 5)); await page.evaluate(() => document.getElementById('onboardModal').classList.remove('open'));
     const at = async () => page.evaluate(() => Math.round(document.querySelector('#mistList .mistCard[data-mid=p11]').getBoundingClientRect().top));
     await page.evaluate(() => document.querySelector('#mistList .mistCard[data-mid=p11]').scrollIntoView({ block: 'start' })); await lab.wait(300); const before = await at(); await lab.shot(page, engine + '-before-tick');
     await page.locator('#mistList .mistCard[data-mid=p11] .mistPick').click(); await lab.wait(60); const mid = await at(); await lab.wait(1500); const after = await at(); await lab.shot(page, engine + '-after-tick');
