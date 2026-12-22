@@ -1,0 +1,21 @@
+# Test-only branch. Never merged.
+name: QA pictures
+on:
+  push:
+    branches: ['qa/mistake-clean']
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm install --no-save --ignore-scripts playwright@1.62.1 && npx playwright install --with-deps chromium
+      - run: mkdir shots && node tools/mistake-clean-browser-check.mjs
+        env: { PW: ./node_modules/playwright/index.mjs, SHOTS: shots }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: shots, path: shots, retention-days: 3 }
