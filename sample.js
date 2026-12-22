@@ -110,7 +110,7 @@
     try {
       const result = await request({ action: 'initialize' }); state.token = result.token; $('title').textContent = result.worksheet.title;
       if (!window.pdfjsLib) throw new Error('The PDF reader could not load. Refresh this page to try again.'); pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-      state.pdf = await pdfjsLib.getDocument({ url: result.worksheet.pdfUrl, withCredentials: false, isEvalSupported: false }).promise.catch(error => { console.warn(error); throw new Error('The sample worksheet could not be loaded. Check the connection and refresh this page.'); }); if (state.pdf.numPages > 30) throw new Error('Choose a sample worksheet with at most 30 pages.');
+      state.pdf = await pdfjsLib.getDocument({ url: result.worksheet.pdfUrl, withCredentials: false, isEvalSupported: false, cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/', cMapPacked: true, standardFontDataUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/' }).promise.catch(error => { console.warn(error); throw new Error('The sample worksheet could not be loaded. Check the connection and refresh this page.'); }); if (state.pdf.numPages > 30) throw new Error('Choose a sample worksheet with at most 30 pages.');
       $('workspace').hidden = false; await render(); $('notice').textContent = 'Write on the worksheet, ask for a hint, or talk with your tutor.'; bubble('Choose a question and have a go. I can help you with one step at a time.'); controls(); startLive();
     } catch (error) { $('notice').textContent = error.message; status('The sample worksheet is not ready yet.'); }
   }
