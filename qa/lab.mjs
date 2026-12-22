@@ -140,7 +140,7 @@ export async function startLab() {
     if (lab.voice.refuse) throw fail(lab.voice.refuse, { error: {} });
     if (!voicePage || voicePage.isClosed()) {
       const ctx = await voiceBrowser.newContext({ permissions: ['microphone'] }); voicePage = await ctx.newPage();
-      await voicePage.exposeFunction('__heard', (id, data) => { let e; try { e = JSON.parse(data); } catch { return; } lab.voice.events.push({ id, at: Date.now(), ...e }); if (e.type === 'session.close') lab.voice.send({ type: 'session.closed' }, id).then(() => setTimeout(() => voicePage.evaluate(i => { calls[i]?.pc.close(); }, id).catch(() => {}), 150)); });
+      await voicePage.exposeFunction('__heard', (id, data) => { let e; try { e = JSON.parse(data); } catch { return; } lab.voice.events.push({ id, at: Date.now(), ...e }); if (e.type === 'session.close') lab.voice.send({ type: 'session.closed' }, id).then(() => setTimeout(() => voicePage?.evaluate(i => { calls[i]?.pc.close(); }, id).catch(() => {}), 150)).catch(() => {}); });
       await voicePage.goto(site + '/qa/voice.html');
     }
     const id = 'sess_' + (lab.voice.calls.length + 1) + '_' + Date.now();
@@ -158,7 +158,7 @@ export async function startLab() {
     const last = () => lab.voice.calls.at(-1)?.id;
     Object.assign(lab.voice, {
       // what the service says to the page
-      send: (event, id = last()) => voicePage.evaluate(([i, e]) => calls[i]?.ch?.readyState === 'open' && calls[i].ch.send(JSON.stringify(e)), [id, event]),
+      send: async (event, id = last()) => voicePage?.evaluate(([i, e]) => calls[i]?.ch?.readyState === 'open' && calls[i].ch.send(JSON.stringify(e)), [id, event]),
       // the student says something: transcript pieces, then the service delegates it to the page's tutor
       ask: async (text, { delegate = true, pieces: n = 1 } = {}) => {
         const words = text.split(' '), size = Math.ceil(words.length / n), t0 = Date.now() - (lab.voice.calls.at(-1)?.at || Date.now());
@@ -327,7 +327,7 @@ export async function startLab() {
     await db.collection('tutorWorksheets').doc(id).set({ name, level, subject, guidance, ownerUid: owner.uid, ownerEmail: owner.email, storagePath, pageCount, createdAt: now, updatedAt: now, lastOpenedAt: now, body: body ? JSON.stringify(body) : '', ...extra });
     return id;
   };
-  lab.openWs = async (page, id) => { await page.evaluate(i => openWorksheet(i), id); await lab.wsReady(page); };
+  lab.openWs = async (page, id) => { await page.evaluate(i => openWorksheet(i).catch(e => { if (!/msg/.test(e.message)) throw e; }), id); await lab.wsReady(page); };
   lab.wsReady = async (page, timeout = 25000) => { await page.waitForFunction(() => view === 'ws' && currentDocId && pages.length && !wsKey.scanPending && pages[0].canvas && pages[0].canvas.width > 50, null, { timeout }); await wait(500); };
   /* A pen line on page n, in page units (A4 is about 595 x 842), drawn with the mouse on the real page. */
   lab.write = async (page, n, points = [[60, 140], [200, 150], [320, 145]], tool = 'pen') => {

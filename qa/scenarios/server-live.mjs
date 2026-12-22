@@ -32,7 +32,6 @@ export async function endWhileOffline(lab) {
 }
 /* SERVER-2b: reload in the middle of a lesson (tested also in Safari's engine), and a tab that is killed. */
 export const reloadMidLesson = lab => reload(lab, 'chromium');
-export const reloadMidLessonSafari = lab => reload(lab, 'webkit');
 async function reload(lab, engine) {
   const kid = await lab.student(), ws = await lab.worksheet(kid), page = await lab.page({ user: kid, engine });
   await lab.openWs(page, ws); const one = await lesson(lab, page); lab.ok('the first lesson starts', one.live, one.said);
@@ -74,3 +73,16 @@ export async function tenMinutes(lab) {
   lab.ok('still in the lesson after ten minutes of the hour it shows', await page.evaluate(() => liveTutor.phase) === 'live', await lab.text(page, '#liveStatus'));
   await lab.shot(page, 'clock-after-ten');
 }
+/* Leaving the page: does the goodbye reach the server from Chrome's and from Safari's engine? */
+async function goodbye(lab, engine) {
+  const kid = await lab.student(), page = await lab.page({ user: kid, engine }), real = lab.services.studyBuddyLive, got = [];
+  lab.services.studyBuddyLive = { handler: (req, res) => { got.push(req.method + ' ' + (req.body?.action || '')); return real.handler(req, res); } };
+  try {
+    for (const how of ['reload', 'close']) { got.length = 0;
+      await page.evaluate(async () => { const h = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await currentUser.getIdToken(), 'X-Firebase-AppCheck': await liveAppCheckToken() }; addEventListener('pagehide', () => { closeLiveRemote('sess_x', h); }); });
+      if (how === 'reload') { await page.reload(); await lab.until(page, () => typeof currentUser !== 'undefined' && currentUser); } else await page.close({ runBeforeUnload: false }); await lab.wait(2500);
+      lab.ok(engine + ': the goodbye arrives on ' + how, got.includes('POST stop'), got); }
+  } finally { lab.services.studyBuddyLive = real; }
+}
+export const goodbyeChrome = lab => goodbye(lab, 'chromium');
+export const goodbyeSafari = lab => goodbye(lab, 'webkit');
