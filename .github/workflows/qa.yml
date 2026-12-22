@@ -1,0 +1,38 @@
+# Test-only branch. Never merged. Runs qa/scenarios/*.mjs in a real browser
+# against the Firebase emulators, with a stand-in for every AI and no secrets.
+name: QA lab
+on:
+  push:
+    branches: ['qa/**']
+permissions:
+  contents: read
+concurrency:
+  group: qa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/firebase/emulators
+          key: qa-tools-1
+      - name: Tools
+        run: |
+          (npm ci --prefix functions --ignore-scripts --no-audit --no-fund) &
+          (mkdir -p $RUNNER_TEMP/t && cd $RUNNER_TEMP/t && npm init -y >/dev/null && npm i --ignore-scripts --no-audit --no-fund playwright@1.62.1 firebase-tools@14) &
+          wait
+          cd $RUNNER_TEMP/t && npx playwright install --with-deps chromium ${{ hashFiles('qa/webkit') != '' && 'webkit' || '' }}
+      - name: Run
+        env:
+          PW: ${{ runner.temp }}/t/node_modules/playwright/index.mjs
+        run: |
+          cd qa && $RUNNER_TEMP/t/node_modules/.bin/firebase emulators:exec --project mathgen--app --only auth,firestore,storage "node run.mjs"
