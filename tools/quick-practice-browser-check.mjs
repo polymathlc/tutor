@@ -180,6 +180,10 @@ try {
     if (shots) await page.screenshot({ path: path.join(shots, 'qp-phone.png') });
     await page.evaluate(() => { qpClose(); mistakes = []; qpOpen(false); });
     await page.waitForTimeout(40);
+    // A book nobody could read is not an empty one: "empty" is only said of a book that was read.
+    assert.match(await page.locator('#qpBody').textContent(), /could not be opened/, 'a book that was never read is not called empty');
+    await page.evaluate(() => { qpClose(); mistReadFor = currentUser.uid; qpOpen(false); });
+    await page.waitForTimeout(40);
     const t = await page.locator('#qpBody').textContent();
     assert.match(t, /mistake book is empty/, 'an empty book says so instead of offering nothing');
     await ctx.close();

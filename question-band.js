@@ -137,7 +137,48 @@
     return !!line && line.b <= HEADER_B && String(line.s || '').length <= 80;
   }
 
+  /* How much of the question's opening is in this stretch of the page, 0 to 1.
+     By threes of letters with the spaces taken out, because a PDF may hand its
+     words over in pieces ("W hich"); by twos for a short or a Chinese one. */
+  function squash(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9\u00c0-\uffff]+/g, ''); }
+  function wordsIn(words, text) {
+    var head = squash(words).slice(0, 48), all = squash(text), k = head.length < 12 || /[\u3400-\u9fff]/.test(head) ? 2 : 3;
+    if (head.length < 4 || !all) return -1;          // nothing to go by
+    var hit = 0, n = head.length - k + 1;
+    for (var i = 0; i < n; i++) if (all.indexOf(head.substr(i, k)) >= 0) hit++;
+    return hit / n;
+  }
+  var FITS = 0.7;           // two unlike questions share a third of these, not two thirds
+  /* TWO SECTIONS ON ONE PAGE both have a question 1. Which of the places its
+     number stands is this question's? The one its own words follow; between two
+     worded alike, the one just above where the answer was written (`y`). None
+     that fits is null: the whole page is a better picture than the wrong
+     question. One place only, or no words to go by, is as it always was. */
+  function whichOf(cands, lines, n, opts) {
+    var same = cands.filter(function (c) { return c.rank === cands[0].rank; });
+    if (!opts.words || cands.length < 2) return cands[0];
+    cands.forEach(function (c) {
+      var text = [];
+      for (var i = c.i; i < lines.length && text.length < 14; i++) {
+        var other = i > c.i && lines[i].x <= MARGIN_X && Math.abs(lines[i].x - c.l.x) <= COL_SLACK ? qNumOf(lines[i].s, c.rank === 0) : 0;
+        if (other || (i > c.i && isSection(lines[i]))) break;
+        text.push(lines[i].s);
+      }
+      c.fit = wordsIn(opts.words, text.join(' '));
+    });
+    if (cands[0].fit < 0) return same.length < 2 ? cands[0] : null;
+    var fits = cands.filter(function (c) { return c.fit >= FITS; }).sort(function (a, b) { return b.fit - a.fit || a.rank - b.rank; });
+    if (!fits.length) return same.length < 2 ? cands[0] : null;
+    var top = fits.filter(function (c) { return fits[0].fit - c.fit < 0.1 && c.rank === fits[0].rank; });
+    if (top.length < 2) return fits[0];
+    if (opts.y === null || opts.y === undefined || !isFinite(opts.y)) return null;
+    var above = top.filter(function (c) { return c.l.y <= opts.y + 0.02; }).sort(function (a, b) { return b.l.y - a.l.y; });
+    return above[0] || null;
+  }
+
   /* THE BAND, as fractions of the page: { top, bot, x } or null.
+     opts.words, opts.y: how the question begins and where it was answered, for a
+     page with its number on it twice (`whichOf`).
      opts.cont: this page CONTINUES the question from the page before, so it
      starts at the first line under the running header rather than at a
      number. */
@@ -174,11 +215,13 @@
         }
         return a.l.y - b.l.y;
       });
-      start = cands[0].l; startIdx = cands[0].i;
+      var it = whichOf(cands, lines, n, opts);
+      if (!it) return null;
+      start = it.l; startIdx = it.i;
       /* A paper that prints "10." is ended by the next "11." — not by a bare
          "12" in a table that happens to sit in the margin. One that prints
          bare numbers is ended by a bare number. */
-      strict = cands[0].rank === 0;
+      strict = it.rank === 0;
     }
     var end = 1, endWhy = 'page';
     for (var k = startIdx + 1; k < lines.length; k++) {
@@ -308,6 +351,7 @@
     isFooter: isFooter,
     isHeader: isHeader,
     locate: locate,
+    wordsIn: wordsIn,
     inkBox: inkBox,
     cropBand: cropBand,
     stack: stack,

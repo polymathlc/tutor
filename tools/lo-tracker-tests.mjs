@@ -37,6 +37,15 @@ test('a card per objective, mistakes and marks together', () => {
   assert.equal(wn.status, 'secure', 'full marks and nothing to redo is secure');
 });
 
+test('marks with no syllabus list go by their topic’s own name, and marks with no topic are counted too', () => {
+  const cards = P.build([{ id: 'e1', lo: '', topic: 'Grammar', topicKey: '~grammar', cleared: false }, { id: 'u1', lo: '', topic: '', topicKey: '', cleared: false }], [
+    { lo: '', sylTopic: '', topicKey: '~grammar', topic: 'Grammar', objective: '', level: '', order: 1e9, awarded: 1, attempted: 4, total: 4, papers: 1, history: [] },
+    { lo: '', sylTopic: '', topicKey: '', topic: 'No topic given', objective: '', level: '', order: 1e9, awarded: 2, attempted: 2, total: 2, papers: 1, history: [] }]);
+  assert.equal(cards.length, 2, 'the marks join the mistakes of the same topic');
+  assert.equal(cards.find(c => c.key === 't:~grammar').pct, 25);
+  const none = cards.find(c => c.key === '~unfiled'); assert.equal(none.pct, 100); assert.match(none.title, /Not filed/);
+});
+
 test('the status is decided in one place, by the same bands as 📈', () => {
   assert.equal(T.SECURE_PCT, 80);
   assert.equal(T.CLOSE_PCT, 50);
@@ -123,7 +132,7 @@ test('index.html loads it, versioned with the app, and wires every door', () => 
   assert.ok(html.includes('<script src="lo-tracker.js?v=' + v + '"></script>'));
   assert.ok(html.includes('<link rel="stylesheet" href="lo-tracker.css?v=' + v + '">'));
   assert.ok(/<div id="lotHost"><\/div>/.test(html), 'the host sits in the mistake book');
-  assert.ok(/function renderMistakes\(\) \{\n  if \(!\$\('mistFilters'\)\) return;\n  renderLoTracker\(\);/.test(html), 'drawn every time the book is');
+  assert.ok(/function renderMistakes\(\) \{\n  if \(!\$\('mistFilters'\)\) return;\n  focusKept\(\$\('mistakeView'\), renderMistakesNow\);\n\}\nfunction renderMistakesNow\(\) \{\n  renderLoTracker\(\);/.test(html), 'drawn every time the book is');
   const glue = html.slice(html.indexOf('function lotEnv()'), html.indexOf('function renderLoTracker()'));
   assert.ok(/pracStart\(ids, \{ title:/.test(glue), '▶ Practise is the book\'s own session');
   assert.ok(/lpOpen\(lotGroupsOf\(c\), \{/.test(glue), '✨ fresh questions are lo-practice\'s window');
