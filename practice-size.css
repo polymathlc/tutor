@@ -102,4 +102,6 @@
   .psZoom { margin-left: 0; }
   .psPct { min-width: 54px; }
 }
+/* A phone held sideways has no room for a bar that stays (practice-draw.css says the same of the pens). */
+@media (max-height: 500px) { .psBar { position: static; } }
 @media print { .psGrip, .psMaxBtn, .psBar, .psZoom { display: none !important; } }

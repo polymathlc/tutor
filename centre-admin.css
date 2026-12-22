@@ -8,7 +8,8 @@
 .centreForm { display: grid; grid-template-columns: 1fr; gap: 7px; }
 .centreForm label { margin-top: 10px; font-size: .87rem; font-weight: 600; }
 .centreForm label:first-child { margin-top: 0; }
-.centreForm input, .centreForm select { box-sizing: border-box; min-width: 0; width: 100%; min-height: 44px; font: inherit; font-size: 16px; padding: 9px 11px; color: var(--ink, #1a1a1a); background: #fff; border: 1px solid #b7b7b0; border-radius: 9px; }
+.centreForm input, .centreForm select { box-sizing: border-box; min-width: 0; width: 100%; min-height: 44px; font: inherit; font-size: 16px; padding: 9px 11px; color: var(--ink, #1a1a1a); background-color: #fff; border: 1px solid #b7b7b0; border-radius: 9px; }
+.centreForm select { padding-right: 34px; }
 .centreForm :is(input,select):focus-visible, .centreModalCard button:focus-visible, .centreAccountControls button:focus-visible, .centrePracticeBanner button:focus-visible { outline: 3px solid #98611a; outline-offset: 3px; }
 .centreFieldHelp { color: var(--ink-soft, #55554f); font-size: .8rem; }
 .centreStatus { color: #a12c23; font-size: .86rem; line-height: 1.5; white-space: pre-wrap; margin-top: 14px; }

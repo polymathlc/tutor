@@ -42,6 +42,8 @@
   pointer-events: none;
 }
 .lot-heroMain { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px; align-items: center; }
+/* A name with no spaces in it breaks before the ring beside it. */
+.lot-heroTitle, .lot-sheetTitle, .lot-sheetTopic, .lot-cardTitle { overflow-wrap: anywhere; }
 .lot-eyebrow {
   font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase;
   color: rgba(255, 255, 255, .66); margin-bottom: 8px;
@@ -356,6 +358,8 @@
 .lot-statLab { font-size: 12px; font-weight: 700; color: var(--lot-ink-faint); }
 .lot-sheetActs { display: flex; flex-wrap: wrap; gap: 10px; padding: 18px 26px 4px; }
 .lot-sheetActs > .lot-btnPrimary { flex: 1 1 260px; }
+/* These carry a topic's whole name: it goes over lines, never off the window. */
+.lot-sheetActs .lot-btn { min-width: 0; max-width: 100%; padding-top: 8px; padding-bottom: 8px; white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
 .lot-printRow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; width: 100%; }
 .lot-check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13.5px; font-weight: 700; color: var(--lot-ink-soft); cursor: pointer; }
 .lot-check input { width: 20px; height: 20px; accent-color: var(--lot-teal); }
