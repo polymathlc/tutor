@@ -17,10 +17,10 @@ export async function thePupilsOwnPaperWithNoAi(lab) {
 export async function aSetPaperWithNoAi(lab) {
   await setPaper(lab, await lab.pdf(5, { key: true }), 6); const kid = await lab.student({ level: 'P5', subject: 'math' }); down(lab); const page = await lab.page({ user: kid, size: 'ipad' }); await lab.until(page, () => assignmentsForMe().length === 1); await watch(page);
   await page.evaluate(() => { startAssignment('oldset'); }); await paused(lab, page); await lab.wait(400);
-  const s = await page.evaluate(() => [...window.__seen].sort().join()); lab.ok('the pupil has pages to work on; the key and the two pages before it never show', await shown(page) === '1,2,3' && s === '1,2,3', { now: await shown(page), ever: s });
+  const s = await page.evaluate(() => [...window.__seen].sort().join()); lab.ok('the pupil has pages to work on; the key and the back half of what nobody checked never show', await shown(page) === '1,2' && s === '1,2', { now: await shown(page), ever: s });
   const line = await lab.text(page, '#keyScanStatus'); lab.ok('the line names the pages held back, and offers no way round', /4, 5, 6/.test(line || '') && !(await page.locator('#keyScanShow').isVisible()), line);
   await page.click('#keyChip'); await lab.wait(300); lab.ok('🔑 does not open for a pupil', !(await page.evaluate(() => !!document.querySelector('#keyModal.open')))); await page.evaluate(() => performSave(true)); const id = await page.evaluate(() => currentDocId);
-  await page.click('#backBtn'); await page.evaluate(() => window.__seen.clear()); await page.evaluate(i => openWorksheet(i), id); await paused(lab, page); const again = await page.evaluate(() => [...window.__seen].sort().join()); lab.ok('opened again, the same pages and no others', again === '1,2,3', again); clean(lab, page);
+  await page.click('#backBtn'); await page.evaluate(() => window.__seen.clear()); await page.evaluate(i => openWorksheet(i), id); await paused(lab, page); const again = await page.evaluate(() => [...window.__seen].sort().join()); lab.ok('opened again, the same pages and no others', again === '1,2', again); clean(lab, page);
 }
 export async function aOnePageSheetTakenForAKey(lab) {
   const kid = await lab.student(), page = await lab.page({ user: kid }); lab.ai.keyPage = () => ({ kind: 'key', confidence: 0.98 }); await lab.upload(page, { name: 'One Pager', pdf: await lab.pdf(1) });
