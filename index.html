@@ -21078,6 +21078,35 @@ function fastTutorBinding(contextPages) {
     typeof notesWatching === 'undefined' ? '' : notesWatching, typeof _notesAttachSeq === 'undefined' ? 0 : _notesAttachSeq,
     annotations.filter(function (a) { return nums.indexOf(a.page) !== -1; }), selectedId, editingId]);
 }
+/* 🗣 WHAT A SPOKEN ANSWER BELONGS TO, and it is much less than the binding
+   above. That one decides whether an OLD answer may be used again, so any new
+   ink or scroll changes it. A question just asked is another matter: a child
+   who asks and goes on writing, types, undoes, scrolls, or is shown the "Look
+   here" card still wants the answer, and every one of those used to throw it
+   away without a word. So an answer is held back only when it was written for
+   somebody else, another worksheet, another help level, or teacher's notes or an
+   answer key that have changed since. */
+function liveAnswerOwner() {
+  var who = typeof activeStudent === 'function' ? activeStudent() : null;
+  return [currentUser && currentUser.uid, typeof _activeIdx === 'number' ? _activeIdx : 0,
+    who && (typeof who === 'string' ? who : who.name) || '', currentDocId, wsEpoch].join('|');
+}
+function liveAnswerBinding() {
+  var key = typeof wsKey === 'undefined' ? {} : wsKey;
+  return JSON.stringify([liveAnswerOwner(), wsMeta.guidance, learnerGuidance(), key.pages, key.path, key.rows,
+    typeof teachingNotes === 'undefined' ? [] : teachingNotes,
+    typeof aiStyle === 'undefined' ? null : aiStyle, typeof cerStyle === 'undefined' ? null : cerStyle]);
+}
+/* True when a finished check has nothing left to say to anybody: the lesson is
+   over, a newer question has taken its place, or it ends the lesson here. */
+function liveTurnOver(generation, controller, owner) {
+  if (!liveCurrent(generation) || controller.signal.aborted || liveTutor.checkController !== controller) return true;
+  if (wsMeta.guidance !== liveTutor.guidance) { stopLiveTutor('The help level changed. Start again to use the new level.'); return true; }
+  if (owner !== liveAnswerOwner()) { stopLiveTutor('The student changed, so this lesson has ended. You can start a new one.'); return true; }
+  return false;
+}
+var LIVE_TOO_LONG = 'This is taking too long. Please try again or type your question in Ask.';
+var LIVE_ASK_AGAIN = 'Your teacher has just changed the notes for this worksheet. Please ask me that again.';
 function fastTutorReferencesReady() {
   if (wsKey.scanPending || wsKey.reading || ((wsKey.pages.length || wsKey.path) && !wsKey.rows.length)) return false;
   return notesLoaded && !notesLoading && !notesBusy && !!_notesUnsub &&
@@ -21251,27 +21280,29 @@ async function fastTutorTryEarly(contextPages, question, signal, onStream) {
   var client = fastTutor(), snapshot = fastTutorState.lastSnapshot, timing = fastTutorState.timing;
   if (!client || !client.tryEarly || !snapshot || !fastTutorReferencesReady() ||
     snapshot.binding !== fastTutorBinding(contextPages)) return null;
+  var owner = liveAnswerOwner(), guidance = wsMeta.guidance;
   var result = await client.tryEarly(Object.assign({}, snapshot.body, { message: question.slice(0, 3000) }), snapshot.key, {
     packKey: snapshot.packKey, signal: signal, onStream: onStream, allowPrepared: contextPages.length === 1,
     onDispatch: function () { fastTutorMeasure('dispatch'); },
-    isCurrent: function () { return fastTutorAvailable() && fastTutorReferencesReady() && snapshot.binding === fastTutorBinding(contextPages); }
+    // The hint was chosen for the page as it was when they asked. What they write meanwhile does not unsay it.
+    isCurrent: function () { return fastTutorAvailable() && owner === liveAnswerOwner() && guidance === wsMeta.guidance; }
   });
   if (result && timing) { timing.route = result.route; if (timing.record) timing.record.route = result.route; }
   return result;
 }
 async function fastTutorReply(prompt, options, contextPages, question) {
   var client = fastTutor(), snapshot = null, timing = fastTutorState.timing;
+  var owner = liveAnswerOwner(), guidance = wsMeta.guidance;
+  function current() { return fastTutorAvailable() && owner === liveAnswerOwner() && guidance === wsMeta.guidance; }
   function route(value) { if (timing) { timing.route = value; if (timing.record) timing.record.route = value; } }
   if (client && contextPages.length >= 1 && contextPages.length <= 2 && options.images.length === contextPages.length) {
     try {
       snapshot = await fastTutorSnapshot(contextPages, options.images);
-      if (snapshot.binding !== fastTutorBinding(contextPages)) throw new DOMException('Worksheet changed', 'AbortError');
+      if (!current()) throw new DOMException('Worksheet changed', 'AbortError');
       fastTutorMeasure('dispatch');
       var result = await client.reply(Object.assign({}, snapshot.body, options.forceFresh ? { forceFresh: true } : null, { message: question.slice(0, 3000),
         history: liveConversationParts().slice(-6).map(function (part) { return { role: part.who === 'student' ? 'user' : 'assistant', text: part.text.slice(0, 2000) }; }) }), snapshot.key,
-      { signal: options.signal, packKey: snapshot.packKey, onStream: options.onStream, isCurrent: function () {
-        return fastTutorAvailable() && snapshot.binding === fastTutorBinding(contextPages);
-      } });
+      { signal: options.signal, packKey: snapshot.packKey, onStream: options.onStream, isCurrent: current });
       route(result.route);
       fastTutorRememberSnapshot(snapshot);
       return result.text;
@@ -21318,7 +21349,8 @@ var liveTutor = {
   transcript: [], delegations: new Set(), pendingDelegation: null, working: false, epoch: null, worksheetId: null, contextSnapshot: null,
   inputPaused: false, inputStart: 0, inputLast: 0, inputPending: 0, inputWords: 0,
   turn: null, separateNext: false, waitingSince: 0, suggestText: false, transcriptVersion: 0,
-  orbAudio: null, level: 0, spokeAt: 0, orbTalking: false
+  orbAudio: null, level: 0, spokeAt: 0, orbTalking: false,
+  user: null, headersAt: 0, beatAt: 0, startPressedAt: 0, rescue: null, rescueId: null
 };
 
 /* ---- SUBTITLES — what the tutor just SAID, over the worksheet ----
@@ -21963,18 +21995,36 @@ function liveOrbSpoke() {
    ("Let me know when you have tried it" is teaching). A reply that was ALL
    filler comes back empty, and the caller's own fallback line speaks instead
    — better than reading "Let me check." to a child and stopping. */
-var LIVE_FILLER_LEAD = '(?:okay|ok|alright|all right|sure|right|got it|hmm+|hm+|um+|uh+|er+|ah+|well|so|yes|yeah|yep|great|good question|nice)';
-var LIVE_FILLER_VERB = '(?:think(?:ing)?(?: about (?:this|that|it))?|check(?:ing)?|see|look(?:ing)?|take a (?:quick |closer |proper )?look|have a (?:quick |closer )?look|read(?:ing)?|go (?:over|through)|work(?:ing)? (?:this|that|it) out|figure (?:this|that|it) out|process(?:ing)?|consider(?:ing)?|analy[sz](?:e|ing)|examine|review)';
+/* ✂️ WHOLE WORDS, WHOLE CLAUSES, AND WHEN IN DOUBT IT IS SPOKEN. This used to
+   match letters rather than words, so "Ahmad has 72 beads" was read out as "Mad
+   has 72 beads" and "One minute has 60 seconds" as "Has 60 seconds"; and it cut
+   from "let's" to the next full stop, which took "Let's look at 2.5 kg" down to
+   "5 kg" and threw whole corrections away. A clause is cut now only when it ends
+   where the filler ends and names nothing but the work in front of them: this,
+   that, the worksheet, your working. "Let me check: 23 times 3 is 69" says
+   something, so it stays. "Let's" is an invitation at least as often as it is
+   filler, so its list is shorter still. A little filler heard is a small fault;
+   a word of teaching lost is not. */
+var LIVE_FILLER_END = '(?:\\s*[.!?\u2026,;]+(?=\\s|$)|\\s+[\u2013\u2014-]+(?=\\s)|\\s*$)\\s*';
+var LIVE_FILLER_SOUND = '(?:hmm*|umm*|uhh*|err*|ahh*|mmm+|mm-?hmm)(?![A-Za-z0-9\u00c0-\u024f\'\u2019-])';
+var LIVE_FILLER_LEAD = '(?:(?:okay|ok|alright|all right|sure|right|got it|well|so|yes|yeah|yep|great|good question|nice)[,.!\u2026\\s]+|' + LIVE_FILLER_SOUND + '[,.!\u2026\\s]*)';
+var LIVE_FILLER_LOOK = '(?:(?:take|have) (?:a|another) (?:(?:quick|closer|close|proper|careful|good) )?look|look(?:ing)?)(?: (?:at|over|through))?';
+var LIVE_FILLER_WORK = '(?:this|that|it)(?: (?:one|page|part|question|worksheet))?|(?:the|your|this|that) (?:worksheet|page|paper|work|working|workings|key|answer key)';
 var LIVE_FILLER_CLAUSE = '(?:' +
-  '(?:let me|let\u2019s|let\'s|lemme|i\u2019ll|i\'ll|i will|i\u2019m going to|i\'m going to|i am going to|i\u2019m just going to|i\'m just going to|i\u2019m|i\'m|allow me to|give me a (?:moment|second|sec|minute|mo) to|just let me)\\s+(?:just\\s+|quickly\\s+|now\\s+|first\\s+)?' + LIVE_FILLER_VERB + '\\b[^.!?\u2026\\n]*' +
-  '|(?:one|just a|hold on a|hang on a|wait a|give me a|just give me a)\\s*(?:moment|second|sec|minute|mo)(?:\\s+please)?' +
-  '|(?:hold on|hang on|bear with me|one moment please|thinking|checking|looking)' +
-  // A thinking SOUND on its own — "Hmm." — is the very thing a spinning orb
-  // exists to replace, so it goes whether or not a clause follows it.
-  '|(?:hmm+|hm+|umm*|uh+|er+|ah+|mm+)' +
+  // the tutor about to do something by itself
+  '(?:just )?(?:let me|lemme|allow me to|i[\'\u2019]ll|i will|(?:i[\'\u2019]m|i am)(?: just)? going to|i[\'\u2019]m|i am|give me a (?:moment|second|sec|minute) to)(?: (?:just|quickly|now|first))* ' +
+    '(?:see(?: (?:this|that|it))?|(?:work|figure) (?:this|that|it) out|' +
+    '(?:think(?:ing)?(?: (?:about|through))?|check(?:ing)?|read(?:ing)?|go(?:ing)? (?:over|through)|process(?:ing)?|consider(?:ing)?|analy[sz](?:e|ing)|examin(?:e|ing)|review(?:ing)?|' + LIVE_FILLER_LOOK + ')' +
+    '(?: (?:' + LIVE_FILLER_WORK + '|(?:the|your) (?:question|answer|writing|picture)|what you (?:wrote|did|have written)|question \\d+[a-z]?))?)(?: for question \\d+[a-z]?)?' +
+    '(?: (?:for you|for a (?:moment|second|sec|minute)|first|now|again|quickly|carefully|closely|properly|please))*(?:,? then)?' +
+  // the same said to the two of them
+  '|(?:let[\'\u2019]s|let us)(?: (?:just|quickly|now|first))* (?:see|(?:think(?: about)?|check|' + LIVE_FILLER_LOOK + ')(?: (?:' + LIVE_FILLER_WORK + '))?)(?: (?:first|now|quickly))?' +
+  // asking for time
+  '|(?:one (?:moment|sec)|(?:just a|just one|hold on a|hang on a|wait a|give me a|just give me a) (?:moment|second|sec|minute)|one moment please|hold on|hang on|bear with me|thinking|checking|looking)(?: please)?' +
   ')';
-var LIVE_FILLER_RE = new RegExp('^(?:' + LIVE_FILLER_LEAD + '[,.!\u2026\\s]+)*' + LIVE_FILLER_CLAUSE + '[.!?\u2026,;:\\s]*', 'i');
-var LIVE_FILLER_SENTENCE_RE = new RegExp('^(?:' + LIVE_FILLER_LEAD + '[,.!\u2026\\s]+)*' + LIVE_FILLER_CLAUSE + '[.!?\u2026,;:\\s]*$', 'i');
+var LIVE_FILLER_RE = new RegExp('^' + LIVE_FILLER_LEAD + '*(?:' + LIVE_FILLER_CLAUSE + LIVE_FILLER_END + '|' + LIVE_FILLER_SOUND + '[,.!?\u2026;:\\s]*)', 'i');
+var LIVE_FILLER_SENTENCE_RE = new RegExp('^' + LIVE_FILLER_LEAD + '*(?:' + LIVE_FILLER_CLAUSE + '|' + LIVE_FILLER_SOUND + ')[.!?\u2026,;:\\s]*$', 'i');
+var LIVE_FILLER_OPENING_RE = new RegExp('(^|[.!?\u2026]\\s+)' + LIVE_FILLER_SOUND + '[,.!\u2026\\s]+([a-z])', 'gi');
 function liveStripFiller(text) {
   var out = String(text || '').trim();
   if (!out) return '';
@@ -21993,7 +22043,7 @@ function liveStripFiller(text) {
   else if (LIVE_FILLER_SENTENCE_RE.test(out)) out = '';
   // 3. A thinking sound opening a sentence that goes on to teach — "Hmm,
   //    what is the unit?" — loses the sound and keeps the teaching.
-  out = out.replace(/(^|[.!?\u2026]\s+)(?:hmm+|hm+|umm*|uh+|er+|ah+|mm+)[,.!\u2026\s]+([a-z])/gi, function (m, lead, ch) { return lead + ch.toUpperCase(); });
+  out = out.replace(LIVE_FILLER_OPENING_RE, function (m, lead, ch) { return lead + ch.toUpperCase(); });
   // A cut that left a lower-case first letter is tidied, so the tutor does
   // not read out a sentence that starts mid-way. Only the FIRST letter: an
   // "e.g." mid-reply is an abbreviation, not a sentence to capitalise.
@@ -22317,7 +22367,10 @@ function liveNoteTranscript(who, event) {
     } else {
       var delegated = turn && turn.fragment && turn.fragment.delegation;
       if (delegated && !turn.current()) delegated = null;
-      if (turn) turn.controller.abort();
+      if (turn) {
+        if (!turn.sent && !turn.controller.signal.aborted) liveRescueLater(turn.id, liveTutor.generation);
+        turn.controller.abort();
+      } else if (liveTutor.rescueId) liveRescueLater(liveTutor.rescueId, liveTutor.generation);   // still talking
       liveTutor.waitingSince = Date.now();
       liveTutor.suggestText = false;
       if (delegated) beginLiveCheck(delegated, liveTutor.generation);
@@ -22426,6 +22479,25 @@ function liveShareWorksheetContext(delegationId) {
   if (liveSend(event)) liveTutor.contextSnapshot = snapshot;
 }
 
+/* An error whose message was written here, for the child to read. Anything else
+   that goes wrong is a browser's or a library's own words. */
+function liveSaid(message, status) {
+  var e = new Error(message);
+  e.said = true; e.status = status || 0;
+  return e;
+}
+function liveStartFault(e) {
+  var name = e && e.name;
+  if (name === 'NotAllowedError' || name === 'SecurityError') return 'Microphone permission was declined. Allow the microphone in your browser and try again.';
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'No microphone was found. Connect one and try again.';
+  if (name === 'NotReadableError' || name === 'AbortError') return 'Your microphone could not be switched on. Close any other app that is using it, then try again.';
+  return e && e.said ? e.message : 'Live tutoring could not start. Please try again.';
+}
+/* Fresh passes for this account. `force` is for one the server has just refused. */
+async function liveHeaders(user, force) {
+  var tokens = await Promise.all([user.getIdToken(!!force), window.liveAppCheckToken()]);
+  return { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tokens[0], 'X-Firebase-AppCheck': tokens[1] };
+}
 async function liveRequest(body, headers, keepalive) {
   var response;
   try {
@@ -22434,7 +22506,7 @@ async function liveRequest(body, headers, keepalive) {
       signal: AbortSignal.timeout(30000), keepalive: !!keepalive
     });
   } catch (e) {
-    throw new Error('Live tutoring could not connect. Check your connection; Mr Chung may need to finish its setup.');
+    throw liveSaid('Live tutoring could not connect. Check your connection; Mr Chung may need to finish its setup.');
   }
   var data = await response.json().catch(function () { return {}; });
   if (!response.ok) {
@@ -22456,8 +22528,8 @@ async function liveRequest(body, headers, keepalive) {
        the three it was. The endpoint had the answer all along and the app
        threw it away. The map is the FALLBACK, for a refusal with no body
        of ours at all: a proxy page, a 502, a blocked response. */
-    throw new Error(liveErrorText(data) || messages[response.status] ||
-                    'Live tutoring could not connect. Please try again.');
+    throw liveSaid(liveErrorText(data) || messages[response.status] ||
+                   'Live tutoring could not connect. Please try again.', response.status);
   }
   return data;
 }
@@ -22507,24 +22579,121 @@ function liveErrorText(data) {
   return msg.replace(/\s+/g, ' ').trim().slice(0, 240);
 }
 
-function closeLiveRemote(sessionId, headers) {
+function closeLiveRemote(sessionId, headers, user) {
   if (!sessionId || !headers) return;
-  return liveRequest({ action: 'stop', sessionId: sessionId }, headers, true).then(function (result) {
-    return result.stopped === true;
+  var owner = user || currentUser, body = { action: 'stop', sessionId: sessionId };
+  liveUnclosedNote(sessionId, owner && owner.uid, true);
+  /* The first try goes out at once with the passes in hand, because a page that
+     is closing has no time to ask for others. Only when they are refused, a
+     sign-in that ran out during the lesson, are new ones fetched. */
+  var job = liveRequest(body, headers, true).catch(function (e) {
+    if (!owner || (e.status !== 401 && e.status !== 403)) throw e;
+    return liveHeaders(owner, true).then(function (fresh) { return liveRequest(body, fresh, true); });
+  }).then(function (result) {
+    if (result.stopped === true) liveUnclosedDone(sessionId);
+    return result;
   }).catch(function () {
     // The media transport and session.close are also closed locally. No secret is logged.
     return false;
   });
+  return liveSettle(sessionId, job);
+}
+
+/* 🔚 A LESSON THAT ENDED HERE BUT PERHAPS NOT ON THE SERVER
+   ------------------------------------------------------------------
+   The server keeps one lesson an account, and gives the place back when it is
+   told the lesson has ended. A goodbye that never arrived (no Wi-Fi, a tab that
+   was killed) left the pupil refused, and a paid call open. So every session
+   this device opens is written down until the server has confirmed its end, and
+   what is still written down is ended again when the connection comes back, when
+   the app is next opened, and before the next lesson.
+
+   `at` is refreshed while a lesson runs, because another window of this browser
+   reads the same list: one that is still being refreshed is somebody's lesson
+   and is left alone (`LIVE_LOST_MS`). Only the session's id and the account's
+   are kept, and only for a while. */
+var LIVE_UNCLOSED_KEY = 'tutorLiveUnclosed';
+var LIVE_UNCLOSED_MS = 2 * 60 * 60 * 1000;
+var LIVE_BEAT_MS = 10000, LIVE_LOST_MS = 75000;
+var LIVE_HEADERS_MS = 5 * 60 * 1000;     // how often a running lesson renews the passes it will end with
+var LIVE_SETTLE_MS = 6000;               // how long a new lesson waits for the last one to finish closing
+var liveSettling = new Map();            // ends (and cancelled starts) still on their way
+var liveUnclosedHere = [], liveUnclosedTimer = null;
+function liveUnclosedRead() {
+  var list = liveUnclosedHere;
+  try { list = JSON.parse(localStorage.getItem(LIVE_UNCLOSED_KEY) || '[]'); } catch (e) {}
+  return (Array.isArray(list) ? list : []).filter(function (x) { return x && x.id && x.uid && Date.now() - x.at < LIVE_UNCLOSED_MS; });
+}
+function liveUnclosedWrite(list) {
+  liveUnclosedHere = list;
+  try {
+    if (list.length) localStorage.setItem(LIVE_UNCLOSED_KEY, JSON.stringify(list.slice(-10)));
+    else localStorage.removeItem(LIVE_UNCLOSED_KEY);
+  } catch (e) {}
+}
+function liveUnclosedNote(id, uid, ended) {
+  if (!id || !uid) return;
+  var list = liveUnclosedRead(), known = list.find(function (x) { return x.id === id; });
+  if (!known) list.push({ id: id, uid: uid, at: Date.now(), ended: !!ended });
+  else if (!known.ended) { known.at = Date.now(); known.ended = !!ended; }
+  liveUnclosedWrite(list);
+}
+function liveUnclosedDone(id) { liveUnclosedWrite(liveUnclosedRead().filter(function (x) { return x.id !== id; })); }
+/* This account's lessons that nobody is in any more. `all` counts one in another
+   window too: a new lesson is about to take its place. */
+function liveUnclosedDue(user, all) {
+  return liveUnclosedRead().filter(function (x) {
+    return user && x.uid === user.uid && x.id !== liveTutor.sessionId && !liveSettling.has(x.id) &&
+      (all || x.ended || Date.now() - x.at > LIVE_LOST_MS);
+  });
+}
+async function liveUnclosedFlush(user, all) {
+  if (!liveUnclosedDue(user, all).length) return;
+  var headers = await liveHeaders(user);
+  await Promise.all(liveUnclosedDue(user, all).map(function (x) { return closeLiveRemote(x.id, headers, user); }));
+}
+function liveUnclosedSoon(ms, again) {
+  clearTimeout(liveUnclosedTimer);
+  if (!liveUnclosedRead().length) return;
+  liveUnclosedTimer = setTimeout(function () {
+    liveUnclosedFlush(currentUser).catch(function () {}).then(function () { if (again) liveUnclosedSoon(LIVE_LOST_MS, false); });
+  }, ms);
+}
+function liveSettle(key, job) {
+  liveSettling.set(key, job);
+  function done() { if (liveSettling.get(key) === job) liveSettling.delete(key); }
+  job.then(done, done);
+  return job;
+}
+/* Before a new lesson: null when there is nothing to wait for. */
+function liveSettleOld(user) {
+  var jobs = Array.from(liveSettling.values());
+  if (liveUnclosedDue(user, true).length) jobs.push(liveUnclosedFlush(user, true));
+  if (!jobs.length) return null;
+  var timer, late = new Promise(function (resolve) { timer = setTimeout(resolve, LIVE_SETTLE_MS); });
+  return Promise.race([Promise.all(jobs.map(function (job) { return job.catch(function () {}); })), late])
+    .then(function () { clearTimeout(timer); });
+}
+// Once a second from the lesson's own clock.
+function liveStillHere(generation) {
+  var now = Date.now(), user = liveTutor.user;
+  if (!user) return;
+  if (now - liveTutor.beatAt >= LIVE_BEAT_MS) { liveTutor.beatAt = now; liveUnclosedNote(liveTutor.sessionId, user.uid, false); }
+  if (now - liveTutor.headersAt >= LIVE_HEADERS_MS) {
+    liveTutor.headersAt = now;
+    liveHeaders(user).then(function (headers) { if (liveCurrent(generation)) liveTutor.headers = headers; }, function () {});
+  }
 }
 function stopLiveTutor(message) {
   if (liveTutor.phase === 'closing' || (!liveActive() && !liveTutor.pc && !liveTutor.stream)) return;
-  var sessionId = liveTutor.sessionId, headers = liveTutor.headers;
+  var sessionId = liveTutor.sessionId, headers = liveTutor.headers, user = liveTutor.user;
   var pc = liveTutor.pc, channel = liveTutor.channel, stream = liveTutor.stream, audio = liveTutor.audio;
   var finalMessage = typeof message === 'string' ? message : 'Session ended. Your microphone is off.';
-  liveTutor.generation++;
+  var ended = ++liveTutor.generation;
   liveTutor.phase = 'closing';
   liveSubsClear();
   tutorMarksClear();                  // the tutor has gone; its finger and its working do not stay on the page
+  liveRescueDrop();
   if (liveTutor.checkController) liveTutor.checkController.abort();
   if (liveTutor.turn) clearTimeout(liveTutor.turn.timer);
   liveTutor.turn = liveTutor.checkController = null;
@@ -22545,7 +22714,7 @@ function stopLiveTutor(message) {
     liveOrbHush();
     if (audio) { audio.srcObject = null; audio.remove(); }
     liveTutor.stream = liveTutor.channel = liveTutor.pc = liveTutor.audio = null;
-    liveTutor.sessionId = liveTutor.headers = liveTutor.pendingDelegation = null;
+    liveTutor.sessionId = liveTutor.headers = liveTutor.user = liveTutor.pendingDelegation = null;
     liveTutor.inputPaused = false;
     liveTutor.working = liveTutor.playbackBlocked = liveTutor.muted = false;
     liveTutor.delegations.clear(); liveTutor.phase = 'idle';
@@ -22560,8 +22729,15 @@ function stopLiveTutor(message) {
     closeTimer = setTimeout(release, 3000);
     liveSend({ type: 'session.close' });
   } else release();
-  var remote = closeLiveRemote(sessionId, headers);
-  if (remote) remote.then(function (stopped) { if (stopped) release(); });
+  var remote = closeLiveRemote(sessionId, headers, user);
+  if (remote) remote.then(function (result) {
+    // Only the server knows that the account has a newer lesson somewhere else.
+    if (result && result.moved && liveTutor.generation === ended) {
+      finalMessage = 'Your live lesson has moved to another device or tab. The microphone here is off.';
+      if (finished) liveStatus(finalMessage);
+    }
+    if (result && result.stopped === true) release();
+  });
 }
 function muteLiveTutor() {
   if (liveTutor.phase !== 'live' || !liveTutor.stream) return;
@@ -22570,12 +22746,22 @@ function muteLiveTutor() {
   liveTutor.stream.getAudioTracks().forEach(function (track) { track.enabled = !liveTutor.muted; });
   liveStatus(liveTutor.working ? 'Thinking…' : liveTutor.muted ? 'Microphone muted. You can still hear your tutor.' : 'Listening — ask a question or interrupt at any time.');
 }
+// What the lesson is doing, for when a passing trouble has passed.
+function liveNowText() {
+  if (liveTutor.phase !== 'live') return 'Connecting your live tutor…';
+  return liveTutor.working ? 'Thinking…' : liveTutor.muted ? 'Microphone muted. You can still hear your tutor.'
+    : 'Listening — ask a question or interrupt at any time.';
+}
 function playLiveAudio() {
   var audio = liveTutor.audio, generation = liveTutor.generation;
   if (!audio) return;
   audio.play().then(function () {
     if (!liveCurrent(generation)) return;
-    liveTutor.playbackBlocked = false; renderLiveTutor();
+    var wasBlocked = liveTutor.playbackBlocked;
+    liveTutor.playbackBlocked = false;
+    // The classic card's sentence is the message itself, so it is put back too.
+    if (wasBlocked && !studyUpdated() && liveTutor.phase === 'live') liveStatus(liveNowText());
+    else renderLiveTutor();
   }).catch(function () {
     if (!liveCurrent(generation)) return;
     liveTutor.playbackBlocked = true;
@@ -22586,7 +22772,7 @@ function playLiveAudio() {
 function waitLiveIce(pc) {
   if (pc.iceGatheringState === 'complete') return Promise.resolve();
   return new Promise(function (resolve, reject) {
-    var timer = setTimeout(function () { finish(new Error('The audio connection timed out. Please try again.')); }, 10000);
+    var timer = setTimeout(function () { finish(liveSaid('The audio connection timed out. Please try again.')); }, 10000);
     function finish(error) {
       clearTimeout(timer); clearTimeout(enough); pc.removeEventListener('icegatheringstatechange', changed);
       if (liveTutor.cancelIce === cancel) liveTutor.cancelIce = null;
@@ -22643,6 +22829,9 @@ async function startLiveTutor() {
   liveTutor.maxSeconds = 0;           // the server says how long a lesson is; until it has, the default stands
   liveTutor.contextSnapshot = null;
   liveTutor.guidance = wsMeta.guidance;
+  liveTutor.user = user;
+  // The last lesson finishes closing while the microphone is being allowed.
+  var settled = liveSettleOld(user);
   // Started BEFORE the microphone prompt: granting permission and exchanging
   // SDP is several seconds the notes and the key can be read in for free.
   liveWarmContext();
@@ -22652,7 +22841,9 @@ async function startLiveTutor() {
   }, 60000);
   /* The two tokens are asked for while the student reads the microphone
      prompt, not after it. A failure is met below, where it can be said. */
-  var asked = Promise.all([user.getIdToken(), window.liveAppCheckToken()]);
+  var asked = liveHeaders(user).catch(function () {
+    throw liveSaid('This device could not be checked just now. Check your connection, reload Study Buddy and try again.');
+  });
   asked.catch(function () {});
   try {
     var stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
@@ -22662,10 +22853,10 @@ async function startLiveTutor() {
       if (studyUpdated()) track.onmute = track.onunmute = function () { if (liveCurrent(generation)) renderLiveTutor(); };
       track.onended = function () { if (liveCurrent(generation)) stopLiveTutor('The microphone was disconnected. Reconnect it and try again.'); };
     });
-    var tokens = await asked;
+    var headers = await asked;
     if (!liveCurrent(generation)) return;
-    var headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tokens[0], 'X-Firebase-AppCheck': tokens[1] };
     liveTutor.headers = headers;
+    liveTutor.headersAt = liveTutor.beatAt = Date.now();
     var pc = liveTutor.pc = new RTCPeerConnection();
     var audio = liveTutor.audio = document.createElement('audio');
     audio.autoplay = true; audio.setAttribute('playsinline', '');
@@ -22702,7 +22893,7 @@ async function startLiveTutor() {
       } else if (pc.connectionState === 'connected') {
         if (liveTutor.disconnected) {
           clearTimeout(liveTutor.disconnected); liveTutor.disconnected = null;
-          if (studyUpdated()) liveStatus(liveTutor.working ? 'Thinking…' : liveTutor.muted ? 'Microphone muted.' : 'Listening — ask a question or interrupt at any time.');
+          liveStatus(liveNowText());
         }
       }
     };
@@ -22713,21 +22904,27 @@ async function startLiveTutor() {
     await waitLiveIce(pc);
     if (!liveCurrent(generation)) return;
     liveStatus('Connecting your live tutor…');
-    var answer = await liveRequest({ action: 'start', sdp: pc.localDescription.sdp, worksheetId: currentDocId,
+    if (settled) await settled;
+    if (!liveCurrent(generation)) return;
+    var asking = liveRequest({ action: 'start', sdp: pc.localDescription.sdp, worksheetId: currentDocId,
       studentIndex: typeof _activeIdx === 'number' ? _activeIdx : 0 }, headers);
-    if (!liveCurrent(generation)) { closeLiveRemote(answer.sessionId, headers); return; }
+    /* A start that is cancelled while the server is making the call is NOT
+       aborted: its answer is the only thing that names the call, so it is waited
+       for and closed, and the next lesson waits for that. */
+    liveSettle('start-' + generation, asking.then(function (made) {
+      if (liveCurrent(generation)) liveUnclosedNote(made.sessionId, user.uid, false);
+      else return closeLiveRemote(made.sessionId, headers, user);
+    }));
+    var answer = await asking;
+    if (!liveCurrent(generation)) return;
     liveTutor.sessionId = answer.sessionId;
     liveTutor.maxSeconds = Number(answer.maxDurationSeconds) || 0;   // how long THIS lesson may run, from the server that decides it
-    if (!answer.sessionId || typeof answer.sdp !== 'string' || !answer.sdp.startsWith('v=0')) throw new Error('The tutor returned an incomplete audio connection. Please try again.');
+    if (!answer.sessionId || typeof answer.sdp !== 'string' || !answer.sdp.startsWith('v=0')) throw liveSaid('The tutor returned an incomplete audio connection. Please try again.');
     await pc.setRemoteDescription({ type: 'answer', sdp: answer.sdp });
     // session.started, not data-channel open, is the confirmation that speech is ready.
   } catch (e) {
     if (!liveCurrent(generation)) return;
-    var message = e && e.name === 'NotAllowedError'
-      ? 'Microphone permission was declined. Allow the microphone in your browser and try again.'
-      : e && e.name === 'NotFoundError' ? 'No microphone was found. Connect one and try again.'
-      : (e && e.message) || 'Live tutoring could not start. Please try again.';
-    stopLiveTutor(message);
+    stopLiveTutor(liveStartFault(e));
   }
 }
 function handleLiveEvent(event, generation) {
@@ -22749,6 +22946,7 @@ function handleLiveEvent(event, generation) {
         return;
       }
       liveShareWorksheetContext();
+      liveStillHere(generation);
       renderLiveTutor();
     }, 1000);
   } else if (event.type === 'session.input_audio.muted' || event.type === 'session.input_audio.unmuted') {
@@ -22802,8 +23000,31 @@ async function runLiveDelegation(id, generation, queued) {
   }
   return beginLiveCheck(id, generation);
 }
+/* 🛟 A QUESTION FINISHED AFTER THE TUTOR WAS ASKED. The service can delegate in
+   the middle of a sentence ("Is my working for" … "question 2 right?"). The rest
+   of the sentence cancels the check, as any new words must, and a new request
+   normally follows at once. When none does, the voice sits waiting for an answer
+   nobody is preparing and the child hears nothing. So if they have stopped
+   speaking and no request has come, the whole question is checked under the old
+   one, which was never answered. */
+var LIVE_RESCUE_MS = 4000;
+function liveRescueDrop() {
+  clearTimeout(liveTutor.rescue);
+  liveTutor.rescue = liveTutor.rescueId = null;
+}
+function liveRescueLater(id, generation) {
+  clearTimeout(liveTutor.rescue);
+  liveTutor.rescueId = id;
+  liveTutor.rescue = setTimeout(function () {
+    liveRescueDrop();
+    if (!liveCurrent(generation) || liveTutor.phase !== 'live' || liveTutor.working) return;
+    if (studyUpdated()) beginLiveCheck(id, generation);
+    else classicRunLiveDelegation(id, generation, true);
+  }, LIVE_RESCUE_MS);
+}
 async function beginLiveCheck(id, generation) {
   liveTutor.separateNext = true;
+  liveRescueDrop();
   // A correction starts immediately; it never waits for an obsolete 35-second
   // check to finish. The old controller cannot release the new request's state.
   if (liveTutor.checkController) liveTutor.checkController.abort();
@@ -22828,13 +23049,13 @@ async function beginLiveCheck(id, generation) {
   // Never make a silent learner wait that long for the first useful word.
   turn.timer = setTimeout(function () {
     if (turn.sent || liveTutor.turn !== turn) return;
-    if (!liveMaySpeak()) { controller.abort(); return; }
+    if (liveTurnOver(generation, controller, owner)) { controller.abort(); return; }
     liveTutor.suggestText = true;
-    liveSend({ type: 'session.commentary.append', delegation_id: turn.id, content: 'This is taking too long. Please try again or type your question in Ask.' });
+    liveSend({ type: 'session.commentary.append', delegation_id: turn.id, content: LIVE_TOO_LONG });
     controller.abort();
   }, LIVE_FIRST_REPLY_MS);
   fastTutorState.timing = { start: Date.now(), route: 'pending' };
-  var requestPages = null, requestBinding = null, ready = null, probe = null;
+  var requestBinding = null, owner = liveAnswerOwner(), ready = null, probe = null;
   var spokenQuestion = '';
   /* ---- The streamed reply ----
      `raw` is everything the model has written so far and `cursor` is how much
@@ -22870,7 +23091,10 @@ async function beginLiveCheck(id, generation) {
   function liveMaySpeak() {
     return liveCurrent(generation) && !controller.signal.aborted && liveTutor.checkController === controller &&
       wsMeta.guidance === liveTutor.guidance &&
-      (!requestBinding || requestBinding === fastTutorBinding(requestPages));
+      owner === liveAnswerOwner() &&
+      /* Notes and keys are checked before the first word only. An answer that
+         has begun is finished: half an explanation helps nobody. */
+      (!!spoken || !requestBinding || requestBinding === liveAnswerBinding());
   }
   /* Send what is ready. `final` takes the remainder whether or not it ends on
      a stop; otherwise only whole sentences go, and only while there is an
@@ -22939,7 +23163,6 @@ async function beginLiveCheck(id, generation) {
          asked about what was on screen when they spoke, not about wherever
          the page has drifted to by the time the notes have loaded. */
       var contextPages = worksheetContextPages({ max: LIVE_CONTEXT_MAX, dominant: LIVE_CONTEXT_DOMINANT });
-      requestPages = contextPages;
       if (turn.fragment && turn.fragment.initial) {
         await turn.fragment.promise;
         aiThrowIfAborted(signal);
@@ -22951,7 +23174,7 @@ async function beginLiveCheck(id, generation) {
       // follow-up first asks the server for that safe step without an image;
       // only a miss pays for rasterising, encoding and sending the page.
       if (window.FastTutorClient) {
-        requestBinding = fastTutorBinding(contextPages);
+        requestBinding = liveAnswerBinding();
         pointPage = contextPages[0] ? contextPages[0].num : 0;
         /* ⚡ THE PAGE IS MADE READY WHILE THE HINT IS LOOKED UP (v1.106.0). A
            prepared hint is the quickest answer there is, but a question with
@@ -22987,7 +23210,7 @@ async function beginLiveCheck(id, generation) {
         if (data) { imgs.push({ mimeType: 'image/jpeg', data: data }); imagePages.push(p.num); }
       }
       pointPage = imagePages[0] || 0;
-      if (window.FastTutorClient) requestBinding = fastTutorBinding(contextPages);
+      if (window.FastTutorClient) requestBinding = liveAnswerBinding();
       lastQuestion = turn.question || liveLatestQuestion();
       spokenQuestion = lastQuestion;
       var lines = ['Help the student with the latest spoken question in this conversation.',
@@ -23033,9 +23256,12 @@ async function beginLiveCheck(id, generation) {
       return liveFirstToSpeak(probe, reply, fresh);
     }, 35000, controller.signal, 'The worksheet check took too long. Please ask again.');
     if (turn.fragment) await turn.fragment.promise;
-    if (!liveCurrent(generation) || controller.signal.aborted || liveTutor.checkController !== controller) return;
-    if (wsMeta.guidance !== liveTutor.guidance) { stopLiveTutor('The help level changed. Start again to use the new level.'); return; }
-    if (requestBinding && requestBinding !== fastTutorBinding(requestPages)) return;
+    if (liveTurnOver(generation, controller, owner)) return;
+    // Never a silent end: a question that was asked is answered, or they are told to ask again.
+    if (!spoken && requestBinding && requestBinding !== liveAnswerBinding()) {
+      liveSend({ type: 'session.commentary.append', delegation_id: turn.id, content: LIVE_ASK_AGAIN });
+      return;
+    }
     /* A streamed reply has already been part-spoken and `liveFlush` sends
        whatever is left. One that did NOT stream is spoken whole through the
        very same path — `raw` becomes the complete text and one final flush
@@ -23070,8 +23296,7 @@ async function beginLiveCheck(id, generation) {
       mthAfterLive(generation, spokenQuestion, spoken);
     }
   } catch (e) {
-    if (liveCurrent(generation) && e.name !== 'AbortError' && !controller.signal.aborted && liveTutor.checkController === controller &&
-      (!requestBinding || requestBinding === fastTutorBinding(requestPages)) && !spoken) liveSend({ type: 'session.commentary.append', delegation_id: turn.id,
+    if (!liveTurnOver(generation, controller, owner) && !spoken) liveSend({ type: 'session.commentary.append', delegation_id: turn.id,
       content: e.code === 'ANSWER_KEY_NOT_READY' ? e.message : 'I could not check the worksheet just now. Please try your question again.' });
   } finally {
     clearTimeout(turn.timer);
@@ -39390,6 +39615,7 @@ if (auth) auth.onAuthStateChanged(async function (user) {
     // covers the screen and cannot be dismissed.
     loadTeachingNotes(true);
     aiEngineWatchShared();
+    liveUnclosedSoon(5000, true);     // a lesson this device could not say goodbye to
     // The linked worksheet (?ws=) opens once the list it is looked up in has
     // arrived — and only once, whatever else the sign-in does.
     loadWorksheets().then(function (x) {
@@ -39614,12 +39840,19 @@ function classicHandleLiveEvent(event, generation) {
       if (wsMeta.guidance !== liveTutor.guidance) { stopLiveTutor('The help level changed. Start again to use the new level.'); return; }
       if (Date.now() - liveTutor.startedAt >= liveMaxSeconds() * 1000) { stopLiveTutor('Your live session has ended. Take a break or start another.'); return; }
       liveShareWorksheetContext();
+      liveStillHere(generation);
       renderLiveTutor();
     }, 1000);
   } else if (event.type === 'session.input_transcript.delta' || event.type === 'session.output_transcript.delta') {
     if (typeof event.delta !== 'string' || !event.delta) return;
     var who = event.type === 'session.input_transcript.delta' ? 'student' : 'buddy';
-    if (who === 'student' && liveTutor.checkController && !liveBackchannel(event.delta)) liveTutor.checkController.abort();
+    if (who === 'student' && !liveBackchannel(event.delta)) {
+      var running = liveTutor.checkController;
+      if (running) {
+        if (!running.answered && !running.signal.aborted) liveRescueLater(running.delegation, generation);
+        running.abort();
+      } else if (liveTutor.rescueId) liveRescueLater(liveTutor.rescueId, generation);   // still talking
+    }
     if (who === 'buddy') liveOrbSpoke();
     liveTutor.transcript.push({ who: who, text: event.delta.slice(0, 4000), start: Number(event.start_ms) || 0, end: Number(event.end_ms) || 0 });
     liveSubsNote(who, event.delta.slice(0, 4000));
@@ -39640,6 +39873,10 @@ async function classicRunLiveDelegation(id, generation, queued) {
   if (!liveCurrent(generation) || (!queued && liveTutor.delegations.has(id))) return;
   if (!queued) liveTutor.delegations.add(id);
   liveShareWorksheetContext(id);
+  liveRescueDrop();
+  // The question is what they had said when the tutor was asked. An "okay" a
+  // moment later is kept in the transcript and never takes its place.
+  var askedQuestion = liveConversationParts().filter(function (part) { return part.who === 'student'; }).slice(-1).map(function (part) { return part.text; }).join('');
   // A correction starts immediately; it never waits for an obsolete 35-second
   // check to finish. The old controller cannot release the new request's state.
   if (liveTutor.checkController) liveTutor.checkController.abort();
@@ -39653,8 +39890,18 @@ async function classicRunLiveDelegation(id, generation, queued) {
   tutorMarksClear();
   var controller = new AbortController();
   liveTutor.checkController = controller;
+  controller.delegation = id;          // …so an interruption knows which question it interrupted
+  // The whole check may take 35 seconds; the first word may not.
+  var tooLong = false, firstWord = setTimeout(function () {
+    if (spoken || liveTutor.checkController !== controller) return;
+    if (!liveTurnOver(generation, controller, owner)) {
+      tooLong = true;
+      liveSend({ type: 'session.commentary.append', delegation_id: id, content: LIVE_TOO_LONG });
+    }
+    controller.abort();
+  }, LIVE_FIRST_REPLY_MS);
   fastTutorState.timing = { start: Date.now(), route: 'pending' };
-  var requestPages = null, requestBinding = null, ready = null, probe = null;
+  var requestBinding = null, owner = liveAnswerOwner(), ready = null, probe = null;
   var spokenQuestion = '';
   /* ---- The streamed reply ----
      `raw` is everything the model has written so far and `cursor` is how much
@@ -39690,7 +39937,10 @@ async function classicRunLiveDelegation(id, generation, queued) {
   function liveMaySpeak() {
     return liveCurrent(generation) && !controller.signal.aborted && liveTutor.checkController === controller &&
       !liveTutor.pendingDelegation && wsMeta.guidance === liveTutor.guidance &&
-      (!requestBinding || requestBinding === fastTutorBinding(requestPages));
+      owner === liveAnswerOwner() &&
+      /* Notes and keys are checked before the first word only. An answer that
+         has begun is finished: half an explanation helps nobody. */
+      (!!spoken || !requestBinding || requestBinding === liveAnswerBinding());
   }
   /* Send what is ready. `final` takes the remainder whether or not it ends on
      a stop; otherwise only whole sentences go, and only while there is an
@@ -39742,6 +39992,8 @@ async function classicRunLiveDelegation(id, generation, queued) {
     var say = liveSpeechText(take);
     if (!say) return true;
     if (!liveSend({ type: 'session.commentary.append', delegation_id: id, content: say })) return false;
+    clearTimeout(firstWord);
+    controller.answered = true;
     fastTutorMeasure('firstUseful');
     appends++;
     spoken = spoken ? spoken + ' ' + say : say;
@@ -39753,14 +40005,13 @@ async function classicRunLiveDelegation(id, generation, queued) {
          asked about what was on screen when they spoke, not about wherever
          the page has drifted to by the time the notes have loaded. */
       var contextPages = worksheetContextPages({ max: LIVE_CONTEXT_MAX, dominant: LIVE_CONTEXT_DOMINANT });
-      requestPages = contextPages;
-      var lastQuestion = liveConversationParts().filter(function (part) { return part.who === 'student'; }).slice(-1).map(function (part) { return part.text; }).join('');
+      var lastQuestion = askedQuestion;
       spokenQuestion = lastQuestion;
       // An unchanged repeat needs no worksheet photograph. A known prepared
       // follow-up first asks the server for that safe step without an image;
       // only a miss pays for rasterising, encoding and sending the page.
       if (window.FastTutorClient) {
-        requestBinding = fastTutorBinding(contextPages);
+        requestBinding = liveAnswerBinding();
         pointPage = contextPages[0] ? contextPages[0].num : 0;
         /* ⚡ THE PAGE IS MADE READY WHILE THE HINT IS LOOKED UP (v1.106.0). A
            prepared hint is the quickest answer there is, but a question with
@@ -39796,9 +40047,7 @@ async function classicRunLiveDelegation(id, generation, queued) {
         if (data) { imgs.push({ mimeType: 'image/jpeg', data: data }); imagePages.push(p.num); }
       }
       pointPage = imagePages[0] || 0;
-      if (window.FastTutorClient) requestBinding = fastTutorBinding(contextPages);
-      lastQuestion = liveConversationParts().filter(function (part) { return part.who === 'student'; }).slice(-1).map(function (part) { return part.text; }).join('');
-      spokenQuestion = lastQuestion;
+      if (window.FastTutorClient) requestBinding = liveAnswerBinding();
       var lines = ['Help the student with the latest spoken question in this conversation.',
         'Student level: ' + levelLabel(wsMeta.level) + '. Subject: ' + subjectLabel(wsMeta.subject) + '.',
         imgs.length ? 'Attached are the visible worksheet pages and the student’s working, in this order: ' + imagePages.join(', ') +
@@ -39846,8 +40095,12 @@ async function classicRunLiveDelegation(id, generation, queued) {
       liveSend({ type: 'session.thinking.append', delegation_id: id, content: 'The student updated the question. Wait for the latest teaching result.' });
       return;
     }
-    if (wsMeta.guidance !== liveTutor.guidance) { stopLiveTutor('The help level changed. Start again to use the new level.'); return; }
-    if (requestBinding && requestBinding !== fastTutorBinding(requestPages)) return;
+    if (liveTurnOver(generation, controller, owner)) return;
+    // Never a silent end: a question that was asked is answered, or they are told to ask again.
+    if (!spoken && requestBinding && requestBinding !== liveAnswerBinding()) {
+      liveSend({ type: 'session.commentary.append', delegation_id: id, content: LIVE_ASK_AGAIN });
+      return;
+    }
     /* A streamed reply has already been part-spoken and `liveFlush` sends
        whatever is left. One that did NOT stream is spoken whole through the
        very same path — `raw` becomes the complete text and one final flush
@@ -39882,16 +40135,17 @@ async function classicRunLiveDelegation(id, generation, queued) {
       mthAfterLive(generation, spokenQuestion, spoken);
     }
   } catch (e) {
-    if (liveCurrent(generation) && e.name !== 'AbortError' && !controller.signal.aborted && liveTutor.checkController === controller &&
-      (!requestBinding || requestBinding === fastTutorBinding(requestPages)) && !spoken) liveSend({ type: liveTutor.pendingDelegation ? 'session.thinking.append' : 'session.commentary.append', delegation_id: id,
+    if (!liveTurnOver(generation, controller, owner) && !spoken) liveSend({ type: 'session.commentary.append', delegation_id: id,
       content: e.code === 'ANSWER_KEY_NOT_READY' ? e.message : 'I could not check the worksheet just now. Please try your question again.' });
   } finally {
+    clearTimeout(firstWord);
     if (liveCurrent(generation) && liveTutor.checkController === controller) {
       liveTutor.checkController = null;
       liveTutor.working = false;
       var next = liveTutor.pendingDelegation;
       liveTutor.pendingDelegation = null;
       if (next) runLiveDelegation(next, generation, true);
+      else if (tooLong) liveStatus('That took too long. Ask again, or type your question in Ask.');
       else liveStatus(liveTutor.muted ? 'Microphone muted. You can still hear your tutor.' : 'Listening — ask a question or interrupt at any time.');
       fastTutorPrepareSoon(1800);
     }
@@ -39899,13 +40153,15 @@ async function classicRunLiveDelegation(id, generation, queued) {
 }
 
 /* ================= Wiring ================= */
+var LIVE_DOUBLE_TAP_MS = 400;
 function bindLiveControls() {
-  $('liveStartBtn').addEventListener('click', startLiveTutor);
+  $('liveStartBtn').addEventListener('click', function () { liveTutor.startPressedAt = Date.now(); startLiveTutor(); });
   $('liveSubsBtn').addEventListener('click', toggleLiveSubs);
   $('liveQuizBtn').addEventListener('click', function () {
     if (mathWorksheet()) toggleMthPref(); else toggleKwQuizPref();
   });
-  $('liveEndBtn').addEventListener('click', function () { stopLiveTutor(); });
+  // End appears where Start was, so the second tap of a double tap lands on it.
+  $('liveEndBtn').addEventListener('click', function () { if (Date.now() - liveTutor.startPressedAt > LIVE_DOUBLE_TAP_MS) stopLiveTutor(); });
   $('liveMuteBtn').addEventListener('click', muteLiveTutor);
   $('livePlaybackBtn').addEventListener('click', playLiveAudio);
   $('liveTextBtn')?.addEventListener('click', liveUseText);
@@ -39913,6 +40169,7 @@ function bindLiveControls() {
 bindLiveControls();
 document.addEventListener('visibilitychange', function () { if (document.hidden) stopLiveTutor(); });
 window.addEventListener('pagehide', function () { stopLiveTutor(); });
+window.addEventListener('online', function () { liveUnclosedSoon(1500, true); });
 /* 🗂🎓 The shelf list is narrowed by the class, and the class is chosen
    AFTER the dialog was built — so it is refilled on every change. Bound
    once here rather than inside `openUploadModal`, which runs on every
@@ -41482,6 +41739,24 @@ function aiSlowStrike(engine, e) {
   return true;
 }
 
+/* 🚦 "SLOW DOWN" IS NOT "GO AWAY". When a whole class marks at once ChatGPT
+   answers some calls with a 429 that is over in seconds. It was read as a
+   refusal, so ONE of them switched ChatGPT off on that device for ten minutes.
+   It is waited out and asked again (`AI_RUSH_TRIES`), and an engine that is
+   still rushed after that rests for seconds, not minutes. A 429 about money or
+   the day's allowance will be the same in a second, and is a refusal as before.
+   `upstream_busy` is what studyBuddyAsk calls it; the callable passes on
+   ChatGPT's own sentence. */
+const AI_RUSH_TRIES = 2;
+const AI_RUSH_WAIT_MS = 1700;
+const AI_RUSH_REST_MS = 20 * 1000;
+function aiRushed(e) {
+  if (e && e.code === "upstream_busy") return true;
+  const why = String((e && e.message) || e || "");
+  return /\b429\b/.test(why) && /busy, please try again|rate limit|slow down|per min/i.test(why) &&
+    !/quota|billing|credit|per day|\b[RT]PD\b/i.test(why);
+}
+
 /* A refusal is marked down — EXCEPT ChatGPT refusing a light job's NAMED
    model (see AI_TASK_MODEL), which may only be that model. It is recorded so
    the panel can say it, and nothing else on ChatGPT loses its turn. */
@@ -41492,6 +41767,7 @@ function _aiRefused(engine, opts, e) {
     else _aiWhy[engine] = why;
     return;
   }
+  if (aiRushed(e) && !(opts.task && AI_TASK_MODEL[opts.task])) return _aiMarkDown(engine, why, AI_RUSH_REST_MS);
   if (engine === "openai" && opts.task && AI_TASK_MODEL[opts.task]) _aiWhy[engine] = why;
   else _aiMarkDown(engine, why);
 }
@@ -41524,9 +41800,13 @@ async function aiAskRoutes(prompt, opts, order) {
   const routeOpts = typeof opts.onStream === "function"
     ? Object.assign({}, opts, { onStream: function (full) { emitted = true; opts.onStream(full); } })
     : opts;
-  for (let i = 0; i < order.length; i++) {
+  const rushRetried = {};
+  let queue = order;               // the same routes, and one of them again if it was only rushed
+  let rushed = "", patience = 0;
+  const pause = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  for (let i = 0; i < queue.length; i++) {
     aiThrowIfAborted(opts.signal);
-    const engine = order[i];
+    const engine = queue[i];
     if (i && typeof opts.onProgress === "function") opts.onProgress('Still checking — trying a backup…');
     try {
       const out = await aiWithDeadline(function (signal) {
@@ -41534,10 +41814,21 @@ async function aiAskRoutes(prompt, opts, order) {
       }, opts.routeTimeoutMs || 45000, opts.signal);
       aiThrowIfAborted(opts.signal);
       _aiMarkUp(engine);
-      _aiLast = { engine: engine, fellBack: i > 0 };
+      _aiLast = { engine: engine, fellBack: engine !== order[0] };
       return out;
     } catch (e) {
       aiThrowIfAborted(opts.signal);
+      if (!emitted && aiRushed(e)) {
+        rushed = engine;
+        rushRetried[engine] = (rushRetried[engine] || 0) + 1;
+        // (somebody waiting for a hint is worth one try, not two)
+        if (rushRetried[engine] <= (opts.keepOnTimeout ? AI_RUSH_TRIES : 1)) {
+          await pause(AI_RUSH_WAIT_MS * rushRetried[engine]);
+          aiThrowIfAborted(opts.signal);
+          i--;
+          continue;
+        }
+      }
       if (!emitted && (busyRetried[engine] || 0) < AI_BUSY_TRIES && AI_BUSY_RE.test(String((e && e.message) || e || ""))) {
         busyRetried[engine] = (busyRetried[engine] || 0) + 1;
         const after = Number(e && e.details && e.details.retryAfterMs);
@@ -41550,6 +41841,15 @@ async function aiAskRoutes(prompt, opts, order) {
       if (!first) first = e;
       console.warn("AI route " + engine + " refused:", e);
       if (emitted) throw e;
+      /* Nobody else could answer, and one of them was only rushed. A page of
+         marking (`keepOnTimeout`) can afford to stand in line a little longer. */
+      if (i === queue.length - 1 && rushed && opts.keepOnTimeout && patience < 3) {
+        patience++;
+        await pause(4000);
+        aiThrowIfAborted(opts.signal);
+        queue = queue.concat(rushed);
+        rushed = "";
+      }
     }
   }
   /* EVERY route's refusal, not just the first. Reporting one hides the

@@ -63,3 +63,25 @@ test('Gemini initialisation failure does not prevent a configured shared OpenAI 
   assert.equal(await sandbox.window.askGemini('Help'), 'OpenAI answer');
   assert.deepEqual(Array.from(sandbox.window.aiEngines().order), ['ChatGPT (server key)', 'Kimi (server key)']);
 });
+const rush = () => Object.assign(new Error('ChatGPT API error 429: busy, please try again.'), { code: 'upstream_busy' });
+test('one "slow down" is waited out on ChatGPT, and switches nothing off', async () => {
+  let asked = 0;
+  const { window } = runtime(async () => { if (!asked++) throw rush(); return { data: { text: 'ChatGPT answer' } }; });
+  assert.equal(await window.askGemini('Mark', { keepOnTimeout: true }), 'ChatGPT answer');
+  assert.equal(asked, 2); assert.equal(window.aiLeadDown(), false); assert.equal(window.aiEngines().fellBack, false);
+});
+test('a longer rush goes to the backup, and marking waits it out when there is none', async () => {
+  let asked = 0, hinted = 0;
+  const calm = runtime(async (body, name) => { asked++; throw rush(); });
+  assert.equal(await calm.window.askGemini('Mark', { keepOnTimeout: true }), 'Gemini answer');
+  assert.equal(asked, 3);
+  assert.deepEqual(Array.from(calm.window.aiEngines().order).slice(-1), ['ChatGPT (server key)'], 'it rests for a moment');
+  let left = 5;
+  const alone = runtime(async (body, name) => { if (name === 'askKimi') throw new Error('insufficient balance'); if (left-- > 0) throw rush(); return { data: { text: 'ChatGPT at last' } }; });
+  alone.askGeminiDirect = async () => { throw new Error('quota'); };
+  assert.equal(await alone.window.askGemini('Mark', { keepOnTimeout: true }), 'ChatGPT at last');
+  const hint = runtime(async (body, name) => { if (name === 'askOpenAi') { hinted++; throw rush(); } throw new Error('insufficient balance'); });
+  hint.askGeminiDirect = async () => { throw new Error('quota'); };
+  await assert.rejects(hint.window.askGemini('Hint', {}), /ChatGPT.*Gemini.*Kimi/);
+  assert.equal(hinted, 2, 'somebody waiting for a hint is not kept waiting');
+});

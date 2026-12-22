@@ -3531,7 +3531,7 @@ ok('the hint is told to point at the QUESTION, never the answer',
 section('Why live tutoring said no');
 
 ok('the endpoint\u2019s own reason wins over the status map',
-   /throw new Error\(liveErrorText\(data\) \|\| messages\[response\.status\]/.test(html),
+   /throw liveSaid\(liveErrorText\(data\) \|\| messages\[response\.status\]/.test(html),
    'three different 429s all read "busy, try again in a little while" and after the sixth lesson that was never going to come true');
 ok('\u2026and the map is still there for a refusal with no body of ours',
    /429: 'Live tutoring is busy\. Please try again in a little while\.'/.test(html),
@@ -3560,15 +3560,17 @@ ok('…and the session’s own length is NOT one of them',
    /durationSeconds:\s*(?!0\b)\d+/.test(LIVE_SVC),
    'a lease with no end is a paid call nobody closes and a bill that runs all night');
 ok('every refusal asks capOn first, so a 0 really is off',
-   (LIVE_REPO.match(/capOn\(policy\./g) || []).length === 3,
+   (LIVE_REPO.match(/if \(capOn\(policy\./g) || []).length === 3,
    'one refusal left unguarded is the whole change quietly not happening');
 ok('the duration is CLAMPED rather than trusted, and by typeof',
    /typeof n !== 'number' \|\| !Number\.isFinite\(n\)/.test(LIVE_SVC) &&
    /Math\.min\(DURATION_MAX, Math\.max\(DURATION_MIN/.test(LIVE_SVC),
    'Number(null) is 0, so coercing a missing field hands every child a one-minute lesson');
 ok('the account’s own lock carries the moment it was taken',
-   /leaseAt: now/.test(LIVE_REPO) && /Number\(ownerData\.leaseAt\) > staleBefore/.test(LIVE_REPO),
-   'a tab closed mid-lesson left currentLease set, and every later start on that account was refused for ever');
+   /leaseAt: now/.test(LIVE_REPO));
+ok('…and it goes to the newest start, which is handed the old lesson to close',
+   /return \{ \.\.\.lease, replaced \};/.test(LIVE_REPO) && !/lesson_already_active/.test(LIVE_REPO),
+   'a goodbye that never arrived refused the pupil for an hour over a lesson they could not see');
 /* Read off the THROWS, never the whole file: this section's own comments
    quote the wording being retired, and a check that matched its own
    documentation would go red on the fix and green on the fault. */
@@ -7338,7 +7340,7 @@ ok('a thinking-level retry stands down once text has been handed over',
    /if \(emitted\) throw e;\s*\n\s*if \(thinkingLevel === AI_THINK_MIN/.test(html),
    'a retry after the first delta speaks a second answer over the top of the first');
 ok('NO ROUTE FALLS BACK once a route has emitted',
-   /let emitted = false;[\s\S]{0,1200}onStream: function \(full\) \{ emitted = true; opts\.onStream\(full\); \}[\s\S]{0,2400}if \(emitted\) throw e;/.test(html),
+   /let emitted = false;[\s\S]{0,1200}onStream: function \(full\) \{ emitted = true; opts\.onStream\(full\); \}[\s\S]{0,3600}if \(emitted\) throw e;/.test(html),
    'half of one engine’s explanation welded to the whole of another’s, read aloud to a child');
 ok('…and the stream is offered to every route, not just the first',
    /_aiRun\(engine, prompt, Object\.assign\(\{\}, routeOpts,/.test(html),
@@ -8418,6 +8420,15 @@ section('⏱ One ChatGPT call starts at a time, and slow is not down');
   eq('…but a hint is let off ONLY for a timeout: an incomplete reply still marks it down', down, ['openai', 'kimi']);
   r._aiRefused('kimi', {}, timeout());
   eq('…and a hint\'s second timeout inside the window rests the engine too', down, ['openai', 'kimi', 'kimi@' + r.AI_SLOW_REST_MS]);
+  down.length = 0;
+  r._aiRefused('openai', { keepOnTimeout: true }, Object.assign(new Error('ChatGPT API error 429: busy, please try again.'), { code: 'upstream_busy' }));
+  r._aiRefused('openai', {}, new Error('ChatGPT API error 429: Rate limit reached for gpt-6.1-sol on tokens per min. Please try again in 1.2s.'));
+  eq('🚦 "slow down" rests an engine for seconds, by either door', down, ['openai@' + r.AI_RUSH_REST_MS, 'openai@' + r.AI_RUSH_REST_MS]);
+  ok('…and seconds is what it is', r.AI_RUSH_REST_MS <= 30000);
+  eq('…while money, the day\'s allowance and anything else are refusals as before',
+     ['ChatGPT API error 429: the account is out of credit (quota).', 'ChatGPT API error 429: You exceeded your current quota', 'ChatGPT API error 429: Rate limit reached on requests per day (RPD)', 'ChatGPT API error 500', 'busy, please try again'].map(m => r.aiRushed(new Error(m))),
+     [false, false, false, false, false]);
+  down.length = 0; down.push('openai', 'kimi', 'kimi@' + r.AI_SLOW_REST_MS);
   r._aiRefused('openai', { task: 'light' }, new Error('model refused'));
   eq('…and the light model\'s refusal rule is untouched', down, ['openai', 'kimi', 'kimi@' + r.AI_SLOW_REST_MS]);
 

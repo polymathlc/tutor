@@ -2978,3 +2978,188 @@ test('only sustained sound followed by silence without recognised words offers a
   assert.equal(h.calls.ai.length, 0);
   h.c.stopLiveTutor();
 });
+
+/* ---- THE SCRUBBER CUTS WHOLE FILLER AND NOTHING ELSE ----
+   It used to match letters, so a name or a number at the front of a sentence
+   lost its beginning, and "let's" took everything up to the next full stop. Each
+   line on the left is what a tutor might be given to say; the right is what is
+   spoken. When in doubt it is spoken. */
+test('the filler scrubber never takes part of a word, a number or a sentence that teaches', () => {
+  const strip = harness().c.liveStripFiller;
+  const asWritten = [
+    'Ahmad has 72 beads and shares them into 3 equal groups. What would you do first?',
+    'One more step is left. What is 72 divided by 3?',
+    'One minute has 60 seconds. How many seconds are there in 3 minutes?',
+    'One minute. That is how long it takes.',
+    'Erosion wears the rock away slowly. What carries the pieces off?',
+    'Umbrellas cost $12 each. How much would 3 of them cost?',
+    'Error in the last line: 23 times 3 is 69, not 72. Try it again.',
+    'Looking at the table, which month sold the most?',
+    'Checking the units, is it cm or m?',
+    'Thinking about the units helps here.',
+    'Hang on to the total: it is 72.',
+    'Right angles are 90 degrees.',
+    'Hmong is a language. Ermine is an animal.',
+    'Uh-oh, look at the last line again.',
+    'Mm is short for millimetre.',
+    "Let's look at 2.5 kg first. What is that in grams?",
+    "Let's check your answer: 23 times 3 is 69, not 72.",
+    'Let’s read the question again. What does it ask for?',
+    "Let's look at the table together. Which bar is tallest?",
+    'Let me see your working. Write one line under the question.',
+    'Let me check: 23 times 3 is 69, not 72.',
+    'I will read you the hard part: how many are left?',
+    'I’m thinking of a number that is 3 more than 9.'
+  ];
+  for (const line of asWritten) assert.equal(strip(line), line);
+  for (const [given, spoken] of [
+    ['Um, 23 times 3 is 69.', '23 times 3 is 69.'],
+    ['Hmm water boils at 100 degrees.', 'Water boils at 100 degrees.'],
+    ['Mm-hmm, that is right.', 'That is right.'],
+    ['Right, let me check. The angle is 40 degrees.', 'The angle is 40 degrees.'],
+    ['So let me have a quick look at the worksheet. You wrote 24.', 'You wrote 24.'],
+    ['I’m looking at your answer now. It is close.', 'It is close.'],
+    ['Let me check your working for question 3. The first line is right.', 'The first line is right.'],
+    ["Let's see. What do you know already?", 'What do you know already?'],
+    ['Okay, so let’s think. What is one part?', 'What is one part?'],
+    ['Just a minute. What is the unit?', 'What is the unit?'],
+    ['Well done! Let me check that for you. What comes next?', 'Well done! What comes next?'],
+    ['Let me check your answer. Let me check your answer.', '']
+  ]) assert.equal(strip(given), spoken, given);
+  const long = 'okay '.repeat(4000) + 'let me check '.repeat(2000), t = Date.now();
+  strip(long);
+  assert.ok(Date.now() - t < 1000, 'a strange reply cannot hold the page up');
+});
+
+/* ---- A GOODBYE THAT DID NOT ARRIVE ---- */
+const UNCLOSED = 'tutorLiveUnclosed';
+function door(rules) {      // rules(body, headers, n) → a response, or it throws
+  let n = 0;
+  return async (_, init) => {
+    const body = JSON.parse(init.body), answer = rules(body, init.headers, ++n);
+    return answer || { ok: true, status: 200, json: async () => body.action === 'stop' ? { stopped: true } : { sessionId: 'session-' + n, sdp: 'v=0\r\nanswer' } };
+  };
+}
+const refusal = status => ({ ok: false, status, json: async () => ({}) });
+const actions = h => h.calls.fetch.map(f => { const b = JSON.parse(f.body); return b.action + (b.sessionId ? ' ' + b.sessionId : ''); });
+
+test('a lesson that outlives its sign-in is ended with a fresh one', async () => {
+  let token = 'old';
+  const h = await connected({ globals: { currentUser: { uid: 'student-a', getIdToken: async force => force ? (token = 'new') : token } },
+    fetch: door((body, headers) => body.action === 'stop' && headers.Authorization === 'Bearer old' ? refusal(401) : null) });
+  h.c.stopLiveTutor(); await flush();
+  assert.deepEqual(actions(h), ['start', 'stop session-1', 'stop session-1']);
+  assert.equal(h.calls.fetch[2].headers.Authorization, 'Bearer new');
+  assert.equal(h.c.localStorage.getItem(UNCLOSED), null, 'nothing is left to say goodbye to');
+});
+
+test('a goodbye lost offline is kept, and said before the next lesson and when the connection is back', async () => {
+  let offline = false;
+  const h = await connected({ fetch: door(body => { if (offline && body.action === 'stop') throw new Error('offline'); return null; }) });
+  assert.match(h.c.localStorage.getItem(UNCLOSED), /session-1/, 'written down while the lesson runs, in case the tab is killed');
+  offline = true;
+  const line = h.c.liveTutor.channel;
+  h.c.stopLiveTutor(); line.receive({ type: 'session.closed' }); await flush();
+  assert.equal(JSON.parse(h.c.localStorage.getItem(UNCLOSED))[0].ended, true);
+  offline = false;
+  await h.c.startLiveTutor();
+  assert.deepEqual(actions(h), ['start', 'stop session-1', 'stop session-1', 'start'], 'the old lesson is ended BEFORE the new one is asked for');
+  assert.deepEqual(JSON.parse(h.c.localStorage.getItem(UNCLOSED)).map(x => x.id), ['session-4']);
+  h.c.stopLiveTutor(); await flush();
+
+  const back = harness({ storage: { [UNCLOSED]: JSON.stringify([
+    { id: 'mine', uid: 'student-a', at: Date.now() - 1000, ended: true },
+    { id: 'killed', uid: 'student-a', at: Date.now() - 5 * 60000, ended: false },
+    { id: 'running-next-door', uid: 'student-a', at: Date.now() - 1000, ended: false },
+    { id: 'somebody-elses', uid: 'student-b', at: Date.now() - 1000, ended: true },
+    { id: 'yesterdays', uid: 'student-a', at: Date.now() - 86400000, ended: true }]) } });
+  back.c.liveUnclosedSoon(5000, true);
+  const timer = [...back.calls.timers.values()].find(t => t.ms === 5000);
+  timer.fn(); await flush();
+  assert.deepEqual(actions(back).sort(), ['stop killed', 'stop mine'], 'never another window\'s lesson, nor another account\'s');
+  assert.deepEqual(JSON.parse(back.c.localStorage.getItem(UNCLOSED)).map(x => x.id), ['running-next-door', 'somebody-elses']);
+});
+
+test('a start cancelled on its way is closed before the next one is asked for', async () => {
+  const answers = [deferred()];
+  const h = harness({ fetch: async (_, init) => { const b = JSON.parse(init.body);
+    if (b.action === 'start' && answers.length) return answers.shift().promise.then(() => ({ ok: true, status: 200, json: async () => ({ sessionId: 'first', sdp: 'v=0' }) }));
+    return { ok: true, status: 200, json: async () => b.action === 'stop' ? { stopped: true } : { sessionId: 'second', sdp: 'v=0' } }; } });
+  const slow = answers[0], one = h.c.startLiveTutor(); await flush();
+  h.c.stopLiveTutor();
+  const two = h.c.startLiveTutor(); await flush();
+  assert.deepEqual(actions(h), ['start'], 'it waits for the cancelled one to come back');
+  slow.resolve(); await one; await two;
+  assert.deepEqual(actions(h), ['start', 'stop first', 'start']);
+  assert.equal(h.c.liveTutor.sessionId, 'second');
+  h.c.stopLiveTutor(); await flush();
+  assert.equal(h.calls.timers.size, 0);
+});
+
+test('a last lesson that will not finish closing holds the next one only so long', async () => {
+  let stuck = true;
+  const h = await connected({ fetch: async (_, init) => { const b = JSON.parse(init.body);
+    if (b.action === 'stop' && stuck) return new Promise(() => {});
+    return { ok: true, status: 200, json: async () => ({ sessionId: 's' + h_n++, sdp: 'v=0', stopped: true }) }; } });
+  h.c.stopLiveTutor(); await flush();
+  assert.equal(h.c.liveTutor.phase, 'closing', 'waiting for the page\'s own short deadline');
+  [...h.calls.timers.values()].find(t => t.ms === 3000).fn();
+  const next = h.c.startLiveTutor(); await flush();
+  assert.equal(actions(h).filter(a => a === 'start').length, 1);
+  [...h.calls.timers.values()].find(t => t.ms === h.c.LIVE_SETTLE_MS).fn(); await next;
+  assert.equal(actions(h).filter(a => a === 'start').length, 2);
+  stuck = false; h.c.stopLiveTutor(); await flush();
+});
+let h_n = 1;
+
+test('a lesson taken over by another device says where it went', async () => {
+  const h = await connected({ fetch: async (_, init) => ({ ok: true, status: 200, json: async () => JSON.parse(init.body).action === 'stop'
+    ? { stopped: true, moved: true } : { sessionId: 'a', sdp: 'v=0' } }) });
+  h.c.liveTutor.channel.receive({ type: 'session.closed' }); await flush();
+  assert.match(h.c.liveTutor.message, /another device/);
+  assert.equal(h.track.stopped, 1);
+});
+
+test('a running lesson keeps its place marked and its passes fresh', async () => {
+  let n = 0;
+  const h = await connected({ globals: { currentUser: { uid: 'student-a', getIdToken: async () => 'token-' + ++n } } });
+  const t = h.c.liveTutor, tick = h.calls.timers.get(t.tick).fn, note = () => JSON.parse(h.c.localStorage.getItem(UNCLOSED))[0];
+  assert.equal(t.headers.Authorization, 'Bearer token-1');
+  t.headersAt -= 6 * 60000; t.beatAt -= 11000; h.c.localStorage.setItem(UNCLOSED, JSON.stringify([{ ...note(), at: Date.now() - 11000 }]));
+  tick(); await flush();
+  assert.equal(t.headers.Authorization, 'Bearer token-2', 'so the goodbye of a closing page is not refused');
+  assert.ok(Date.now() - note().at < 5000);
+  h.c.stopLiveTutor(); await flush();
+});
+
+test('what the browser or a library says is never read to a child', async () => {
+  for (const [name, words] of [['NotReadableError', /another app|other app/], ['OverconstrainedError', /No microphone/], ['SecurityError', /permission/], ['TypeError', /could not start/]]) {
+    const h = harness({ media: async () => { throw Object.assign(new Error('Could not start audio source'), { name }); } });
+    await h.c.startLiveTutor();
+    assert.match(h.c.liveTutor.message, words); assert.doesNotMatch(h.c.liveTutor.message, /audio source/);
+  }
+  const h = harness(); h.c.window.liveAppCheckToken = async () => { throw new Error('AppCheck: ReCAPTCHA error. (appCheck/recaptcha-error).'); };
+  await h.c.startLiveTutor();
+  assert.doesNotMatch(h.c.liveTutor.message, /ReCAPTCHA|appCheck/); assert.match(h.c.liveTutor.message, /reload/);
+});
+
+test('a question finished after the tutor was asked is still answered', async () => {
+  const first = deferred(); let n = 0;
+  const h = await connected({ ai: () => ++n === 1 ? first.promise : 'Look at the second line.' }), ch = h.c.liveTutor.channel;
+  say(ch, 'Is my working for', 10, 400); delegate(ch, 'only'); await flush();
+  say(ch, ' the last part right', 420, 900); await flush();
+  assert.equal(h.calls.ai[0].config.signal.aborted, true);
+  const rescue = () => [...h.calls.timers.values()].filter(t => t.ms === h.c.LIVE_RESCUE_MS);
+  assert.equal(rescue().length, 1);
+  rescue()[0].fn(); await flush();
+  assert.equal(comments(ch).length, 1);
+  assert.equal(comments(ch)[0].delegation_id, 'only');
+  assert.match(h.calls.ai[1].prompt, /the last part right/);
+  // A new request of its own makes the rescue unnecessary, and so does an answer already begun.
+  n = 0; say(ch, 'What about question four', 3000, 3400); delegate(ch, 'a'); await flush();
+  say(ch, 'I mean the fifth one', 5000, 5400); assert.equal(rescue().length, 1);
+  delegate(ch, 'b'); await flush();
+  assert.equal(rescue().length, 0);
+  h.c.stopLiveTutor(); await flush();
+  assert.equal(h.calls.timers.size, 0);
+});
