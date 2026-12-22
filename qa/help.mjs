@@ -1,8 +1,8 @@
 // Shared by the SIGNIN scenarios. Made-up names only.
 export const TWO = [{ name: 'Mei Ling Goh', level: 'P5', subject: 'both' }, { name: 'Jun Wei Goh', level: 'P3', subject: 'science' }];
 export const outBtn = page => page.click('#signOutBtn');
-export const isOut = (lab, page, t = 10000) => lab.until(page, () => !currentUser && document.getElementById('signedOutCard').checkVisibility(), null, t);
-export const isIn = (lab, page, uid, t = 15000) => lab.until(page, u => currentUser && currentUser.uid === u && document.getElementById('homeSignedIn').checkVisibility(), uid, t);
+export const isOut = (lab, page, t = 10000) => lab.until(page, () => typeof currentUser !== 'undefined' && !currentUser && document.getElementById('signedOutCard').checkVisibility(), null, t);
+export const isIn = (lab, page, uid, t = 15000) => lab.until(page, u => typeof currentUser !== 'undefined' && currentUser && currentUser.uid === u && document.getElementById('homeSignedIn').checkVisibility(), uid, t);
 // The next press of "Sign in with Google" picks this account.
 export const pick = (page, u) => page.evaluate(x => { window.__qaUser = x; }, u && { sub: u.sub, email: u.email, name: u.name, uid: u.uid });
 export async function inAs(lab, page, u) { await pick(page, u); await page.click('#signInBtn2'); const ok = await isIn(lab, page, u.uid); await lab.wait(700); return ok; }

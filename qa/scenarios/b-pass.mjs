@@ -52,5 +52,5 @@ export async function pinThenGoogle(lab) {
   const page = await lab.page({ size: 'ipad' }); await lab.until(page, () => document.querySelector('.opPin')); await H.typePin(page, p.pin); await lab.wait(800);
   await H.pick(page, kid); await page.click('#signInBtn2'); await lab.wait(1500); const mid = await page.evaluate(() => currentUser && currentUser.uid); await lab.wait(6000);
   const fin = await page.evaluate(() => ({ app: currentUser && currentUser.uid, auth: auth.currentUser && auth.currentUser.uid, who: document.getElementById('whoAmI').textContent })); lab.note('Google account', kid.uid, 'pass', p.uid, 'mid', mid, 'final', fin);
-  lab.ok('the page and the sign-in agree about who it is', fin.app === fin.auth, fin); lab.ok('the Google account is not deleted by the PIN check', (await lab.auth.listUsers()).users.some(u => u.uid === kid.uid)); await lab.shot(page, 'pin-then-google'); H.end(lab, page);
+  lab.ok('a pupil who signed in with Google meanwhile is not thrown out by the PIN', fin.app === kid.uid, fin); lab.ok('the page and the sign-in agree about who it is', fin.app === fin.auth, fin); lab.ok('the Google account is not deleted by the PIN check', (await lab.auth.listUsers()).users.some(u => u.uid === kid.uid)); await lab.shot(page, 'pin-then-google'); H.end(lab, page);
 }

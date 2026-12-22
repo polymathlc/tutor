@@ -214,7 +214,10 @@ export async function startLab() {
   lab.site = site; lab.api = 'http://127.0.0.1:' + apiPort;
 
   const flags = ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', '--disable-features=WebRtcHideLocalIpsWithMdns'];
-  const browser = await chromium.launch({ args: flags }); voiceBrowser = browser;
+  // (SIGNIN) A dead proxy: whatever `gate` misses has nowhere to go. In Safari's engine page.route stops seeing requests once
+  // the app's own service worker is in charge of the page (after a reload), and they left for the real sites.
+  const nowhere = { server: 'http://127.0.0.1:9', bypass: '127.0.0.1,localhost' };
+  const browser = await chromium.launch({ args: flags, proxy: nowhere }); voiceBrowser = browser;
   let safari = null;
   lab.browser = browser;
 
@@ -270,8 +273,8 @@ export async function startLab() {
   }
   lab.page = async ({ size = 'ipadWide', user = null, path: at = '/index.html', signIn = true, touch, permissions = ['microphone', 'camera'], context: given, engine = 'chromium', init, dark = false, reload } = {}) => {
     const [width, height] = Array.isArray(size) ? size : SIZES[size];
-    if (engine === 'webkit' && !safari) safari = await webkit.launch();
-    const context = given || await (engine === 'webkit' ? safari : browser).newContext({ viewport: { width, height }, hasTouch: touch ?? width < 1300, colorScheme: dark ? 'dark' : 'light', ...(engine === 'webkit' ? {} : { permissions }) });
+    if (engine === 'webkit' && !safari) safari = await webkit.launch({ proxy: nowhere });
+    const context = given || await (engine === 'webkit' ? safari : browser).newContext({ serviceWorkers: 'block', viewport: { width, height }, hasTouch: touch ?? width < 1300, colorScheme: dark ? 'dark' : 'light', ...(engine === 'webkit' ? {} : { permissions }) });
     const page = await context.newPage(); lab.open.push(page);
     page.errors = []; page.logs = []; page.leaks = [];
     page.on('pageerror', e => page.errors.push(e.message + (e.stack ? ' @ ' + e.stack.split('\n').slice(1, 3).map(s => s.trim()).join(' < ') : '')));
