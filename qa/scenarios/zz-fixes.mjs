@@ -1,0 +1,11 @@
+import { makePdf, printing, sheets } from '../files-help.mjs';
+const body = { annotations: [], hints: [], marking: { items: [] }, chat: [], key: { scanVersion: 2, scanned: true, pages: [], rows: [] } };
+/* Not faults: the small changes that were tried, and what they did. */
+export async function whatWouldFixIt(lab) {
+  const kid = await lab.student(), one = await lab.worksheet(kid, { name: 'shapes', pdf: makePdf([{ w: 400, h: 860 }, { w: 842, h: 595 }, { w: 595, h: 842 }]), pageCount: 3, body }), two = await lab.worksheet(kid, { name: 'wide inside', pdf: makePdf([{ w: 595, h: 842 }, { w: 842, h: 595 }]), pageCount: 2, body }), page = await lab.page({ user: kid, size: 'laptop' }); await printing(page); await lab.openWs(page, one);
+  await page.addStyleTag({ content: '@media print { .printPage { width: 100%; height: calc(100vh - 2px); object-fit: contain; } }' }); const n = [];
+  for (const o of [{}, { landscape: true }, { format: 'Letter' }]) { await page.evaluate(() => { window.__printed = null; }); await page.click('#printBtn'); await page.click('#printPlain'); await lab.until(page, () => window.__printed, null, 20000); n.push((await sheets(page, o)).n); } lab.ok('three pages, three sheets: A4 upright, A4 sideways, Letter', n.join() === '3,3,3', n);
+  lab.note('left in the page after printing', await page.evaluate(() => { const i = [...document.querySelectorAll('#printSheet img')]; return [i.length, Math.round(i.reduce((n, x) => n + x.src.length, 0) / 1000) + ' KB']; }));
+  await page.evaluate(() => { window.__old = pdfDoc; }); const w = page.workers().length; await page.click('#backBtn'); await lab.until(page, () => view === 'home'); await lab.openWs(page, two); const x = page.workers().length; await page.evaluate(() => window.__old.destroy()); await lab.wait(500); lab.ok('destroy() on the old document ends its worker', page.workers().length === x - 1, [w, x, page.workers().length]);
+  await page.evaluate(() => closeBuddy()); await lab.wait(400); const r = await page.evaluate(() => { const a = document.getElementById('viewerArea'); a.scrollLeft = (a.scrollWidth - a.clientWidth) / 2; const b = pages[0].wrap.getBoundingClientRect(), v = a.getBoundingClientRect(); return [Math.round(b.left - v.left), Math.round(b.right - v.right)]; }); lab.ok('scrolled to the middle, page 1 is whole', r[0] >= 0 && r[1] <= 0, r);
+}

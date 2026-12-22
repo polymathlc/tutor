@@ -11,9 +11,6 @@ export async function onePageOneSheet(lab) {
     for (const [way, o] of [['upright', {}], ['sideways', { landscape: true }]]) { await page.evaluate(() => { window.__printed = null; }); await page.click('#printBtn'); await page.click('#printPlain'); await lab.until(page, () => window.__printed, null, 20000); const s = await sheets(page, o); n[way] = s.n; if (way === 'upright' && k !== 'A4') await paperShot(lab, page, s.buf, k); }
     lab.ok(k + ': two pages, two sheets', n.upright === 2 && (k !== 'all landscape' || n.sideways === 2), n); await page.click('#backBtn'); await lab.until(page, () => view === 'home');
   }
-  // the style that would do it
-  await page.addStyleTag({ content: '@media print { .printPage { width: 100%; height: calc(100vh - 2px); object-fit: contain; } }' }); const id = await lab.worksheet(kid, { name: 'fixed', pdf: makePdf([{ w: 400, h: 860 }, { w: 842, h: 595 }, { w: 595, h: 842 }]), pageCount: 3, body: body([]) }); await page.evaluate(() => loadWorksheets()); await lab.openWs(page, id); const n = []; for (const o of [{}, { landscape: true }]) { await page.evaluate(() => { window.__printed = null; }); await page.click('#printBtn'); await page.click('#printPlain'); await lab.until(page, () => window.__printed, null, 20000); const s = await sheets(page, o); n.push(s.n); if (!o.landscape) await paperShot(lab, page, s.buf, 'with-the-style'); } lab.note('with height: calc(100vh - 2px) and object-fit: contain, three pages make', n);
-  lab.note('pictures still in the page after printing', await page.evaluate(() => { const i = [...document.querySelectorAll('#printSheet img')]; return [i.length, Math.round(i.reduce((n, x) => n + x.src.length, 0) / 1000) + ' KB']; }));
   quiet(lab, page);
 }
 async function paperShot(lab, page, buf, name) {
