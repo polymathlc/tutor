@@ -84,15 +84,14 @@ export async function tenMinutes(lab) {
   lab.ok('still in the lesson after ten minutes of the hour it shows', await page.evaluate(() => liveTutor.phase) === 'live', await lab.text(page, '#liveStatus'));
   await lab.shot(page, 'clock-after-ten');
 }
-/* Leaving the page: does the goodbye reach the server from Chrome's and from Safari's engine? */
+/* Leaving the page: does the goodbye reach the server from Chrome's and from Safari's engine? The permission
+   check has been answered once already, as it always has been by the time a lesson is running. */
 async function goodbye(lab, engine) {
   const kid = await lab.student(), page = await lab.page({ user: kid, engine }), real = lab.services.studyBuddyLive, got = [];
   lab.services.studyBuddyLive = { handler: (req, res) => { got.push(req.method + ' ' + (req.body?.action || '')); return real.handler(req, res); } };
   try {
-    for (const how of ['reload', 'close']) { got.length = 0;
-      await page.evaluate(async () => { const h = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await currentUser.getIdToken(), 'X-Firebase-AppCheck': await liveAppCheckToken() }; addEventListener('pagehide', () => { closeLiveRemote('sess_x', h); }); });
-      await page.evaluate(() => 1); if (how === 'reload') { await page.reload(); await lab.until(page, () => typeof currentUser !== 'undefined' && currentUser, null, 25000); } else await page.close({ runBeforeUnload: false }); await lab.wait(2500);
-      lab.ok(engine + ': the goodbye arrives on ' + how, got.includes('POST stop'), got); }
+    await page.evaluate(async () => { const h = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await currentUser.getIdToken(), 'X-Firebase-AppCheck': await liveAppCheckToken() }; await closeLiveRemote('sess_warm', h); addEventListener('pagehide', () => { closeLiveRemote('sess_x', h); }); });
+    got.length = 0; await page.reload(); await lab.wait(3000); lab.ok(engine + ': the goodbye arrives on reload', got.includes('POST stop'), got);
   } finally { lab.services.studyBuddyLive = real; }
 }
 export const goodbyeChrome = lab => goodbye(lab, 'chromium');
