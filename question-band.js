@@ -73,6 +73,18 @@
     return out;
   }
 
+  /* The words as they are SET: pieces that touch are one word. A PDF may hand
+     "5.12 kg" over as "5." and "12 kg", and with a space put in it that reads as
+     question 5. A piece's width is a fraction of the page's width and its height
+     of the page's height, so a "touch" is measured generously small. */
+  function joined(parts) {
+    var out = '';
+    parts.forEach(function (p, i) {
+      var q = parts[i - 1], gap = q ? p.x - (q.x + (q.w || 0)) : 0;
+      out += (q && !(q.w > 0 && Math.abs(gap) < p.h * 0.12) ? ' ' : '') + p.s;
+    });
+    return out.replace(/\s+/g, ' ').trim();
+  }
   /* Items that share a baseline are one line, read left to right. */
   function linesOf(items) {
     var list = (items || []).filter(function (it) {
@@ -95,6 +107,7 @@
       l.parts.sort(function (a, b) { return a.x - b.x; });
       return {
         s: l.parts.map(function (p) { return p.s; }).join(' ').replace(/\s+/g, ' ').trim(),
+        t: joined(l.parts), parts: l.parts,
         x: l.parts[0].x,
         x1: Math.max.apply(null, l.parts.map(function (p) { return p.x + (p.w || 0); })),
         y: l.y, b: l.b, h: l.h
@@ -102,27 +115,56 @@
     });
   }
 
-  /* Does this line START question `n`? "10. Match.", "10) …", "10 Match",
-     "Q10", or a lone "10" in the margin. NOT "10 + 10 + 10" or "10 × 3"
-     (a number at the start of working or an option box), and the caller
-     also asks for the left margin. `strict` wants the printed full stop or
-     bracket, which is what a question number nearly always carries. */
-  function startsQ(text, n, strict) {
+  /* THE NUMBER A LINE BEGINS WITH, read once: { n, sep, open, sure } or null.
+     "10. Match.", "10) …", "10 Match", "Q10", or a lone "10" in the margin. NOT
+     "10 + 10 + 10" or "10 × 3" (a number at the start of working or an option
+     box), and the caller also asks for the left margin.
+     `sep` is the printed full stop or bracket, which is what a question number
+     nearly always carries ('' for none); 、 and the wide ones of a Chinese paper
+     are the same marks. `sure` is a number followed by words, as it always was.
+     A maths question often begins with something else: "2. 345 + 67 = ___",
+     "3. $4.50 is shared", "4. ¾ of 24", "5. 小明有". With a stop AND a space
+     anything may follow; with no space a figure may not, for that is "5.12 kg".
+     Those are not `sure`, because "1. 5 m" may be an answer in a list and
+     "(2) 36" an option: whoever asks looks at what is round them. */
+  var SEP_OF = { '.': '.', '．': '.', '、': '.', ')': ')', '）': ')', ':': ':', '：': ':' };
+  function numberAt(text) {
     var t = String(text || '').trim();
-    var mm = /^(?:Q(?:uestion)?\s*)?\(?(\d{1,3})(\s*[.):])?(?:\s+|$)?/i.exec(t);
-    if (!mm || parseInt(mm[1], 10) !== n) return false;
-    var rest = t.slice(mm[0].length);
-    if (mm[2]) return /^(?:\s|$|[A-Za-z(\[“"'])/.test(rest) || rest === '';
-    if (strict) return false;
-    if (rest === '') return true;
-    return /^[A-Za-z(\[“"']/.test(rest) && !/^(?:cm|mm|m|km|kg|g|ml|l|h|min|s|am|pm|x)\b/i.test(rest);
+    var mm = /^(?:Q(?:uestion)?\s*)?([(（]?)(\d{1,3})(?:\s*([.):．、）：]))?(\s+|$)?/i.exec(t);
+    if (!mm) return null;
+    var rest = t.slice(mm[0].length), spaced = mm[4] !== undefined;
+    var out = { n: parseInt(mm[2], 10), sep: mm[3] ? SEP_OF[mm[3]] : '', open: !!mm[1], sure: true };
+    if (!out.sep) {
+      return rest === '' || (/^[A-Za-z(\[“"']/.test(rest) && !/^(?:cm|mm|m|km|kg|g|ml|l|h|min|s|am|pm|x)\b/i.test(rest)) ? out : null;
+    }
+    if (rest === '' || /^[A-Za-z(\[“"']/.test(rest)) return out;
+    out.sure = false;
+    if (/^[+×÷=*\/<>]/.test(rest)) return null;                 // "(5) + 3": working
+    return spaced || /^[$€£_½¼¾⅓⅔\u3400-\u9fff]/.test(rest) ? out : null;
+  }
+  /* Does this line START question `n`? `strict` wants the stop or bracket. */
+  function startsQ(text, n, strict) {
+    var q = numberAt(text);
+    return !!q && q.n === n && (!strict || !!q.sep);
   }
   /* Any question number at all, and which. */
   function qNumOf(text, strict) {
-    var mm = /^(?:Q(?:uestion)?\s*)?\(?(\d{1,3})/i.exec(String(text || '').trim());
-    if (!mm) return 0;
-    var n = parseInt(mm[1], 10);
-    return startsQ(text, n, strict) ? n : 0;
+    var q = numberAt(text);
+    return q && (!strict || q.sep) ? q.n : 0;
+  }
+  /* Is this line ANOTHER question, so that question `n` is over? `st` is how
+     question n's own number is printed, null on a page that carries it on.
+     Options and answers are numbered too, close under the question and close to
+     its margin: "(2) 36" is not question 2 of a paper that prints "1.", and
+     neither is the "2)" of a short list. A number with no words after it must
+     also be the one that would come next. */
+  function isNext(line, n, st) {
+    var q = numberAt(line.t || line.s);
+    if (!q || q.n === n || (st && st.sep && !q.sep)) return false;
+    if (q.open && !(st && st.open)) return false;
+    if (st && q.sep !== st.sep && q.n <= 5) return false;
+    if (q.sure) return true;
+    return !q.open && (!st || !st.sep || q.sep === st.sep) && q.n > n && q.n <= n + 3 && (!!st || q.sep === '.' || q.n > 5);
   }
   var SECTION_RE = /^(?:questions?\s+\d+\s*(?:to|-|–|—|and)\s*\d+|for\s+questions?\s+\d+|section\s+[a-z0-9]\b|booklet\s+[a-z0-9]\b|paper\s+[12]\b|part\s+[a-z0-9]\b|end\s+of\s+(?:the\s+)?(?:paper|section|booklet|test|exam))/i;
   function isSection(line) { return SECTION_RE.test(String(line && line.s || '')); }
@@ -148,6 +190,7 @@
     for (var i = 0; i < n; i++) if (all.indexOf(head.substr(i, k)) >= 0) hit++;
     return hit / n;
   }
+  var UNLIKE = 0.5;
   var FITS = 0.7;           // two unlike questions share a third of these, not two thirds
   /* TWO SECTIONS ON ONE PAGE both have a question 1. Which of the places its
      number stands is this question's? The one its own words follow; between two
@@ -156,16 +199,22 @@
      question. One place only, or no words to go by, is as it always was. */
   function whichOf(cands, lines, n, opts) {
     var same = cands.filter(function (c) { return c.rank === cands[0].rank; });
-    if (!opts.words || cands.length < 2) return cands[0];
+    var plain = function (c) { return c.q.sure && !c.q.open; };
+    if (!opts.words || (cands.length < 2 && plain(cands[0]))) return cands[0];
     cands.forEach(function (c) {
       var text = [];
       for (var i = c.i; i < lines.length && text.length < 14; i++) {
-        var other = i > c.i && lines[i].x <= MARGIN_X && Math.abs(lines[i].x - c.l.x) <= COL_SLACK ? qNumOf(lines[i].s, c.rank === 0) : 0;
+        var other = i > c.i && lines[i].x <= MARGIN_X && Math.abs(lines[i].x - c.l.x) <= COL_SLACK && (isNext(lines[i], n, c.q) || startsQ(lines[i].t, n, c.rank === 0));
         if (other || (i > c.i && isSection(lines[i]))) break;
         text.push(lines[i].s);
       }
       c.fit = wordsIn(opts.words, text.join(' '));
     });
+    // "1. 5 m" in a list of answers is not question 1, nor "(2) iron" question 2:
+    // such a number has to be followed by the question's own words.
+    cands = cands.filter(function (c) { return plain(c) || c.fit < 0 || c.fit >= UNLIKE; });
+    if (cands.length < 2) return cands[0] || null;
+    same = same.filter(function (c) { return cands.indexOf(c) >= 0; });
     if (cands[0].fit < 0) return same.length < 2 ? cands[0] : null;
     var fits = cands.filter(function (c) { return c.fit >= FITS; }).sort(function (a, b) { return b.fit - a.fit || a.rank - b.rank; });
     if (!fits.length) return same.length < 2 ? cands[0] : null;
@@ -186,26 +235,90 @@
     opts = opts || {};
     var lines = linesOf(items);
     if (!lines.length) return null;
-    var start = null, startIdx = -1, strict = true;
+    var col = opts.cont || !(n > 0) ? null : columnOf(lines, n);
+    if (col) {
+      /* Read as a page of its own: the column's words, moved to its left edge. */
+      var own = (items || []).filter(function (it) { return it && it.x >= col.l - 0.004 && it.x < col.r; }).map(function (it) {
+        return { s: it.s, x: it.x - col.l, y: it.y, w: it.w, h: it.h };
+      });
+      var band = bandIn(linesOf(own), n, opts);
+      if (!band) return null;
+      if (col.stop < band.bot) { band.bot = col.stop - PAD_BOT; band.why = 'section'; }
+      if (band.bot - band.top < MIN_BAND) return null;
+      band.x += col.l; band.l = col.l; band.r = col.r;
+      return band;
+    }
+    return bandIn(lines, n, opts);
+  }
+
+  /* TWO QUESTIONS SIDE BY SIDE: the column question `n` stands in, { l, r, stop },
+     or null for a page that is read straight down. A number on the right half, at
+     the height of one on the left, is a second column only when the whole page says
+     so: every number down the left is larger than the one above it, and so down the
+     right; no number stands twice; together they are one run; the right ones stand
+     in line. Options set in two columns fail that ("1) … 3) …" under question 7, and
+     again under question 8), and so does a table. `stop` is where the columns end: a
+     section line, the footer, or a question that runs the full width. */
+  function columnOf(lines, n) {
+    var left = [], right = [];
+    lines.forEach(function (l) {
+      if (isHeader(l) || isFooter(l)) return;
+      l.parts.forEach(function (p, i) {
+        var before = l.parts[i - 1], side = i === 0 && p.x <= MARGIN_X ? left : p.x >= 0.4 && p.x <= 0.75 ? right : null;
+        if (!side || (before && p.x - (before.x + (before.w || 0)) < 0.015)) return;
+        var q = numberAt(joined(l.parts.slice(i)));
+        if (q && q.sep && !q.open) side.push({ n: q.n, x: p.x, y: l.y, h: l.h, sep: q.sep, line: l });
+      });
+    });
+    if (!left.length) return null;
+    var same = function (q) { return q.sep === left[0].sep; };       // "1." the questions, "1)" their options
+    left = left.filter(same); right = right.filter(same);
+    if (!right.length) return null;
+    var x = Math.min.apply(null, right.map(function (q) { return q.x; }));
+    var all = left.concat(right), runs = function (list) {
+      return list.every(function (q, i) { return !i || q.n > list[i - 1].n; });
+    };
+    if (!runs(left) || !runs(right) || right.some(function (q) { return q.x - x > COL_SLACK; })) return null;
+    var nums = all.map(function (q) { return q.n; }).sort(function (a, b) { return a - b; });
+    if (nums.some(function (v, i) { return i && (v === nums[i - 1] || v > nums[i - 1] + 2); })) return null;
+    if (!right.some(function (q) { return left.some(function (p) { return p.n < q.n && Math.abs(p.y - q.y) <= Math.max(p.h, q.h); }); })) return null;
+    var me = all.filter(function (q) { return q.n === n; })[0], cut = x - 0.008, from = right[0].y - right[0].h;
+    if (!me || me.y < from) return null;
+    // Words that run across the gap: a question the full width of the page.
+    var wide = function (l) { return l.parts.some(function (p) { return p.x < cut - 0.02 && p.x + (p.w || 0) > cut + 0.02; }); };
+    var stop = 1;
+    lines.forEach(function (l) {
+      if (l.y <= from || l.y >= stop) return;
+      if (isSection(l) || isFooter(l) || (wide(l) && left.some(function (q) { return q.line === l; }))) stop = l.y;
+    });
+    if (me.y >= stop) return null;
+    return right.indexOf(me) >= 0 ? { l: cut, r: 1, stop: stop } : { l: 0, r: cut, stop: stop };
+  }
+
+  function bandIn(lines, n, opts) {
+    if (!lines.length) return null;
+    var start = null, startIdx = -1, how = null;
     if (opts.cont) {
       for (var c = 0; c < lines.length; c++) {
         if (!isHeader(lines[c]) && !isFooter(lines[c])) { start = lines[c]; startIdx = c; break; }
       }
-      if (!start || qNumOf(start.s, false) || isSection(start)) return null;   // nothing carried over
+      if (!start || isNext(start, n, null) || isSection(start)) return null;   // nothing carried over
     } else {
       if (!(n > 0)) return null;
       var cands = [];
       lines.forEach(function (l, i) {
         if (l.x > MARGIN_X || isHeader(l) || isFooter(l)) return;
-        if (startsQ(l.s, n, true)) cands.push({ l: l, i: i, rank: 0 });
-        else if (startsQ(l.s, n, false)) cands.push({ l: l, i: i, rank: 1 });
+        var q = numberAt(l.t);
+        if (q && q.n === n && (q.sure || !q.open)) cands.push({ l: l, i: i, q: q, rank: q.sep ? 0 : 1 });
       });
       if (!cands.length) return null;
       /* The printed "10." beats a bare "10", and between equals the one in
          the column the OTHER question numbers stand in wins — a "10 cm" in
          a table that happens to sit at the left is not question 10. */
-      var colXs = lines.filter(function (l) { return l.x <= MARGIN_X && qNumOf(l.s, true); })
-                       .map(function (l) { return l.x; }).sort(function (a, b) { return a - b; });
+      var nums = lines.map(function (l) { return { x: l.x, q: l.x <= MARGIN_X ? numberAt(l.t) : null }; })
+                      .filter(function (l) { return l.q && l.q.sep; });
+      var sure = nums.filter(function (l) { return l.q.sure; });
+      var colXs = (sure.length ? sure : nums).map(function (l) { return l.x; }).sort(function (a, b) { return a - b; });
       var col = colXs.length ? colXs[Math.floor(colXs.length / 2)] : null;
       cands.sort(function (a, b) {
         if (a.rank !== b.rank) return a.rank - b.rank;
@@ -221,14 +334,13 @@
       /* A paper that prints "10." is ended by the next "11." — not by a bare
          "12" in a table that happens to sit in the margin. One that prints
          bare numbers is ended by a bare number. */
-      strict = it.rank === 0;
+      how = it.q;
     }
     var end = 1, endWhy = 'page';
     for (var k = startIdx + 1; k < lines.length; k++) {
       var l = lines[k];
       if (l.y < start.b - start.h * 0.3) continue;              // the rest of the number's own line
-      var other = l.x <= MARGIN_X && (opts.cont ? true : Math.abs(l.x - start.x) <= COL_SLACK) ? qNumOf(l.s, strict) : 0;
-      if (other && other !== n) { end = l.y; endWhy = 'next'; break; }
+      if (l.x <= MARGIN_X && (opts.cont || Math.abs(l.x - start.x) <= COL_SLACK) && isNext(l, n, how)) { end = l.y; endWhy = 'next'; break; }
       if (isSection(l)) { end = l.y; endWhy = 'section'; break; }
       if (isFooter(l)) { end = l.y; endWhy = 'footer'; break; }
     }
@@ -275,21 +387,24 @@
     var by0 = Math.max(0, Math.floor(band.top * H)), by1 = Math.min(H, Math.ceil(band.bot * H));
     var bh = by1 - by0;
     if (bh < 12) return null;
+    // One of two questions side by side is cut from its own column (`locate`).
+    var bx0 = Math.max(0, Math.floor((band.l || 0) * W)), bw = Math.min(W, Math.ceil((band.r || 1) * W)) - bx0;
+    if (bw < 24) return null;
     var probeMax = 900;
-    var s = Math.min(1, probeMax / Math.max(W, bh));
-    var pw = Math.max(1, Math.round(W * s)), ph = Math.max(1, Math.round(bh * s));
+    var s = Math.min(1, probeMax / Math.max(bw, bh));
+    var pw = Math.max(1, Math.round(bw * s)), ph = Math.max(1, Math.round(bh * s));
     var probe = doc.createElement('canvas');
     probe.width = pw; probe.height = ph;
     var pctx = probe.getContext('2d', { willReadFrequently: true });
     pctx.fillStyle = '#fff';
     pctx.fillRect(0, 0, pw, ph);
-    pctx.drawImage(canvas, 0, by0, W, bh, 0, 0, pw, ph);
+    pctx.drawImage(canvas, bx0, by0, bw, bh, 0, 0, pw, ph);
     var box = inkBox(pctx.getImageData(0, 0, pw, ph).data, pw, ph);
     probe.width = 0; probe.height = 0;
     if (!box) return null;
     var pad = Math.round(Math.max(10, W * 0.018));
-    var x = Math.max(0, Math.floor(box.x0 / s) - pad);
-    var x2 = Math.min(W, Math.ceil((box.x1 + 1) / s) + pad);
+    var x = Math.max(bx0, bx0 + Math.floor(box.x0 / s) - pad);
+    var x2 = Math.min(bx0 + bw, bx0 + Math.ceil((box.x1 + 1) / s) + pad);
     var y = Math.max(by0, by0 + Math.floor(box.y0 / s) - pad);
     var y2 = Math.min(by1, by0 + Math.ceil((box.y1 + 1) / s) + pad);
     var w = x2 - x, h = y2 - y;
@@ -347,6 +462,7 @@
     linesOf: linesOf,
     startsQ: startsQ,
     qNumOf: qNumOf,
+    columnOf: columnOf,
     isSection: isSection,
     isFooter: isFooter,
     isHeader: isHeader,
