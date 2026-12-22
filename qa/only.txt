@@ -1,0 +1,7 @@
+corners
+adventure2:everyPointCounted
+adventure2:oldBadgesAreNotNew
+adventure2:twoChildrenTwoSubjects
+links:theAllowanceIsGone
+links:theInstalledApp
+server:aGuestSpendsNothing

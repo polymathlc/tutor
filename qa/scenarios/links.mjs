@@ -1,7 +1,8 @@
 /* Links, the Apps menu, the engine window, the sample page, the installed app. */
+import fs from 'node:fs';
 import { poll } from '../practice-help.mjs';
 import { keyed, mine } from '../help-teacher.mjs';
-import { google, call } from './server.mjs';
+import { google, call } from '../extras-help.mjs';
 const quiet = (lab, page) => lab.ok('no script errors', !page.errors.length, page.errors);
 const toast = page => page.evaluate(() => { const t = document.getElementById('toast'); return t.classList.contains('show') ? t.textContent : ''; });
 const spy = () => { window.__said = []; const go = () => { if (typeof toast !== 'function') return setTimeout(go, 5); const t = toast; window.toast = toast = (m, n) => { __said.push(String(m)); return t(m, n); }; }; go(); window.confirm = m => { __said.push('confirm: ' + m); return true; }; };
@@ -37,17 +38,17 @@ export async function theAppsMenuAndEngines(lab) {
 export async function theAllowanceIsGone(lab) {
   const kid = await lab.student({ name: 'Caius Tan' }), id = await lab.worksheet(kid, { pageCount: 2, body: keyed([], []) }), page = await lab.page({ user: kid, init: spy }), day = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
   await lab.db.doc('users/' + kid.uid + '/serverStats/progress').set({ openAiDay: day, openAiCount: 120 }); lab.fn.askOpenAi = async () => ({ status: 429, json: { error: { status: 'RESOURCE_EXHAUSTED', message: "ChatGPT: this account's daily limit has been reached." } } }); await lab.openWs(page, id); await page.evaluate(() => openBuddy('chat'));
-  const ask = async w => { await page.fill('#chatInput', w); await page.keyboard.press('Enter'); await lab.wait(6000); return lab.text(page, '#chatList'); };
-  lab.note('Gemini takes over', await ask('What is a remainder?')); lab.ok('the child is answered', /Gemini reply/.test(await lab.text(page, '#chatList')));
-  lab.ai.gemini = () => { throw lab.ai.fail(429, {}); }; lab.ai.chat = () => { throw lab.ai.fail(429, { error: { code: 'insufficient_quota' } }); }; lab.note('nobody left', await ask('And a quotient?')); await lab.shot(page, 'allowance-gone'); lab.ok('no vendor and no code is shown to a child', !/openai|chatgpt|kimi|gemini:|quota|429/i.test((await lab.text(page, '#chatList')).replace(/A Gemini reply[^\n]*/, ''))); quiet(lab, page);
+  const ask = async w => { await page.fill('#chatInput', w); await page.keyboard.press('Enter'); await lab.wait(6000); return lab.text(page, '#chatThread'); };
+  lab.note('Gemini takes over', await ask('What is a remainder?')); lab.ok('the child is answered', /Gemini reply/.test(await lab.text(page, '#chatThread')));
+  lab.ai.gemini = () => { throw lab.ai.fail(429, {}); }; lab.ai.chat = () => { throw lab.ai.fail(429, { error: { code: 'insufficient_quota' } }); }; lab.note('nobody left', await ask('And a quotient?')); await lab.shot(page, 'allowance-gone'); lab.ok('no vendor and no code is shown to a child', !/openai|chatgpt|kimi|gemini:|quota|429/i.test((await lab.text(page, '#chatThread')).replace(/A Gemini reply[^\n]*/, ''))); quiet(lab, page);
 }
 export async function theInstalledApp(lab) {
   const kid = await lab.student({ name: 'Caius Tan' }), id = await lab.worksheet(kid, { pageCount: 2, body: keyed([], []) }), context = await lab.browser.newContext({ viewport: { width: 1180, height: 820 }, hasTouch: true }); const page = await lab.page({ user: kid, context });
   await lab.until(page, async () => { const r = await navigator.serviceWorker.getRegistration(); return !!(r && r.active && navigator.serviceWorker.controller); }); lab.note('worker', await page.evaluate(async () => [(await navigator.serviceWorker.getRegistration()).scope, await caches.keys(), (await Promise.all((await caches.keys()).map(async k => (await (await caches.open(k)).keys()).map(r => r.url)))).flat()]));
   await lab.openWs(page, id); await page.evaluate(() => { window.__still = 1; });
   // a new version of the worker arrives while the worksheet is open
-  let n = 0; await context.route('**/sw.js', async r => { n++; const x = await r.fetch(); await r.fulfill({ response: x, body: (await x.text()).replace("SW_VERSION = '2.0.1'", "SW_VERSION = '2.0.2'") }); }); await lab.write(page, 1, [[60, 300], [200, 305]]); await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update(); }); await lab.wait(2500);
-  lab.note('asked for sw.js', n, await page.evaluate(async () => caches.keys())); lab.ok('the open worksheet is not reloaded and the writing is there', await page.evaluate(() => window.__still === 1 && view === 'ws' && annotations.length === 1)); lab.ok('it is saved', await poll(lab, async () => (await lab.saved(id)).body.annotations.length === 1));
+  const file = new URL('../../sw.js', import.meta.url), was = fs.readFileSync(file, 'utf8'); fs.writeFileSync(file, was.replace("SW_VERSION = '2.0.1'", "SW_VERSION = '2.0.2'")); try { await lab.write(page, 1, [[60, 300], [200, 305]]); await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update(); }); await lab.wait(2500); } finally { fs.writeFileSync(file, was); }
+  const names = await page.evaluate(async () => caches.keys()); lab.ok('the new worker took over and only its own cache is left', names.join() === 'polymath-tutor-shell-2.0.2', names); lab.ok('the open worksheet is not reloaded and the writing is there', await page.evaluate(() => window.__still === 1 && view === 'ws' && annotations.length === 1)); lab.ok('it is saved', await poll(lab, async () => (await lab.saved(id)).body.annotations.length === 1));
   await context.setOffline(true); await lab.write(page, 1, [[60, 400], [200, 405]]); await lab.wait(2500); await page.reload().catch(() => {}); await lab.wait(1000); await lab.shot(page, 'offline-page'); lab.note('offline', await page.evaluate(() => document.body.innerText.slice(0, 300))); await context.setOffline(false); await page.goto(lab.site + '/index.html'); await lab.signIn(page); await lab.openWs(page, id); await lab.wait(1500); lab.ok('what was written offline comes back', await page.evaluate(() => annotations.length === 2), await page.evaluate(() => annotations.length)); quiet(lab, page);
 }
 theInstalledApp.limit = 200000;
