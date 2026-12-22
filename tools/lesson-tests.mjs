@@ -864,7 +864,8 @@ test('a video watched is counted — by the worksheet\'s own name and the questi
 
 test('the set paper carries its list to every copy, and the markup the code reaches for is all there — once', () => {
   const push = fnSrc('pushWorksheet');
-  const setCall = push.slice(push.indexOf('.doc(w.id).set({'), push.indexOf('active: true', push.indexOf('.doc(w.id).set({')));
+  // Both records are written in one transaction since round 3, so the class's is `tx.set`.
+  const setCall = push.slice(push.indexOf('tx.set(theirs, {'), push.indexOf('active: true', push.indexOf('tx.set(theirs, {')));
   assert.match(setCall, /videos: lessonVideosClean\(w\.videos\),/, 'the assignment is a whole `set`: a list left out here is a list wiped');
   assert.ok(push.indexOf('var fresh = await db.collection(COLLECTION).doc(id).get();') < push.indexOf('videos: lessonVideosClean(w.videos)'),
     'read off the worksheet read LIVE, never a stale row of the list');

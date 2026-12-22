@@ -10884,10 +10884,12 @@ function paperReadName(read) {
    ONE call. Null when there is nothing to read or no AI to read it — and
    every caller treats null as "nothing learned", so an upload with the AI
    off is byte-for-byte the upload it always was. */
-async function paperReadEnds() {
-  if (!pdfDoc || !pages.length || !aiAvailable(true)) return null;
+async function paperReadEnds(behind) {
+  var pages = keyScanOf(behind).pages;
+  if (!(behind || pdfDoc) || !pages.length || !aiAvailable(true)) return null;
   var epoch = wsEpoch, owner = currentUser && currentUser.uid;
   function check() {
+    if (behind) return behind.check();
     if (epoch !== wsEpoch || owner !== (currentUser && currentUser.uid)) {
       var error = new Error('The worksheet changed.'); error.name = 'AbortError'; throw error;
     }
@@ -10897,7 +10899,7 @@ async function paperReadEnds() {
   for (var i = 0; i < nums.length; i++) {
     var p = pages[nums[i] - 1];
     if (!p) continue;
-    imgs.push(await keyPageImage(p.num, { check: check, maxPx: PAPER_READ_PX, quality: 0.7 })); got.push(p.num);
+    imgs.push(await keyPageImage(p.num, Object.assign({}, behind, { check: check, maxPx: PAPER_READ_PX, quality: 0.7 }))); got.push(p.num);
   }
   if (!imgs.length) return null;
   var raw = await window.askGemini(
@@ -10958,8 +10960,14 @@ function paperApplyRead(read, chosen) {
        is not a worksheet, it is a bug that looks like a failed upload;
      • it will never hide a page the student has already written on — ink on
        a page is proof it was theirs to answer, whatever it looks like. */
-async function keyTextCheck(check) {
-  var key = wsKey, list = pages, flagged = [], maybe = [];
+/* WHICH PAPER A CHECK IS ABOUT: the one on the screen, unless `options.on` names
+   another. A paper the teacher has left is checked behind the one that is open
+   (`owedRun`), by these same steps, on a PDF and a key of its own. */
+function keyScanOf(options) {
+  return (options && options.on) || { key: wsKey, pages: pages, ink: annotations, locked: keyLocked() };
+}
+async function keyTextCheck(check, on) {
+  var key = on ? on.key : wsKey, list = on ? on.pages : pages, flagged = [], maybe = [];
   for (var i = list.length - 1; i >= 0; i--) {
     check();
     var t = await pageText(list[i]);
@@ -10976,7 +10984,7 @@ async function keyTextCheck(check) {
    say, with confidence, that it is a page of questions. With no AI in reach it
    stays held, and is asked about again on the next try. */
 async function keyMaybeCheck(found, options) {
-  var key = wsKey, left = [];
+  var key = keyScanOf(options).key, left = [];
   for (var i = 0; i < (key.textMaybe || []).length; i++) {
     var n = key.textMaybe[i];
     if (found.indexOf(n) >= 0) continue;
@@ -10990,18 +10998,20 @@ async function keyMaybeCheck(found, options) {
   return left;
 }
 async function keyScanPdf(read, options) {
-  if (!pdfDoc || !pages.length) return [];
   options = options || {};
-  var found = Array.from(new Set(wsKey.pages.concat(wsKey.scanFound || []))), inked = {};
+  var on = keyScanOf(options), key = on.key, pages = on.pages;
+  if (!(options.on || pdfDoc) || !pages.length) return [];
+  var found = Array.from(new Set(key.pages.concat(key.scanFound || []))), inked = {};
+  var annotations = on.ink;
   annotations.forEach(function (a) { inked[a.page] = 1; });
-  var visible = wsKey.manualShown || [];
+  var visible = key.manualShown || [];
   // A text heading can confirm a key, but a missing heading cannot rule one out.
   // Once for each opening: `scanOpen` may show nothing before it has run.
-  if (!options.cursor || !wsKey.textFlagged) {
-    (await keyTextCheck(options.check || function () {})).forEach(function (n) {
-      if ((wsKey.textMaybe || []).indexOf(n) < 0 && !inked[n] && visible.indexOf(n) < 0 && found.indexOf(n) < 0) found.push(n);
+  if (!options.cursor || !key.textFlagged) {
+    (await keyTextCheck(options.check || function () {}, options.on)).forEach(function (n) {
+      if ((key.textMaybe || []).indexOf(n) < 0 && !inked[n] && visible.indexOf(n) < 0 && found.indexOf(n) < 0) found.push(n);
     });
-    wsKey.textMaybe = (wsKey.textMaybe || []).filter(function (n) { return !inked[n] && visible.indexOf(n) < 0; });
+    key.textMaybe = (key.textMaybe || []).filter(function (n) { return !inked[n] && visible.indexOf(n) < 0; });
   }
   if (!options.cursor) {
     var readPages = (read && Array.isArray(read.keyPages)) ? read.keyPages : [];
@@ -11010,10 +11020,10 @@ async function keyScanPdf(read, options) {
   var doubt = await keyMaybeCheck(found, options);
   found = await keyWalkBack(found, options);
   // The walk got through and the look did not: the page is held to be the key, as its words say.
-  if (found.scanComplete && doubt.length) { doubt.forEach(function (n) { if (found.indexOf(n) < 0) found.push(n); }); wsKey.textMaybe = []; }
+  if (found.scanComplete && doubt.length) { doubt.forEach(function (n) { if (found.indexOf(n) < 0) found.push(n); }); key.textMaybe = []; }
   var complete = found.scanComplete, cursor = found.scanCursor, paused = found.scanPaused, boundary = found.scanBoundary;
   var offline = found.scanOffline, unsure = found.scanUnsure, unchecked = found.scanUnchecked, whole = false;
-  found = found.filter(function (n) { return wsKey.pages.indexOf(n) >= 0 || (!inked[n] && visible.indexOf(n) < 0); });
+  found = found.filter(function (n) { return key.pages.indexOf(n) >= 0 || (!inked[n] && visible.indexOf(n) < 0); });
   /* EVERY PAGE CAME BACK AS A KEY, which a one-page sheet read wrongly does as
      easily as a real marking scheme. It used to stop here for good, with the
      whole paper hidden and nothing the pupil could do. Now it FINISHES:
@@ -11021,11 +11031,11 @@ async function keyScanPdf(read, options) {
      • a paper the teacher set gives back page 1 only, unless page 1's own
        printed words call it a key and a look at it agrees. Then there is
        nothing here to work on, and it stays back with the teacher's name. */
-  if (found.length >= pages.length && wsKey.pages.length < pages.length) {
-    if (!keyLocked()) { found = wsKey.pages.slice(); whole = true; }
-    else if (wsKey.pages.indexOf(1) < 0) {
+  if (found.length >= pages.length && key.pages.length < pages.length) {
+    if (!on.locked) { found = key.pages.slice(); whole = true; }
+    else if (key.pages.indexOf(1) < 0) {
       var one = { kind: 'question' };
-      if ((wsKey.textFlagged || []).indexOf(1) >= 0) one = await keyInspectPage(1, options, []);
+      if ((key.textFlagged || []).indexOf(1) >= 0) one = await keyInspectPage(1, options, []);
       if (options.check) options.check();
       if (one.kind === 'key' || one.kind === 'offline') { complete = false; paused = true; offline = one.kind === 'offline'; cursor = pages.length; }
       else found = found.filter(function (n) { return n !== 1; });
@@ -11093,6 +11103,7 @@ var KEY_INSPECT_SYS =
 
 async function keyPageImage(n, options) {
   // A private render cannot be cancelled or emptied by the viewer's hidden-page eviction.
+  if (options.ready) await options.ready();
   if (options.check) options.check();
   var source = await (options.source || pdfDoc).getPage(n);
   if (options.check) options.check();
@@ -11111,7 +11122,8 @@ async function keyPageImage(n, options) {
   } finally {
     if (options.signal) options.signal.removeEventListener('abort', cancel);
     cancel(); canvas.width = canvas.height = 0;
-    if (!options.source && typeof pageTidy === 'function') pageTidy(pages[n - 1]);      // every page of a scan passes here
+    if (options.source) { try { source.cleanup(); } catch (e) { /* still being drawn: it goes with its file */ } }
+    else if (typeof pageTidy === 'function') pageTidy(pages[n - 1]);      // every page of a scan passes here
   }
 }
 
@@ -11120,6 +11132,7 @@ async function keyPageImage(n, options) {
    about the page. The two are treated differently, see `keyOpenHeld`. */
 async function keyInspectPage(n, options, found) {
   options = options || {};
+  var on = keyScanOf(options), pages = on.pages;
   var p = pages.find(function (item) { return item.num === n; });
   if (!p) return { kind: 'uncertain' };
   if (!aiAvailable(true) || (typeof navigator !== 'undefined' && navigator.onLine === false)) return { kind: 'offline' };
@@ -11147,7 +11160,7 @@ async function keyInspectPage(n, options, found) {
       if (options.signal && options.signal.aborted) throw e;
       if (asked) unanswered++;
       // An engine that hangs has already cost the pupil 20 seconds of a hidden paper.
-      if (asked && e && e.name === 'TimeoutError' && !keyLocked()) return { kind: 'offline' };
+      if (asked && e && e.name === 'TimeoutError' && !on.locked) return { kind: 'offline' };
     }
   }
   return { kind: unanswered === 2 ? 'offline' : 'uncertain' };
@@ -11161,16 +11174,17 @@ async function keyInspectPage(n, options, found) {
    the question page above it: the pages from there up are theirs to work on. */
 async function keyWalkBack(found, options) {
   options = options || {};
-  var out = found.slice(), asked = 0, past = keyLocked(), idle = false;
+  var on = keyScanOf(options), key = on.key, pages = on.pages;
+  var out = found.slice(), asked = 0, past = on.locked, idle = false;
   var n = options.cursor > 0 ? Math.min(options.cursor, pages.length) : pages.length, start = n;
   // A walk picked up half way still owes an answer on the pages it was unsure of above.
-  var unsure = past ? (wsKey.scanUnsure || []).filter(function (x) { return x > start; }).sort(function (a, b) { return b - a; }) : [];
+  var unsure = past ? (key.scanUnsure || []).filter(function (x) { return x > start; }).sort(function (a, b) { return b - a; }) : [];
   out.scanComplete = false; out.scanPaused = false; out.scanOffline = false;
   for (; n >= 1 && asked < KEY_WALK_MAX; n--) {
     if (options.check) options.check();
     if (options.active && !options.active()) { idle = true; break; }
     if (out.indexOf(n) >= 0) continue;
-    if ((wsKey.manualShown || []).indexOf(n) >= 0) continue;
+    if ((key.manualShown || []).indexOf(n) >= 0) continue;
     asked++;
     var result = await keyInspectPage(n, options, out);
     if (options.check) options.check();
@@ -11579,7 +11593,7 @@ function renderKeyModal() {
       ? '✅ Chung GPT has <b>' + wsKey.rows.length + ' answer' + (wsKey.rows.length === 1 ? '' : 's') + '</b> from this key. It uses them to mark and to ' +
         'aim its hints — the help level still decides how much of one you are told.'
       : (wsKey.reading ? ''
-        : 'No answers have been read yet. Tick the key pages above, or attach the key as its own PDF.'));
+        : 'No answers have been read yet. Tick the key pages in the list below, or attach the key as its own PDF.'));
     if (assignments.some(function (a) { return a.id === currentDocId; })) bits.push('📌 This paper is set, and your students’ copies follow what you change here.');
     if (wsKey.path) bits.push('📎 Answer key PDF: <b>' + escHtml(wsKey.name || 'attached') + '</b>');
     st.innerHTML = bits.filter(Boolean).join('<br>');
@@ -31281,9 +31295,9 @@ function coverOf(w) {
   return typeof c === 'string' && c.slice(0, 11) === 'data:image/' ? c : '';
 }
 
-async function makeCoverDataUrl() {
+async function makeCoverDataUrl(page) {
   var list = (typeof studentPages === 'function' ? studentPages() : pages) || [];
-  var p = list[0];
+  var p = page || list[0];           // `page`: of a paper that is not the open one
   if (!p || !p.page) return '';
   try {
     // The page may be mid-render for the screen. pdf.js is asked for one
@@ -31314,9 +31328,9 @@ async function makeCoverDataUrl() {
    cover never changes, and re-sending it on every auto-save would put tens
    of kilobytes on the wire every couple of seconds. A cover that cannot be
    written is never worth a word to the student. */
-async function ensureCover(id, existing) {
+async function ensureCover(id, existing, page) {
   if (!id || !db || !currentUser || coverOf({ cover: existing })) return '';
-  var url = await makeCoverDataUrl();
+  var url = await makeCoverDataUrl(page);
   if (!url) return '';
   try {
     // `update`: a worksheet deleted meanwhile must not come back as a picture.
@@ -33424,7 +33438,7 @@ function shelfNode(g) {
    lock in this app. */
 function unsetWorksheetCount() {
   if (!isAdmin(currentUser)) return 0;
-  return worksheets.filter(function (w) { return worksheetSetState(w) === 'off'; }).length;
+  return worksheets.filter(function (w) { return worksheetSetState(w) === 'off' && !(w.setOwed && !w.setOwed.look); }).length;      // 📌 one being checked goes by itself
 }
 function syncSetAllBtn() {
   var b = $('setAllBtn');
@@ -33485,7 +33499,7 @@ function wsCardNode(w, opts) {
     // given are exactly the ones that are not there to be marked. See
     // `worksheetSetState`: it is drawn for nobody else, and it is read
     // live off the assignment list rather than off the copy's own flag.
-    var setChip = worksheetSetChip(worksheetSetState(w));
+    var setIs = worksheetSetState(w), setChip = (w.setOwed && owedChip(w)) || worksheetSetChip(setIs);
     if (setChip) meta.appendChild(chipNode(setChip.text, setChip.cls));
     // 🎬 A paper with a video solution says so on its card and on its cover.
     lessonShelfMark(w, meta, card.firstChild);
@@ -33518,14 +33532,16 @@ function wsCardNode(w, opts) {
     // the admin AND refused inside pushWorksheet — hiding a button that
     // writes to a collection every student reads is not the lock.
     if (isAdmin(currentUser) && !w.assignmentId) {
+      // Read where the chip is read: taken off on his phone, his laptop still said “take it off”.
+      var out = setIs === 'set' || setIs === 'nobody';
       var push = document.createElement('button');
       push.className = 'btn btnSm';
-      push.textContent = w.pushed ? '📌 Set — take it off' : '📌 Set for my students';
+      push.textContent = out ? '📌 Set — take it off' : '📌 Set for my students';
       push.addEventListener('click', function () {
-        if (w.pushed) unpushAsk(w.id, w.name); else openPushModal(w.id);
+        if (out) unpushAsk(w.id, w.name); else openPushModal(w.id);
       });
       foot.appendChild(push);
-      if (w.pushed) {
+      if (out) {
         var reset = document.createElement('button');
         reset.className = 'btn btnSm';
         reset.textContent = '💡 Level for the class';
@@ -33679,7 +33695,9 @@ async function loadAssignments() {
    only, so a paper set at the start of a lesson was nowhere until a reload. */
 async function setsRefresh(quietFor) {
   // Only a list already read once is read again: the first is `loadWorksheets`', after the student's own papers.
-  if (!currentUser || !db || isAdmin(currentUser) || assignmentsOf !== currentUser.uid || view !== 'home' || document.hidden ||
+  // …and for the teacher: what was set, renamed or taken off on his phone was still
+  // the old way on his laptop, and the next thing he pressed there put it back.
+  if (!currentUser || !db || assignmentsOf !== currentUser.uid || view !== 'home' || document.hidden ||
       Date.now() - assignmentsAt < quietFor) return;
   var sig = function () { return JSON.stringify(assignments.map(function (a) { return [a.id, a.name, a.level, a.subject, a.shelf, a.guidance, a.guidanceLocked, (a.videos || []).length]; })); };
   var was = sig();
@@ -33862,17 +33880,28 @@ async function startAssignmentNow(a) {
 var pushTarget = null;
 var pushGrade = HINT_DEFAULT;
 var pushLock = true;
+var pushKeep = { level: false, lock: false };      // not touched in the window, so not his to have changed
 
-function openPushModal(id) {
+async function openPushModal(id) {
   if (!isAdmin(currentUser)) return;
   var w = worksheets.find(function (x) { return x.id === id; });
   if (!w) return;
   if (!w.storagePath) { toast('That worksheet has no PDF to share.'); return; }
   pushTarget = id;
-  var live = assignments.find(function (x) { return x.id === id; });
-  pushGrade = (live && live.guidance) || w.guidance || HINT_DEFAULT;
-  pushLock = live ? !!live.guidanceLocked : true;
-  var already = !!(w.pushed || live);
+  /* AS THE CLASS HAS IT NOW, and not as this screen last read it: he may have
+     changed it on his phone, and Save put the old level back. A paper taken off the
+     list keeps its record, so it is offered again at the level the class last had. */
+  var live = assignments.find(function (x) { return x.id === id; }), had = live;
+  try {
+    var now = await within(db.collection(ASSIGN_COLLECTION).doc(id).get(), 2000);
+    had = now.exists ? now.data() : null;
+    live = had && had.active === true ? had : null;
+  } catch (e) { console.warn('The class’s record could not be read again', e); }
+  if (pushTarget !== id || !isAdmin(currentUser)) return;          // another card was pressed while it was read
+  pushGrade = (had && had.guidance) || w.guidance || HINT_DEFAULT;
+  pushLock = had && had.guidance ? !!had.guidanceLocked : true;
+  pushKeep = { level: !!live, lock: !!live };
+  var already = !!live;
   $('pushTitle').textContent = already ? '💡 What the class gets' : '📌 Set for my students';
   $('pushSub').textContent = already
     ? 'They already have “' + (w.name || 'this worksheet') + '”. A locked level reaches ' +
@@ -33880,7 +33909,7 @@ function openPushModal(id) {
     : 'Every signed-in student sees it on their home screen and gets their own copy to write on. ' +
       'Its answer key goes with it — for their buddy, never for them.';
   $('pushGo').textContent = already ? 'Save' : 'Set it';
-  fillGradeGrid('pushGradeGrid', pushGrade, function (k) { pushGrade = k; });
+  fillGradeGrid('pushGradeGrid', pushGrade, function (k) { pushGrade = k; pushKeep.level = false; });
   renderPushLock();
   $('pushModal').classList.add('open');
 }
@@ -33891,7 +33920,7 @@ function renderPushLock() {
 function pushConfirm() {
   var id = pushTarget;
   $('pushModal').classList.remove('open');
-  if (id) pushWorksheet(id, pushGrade, pushLock);
+  if (id) pushWorksheet(id, pushGrade, pushLock, { keepLevel: pushKeep.level, keepLock: pushKeep.lock });
 }
 
 async function pushWorksheet(id, level, locked, opts) {
@@ -33944,7 +33973,15 @@ async function pushWorksheet(id, level, locked, opts) {
     }
     var body = await readBody(w);
     var key = (body && body.key) || {};
-    if (key.scanPending || key.scanVersion !== KEY_SCAN_VERSION || !key.scanned || (currentDocId === id && wsKey.scanPending)) {
+    // (`opts.owed`: checked behind the page, which hears of it when it is next looked at.)
+    if (key.scanPending || key.scanVersion !== KEY_SCAN_VERSION || !key.scanned || (currentDocId === id && wsKey.scanPending && !opts.owed)) {
+      if (!opts.owed && w.setOwed && !w.setOwed.look) {
+        // It is being checked this minute, and goes out by itself: at the level he chose just now.
+        if (!opts.quiet) await owedMark(id, { level: level, locked: locked });
+        say('“' + (w.name || 'This worksheet') + '” is still being checked for its answer pages. It goes to the class by itself, at “' + guidanceLabel(level) + '”, as soon as that is done.', 8000);
+        owedAdd(id);
+        return { ok: false, wait: true, reason: 'it is still being checked for its answer pages, and is set by itself after that' };
+      }
       say('Open this worksheet and finish its answer-key check before setting it for students.', 6500);
       return { ok: false, reason: 'its answer-key check needs to finish; open the worksheet to continue it' };
     }
@@ -33959,12 +33996,23 @@ async function pushWorksheet(id, level, locked, opts) {
        It dropped the written video summary each time a paper's help level was
        changed. So the class's own record is looked at first, and the videos and
        their summary once more, in case one was added while the body was read. */
-    var last = await Promise.all([
-      db.collection(COLLECTION).doc(id).get(), db.collection(ASSIGN_COLLECTION).doc(w.id).get()
-    ]);
-    if (last[0].exists) { var lately = last[0].data() || {}; w.videos = lately.videos; w.videoNotes = lately.videoNotes; }
-    var had = last[1].exists ? (last[1].data() || {}) : {};
-    await db.collection(ASSIGN_COLLECTION).doc(w.id).set({
+    /* …AND BOTH RECORDS IN ONE GO, because what was true a moment ago may not be:
+       deleted meanwhile (it must not be set without its own paper), a page hidden
+       since the look above (it must not go out readable), already given to the
+       class or taken off it by his other device (`owed`: never twice). */
+    var went = '', mine = db.collection(COLLECTION).doc(id), theirs = db.collection(ASSIGN_COLLECTION).doc(w.id);
+    await db.runTransaction(async function (tx) {
+    var last = await Promise.all([tx.get(mine), tx.get(theirs)]);
+    var had = last[1].exists ? (last[1].data() || {}) : {}, lately = last[0].data() || {};
+    went = !last[0].exists ? 'gone' : opts.owed && !lately.setOwed ? (had.active === true ? 'set' : 'off')
+      : (lately.bodyPath || '') !== (w.bodyPath || '') || (lately.body || '') !== (w.body || '') ? 'moved' : '';
+    if (went) return;
+    w = Object.assign({}, w, lately, { id: id });
+    if (opts.owed && lately.setOwed.level) { level = lately.setOwed.level; locked = lately.setOwed.locked !== false; }
+    // Only what he changed: the rest stays as his other device may have left it.
+    if (opts.keepLevel && had.guidance) level = had.guidance;
+    if (opts.keepLock && had.guidance) locked = !!had.guidanceLocked;
+    tx.set(theirs, {
       name: w.name || 'Worksheet',
       level: w.level || '',
       subject: w.subject || '',
@@ -34012,11 +34060,19 @@ async function pushWorksheet(id, level, locked, opts) {
       // The day it was SET: a new help level does not make an old paper new.
       createdAt: (had.active === true && had.createdAt) || firebase.firestore.FieldValue.serverTimestamp()
     });
-    await db.collection(COLLECTION).doc(w.id).update({ pushed: true });
+    tx.update(mine, { pushed: true, setOwed: null });
+    });
+    if (went === 'moved') {
+      if ((opts.turn || 0) < 4) return pushWorksheet(id, level, locked, Object.assign({}, opts, { turn: (opts.turn || 0) + 1 }));
+      say('That worksheet is being changed on another device. Try setting it again in a moment.', 6000);
+      return { ok: false, reason: 'it is being changed on another device' };
+    }
+    if (went === 'gone') { say('That worksheet has been deleted, so it was not set.', 6000); return { ok: false, gone: true, reason: 'it has been deleted' }; }
+    if (went) { await loadAssignments(); renderWorksheets(); return { ok: went === 'set', gone: true, reason: 'it was taken off the list on another device' }; }
     w.pushed = true;
     // `w` is a fresh copy by now, and the card is drawn from the list's own row.
     var row = worksheets.find(function (x) { return x.id === id; });
-    if (row) row.pushed = true;
+    if (row) { row.pushed = true; row.setOwed = null; }
     // THE LIST FIRST, THEN THE BOOKCASE. `worksheetSetState` reads the
     // assignment LIVE, so a repaint before the reload leaves the paper's own
     // card still reading “◦ Not set for the class” a moment after it was
@@ -34085,7 +34141,7 @@ async function setAllWorksheets() {
   var mine = worksheets.filter(function (w) { return w && !w.assignmentId; });
   var todo = [], blocked = [];
   mine.forEach(function (w) {
-    if (worksheetSetState(w) !== 'off') return;   // already on a shelf, or not ours
+    if (worksheetSetState(w) !== 'off' || (w.setOwed && !w.setOwed.look)) return;   // already on a shelf, not ours, or on its way by itself
     var why = worksheetSetBlocker(w);
     if (why) blocked.push({ name: w.name || 'Untitled', why: why });
     else todo.push(w);
@@ -34217,12 +34273,12 @@ async function unpushWorksheet(id) {
   // deleted long ago, and flagging it is a convenience — its refusal must
   // never report a take-off that really happened as a failure.
   try {
-    await db.collection(COLLECTION).doc(id).update({ pushed: false });
+    await db.collection(COLLECTION).doc(id).update({ pushed: false, setOwed: null });
   } catch (e) {
     console.warn('The teacher’s own copy could not be flagged as unset', e);
   }
   var w = worksheets.find(function (x) { return x.id === id; });
-  if (w) w.pushed = false;
+  if (w) { w.pushed = false; w.setOwed = null; }
   // THE LIST FIRST, THEN THE BOOKCASE. The set card on the shelf and the
   // 📌 chip on the teacher's own card are both read LIVE off `assignments`,
   // so a repaint before the reload draws the paper exactly as it was.
@@ -34981,6 +35037,7 @@ function rowSaved(id, wrote) {
     var sum = function () { return JSON.stringify([w.score, w.diagnostic, w.attempts, w.name, w.level, w.subject, w.topic, w.keyAnswers]); };
     var was = sum();
     Object.assign(w, wrote, { updatedAt: firebase.firestore.Timestamp.now() });
+    if (w.setOwed) owedSaved(w);
     if (sum() === was) return;
     if (view === 'home') renderWorksheets();
     if (view === 'mistake') renderLoTracker();
@@ -35739,6 +35796,7 @@ window.addEventListener('online', function () {
   if (dirty && currentDocId) performSave(true).catch(saveCrashed);
   strayLater();
   if (currentUser && (listOffline || !worksheetsLoaded)) loadWorksheets().catch(function () {});
+  owedLook(true);
 });
 window.addEventListener('offline', function () {
   if (dirty && currentDocId && savingNow) saveIsStuck({ id: currentDocId, epoch: wsEpoch, uid: currentUser && currentUser.uid });
@@ -35836,6 +35894,7 @@ async function readWorksheets(seq) {
   await loadShelves();
   if (old()) return seq !== _listSeq ? _listJob : undefined;
   renderWorksheets();
+  if (typeof owedLook === 'function') owedLook();      // 📌 papers the class is still owed
   if (linkWaiting && OPEN_LINK_ID) openFromLink().catch(function (e) { console.warn('open from link', e); });
 }
 /* A PAPER THAT WAS ON THE SHELF IS NEVER DROPPED ON THE LIST'S WORD ALONE. The
@@ -37646,6 +37705,33 @@ async function uploadRecord(bytes, count, name, s, owner) {
   finally { uploadsGoing.splice(uploadsGoing.indexOf(owner), 1); }
 }
 var uploadsGoing = [];       // whose papers are not on the shelf yet: closing the page now loses them
+/* 📌 “Put it on my students’ shelves”, kept on the paper itself until it is done
+   (see A PAPER THE CLASS IS STILL OWED). `who` and `at`: this tab is at it. */
+var owedHeld = {}, owedHas = {};      // by paper: its upload is still going, and what only this page knows of it
+var _owedTab = '';
+function owedWho() {
+  if (_owedTab) return _owedTab;
+  try { _owedTab = sessionStorage.getItem('tutorOwedTab') || ''; } catch (e) { /* private browsing: this load only */ }
+  _owedTab = _owedTab || 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  try { sessionStorage.setItem('tutorOwedTab', _owedTab); } catch (e) {}
+  return _owedTab;
+}
+function owedNote(s, id, name) {
+  owedHeld[id] = true;
+  owedHas[id] = { keyFile: s.keyNow || null, read: null };
+  (s.owed = s.owed || []).push(id);
+  return { setOwed: { who: owedWho(), at: Date.now(), name: name, typed: !!s.typedName && name === s.typedName, key: !!s.keyNow } };
+}
+async function owedDrop(id) {
+  delete owedHas[id];
+  var row = (worksheets || []).find(function (x) { return x && x.id === id; });
+  if (row) row.setOwed = null;
+  await db.collection(COLLECTION).doc(id).update({ setOwed: null });
+}
+/* The upload has let go. What the class has not got by now is finished behind. */
+function owedRelease(s) {
+  (s.owed || []).forEach(function (id) { delete owedHeld[id]; if (owedHas[id]) owedAdd(id); });
+}
 async function uploadRecordNow(bytes, count, name, s, owner) {
   function same() { return !!currentUser && currentUser.uid === owner; }
   var id = db.collection(COLLECTION).doc().id, path = STORAGE_DIR + '/' + id + '.pdf';
@@ -37660,7 +37746,7 @@ async function uploadRecordNow(bytes, count, name, s, owner) {
     uploadSays(words);
     toast(words, 8000);
   }, SAVE_SLOW_MS);
-  try { await db.collection(COLLECTION).doc(id).set({
+  try { await db.collection(COLLECTION).doc(id).set(Object.assign(s.push ? owedNote(s, id, name) : {}, {
     name: name,
     level: s.level,
     subject: s.subject,
@@ -37680,7 +37766,7 @@ async function uploadRecordNow(bytes, count, name, s, owner) {
     score: { correct: 0, attempted: 0 },
     createdAt: firebase.firestore.FieldValue.serverTimestamp(),
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-  }); } finally {
+  })); } finally {
     clearTimeout(slow);
     if (same()) uploadSays('');
   }
@@ -37729,7 +37815,7 @@ async function uploadQuietly(file, s, name) {
   try { doc.destroy(); } catch (e) {}
   usageNote('upload', name);
   if (await uploadRecord(bytes, count, name, s, owner)) {
-    toast('“' + name + '” is on your shelf now.', 5000);
+    toast('“' + name + '” is on your shelf now.' + (s.push ? ' It goes to the class by itself once its answer pages are checked.' : ''), 5000);
     loadWorksheets().catch(function () {});
   }
 }
@@ -37799,6 +37885,7 @@ async function uploadOne(file, s, keyFile, solo) {
   var name = nm.name, nameTyped = nm.typed;
   var level = s.level;
   var subject = s.subject;
+  s.keyNow = keyFile || null;
   toast(s.step + 'Uploading “' + name + '”…', solo ? 20000 : 90000);
   uploadLast = s;
   var seq = s.seq = ++openSeq, uploadOwner = currentUser && currentUser.uid;
@@ -37820,7 +37907,7 @@ async function uploadOne(file, s, keyFile, solo) {
   var id = await uploadRecord(bytes, count, name, s, uploadOwner);
   if (!id) return;                       // signed out while it was going up
   if (!ours()) {
-    toast('“' + name + '” is on your shelf now.', 5000);
+    toast('“' + name + '” is on your shelf now.' + (s.push ? ' It goes to the class by itself once its answer pages are checked.' : ''), 5000);
     loadWorksheets().catch(function () {});
     return;
   }
@@ -37853,6 +37940,7 @@ async function uploadOne(file, s, keyFile, solo) {
   var read = null;
   try { read = await paperReadEnds(); }
   catch (e) { console.warn('Reading the paper at upload failed', e); }
+  if (read && owedHas[id]) owedHas[id].read = read;
   if (!uploadCurrent()) return;
   var got = paperApplyRead(read, {
     level: level, levelFree: !s.levelFixed,
@@ -37888,6 +37976,9 @@ async function uploadOne(file, s, keyFile, solo) {
   if (!uploadCurrent()) return;
   await performSave(true);
   if (!uploadCurrent()) return;
+  // The key he chose with it did not go up: not for the class without it.
+  if (s.push && keyFile && !wsKey.path) return { id: id, name: docName || name, pushed: false,
+    setSkip: 'its answer key could not be attached', shelfSkip: '', level: got.level, subject: got.subject };
   if (wsKey.scanPending) return { id: id, name: docName || name, pushed: false,
     setSkip: s.push ? 'the answer-key check needs to finish; open the worksheet and retry the check' : '',
     shelfSkip: '', level: got.level, subject: got.subject };
@@ -37939,13 +38030,15 @@ async function uploadOne(file, s, keyFile, solo) {
       // is — was reported to the teacher as a paper the class had been
       // given. The summary then said “9 set for the class” over nine
       // papers no child could see.
-      var res = await pushWorksheet(id, undefined, true, { quiet: !solo });
+      var res = await pushWorksheet(id, undefined, true, { quiet: !solo, owed: true });
       pushed = !!(res && res.ok);
+      if (pushed) delete owedHas[id];
       if (!pushed) setSkip = (res && res.reason) || 'it could not be set';
     } else {
       setSkip = 'Chung GPT could not tell its ' +
                 (!got.level && !got.subject ? 'level or subject' : !got.level ? 'level' : 'subject') +
                 ' from the paper';
+      await owedDrop(id).catch(function (e) { console.warn(e); });      // his to choose now, and he is told so
       // NAMED IN A BATCH TOO, by the door — this was `solo` only, so in a
       // pile of ten the skip was completely silent and the count was the
       // only clue that anything had been left behind. A failure that is
@@ -38012,6 +38105,7 @@ async function handleUpload(files) {
   } finally {
     free();
     if (uploadJob === turn) uploadJob = null;
+    owedRelease(s);
   }
 }
 async function uploadPile(pdfs, s, solo, skipped, over, owner) {
@@ -38037,6 +38131,7 @@ async function uploadPile(pdfs, s, solo, skipped, over, owner) {
         // Another paper was opened: it stays open, and the rest of the pile
         // goes onto the shelf behind it.
         quiet = pdfs.length - at;
+        s.keyNow = null;
         for (n = at; n < pdfs.length; n++) {
           try { await uploadQuietly(pdfs[n], s, uploadName(pdfs[n], s, solo).name); }
           catch (e) { console.error(e); failed.push(pdfBaseName(pdfs[n])); }
@@ -38066,7 +38161,7 @@ async function uploadPile(pdfs, s, solo, skipped, over, owner) {
   if (quiet !== null) {
     toast('📚 ' + s.landed.length + ' of ' + pdfs.length + ' worksheets are on your shelf.' +
       (failed.length ? ' Could not be read: ' + failed.join(', ') + '.' : '') +
-      (s.push && quiet ? ' You opened another paper, so the last ' + quiet + ' are NOT set for the class: open each one, then set it.' : ''), 12000);
+      (s.push && quiet ? ' You opened another paper, so the last ' + quiet + ' are checked and set for the class behind it.' : ''), 12000);
     return;
   }
   // A BATCH ENDS ON THE SHELF, with everything it just filed on it.
@@ -38089,6 +38184,313 @@ async function uploadPile(pdfs, s, solo, skipped, over, owner) {
   if (skipped.length) msg += ' Not PDFs, so skipped: ' + skipped.join(', ') + '.';
   if (over.length) msg += ' ' + over.length + ' more were left out — ' + UPLOAD_MAX_FILES + ' papers is the most in one go.';
   toast(msg.trim() || 'Nothing was uploaded.', 14000);
+}
+
+/* =====================================================================
+   📌 A PAPER THE CLASS IS STILL OWED
+   ---------------------------------------------------------------------
+   “Put it on my students’ shelves” is a promise, and `uploadOne` could only keep
+   it while the paper stayed on the screen. He uploads the next one, opens another,
+   goes back to the shelf or closes the page, and the paper was on his own shelf
+   and on nobody else's, with nothing said.
+
+   So the promise is written on the paper's own record as it is made (`setOwed`, by
+   `uploadRecordNow`), and only `pushWorksheet` takes it off, in the same write
+   that gives the paper to the class. Whatever is still owed when an upload lets
+   go is finished here, BEHIND whatever is open: also after a reload, and on his
+   other device.
+
+   • NOTHING GOES OUT BEFORE ITS ANSWER PAGES ARE KNOWN. The check is the same one
+     (`keyScanPdf`, with `on`), and `pushWorksheet` asks again for itself.
+   • IT TOUCHES NOTHING ON THE SCREEN: a PDF, a key and a page list of its own. One
+     paper at a time, one page drawn at a time, and the file put away after it: an
+     iPad has no room for more.
+   • THE SAVE IS THE ORDINARY CHECKED ONE (`writeBody`). A paper that is open, here
+     or elsewhere, joins what was found as it joins any other device's work.
+   • ONE DEVICE AT A TIME (`owedClaim`), for as long as it keeps saying so. Two at
+     once would only be wasteful: the last write asks whether it is still owed, so a
+     paper is never set twice, nor again after he has taken it off.
+   • WHAT NEEDS HIM IS SAID AND LEFT (`look`): 'pages' (nobody can tell which pages
+     are the key) and 'file' (the key he chose was not uploaded before the page was
+     closed). It is not tried again until he has put it right on the paper itself,
+     and then it goes out by itself (`rowSaved`).
+   ===================================================================== */
+var OWED_LEASE_MS = 180000, OWED_BEAT_MS = 30000, OWED_AGAIN_MS = 60000, OWED_AGAIN_MAX_MS = 480000;
+var owedQueue = [], owedBusy = false, owedNow = '', owedMore = false;
+var owedTimers = {}, owedWaits = {}, owedTold = {};
+function owedRow(id) { return (worksheets || []).find(function (x) { return x && x.id === id; }) || null; }
+/* Every paper on the shelf that is still owed: read after each list. */
+function owedLook(now) {
+  if (!currentUser || !isAdmin(currentUser)) return;
+  worksheets.forEach(function (w) {
+    if (!w.setOwed || w.setOwed.look) return;
+    if (now) { clearTimeout(owedTimers[w.id]); delete owedTimers[w.id]; delete owedWaits[w.id]; }
+    if (!owedTimers[w.id]) owedAdd(w.id);
+  });
+}
+function owedAdd(id) {
+  if (!currentUser || !isAdmin(currentUser) || owedHeld[id]) return;       // `owedHeld`: its upload is still at it
+  if (owedNow === id) { owedMore = true; return; }
+  clearTimeout(owedTimers[id]);
+  delete owedTimers[id];
+  if (!owedQueue.some(function (q) { return q.id === id; })) owedQueue.push({ id: id, uid: currentUser.uid });
+  owedRun();
+}
+function owedLater(id, ms) {
+  clearTimeout(owedTimers[id]);
+  owedTimers[id] = setTimeout(function () { delete owedTimers[id]; owedAdd(id); }, ms);
+}
+/* The open paper was just saved, and whatever was in the way may be out of it. */
+function owedSaved(row) {
+  if (!row.setOwed || currentDocId !== row.id || keyScanRequired() || wsKey.wholeKey || (row.setOwed.key && !wsKey.path)) return;
+  owedAdd(row.id);
+}
+async function owedRun() {
+  if (owedBusy) return;
+  owedBusy = true;
+  var set = [], notes = [], uid = currentUser.uid;
+  try {
+    while (owedQueue.length) {
+      var job = owedQueue.shift(), end = { how: 'later' };
+      if (!currentUser || currentUser.uid !== job.uid) continue;
+      owedNow = job.id; owedMore = false;
+      try { end = await owedWork(job.id, job.uid); }
+      catch (e) { if (e && e.owedStop) end = { how: 'stop' }; else { console.warn('A paper could not be set behind the open one', job.id, e); end.why = e; } }
+      owedNow = '';
+      if (!currentUser || currentUser.uid !== job.uid) continue;
+      if (end.how === 'set') { set.push(end.name); if (end.shelf) notes.push(' Not on that shelf: ' + end.shelf + '.'); }
+      else await owedTell(job.id, end);
+      if (owedMore && ['set', 'gone', 'stop'].indexOf(end.how) < 0) owedAdd(job.id);
+    }
+  } finally { owedBusy = false; owedNow = ''; }
+  if (set.length && currentUser && currentUser.uid === uid) {
+    toast('📌 Set for the class: ' + set.map(function (n) { return '“' + n + '”'; }).join(', ') + '.' + notes.join(''), 7000);
+  }
+}
+/* Not a page drawn under a hand that is writing, nor in a tab out of sight, where
+   a browser stops drawing and the check would take that for an answer. */
+async function owedReady() {
+  while (document.hidden || drawing || moving || erasing || resizingPic) await new Promise(function (r) { setTimeout(r, 250); });
+}
+/* '' when it is this tab's to finish; 'gone' when it was deleted, set or taken off
+   meanwhile; 'busy' while another device is at it. A device that was closed or put
+   to sleep stops saying so, and is not waited for after OWED_LEASE_MS. */
+async function owedClaim(id) {
+  var ref = db.collection(COLLECTION).doc(id), out = '';
+  await within(db.runTransaction(async function (tx) {
+    var snap = await tx.get(ref), o = snap.exists && (snap.data() || {}).setOwed;
+    out = '';
+    if (!o) { out = 'gone'; return; }
+    if (o.who !== owedWho() && Math.abs(Date.now() - (Number(o.at) || 0)) < OWED_LEASE_MS) { out = 'busy'; return; }
+    tx.update(ref, { setOwed: Object.assign({}, o, { who: owedWho(), at: Date.now() }) });
+  }), OPEN_LIMIT_MS);
+  return out;
+}
+/* A change to the promise itself, only while there is one. */
+async function owedMark(id, patch) {
+  var ref = db.collection(COLLECTION).doc(id), now = null;
+  await within(db.runTransaction(async function (tx) {
+    var snap = await tx.get(ref), o = snap.exists && (snap.data() || {}).setOwed;
+    now = o ? Object.assign({}, o, patch) : null;
+    if (o) tx.update(ref, { setOwed: now });
+  }), OPEN_LIMIT_MS);
+  var row = owedRow(id);
+  if (row) { row.setOwed = now; if (view === 'home') renderWorksheets(); }
+}
+function owedChecked(k) { return !!k && Number(k.scanVersion) === KEY_SCAN_VERSION && !!k.scanned && !k.scanPending; }
+async function owedWork(id, uid) {
+  var lost = await owedClaim(id), stop = new AbortController(), pdf = null, beat = 0;
+  if (lost) return { how: lost };
+  function check() {
+    if (!lost && currentUser && currentUser.uid === uid && !_wsDeleting[id]) return;
+    stop.abort();
+    throw Object.assign(new Error('That paper is not this page’s to finish any more.'), { owedStop: true });
+  }
+  try {
+    beat = setInterval(function () {
+      if (!document.hidden) owedClaim(id).then(function (x) { if (x) { lost = x; stop.abort(); } }, function () {});
+    }, OWED_BEAT_MS);
+    // It is on the screen: its own check does the work, and what it found is saved.
+    if (currentDocId === id && wsKey.scanPending) {
+      if (wsKey.scanPaused && !wsKey.scanOffline) return { how: 'pages' };
+      await owedReady(); check();
+      if (currentDocId === id && view === 'ws') await keyAutoScan(true);
+      check();
+      if (currentDocId === id && dirty) await performSave(true);
+      check();
+    }
+    var ref = db.collection(COLLECTION).doc(id), snap = await within(ref.get(), OPEN_LIMIT_MS);
+    check();
+    if (!snap.exists) return { how: 'gone' };
+    var d = snap.data() || {}, body = await within(readBody(d), OPEN_PDF_LIMIT_MS), k = body.key || {}, done = owedChecked(k);
+    check();
+    var has = owedHas[id] || {}, list = function (x) { return Array.isArray(x) ? x : []; };
+    var key = { pages: list(k.pages).slice(), rows: list(k.rows), path: k.path || '', name: k.name || '', manualShown: list(k.manualShown),
+                scanHoldFrom: Number(k.scanHoldFrom) || 1, wholeKey: !!k.wholeKey, scanFound: [], scanUnsure: [], textFlagged: null, textMaybe: [] };
+    var read = has.read || null, found = null, shelf = '';
+    var opt = { signal: stop.signal, check: check, ready: owedReady, source: null,
+                on: { key: key, pages: [], ink: list(body.annotations), locked: false } };
+    if (!done || !d.level || !d.subject || !coverOf(d) || (key.pages.length && !key.rows.length) || (has.keyFile && !key.path)) {
+      var url = await within(storage.ref(d.storagePath).getDownloadURL(), OPEN_LIMIT_MS);
+      check();
+      var resp = await within(fetch(url, { signal: stop.signal }), OPEN_LIMIT_MS);
+      if (!resp.ok) throw new Error('the PDF could not be downloaded (HTTP ' + resp.status + ').');
+      pdf = pdfOpen(new Uint8Array(await within(resp.arrayBuffer(), OPEN_PDF_LIMIT_MS)));
+      opt.source = await pdf.promise;
+      for (var n = 1; n <= opt.source.numPages; n++) opt.on.pages.push({ num: n, page: await opt.source.getPage(n) });
+      check();
+      if (!read && (!done || !d.level || !d.subject)) {
+        try { read = await paperReadEnds(opt); } catch (e) { check(); console.warn('Reading the paper failed', e); }
+        has.read = read;
+      }
+    }
+    if (!done) {
+      for (var cursor = 0; ;) {
+        found = await keyScanPdf(read, Object.assign({ cursor: cursor }, opt));
+        check();
+        key.scanFound = found.slice(); cursor = found.scanCursor;
+        if (found.scanComplete || found.scanPaused || !(cursor > 0)) break;
+      }
+      if (found.scanComplete) {
+        key.pages = Array.from(new Set(key.pages.concat(found))).sort(function (a, b) { return a - b; });
+        key.wholeKey = !!found.wholeKey;
+        if (found.scanBoundary) key.scanHoldFrom = found.scanBoundary + 1;
+      }
+    }
+    if (has.keyFile && !key.path) {
+      try { await owedKeyFile(id, has.keyFile, key, check); key.rows = []; }
+      catch (e) { check(); if (!e || !e.badKey) throw e; has.keyFile = null; }
+    }
+    if ((done || found.scanComplete) && !key.wholeKey && !key.rows.length) await owedRows(key, opt);
+    check();
+    var now = await owedSave(id, done || found.scanComplete ? key : null, read);
+    check();
+    if (now.shelf) shelf = now.shelf;
+    if (found && !found.scanComplete) return { how: found.scanOffline ? 'later' : 'pages', ai: true };
+    if (now.key.wholeKey) return { how: 'pages' };
+    if (d.setOwed && d.setOwed.key && !now.key.path) return { how: 'file' };
+    if (!now.level || !now.subject) return { how: 'class', need: tagsMissing(now, ' or ') };
+    if (!coverOf(d) && opt.on.pages.length) {
+      await owedReady();
+      await ensureCover(id, '', opt.on.pages.find(function (p) { return now.key.pages.indexOf(p.num) < 0; }));
+      check();
+    }
+    if (!owedRow(id)) rowPut(Object.assign({}, now.doc, { id: id }));
+    var res = await pushWorksheet(id, undefined, true, { quiet: true, owed: true });
+    return { how: res.ok ? 'set' : res.gone ? 'gone' : res.denied ? 'rules' : 'later', name: now.name, shelf: shelf, quiet: !!res.wait };
+  } catch (e) {
+    // Whatever was being waited for when it stopped being ours, that is why it failed.
+    if (lost) return { how: lost };
+    if (stop.signal.aborted) throw Object.assign(new Error('stopped'), { owedStop: true });
+    throw e;
+  } finally {
+    clearInterval(beat);
+    if (pdf) { try { Promise.resolve(pdf.destroy()).catch(function () {}); } catch (e) { /* never opened */ } }
+  }
+}
+/* The answers, read off the key. Without them the paper still goes: a pupil's copy reads its own. */
+async function owedRows(key, opt) {
+  if (key.pages.length && !opt.source) return;
+  try {
+    var imgs = [];
+    for (var i = 0; i < key.pages.length; i++) imgs.push(await keyPageImage(key.pages[i], Object.assign({}, opt, { maxPx: 1500, quality: 0.86 })));
+    var rows = imgs.length ? await keyReadImages(imgs, 'this worksheet\'s own answer key', opt.signal) : [];
+    opt.check();
+    if (key.path) rows = rows.concat(await keyReadPdfAt(key.path, opt.signal));
+    key.rows = rows;
+  } catch (e) { opt.check(); console.warn('The answer key could not be read behind the open paper', e); }
+}
+/* The answer key he chose with the paper, which `attachKeyPdf` never got to. */
+async function owedKeyFile(id, file, key, check) {
+  var buf = await file.arrayBuffer(), task = pdfOpen(new Uint8Array(buf.slice(0)));
+  try { pdfHasPages(await task.promise); }
+  catch (e) { throw Object.assign(new Error('that answer key could not be opened'), { badKey: true }); }
+  finally { try { await task.destroy(); } catch (e) { /* nothing was opened */ } }
+  check();
+  var path = STORAGE_DIR + '/' + id + '.key.pdf';
+  await storage.ref(path).put(new Blob([buf], { type: 'application/pdf' }));
+  key.path = path; key.name = file.name || '';
+}
+/* What was found, onto the paper as it is NOW. A check that was finished on the page
+   meanwhile stands as it is, and a page he put back there stays back. What the
+   paper says about itself fills blanks only: his own words are never replaced. */
+async function owedSave(id, key, read) {
+  for (var turn = 0; ; turn++) {
+    var ref = db.collection(COLLECTION).doc(id), snap = await within(ref.get(), OPEN_LIMIT_MS);
+    if (!snap.exists) throw Object.assign(new Error('deleted'), { owedStop: true });
+    var d = snap.data() || {}, raw = await within(readBodyRaw(d), OPEN_PDF_LIMIT_MS), body = bodyParse(raw), theirs = body.key || {}, note = d.setOwed || {};
+    var got = paperApplyRead(read, { level: d.level || '', subject: d.subject || '', name: d.name || '',
+      nameTyped: !!note.typed || (d.name || '') !== (note.name || '') });
+    var out = { name: got.name, level: got.level, subject: got.subject, school: d.school || got.school, topic: d.topic || got.topic,
+                paperLevel: d.paperLevel || got.printed || '', updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, skip = '';
+    var on = shelfFind(shelves, d.shelf);
+    if (on && !shelfFitsClass(on, out.level, out.subject)) {
+      out.shelf = '';
+      skip = '“' + out.name + '” is not a ' + (shelfClassLabel(on) || 'shared') + ' paper, so it is with the unsorted ones and not on “' + on.name + '”';
+    }
+    var k = theirs, same = function (a, b) { return JSON.stringify(a || []) === JSON.stringify(b || []); };
+    if (key && !owedChecked(theirs)) {
+      var back = Array.isArray(theirs.manualShown) ? theirs.manualShown : [];
+      var pgs = (Array.isArray(theirs.pages) ? theirs.pages : []).concat(key.pages.filter(function (n) { return back.indexOf(n) < 0; }));
+      pgs = Array.from(new Set(pgs)).sort(function (a, b) { return a - b; });
+      k = Object.assign({ shared: false }, theirs, { pages: pgs, rows: same(pgs, key.pages) ? key.rows : [], path: theirs.path || key.path, name: theirs.path ? theirs.name : key.name,
+        scanned: true, scanPending: false, scanVersion: KEY_SCAN_VERSION, scanCursor: 0, scanFound: [], scanUnsure: [], scanOpen: false, scanUnchecked: null,
+        scanHoldFrom: key.scanHoldFrom, manualShown: back, wholeKey: key.wholeKey });
+    } else if (key && same(theirs.pages, key.pages) && (theirs.path ? theirs.path === key.path && !(theirs.rows || []).length : key.path || (key.rows.length && !(theirs.rows || []).length))) {
+      k = Object.assign({}, theirs, { rows: key.rows, path: key.path, name: key.name });
+    }
+    try {
+      if (k !== theirs) {
+        out.keyPages = k.pages; out.keyPath = k.path || ''; out.keyAnswers = k.rows.length;
+        var full = Object.assign({ annotations: [], hints: [], marking: { items: [] }, chat: [] }, Array.isArray(body) ? {} : body, { key: k });
+        await within(writeBody(id, JSON.stringify(full), out, { base: syncMake(id, d, raw, []) }), SAVE_LIMIT_BIG_MS);
+      } else await within(ref.update(out), SAVE_LIMIT_MS);
+    } catch (e) {
+      if (e && e.movedDoc && turn < 4) continue;
+      if (e && (e.wsDeleted || docMissingError(e))) e.owedStop = true;
+      throw e;
+    }
+    rowSaved(id, out);
+    if (currentDocId === id) refreshOpenPaper();
+    return { key: Object.assign({ pages: [] }, k), level: out.level, subject: out.subject, name: out.name, shelf: skip, doc: Object.assign({}, d, out) };
+  }
+}
+/* How it ended, when the class has not got it. Never silent; said once each. */
+async function owedTell(id, end) {
+  var row = owedRow(id), name = '“' + ((row && row.name) || 'That worksheet') + '”', yet = name + ' is on your shelf but not set for the class yet';
+  if (end.how === 'gone' || end.how === 'stop') {
+    if (row && end.how === 'gone') { row.setOwed = null; loadWorksheets().catch(function () {}); }     // set, or taken off, somewhere else
+    delete owedHas[id];
+    return;
+  }
+  if (end.how === 'busy') { owedLater(id, OWED_LEASE_MS / 2); return; }
+  if (end.why && pdfMissingError(end.why)) end.how = 'lost';
+  if (end.how === 'later') {
+    owedWaits[id] = Math.min(OWED_AGAIN_MAX_MS, (owedWaits[id] || OWED_AGAIN_MS / 2) * 2);
+    owedLater(id, owedWaits[id]);
+    if (!owedTold[id] && !end.quiet) toast(yet + '. ' + (navigator.onLine === false ? 'There is no internet just now.' : end.ai ? aiEngineName() + ' cannot be reached to check for its answer pages.'
+      : 'Its answer-key check could not be finished just now.') + ' It is tried again by itself.', 8000);
+    owedTold[id] = true;
+    return;
+  }
+  var words = {
+    pages: yet + ': ' + aiEngineName() + ' is not sure which of its pages are the answer key. Open it, tap 🔑 and say which they are. Then it goes to the class by itself.',
+    file: yet + ': its answer key PDF was not uploaded. Open it, tap 🔑 and attach the key. Then it goes to the class by itself.',
+    'class': name + ' is on your shelf but not set for the class: it has no ' + (end.need || 'level or subject') + '. Press ✎ Rename on its card to choose, then press “📌 Set for my students”.',
+    rules: name + ' is on your shelf but not set for the class: the rules do not allow it yet. ' + assignRulesHint(),
+    lost: name + ' is not set for the class: its PDF is not there any more. Upload it again.'
+  };
+  try {
+    if (end.how === 'pages' || end.how === 'file') await owedMark(id, { look: end.how });
+    else await owedDrop(id);
+  } catch (e) { console.warn('What a paper is waiting for could not be kept', id, e); }
+  toast(words[end.how], 12000);
+}
+/* What the card says while the class has not got it. */
+function owedChip(w) {
+  if (!w || !w.setOwed || worksheetSetState(w) !== 'off') return null;
+  return { cls: 'chip chipSetNone', text: w.setOwed.look === 'file' ? '⚠ Not set yet: open it and attach its answer key'
+    : w.setOwed.look ? '⚠ Not set yet: open it and tap 🔑' : '⏳ Not set yet: checking its answer pages' };
 }
 
 /* ---- Changing the help level ---- */
@@ -40210,6 +40612,8 @@ function renderPeople(state) {
     tb.appendChild(tr);
   });
   t.appendChild(tb);
+  repLabels(t);                    // on a phone the headings are gone, and seven numbers in a row say nothing
+  tb.querySelectorAll('tr > td:last-child').forEach(function (td) { td.dataset.l = 'Last signed in'; });
   scroll.appendChild(t);
   body.appendChild(scroll);
 
@@ -43176,12 +43580,20 @@ function renderVideoPills(force) {
     if (!force && host.getAttribute('data-sig') === sig) return;
     host.setAttribute('data-sig', sig);
     host.replaceChildren();
-    mine.forEach(function (v) { host.appendChild(videoPillNode(p, v, teacher)); });
+    mine.forEach(function (v) {
+      var pill = host.appendChild(videoPillNode(p, v, teacher));
+      lessonPillPlace(pill, p, v.x, v.y);      // …again, now that it has a width
+    });
   });
   lessonPlaylistSync();
 }
 function lessonPillPlace(pill, p, x, y) {
-  pill.style.left = (100 * Math.max(0, Math.min(1, x / p.baseW))).toFixed(3) + '%';
+  var share = (100 * Math.max(0, Math.min(1, x / p.baseW))).toFixed(3) + '%', wide = 0;
+  /* It stays one size while the page shrinks, so on a phone its end, with ⋯ on it,
+     hung off the page's edge. Never further along than leaves room for all of it,
+     said in the style itself so that it holds at every zoom. */
+  if (pill.isConnected) { pill.style.left = '0'; wide = pill.offsetWidth; }
+  pill.style.left = wide ? 'min(' + share + ', max(0px, calc(100% - ' + (wide + 2) + 'px)))' : share;
   pill.style.top = (100 * Math.max(0, Math.min(1, y / p.baseH))).toFixed(3) + '%';
 }
 function videoPillNode(p, v, teacher) {
@@ -46372,8 +46784,8 @@ $('shelfPickCancel').addEventListener('click', function () {
   $('shelfPickModal').classList.remove('open');
 });
 $('pushGo').addEventListener('click', pushConfirm);
-$('pushLockOn').addEventListener('click', function () { pushLock = true; renderPushLock(); });
-$('pushLockOff').addEventListener('click', function () { pushLock = false; renderPushLock(); });
+$('pushLockOn').addEventListener('click', function () { pushLock = true; pushKeep.lock = false; renderPushLock(); });
+$('pushLockOff').addEventListener('click', function () { pushLock = false; pushKeep.lock = false; renderPushLock(); });
 
 $('keyChip').addEventListener('click', openKeyModal);
 $('keyClose').addEventListener('click', function () {

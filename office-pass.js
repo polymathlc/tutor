@@ -279,6 +279,8 @@
     if (!code && /[?&]pass=/.test(str(loc.search))) {
       try { global.history.replaceState(null, '', stripPass(loc.href)); } catch (e) {}
       say(errorWords('pass_unknown'), true);
+      // The card with those words on it is not on the page of somebody signed in.
+      if (typeof global.toast === 'function') global.toast(errorWords('pass_unknown'), 8000);
       return;
     }
     if (!code) return;

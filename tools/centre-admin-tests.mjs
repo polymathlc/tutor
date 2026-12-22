@@ -142,7 +142,10 @@ test('renders every child from the latest server profile and edits one with its 
   h.context.peopleLoad = async () => { h.context._peopleRows = [{ id: 'parent-account', students: ['Alice (P5 Both)', 'Ben (P4 Both)'] }]; };
   assert.equal(h.buttons().filter(button => button.textContent === 'Edit access').length, 2);
   await h.buttons().filter(button => button.textContent === 'Edit access')[1].click();
-  assert.equal(h.document.getElementById('centreStudentName').readOnly, true);
+  // The name is words, not a box: a box took the cursor and then every key did nothing.
+  assert.equal(h.document.getElementById('centreStudentName').type, 'hidden');
+  assert.equal(h.document.activeElement.id, 'centreStudentLevel');
+  assert.ok(h.document.querySelectorAll('p').some(p => p.textContent === 'Ben'));
   h.field('centreStudentLevel', 'P4'); h.field('centreStudentSubject', 'both'); await h.button('Save access').click();
   assert.deepEqual(h.calls[0].body, { action: 'updateStudent', targetUid: 'parent-account', studentIndex: 1, student: { name: 'Ben', level: 'P4', subject: 'both' }, expectedStudent: students[1] });
   assert.deepEqual(clone(h.events.find(event => event[0] === 'read')[2]), { source: 'server' });

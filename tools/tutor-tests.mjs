@@ -784,7 +784,7 @@ eq('a read the cleaner would refuse fills nothing', [ap.level, ap.subject, ap.fi
    backwards, and the whole-paper eye stands down when the read saw it all. */
 ok('the scan UNIONS the read\'s key pages with what the text found',
    /readPages\.forEach[\s\S]{0,220}found\.push\(n\)/.test(scanSrc));
-ok('…and retains the cursor\'s provisional key labels when resuming', /wsKey\.pages\.concat\(wsKey\.scanFound \|\| \[\]\)/.test(scanSrc));
+ok('…and retains the cursor\'s provisional key labels when resuming', /key\.pages\.concat\(key\.scanFound \|\| \[\]\)/.test(scanSrc));
 ok('…and walks the key backwards even when metadata found no key', /found = await keyWalkBack\(found, options\);/.test(scanSrc));
 // 'offline' since the paper is shown (with its likely key pages held) when no AI can be asked; answer-key-tests.mjs drives it.
 ok('the page classifier pauses safely when AI is unavailable', /!aiAvailable\(true\)[^\n]*\) return \{ kind: 'offline' \}/.test(scanSrc));
@@ -4965,7 +4965,8 @@ ok('THE RECORD IS KEPT, NEVER DELETED: `worksheetReadByClass` reads whether it E
 ok('📌 SETTING a paper reloads the list before it repaints the bookcase too, or the card it ' +
    'has just set goes on reading “Not set for the class”',
    /await loadAssignments\(\);\n\s*renderWorksheets\(\);/.test(
-     between('await db.collection(COLLECTION).doc(w.id).update({ pushed: true });',
+     // (both records are written in one transaction since round 3; the repaint comes after it)
+     between('\n    w.pushed = true;',
              'var shelfOf =', 'the push’s repaint')));
 
 /* =====================================================================
@@ -6219,7 +6220,7 @@ section('The bookshelf');
   ok('the upload dialog ticks "put it on my students\' shelves" for the teacher by default',
      /if \(push\) push\.checked = isAdmin\(currentUser\);/.test(html));
   ok('…and the upload sets it only once the level AND the subject are known, after the read and the key scan',
-     /if \(got\.level && got\.subject\) \{\n[\s\S]{0,700}var res = await pushWorksheet\(id, undefined, true, \{ quiet: !solo \}\);/.test(html) &&
+     /if \(got\.level && got\.subject\) \{\n[\s\S]{0,700}var res = await pushWorksheet\(id, undefined, true, \{ quiet: !solo, owed: true \}\);/.test(html) &&
      html.indexOf('await keyAutoScan(true, read);') < html.indexOf('if (got.level && got.subject) {'));
   /* IT COUNTED THE ASK, NOT THE ANSWER. `pushed = true` used to be set the
      moment pushWorksheet had been CALLED, so a refused write — the rules

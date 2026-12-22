@@ -1,4 +1,6 @@
-.centreModalBack { position: fixed; inset: 0; z-index: 5000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(26,26,26,.4); }
+/* Over every window of the app, and UNDER the consult's cards and room (1190 and up): a
+   pupil calling while a student is being added waited behind this one, unseen. */
+.centreModalBack { position: fixed; inset: 0; z-index: 1100; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(26,26,26,.4); }
 .centreModalCard { width: min(100%, 530px); max-height: calc(100dvh - 40px); overflow: auto; background: var(--bg, #fff); border: 1px solid var(--line, #ececea); border-radius: 18px; box-shadow: var(--shadow-modal); padding: 24px; }
 .centreModalCard h2 { font-size: 1.25rem; line-height: 1.35; margin: 0 0 10px; }
 .centreHelp { color: var(--ink-soft, #55554f); font-size: .86rem; line-height: 1.5; }

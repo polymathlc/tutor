@@ -152,7 +152,7 @@
     level.addEventListener('change', function () { fillSubjects(subject.value); });
     [nameLabel, name, levelLabel, level, subjectLabel, subject, help].forEach(function (el) { form.appendChild(el); });
     view.body.appendChild(form);
-    return { form: form, first: name, read: function () { return cleanStudent({ name: name.value, level: level.value, subject: subject.value }); } };
+    return { form: form, first: name, nameLabel: nameLabel, level: level, read: function () { return cleanStudent({ name: name.value, level: level.value, subject: subject.value }); } };
   }
   function openCreate() {
     try { requireTeacher(); } catch (e) { note(message(e)); return; }
@@ -190,9 +190,11 @@
   }
   function openEdit(targetUid, index, expected, onSaved) {
     if (busy) return;
-    var view = makeModal('Edit student access', 'Changes apply to this student’s level and subjects.');
+    var view = makeModal('Edit student access', 'Changes apply to this student’s level and subjects. The name cannot be changed here.');
     var inputs = fields(view, expected);
-    inputs.first.readOnly = true;
+    // The name says who this is. In a box it took the cursor and then every key did nothing.
+    var who = node('p', expected.name || 'This student', 'centreAccessSummary');
+    inputs.form.prepend(who); inputs.nameLabel.remove(); inputs.first.type = 'hidden';
     view.foot.appendChild(button('Cancel', function () { closeModal(); }));
     view.foot.appendChild(button('Save access', submit, true));
     async function submit(event) {
@@ -212,7 +214,7 @@
         note(st.name + '’s access has been saved.' + (refreshed ? '' : ' Reopen Students to refresh the list.'));
       } catch (e) { setBusy(view, false, message(e)); }
     }
-    inputs.form.addEventListener('submit', submit); inputs.first.focus();
+    inputs.form.addEventListener('submit', submit); inputs.level.focus();
   }
   async function settleWork() {
     if (typeof global.lessonBusy === 'function' && global.lessonBusy()) throw new Error('Finish and save the lesson recording before changing accounts.');
