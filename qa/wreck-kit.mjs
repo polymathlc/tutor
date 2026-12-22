@@ -5,9 +5,9 @@ import { KEY } from './help-marking.mjs';
 export const rnd = seed => () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
 const W = [['draw', 26], ['type', 9], ['more', 4], ['erase', 5], ['undo', 5], ['redo', 2], ['zoom', 3], ['turn', 4], ['open', 9], ['home', 3], ['back', 4], ['fwd', 2], ['reload', 2.5], ['hide', 3],
   ['mark', 3], ['hint', 3], ['ask', 2], ['again', 1.5], ['board', 4], ['child', 2.5], ['person', 1.5], ['book', 2], ['save', 1], ['twice', 2], ['ok', 7], ['slow', 2.5], ['refuse', 2], ['dead', 2.5], ['half', 3], ['offline', 2.5]];
-export function plan(seed, { steps = 90, devices = 1, only, without = [] } = {}) {
-  const r = rnd(seed), w = W.filter(x => (!only || only.includes(x[0])) && !without.includes(x[0])), sum = w.reduce((s, x) => s + x[1], 0);
-  return Array.from({ length: steps }, () => { let x = r() * sum, i = 0; while ((x -= w[i][1]) > 0) i++; return { d: Math.floor(r() * devices), w: w[i][0], a: r(), b: r(), p: Math.round(r() * r() * 900) }; });
+export function plan(seed, { steps = 90, devices = 1, only, without = [], extra = {}, hurry = 1 } = {}) {
+  const r = rnd(seed), w = W.map(x => [x[0], extra[x[0]] ?? x[1]]).filter(x => (!only || only.includes(x[0])) && !without.includes(x[0])), sum = w.reduce((s, x) => s + x[1], 0);
+  return Array.from({ length: steps }, () => { let x = r() * sum, i = 0; while ((x -= w[i][1]) > 0) i++; return { d: Math.floor(r() * devices), w: w[i][0], a: r(), b: r(), p: Math.round(r() * r() * 900 * hurry) }; });
 }
 const LABEL = s => { const m = /\b(P\d)\b[^.\n]{0,12}?(Maths|Mathematics|Science)/i.exec(s); return m ? m[1] + ' ' + (/sci/i.test(m[2]) ? 'science' : 'math') : ''; };
 /* Every mark says which paper it was read from. */
@@ -35,7 +35,7 @@ const look = page => page.evaluate(() => {
   return o;
 });
 const soon = (p, ms) => Promise.race([Promise.resolve(p).catch(e => { if (/__stop/.test(e.message)) throw e; return undefined; }), new Promise(r => setTimeout(r, ms))]);
-export async function live(lab, { seed = 1, ops, devices = 1, engine = 'chromium', size, verbose = false } = {}) {
+export async function live(lab, { seed = 1, ops, devices = 1, engine = 'chromium', size, sabotage = -1 } = {}) {
   const bad = [], say = (kind, x) => bad.push({ kind, ...x }), log = [];
   const TWO = [{ name: 'Mei', level: 'P5', subject: 'both' }, { name: 'Jun', level: 'P6', subject: 'math' }];
   const fam = await lab.student({ name: 'Mei', students: TWO }), other = await lab.student({ name: 'Ravi', level: 'P4', subject: 'math' });
@@ -118,6 +118,7 @@ export async function live(lab, { seed = 1, ops, devices = 1, engine = 'chromium
   }
   const t0 = Date.now();
   for (const [step, o] of ops.entries()) {
+    if (sabotage === step) await dev[0].evaluate(() => { annotations = annotations.slice(1); editCount++; setDirty(true); });
     const p = dev[o.d % devices]; let r;
     try { r = await Promise.race([act(p, o, step), new Promise((_, no) => setTimeout(() => no(new Error('an act of 45 s')), 45000))]); } catch (e) { r = 'THREW ' + String(e.message).split('\n')[0]; if (!/navigation|context was destroyed/.test(r)) say('THE DRIVER THREW', { step, op: o.w, dev: p.i, why: String(e.stack).slice(0, 400) }); }
     log.push(step + '/' + p.i + ':' + o.w + (r ? '(' + r + ')' : '')); if (bad.length > 12) break; await lab.wait(o.p);
