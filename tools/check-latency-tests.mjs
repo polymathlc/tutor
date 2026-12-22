@@ -267,6 +267,27 @@ if (tutor) {
     h.c.keyPagesFromAssignment({});
     assert.equal(h.key.rows.length, 0);
   });
+  test('a read that fails keeps the answers this key already had, for both interfaces', async () => {
+    const h = keyHarness(async () => { throw new Error('KEY_FORMAT'); }), notices = [];
+    h.c.toast = m => notices.push(m); h.key.rows = [{ number: '1', answer: 'Kept' }];
+    await h.c.keyRefreshRows();
+    assert.equal(h.key.rows[0].answer, 'Kept'); assert.match(notices[0], /answers it had are kept/); assert.equal(h.key.reading, false);
+    for (const read of [async () => { throw new Error('down'); }, async () => []]) {
+      const o = keyHarness(read); o.c.toast = () => {}; o.key.rows = [{ answer: 'Kept' }]; o.c.aiWithDeadline = f => f(new AbortController().signal);
+      vm.runInContext(cut('function classicKeyRefreshRows(', 'async function classicKeyRenderPdfImages('), o.c);
+      await o.c.classicKeyRefreshRows(); assert.equal(o.key.rows[0].answer, 'Kept'); assert.equal(o.key.reading, false);
+    }
+  });
+  test('a copy follows the class record: pages are only ever added, the file and the answers are the teacher’s', async () => {
+    const h = keyHarness(async () => []); let saves = 0; h.c.setDirty = () => { saves++; };
+    h.c.assignmentFor = () => null; vm.runInContext(cut('function keyPagesFromAssignment(', 'function guidanceRule('), h.c);
+    Object.assign(h.key, { pages: [3], rows: [{ number: '1', answer: 'A', working: '', marks: '' }] });
+    const record = { keyPages: [5], keyPath: '', keyRows: [{ answer: 'B', number: '1', marks: '2', working: '' }] };
+    assert.equal(h.c.keyFollow(record), 1); assert.deepEqual([...h.key.pages], [3, 5]); assert.equal(h.key.rows[0].answer, 'B'); assert.equal(saves, 1);
+    h.c.keyFollow({ ...record, keyRows: [{ number: '1', answer: 'B', working: '', marks: '2' }] }); assert.equal(saves, 1, 'the same answers in another order are no change');
+    h.c.keyFollow({ keyPages: [], keyPath: '', keyRows: [] }); assert.deepEqual([...h.key.pages], [3, 5]); assert.equal(h.key.rows[0].answer, 'B');
+    h.c.keyFollow({ keyPages: [5], keyPath: 'new.pdf', keyName: 'New', keyRows: [] }); assert.equal(h.key.path, 'new.pdf'); assert.equal(h.key.rows.length, 0, 'answers of a file that is no longer the key go');
+  });
   test('replacing a PDF at the same path cannot reuse or publish its older read', async () => {
     const old = deferred(), next = deferred(); let reads = 0;
     const h = keyHarness(() => ++reads === 1 ? old.promise : next.promise);

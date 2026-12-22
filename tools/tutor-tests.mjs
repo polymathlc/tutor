@@ -2219,7 +2219,7 @@ ok('a student\'s copy never asks — it is never theirs to delete',
 /* A set worksheet whose file has gone must not leave a copy behind that can
    never be opened: the file is checked BEFORE the copy is written. */
 const startA = html.slice(html.indexOf('async function startAssignment'),
-                          html.indexOf('async function startAssignment') + 2600);
+                          html.indexOf('async function pushWorksheet'));
 ok('Start it checks the PDF exists before a copy is written',
    /getDownloadURL\(\)/.test(startA) &&
    startA.indexOf('getDownloadURL()') < startA.indexOf('db.collection(COLLECTION).doc(docId).set('),
@@ -2266,7 +2266,8 @@ ok('…and a quiet push still hands its refusal back',
    shelf. Counting that as a success is how a teacher is told nine papers
    went out when no child can see one of them. */
 ok('a paper set onto nobody\'s shelf is reported as a refusal, not a success',
-   /it has no level or subject, so it is on nobody\u2019s shelf/.test(pushSrc));
+   /reason: 'it has no ' \+ tagsMissing\(w, ' or '\) \+ ', so it is on nobody\u2019s shelf'/.test(pushSrc) &&
+   S.tagsMissing({}, ' or ') === 'level or subject' && S.tagsMissing({ level: 'P5' }, ' or ') === 'subject');
 ok('…and in the dialog that opens it',
    /function openPushModal\([^)]*\) \{[\s\S]{0,80}if \(!isAdmin\(currentUser\)\) return;/.test(html));
 
@@ -4814,8 +4815,8 @@ S.currentUser = { email: 'chungzhikai@gmail.com' };
 eq('the teacher sees every set worksheet, which is how one is taken off',
    S.assignmentsForMe().map(a => a.id), ['a5', 'a6', 'a0']);
 ok('the teacher is told, in words, which tag an untagged one is missing',
-   /no a level or a subject/.test(S.assignmentUntaggedNote({ id: 'a0' })) &&
-   /no a subject,/.test(S.assignmentUntaggedNote({ id: 'a1', level: 'P5' })) &&
+   /no level or subject,/.test(S.assignmentUntaggedNote({ id: 'a0' })) &&
+   /no subject,/.test(S.assignmentUntaggedNote({ id: 'a1', level: 'P5' })) &&
    S.assignmentUntaggedNote({ id: 'a2', level: 'P5', subject: 'math' }) === '',
    S.assignmentUntaggedNote({ id: 'a1', level: 'P5' }));
 ok('…and that note is drawn only for the admin',
@@ -5144,7 +5145,10 @@ ok('the markup carries the button, the caret, the count and the ⚠',
 ok('…and the blurb, the list and its spacer are all INSIDE the body that folds',
    /<div id="assignBody" class="hidden">[\s\S]{0,900}<div id="assignList"><\/div>[\s\S]{0,120}<\/div>\n\s*<\/div>/.test(html));
 ok('the section is still the ONE place a worksheet is taken off the class list',
-   /off\.addEventListener\('click', function \(\) \{ unpushWorksheet\(a\.id\); \}\);/.test(html));
+   /off\.addEventListener\('click', function \(\) \{ unpushAsk\(a\.id, a\.name\); \}\);/.test(html));
+ok('…and it asks before a whole class loses it: only the box\'s yes takes it off',
+   /var yes = await askDelete\(\{[\s\S]{0,900}if \(yes\) await unpushWorksheet\(id\);/.test(html) &&
+   (html.match(/\bunpushWorksheet\(/g) || []).length === 2);
 ok('the row and the fold have styles of their own rather than borrowing the grid\'s',
    /\.setRows \{ display: flex; flex-direction: column;/.test(html) &&
    /\.wsCard\.setRow \{/.test(html) && /\.assignToggle \{/.test(html));

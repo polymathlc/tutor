@@ -3415,11 +3415,19 @@
           <label for="wsNameInput">What should it be called?</label>
           <input type="text" id="wsNameInput" placeholder="e.g. Nan Hua P5 Science SA2 2024" maxlength="90">
         </div>
+        <div class="field wsNameClass">
+          <label for="wsNameLevel">Which level is it for?</label>
+          <select id="wsNameLevel"></select>
+        </div>
+        <div class="field wsNameClass">
+          <label for="wsNameSubject">Subject</label>
+          <select id="wsNameSubject"></select>
+        </div>
       </div>
     </div>
     <div class="modalFoot">
       <button class="btn" id="wsNameCancel">Cancel</button>
-      <button class="btn btnPrimary" id="wsNameGo">Rename it</button>
+      <button class="btn btnPrimary" id="wsNameGo">Save it</button>
     </div>
   </div>
 </div>
@@ -9617,7 +9625,7 @@ function renderKeyChip() {
   var bits = [];
   if (n) bits.push(n + ' page' + (n === 1 ? '' : 's') + ' hidden');
   if (wsKey.path) bits.push('key PDF');
-  if (wsKey.rows.length) bits.push(wsKey.rows.length + ' answers');
+  if (wsKey.rows.length) bits.push(wsKey.rows.length + ' answer' + (wsKey.rows.length === 1 ? '' : 's'));
   var lock = keyLocked();
   chip.classList.toggle('locked', lock);
   if (lock) {
@@ -10247,6 +10255,7 @@ async function keyAutoScan(defer, read, retry) {
           key.pages = Array.from(new Set(key.pages.concat(found))).sort(function (a, b) { return a - b; });
           key.scanFound = [];
           if (added && !key.shared) key.rows = [];
+          if (added && typeof keyClassSync === 'function') keyClassSync();
         }
         key.scanVersion = KEY_SCAN_VERSION; key.scanCursor = found.scanCursor;
         key.scanPending = !found.scanComplete; key.scanned = !!found.scanComplete;
@@ -10309,8 +10318,10 @@ function keyRefreshRows(epoch, automatic) {
   keyReadFailure = null;
   keyReadJob = job;
   key.reading = true;
-  key.rows = []; // never teach from rows belonging to an old page selection
-  renderKeyChip();
+  // The answers it has are kept until new ones are in hand: whatever changes
+  // WHICH pages or file are the key empties them itself, so these are this key's,
+  // and a read that failed used to leave the paper with none.
+  renderKeyChip(); if (typeof keyModalSync === 'function') keyModalSync();
   function current() { return epoch === wsEpoch && key === wsKey && stamp === keySourceStamp(key) && owner === (currentUser && currentUser.uid) && docId === currentDocId; }
   job.promise = aiWithDeadline(async function (signal) {
     if (!current()) return;
@@ -10324,15 +10335,16 @@ function keyRefreshRows(epoch, automatic) {
     if (!rows.length) throw new Error('KEY_EMPTY');
     key.rows = rows;
     setDirty(true);
-    toast('🔑 ' + rows.length + ' answers read from the key — Chung GPT has them now.', 5000);
+    if (typeof keyClassSync === 'function') keyClassSync();
+    toast('🔑 ' + rows.length + ' answer' + (rows.length === 1 ? '' : 's') + ' read from the key — Chung GPT has them now.', 5000);
   }, 90000).catch(function (e) {
     if (!current() || (e && e.name === 'AbortError')) return;
     var message = keyReadMessage(e || {});
     keyReadFailure = { key: key, epoch: epoch, stamp: stamp, owner: owner, docId: docId, message: message, until: Date.now() + 30000 };
-    toast(message, 6500);
+    toast(message + (key.rows.length ? ' The answers it had are kept.' : ''), 6500);
   }).finally(function () {
     if (keyReadJob === job) { keyReadJob = null; key.reading = false; }
-    if (current()) renderKeyChip();
+    if (current()) { renderKeyChip(); if (typeof keyModalSync === 'function') keyModalSync(); }
   });
   return job.promise;
 }
@@ -10422,6 +10434,7 @@ async function attachKeyPdf(file, defer) {
     wsKey.revision = (wsKey.revision || 0) + 1; // a replacement PDF can use the same path
     wsKey.rows = [];
     setDirty(true);
+    if (typeof keyClassSync === 'function') keyClassSync(true);
     renderKeyChip();
     if (!defer) await keyRefreshRows(epoch);
     renderKeyModal();
@@ -10438,6 +10451,7 @@ async function detachKeyPdf() {
   wsKey.name = '';
   wsKey.rows = [];
   setDirty(true);
+  if (typeof keyClassSync === 'function') keyClassSync(true);
   renderKeyChip();
   renderKeyModal();
   // A key that came with a worksheet the TEACHER set belongs to the whole
@@ -10533,13 +10547,15 @@ function renderKeyModal() {
   var st = $('keyState');
   if (st) {
     var bits = [];
+    if (wsKey.reading) bits.push('⏳ Reading the key…');
     bits.push(wsKey.rows.length
-      ? '✅ Chung GPT has <b>' + wsKey.rows.length + ' answers</b> from this key. It uses them to mark and to ' +
+      ? '✅ Chung GPT has <b>' + wsKey.rows.length + ' answer' + (wsKey.rows.length === 1 ? '' : 's') + '</b> from this key. It uses them to mark and to ' +
         'aim its hints — the help level still decides how much of one you are told.'
-      : (wsKey.reading ? '⏳ Reading the key…'
+      : (wsKey.reading ? ''
         : 'No answers have been read yet. Tick the key pages above, or attach the key as its own PDF.'));
+    if (assignments.some(function (a) { return a.id === currentDocId; })) bits.push('📌 This paper is set, and your students’ copies follow what you change here.');
     if (wsKey.path) bits.push('📎 Answer key PDF: <b>' + escHtml(wsKey.name || 'attached') + '</b>');
-    st.innerHTML = bits.join('<br>');
+    st.innerHTML = bits.filter(Boolean).join('<br>');
   }
   var det = $('keyDetach');
   if (det) det.classList.toggle('hidden', !wsKey.path);
@@ -10558,7 +10574,9 @@ function toggleKeyPage(n, on) {
   applyKeyVisibility();
   renderKeyModal();
   setDirty(true);
+  if (typeof keyClassSync === 'function') keyClassSync();
 }
+
 /* =====================================================================
    THE STUDY BUDDY
    ---------------------------------------------------------------------
@@ -23229,6 +23247,7 @@ function showView(v) {
   // The reopen button is fixed to the viewport on phones, so it would otherwise
   // float over the worksheet list and the mistake book as well.
   $('buddyFab').classList.toggle('hidden', v !== 'ws' || !$('buddy').classList.contains('closed'));
+  if (v === 'home') setsRefreshSoon();
   renderKeyChip();
   // ⏺ and 🎬 are the worksheet's, so they are drawn for the view it is in.
   lessonPlaylistSync();
@@ -24307,7 +24326,7 @@ function renderMarking() {
       sc.innerHTML = '<b>' + markPretty(mt.awarded) + ' / ' + markPretty(mt.attempted) + '</b> marks' +
         (mt.blank > 0
           ? ' <span>on what you attempted · ' + markPretty(mt.blank) + ' more were there to be had</span>'
-          : ' <span>' + (marking.running ? 'so far' : 'on this paper') + '</span>');
+          : ' <span>' + (marking.running ? 'so far' : unreadCard ? 'on the pages marked so far' : 'on this paper') + '</span>');
       sum.appendChild(sc);
     }
 
@@ -29491,6 +29510,12 @@ function openRenameModal(id) {
       'Their writing, hints, marking and mistake book on it are untouched.'
     : 'It is not set for a class, so this renames it on your own bookcase.';
   $('wsNameInput').value = was;
+  /* 🎓 The level and the subject too: they decide whose shelf a paper reaches,
+     and until now they could be chosen at upload and nowhere else. */
+  var cls = shelfPaperOf(wsNameTarget);
+  shelfClassOptions($('wsNameLevel'), LEVELS.map(function (l) { return { value: l, label: levelLabel(l) }; }), 'Not chosen yet', cls.level);
+  shelfClassOptions($('wsNameSubject'), SUBJECTS.map(function (x) { return { value: x.value, label: x.label }; }), 'Not chosen yet', cls.subject);
+  document.querySelectorAll('.wsNameClass').forEach(function (n) { n.classList.toggle('hidden', !!(w && w.assignmentId)); });
   $('wsNameModal').classList.add('open');
   setTimeout(function () { try { $('wsNameInput').focus(); $('wsNameInput').select(); } catch (e) {} }, 60);
 }
@@ -29498,8 +29523,35 @@ async function wsNameConfirm() {
   var nm = $('wsNameInput').value;
   var id = wsNameTarget;
   wsNameTarget = '';
+  var lv = $('wsNameLevel').value, sj = $('wsNameSubject').value;
   $('wsNameModal').classList.remove('open');
-  if (id) await renameWorksheet(id, nm);
+  if (!id) return;
+  var p = shelfPaperOf(id);
+  if (!(p.w && p.w.assignmentId) && (lv !== p.level || sj !== p.subject) && !(await setWorksheetClass(id, lv, sj))) return;
+  await renameWorksheet(id, nm);
+}
+/* 🎓 WHICH CLASS A PAPER IS FOR. The class's record first, then the teacher's
+   own copy, the order a rename follows, and only these two fields. A copy a
+   student has already started keeps the level it was started at. */
+async function setWorksheetClass(id, level, subject) {
+  if (!isAdmin(currentUser)) return false;
+  var p = shelfPaperOf(id), w = p.w, live = p.live;
+  if ((!w && !live) || (w && w.assignmentId)) return false;
+  var patch = { level: LEVELS.indexOf(level) >= 0 ? level : '', subject: SUBJECT_OK[subject] ? subject : '' };
+  try {
+    if (live) { await db.collection(ASSIGN_COLLECTION).doc(p.aid).set(patch, { merge: true }); Object.assign(live, patch); }
+    if (w) { await db.collection(COLLECTION).doc(w.id).set(patch, { merge: true }); Object.assign(w, patch); }
+    if (w && currentDocId === w.id) { wsMeta.level = patch.level; wsMeta.subject = patch.subject; }   // or its next save writes the old ones back
+    renderWorksheets();
+    toast(patch.level && patch.subject
+      ? '🎓 It is a ' + levelLabel(patch.level) + ' ' + subjectLabel(patch.subject) + ' paper now' + (live ? ', on every such student’s shelf.' : '.')
+      : '🎓 Saved. It still needs ' + tagsMissing(patch, ' and ') + ' before a class can have it.', 5000);
+    return true;
+  } catch (e) {
+    console.error(e);
+    toast('Its level and subject could not be saved: ' + ((e && e.message) || e), 9000);
+    return false;
+  }
 }
 
 var shelfPickTarget = '';
@@ -30120,7 +30172,7 @@ function wsCardNode(w, opts) {
       push.className = 'btn btnSm';
       push.textContent = w.pushed ? '📌 Set — take it off' : '📌 Set for my students';
       push.addEventListener('click', function () {
-        if (w.pushed) unpushWorksheet(w.id); else openPushModal(w.id);
+        if (w.pushed) unpushAsk(w.id, w.name); else openPushModal(w.id);
       });
       foot.appendChild(push);
       if (w.pushed) {
@@ -30193,6 +30245,8 @@ var assignments = [];
    has simply not arrived yet — and those two want opposite answers about
    whether its help level is locked. */
 var assignmentsLoaded = false;
+var assignmentsOf = '';        // whose list it is, so a read that fails keeps the list it had
+var assignmentsAt = 0;
 /* A whole marking scheme with its working can be long, and this is one
    Firestore document. The rows are capped rather than left to grow into a
    write that fails at 1 MB — a push that silently did not happen is the
@@ -30206,6 +30260,8 @@ function assignRulesHint() {
 
 async function loadAssignments() {
   if (!currentUser) { assignments = []; return; }
+  var uid = currentUser.uid;
+  assignmentsAt = Date.now();
   try {
     // Filtered but not ordered, for `loadWorksheets`' reason: `where` +
     // `orderBy` on different fields needs a composite index, and a student
@@ -30221,6 +30277,10 @@ async function loadAssignments() {
     // read the same truncated list. A cap on who sees what is a paper the
     // class never got; the whole list is read.
     var snap = await db.collection(ASSIGN_COLLECTION).where('active', '==', true).get();
+    if (!currentUser || currentUser.uid !== uid) return;       // somebody else signed in meanwhile
+    // With no connection a query does not fail. It answers out of the little
+    // this page holds, which reads as "nothing is set for you".
+    if (snap.metadata && snap.metadata.fromCache) throw new Error('no connection');
     var out = [];
     snap.forEach(function (d) {
       // 🗂 The shelf catalogue shares this collection, because that is the
@@ -30230,7 +30290,13 @@ async function loadAssignments() {
       // a catalogue read as a worksheet set for a class would be a card
       // nobody can open on every student's home screen.
       if (d.id === SHELF_DOC_ID) return;
-      var a = d.data() || {}; a.id = d.id; out.push(a);
+      var a = d.data() || {}; a.id = d.id;
+      // 🔑 Another class's answers are not kept in a student's page. They still
+      // arrive: the document holds them, and any signed-in pupil may read it.
+      if (!isAdmin(currentUser) && !canSeeAssignment(a)) delete a.keyRows;
+      var was = assignments.find(function (x) { return x.id === a.id && x.storagePath === a.storagePath; });
+      if (was && was.pdfChecked) { a.pdfChecked = true; a.pdfMissing = was.pdfMissing; }   // asked once a sitting
+      out.push(a);
     });
     out.sort(function (x, y) {
       var xv = x.createdAt && x.createdAt.toMillis ? x.createdAt.toMillis() : 0;
@@ -30239,19 +30305,38 @@ async function loadAssignments() {
     });
     assignments = out;
     assignmentsLoaded = true;
+    assignmentsOf = uid;
   } catch (e) {
     // A read that is denied is not an error worth showing a student: they
     // simply have no worksheets set, which is the ordinary case. It is worth
     // saying in the console, because it is also what a missing rule looks
     // like.
     console.warn('Set worksheets could not be read', e);
-    assignments = [];
-    // A read that FAILED is not proof that nothing is set, so the fallback
-    // below stays on the copy's own flag rather than unlocking the class.
-    assignmentsLoaded = false;
+    // The list this student already had is better than an empty shelf.
+    if (!currentUser || currentUser.uid !== uid || assignmentsOf !== uid) {
+      assignments = [];
+      // A read that FAILED is not proof that nothing is set, so the fallback
+      // below stays on the copy's own flag rather than unlocking the class.
+      assignmentsLoaded = false;
+    }
   }
   renderAssignments();
 }
+
+/* 📌 A PAPER SET WHILE THE APP IS OPEN reaches the shelf when the student goes
+   home or comes back to the tab. The list used to be read at sign-in and at ←
+   only, so a paper set at the start of a lesson was nowhere until a reload. */
+async function setsRefresh(quietFor) {
+  // Only a list already read once is read again: the first is `loadWorksheets`', after the student's own papers.
+  if (!currentUser || !db || isAdmin(currentUser) || assignmentsOf !== currentUser.uid || view !== 'home' || document.hidden ||
+      Date.now() - assignmentsAt < quietFor) return;
+  var sig = function () { return JSON.stringify(assignments.map(function (a) { return [a.id, a.name, a.level, a.subject, a.shelf, a.guidance, a.guidanceLocked, (a.videos || []).length]; })); };
+  var was = sig();
+  await loadAssignments();
+  if (view === 'home' && sig() !== was) renderWorksheets();
+}
+function setsRefreshSoon() { setTimeout(function () { setsRefresh(5000).catch(function () {}); }, 1200); }
+document.addEventListener('visibilitychange', function () { if (!document.hidden) setsRefresh(20000).catch(function () {}); });
 
 /* The copy a student is already working on, if there is one. Without this
    every visit to the home screen would start a fresh blank copy and the
@@ -30287,6 +30372,13 @@ async function startAssignment(id) {
       }
       // Any other refusal is left to openWorksheet to report in its own words.
     }
+    // THE KEY AND THE LEVEL AS THEY ARE NOW. The list may be an hour old, and
+    // a page hidden since would be readable on a copy made from it.
+    try {
+      var now = await db.collection(ASSIGN_COLLECTION).doc(id).get();
+      if (now.exists) a = Object.assign({}, a, now.data(), { id: id });
+    } catch (e) { console.warn('The set worksheet could not be read again', e); }
+    if (a.active === false) { toast(setterName() + ' has taken that paper off the list.', 5000); await loadWorksheets(); return; }
     var body = JSON.stringify({
       annotations: [], hints: [], marking: { items: [] }, chat: [],
       // The key comes across ALREADY READ, so a class of thirty costs one
@@ -30365,8 +30457,8 @@ function openPushModal(id) {
   var already = !!(w.pushed || live);
   $('pushTitle').textContent = already ? '💡 What the class gets' : '📌 Set for my students';
   $('pushSub').textContent = already
-    ? 'They already have “' + (w.name || 'this worksheet') + '”. This changes the help level ' +
-      'everyone who has started it is on, straight away.'
+    ? 'They already have “' + (w.name || 'this worksheet') + '”. A locked level reaches ' +
+      'everyone who has started it straight away. One they can change is for those who start it from now on.'
     : 'Every signed-in student sees it on their home screen and gets their own copy to write on. ' +
       'Its answer key goes with it — for their buddy, never for them.';
   $('pushGo').textContent = already ? 'Save' : 'Set it';
@@ -30482,6 +30574,9 @@ async function pushWorksheet(id, level, locked, opts) {
     });
     await db.collection(COLLECTION).doc(w.id).update({ pushed: true });
     w.pushed = true;
+    // `w` is a fresh copy by now, and the card is drawn from the list's own row.
+    var row = worksheets.find(function (x) { return x.id === id; });
+    if (row) row.pushed = true;
     // THE LIST FIRST, THEN THE BOOKCASE. `worksheetSetState` reads the
     // assignment LIVE, so a repaint before the reload leaves the paper's own
     // card still reading “◦ Not set for the class” a moment after it was
@@ -30490,16 +30585,16 @@ async function pushWorksheet(id, level, locked, opts) {
     renderWorksheets();
     var shelfOf = (w.level && w.subject)
       ? ' It is on every ' + levelLabel(w.level) + ' ' + subjectLabel(w.subject) + ' student’s shelf.'
-      : ' ⚠ It has no level and subject, so it is on nobody’s shelf yet.';
+      : ' ⚠ It has no ' + tagsMissing(w, ' or ') + ', so it is on nobody’s shelf yet. Press ✎ Rename on its card to choose.';
     say('📌 Set at “' + guidanceLabel(level) + '”' +
         (locked ? ', locked' : ' — they can change it') + '.' + shelfOf +
-        (rows.length ? ' The key went with it (' + rows.length + ' answers).' : ''), 8000);
+        (rows.length ? ' The key went with it (' + rows.length + ' answer' + (rows.length === 1 ? '' : 's') + ').' : ''), 8000);
     // A paper that is set and carries no level or subject is on NOBODY's
     // shelf, so it is reported as a refusal rather than as a success: the
     // write landed, and no child got it, and those are not the same thing.
     return (w.level && w.subject)
       ? { ok: true, reason: '' }
-      : { ok: false, reason: 'it has no level or subject, so it is on nobody’s shelf' };
+      : { ok: false, reason: 'it has no ' + tagsMissing(w, ' or ') + ', so it is on nobody’s shelf' };
   } catch (e) {
     console.error(e);
     // NAMED, never "could not save": a denied write here is one missing
@@ -30558,7 +30653,7 @@ async function setAllWorksheets() {
   if (!todo.length) {
     toast(blocked.length
       ? 'Nothing could be set: ' + blockedList(blocked) +
-        ' Open each one, set its level and subject, and they will go out.'
+        ' Press ✎ Rename on each one to choose its level and subject, and they will go out.'
       : 'Every paper of yours is already set for the class.', 10000);
     return;
   }
@@ -30647,6 +30742,19 @@ function docMissingError(e) {
    still needs it. Off the list the paper is invisible on every screen,
    which is what “remove it” has to mean here.
    ===================================================================== */
+/* One tap used to take a paper away from the whole class. It asks first now,
+   through the one box every such question goes through. */
+async function unpushAsk(id, name) {
+  if (!isAdmin(currentUser)) return;
+  var yes = await askDelete({
+    title: '📌 Take it off the class list?', icon: '📌', name: name || 'This paper',
+    warn: 'It leaves every student’s shelf straight away.',
+    goes: ['The paper, from the shelf of anyone who has not started it', 'Its video solutions, for everyone'],
+    keeps: ['The writing and marks of anyone who has started it', 'Your own copy, which you can set again'],
+    yes: 'Take it off', no: 'Keep it set'
+  });
+  if (yes) await unpushWorksheet(id);
+}
 async function unpushWorksheet(id) {
   if (!isAdmin(currentUser)) return;
   var stale = false;
@@ -30811,8 +30919,17 @@ function setCardNode(a, opts) {
     var off = document.createElement('button');
     off.className = 'btn btnSm';
     off.textContent = 'Take off the list';
-    off.addEventListener('click', function () { unpushWorksheet(a.id); });
+    off.addEventListener('click', function () { unpushAsk(a.id, a.name); });
     foot.appendChild(off);
+    if (untagged) {
+      var fix = document.createElement('button');
+      fix.className = 'btn btnSm';
+      fix.textContent = '✎ Choose its class';
+      fix.addEventListener('click', function () {
+        openRenameModal(worksheets.some(function (x) { return x.id === a.id; }) ? a.id : 'set:' + a.id);
+      });
+      foot.appendChild(fix);
+    }
   }
   card.appendChild(foot);
   return card;
@@ -33083,7 +33200,7 @@ async function uploadOne(file, s, keyFile, solo) {
       // only clue that anything had been left behind. A failure that is
       // not named is the one rule this whole upload path is built on.
       if (solo) toast('Uploaded, but not set for the class: ' + setSkip +
-                 '. Upload it again with them chosen, or set its level and subject and press ' +
+                 '. Press ✎ Rename on its card to choose its level and subject, then press ' +
                  '“📌 Set for my students”.', 10000);
     }
   }
@@ -33187,11 +33304,11 @@ function assignmentFor(w) {
 }
 /* The key pages the ASSIGNMENT names, folded into the open copy. Additive
    on purpose — see the note at the call site. */
-function keyPagesFromAssignment(w) {
-  var a = assignmentFor(w);
-  if (!a || !Array.isArray(a.keyPages)) return;
-  var added = 0;
-  a.keyPages.forEach(function (n) {
+function keyPagesFromAssignment(w) { return keyFollow(assignmentFor(w)); }
+function keyFollow(a) {
+  if (!a) return 0;
+  var added = 0, changed = false;
+  (Array.isArray(a.keyPages) ? a.keyPages : []).forEach(function (n) {
     n = parseInt(n, 10);
     if (!(n >= 1)) return;
     if (wsKey.pages.indexOf(n) === -1) { wsKey.pages.push(n); added++; }
@@ -33199,10 +33316,46 @@ function keyPagesFromAssignment(w) {
   if (added) {
     wsKey.pages.sort(function (x, y) { return x - y; });
     wsKey.rows = [];
-    // The copy is written back so the next open does not have to work it out
-    // again — and so the page count and the marking read it too.
-    setDirty(true);
   }
+  // The key's own PDF, and the answers read off the key, are the teacher's
+  // whole: a file taken away or replaced must not go on marking this copy.
+  if (typeof a.keyPath === 'string' && a.keyPath !== (wsKey.path || '')) {
+    wsKey.path = a.keyPath; wsKey.name = a.keyName || ''; wsKey.rows = []; changed = true;
+  }
+  var said = function (rows) { return JSON.stringify(rows.map(function (r) { return [r.number, r.answer, r.working, r.marks]; })); };
+  if (Array.isArray(a.keyRows) && a.keyRows.length && said(a.keyRows) !== said(wsKey.rows)) { wsKey.rows = a.keyRows.slice(); changed = true; }
+  // The copy is written back so the next open does not have to work it out
+  // again — and so the page count and the marking read it too.
+  if (added || changed) setDirty(true);
+  return added;
+}
+/* 📌 THE TEACHER'S RECORD CHANGED WHILE THIS COPY IS OPEN. The window that sets
+   the level says "straight away", and it used to mean the next time the paper
+   was opened. The same rules as opening it (`guidanceRule`, `keyFollow`), at the
+   moment the change arrives. A lock let go leaves the level where it is, for the
+   student to change. */
+function assignmentLive(id, data) {
+  if (!data || !currentDocId || wsMeta.assignmentId !== id) return;
+  var i = assignments.findIndex(function (x) { return x.id === id; });
+  if (data.active === false) { if (i >= 0) assignments.splice(i, 1); }
+  else if (i >= 0) Object.assign(assignments[i], data);
+  else assignments.push(Object.assign({}, data, { id: id }));
+  var added = keyFollow(data);
+  if (added) {
+    applyKeyVisibility();
+    renderMarking();
+    toast('🔑 ' + setterName() + ' has put ' + (added === 1 ? 'an answer page' : added + ' answer pages') + ' away. It is not part of your worksheet.', 5000);
+  } else renderKeyChip();
+  var rule = guidanceRule(worksheets.find(function (x) { return x.id === currentDocId; }) ||
+    { assignmentId: id, guidance: wsMeta.guidance, guidanceLocked: wsMeta.guidanceLocked });
+  var level = rule.locked ? rule.level : wsMeta.guidance;
+  if (rule.locked === !!wsMeta.guidanceLocked && level === wsMeta.guidance) return;
+  var moved = level !== wsMeta.guidance;
+  wsMeta.guidanceLocked = rule.locked;
+  wsMeta.guidance = level;
+  if (typeof ContinuousMarking !== 'undefined') ContinuousMarking.changed();
+  renderHints();          // hints already given stay: the new level governs the next one
+  if (moved) toast('💡 ' + setterName() + ' has set the help level to “' + guidanceLabel(level) + '”.', 5000);
 }
 
 function guidanceRule(w) {
@@ -33234,6 +33387,36 @@ function guidanceRule(w) {
    one teacher. Give the centre a second teacher and this is the ONE place
    that has to learn to tell them apart. */
 function setterName() { return ADMIN_DISPLAY_NAME; }
+
+/* The 🔑 window says what is true NOW: it used to go on showing the count it
+   opened with while a read came and went behind it. */
+function keyModalSync() {
+  var m = $('keyModal');
+  if (m && m.classList && m.classList.contains('open')) renderKeyModal();
+}
+
+/* 🔑 THE CLASS HAS THE KEY THE TEACHER HAS. Setting a paper wrote the key onto
+   the assignment once. An answer page hidden AFTER that, a key attached, removed
+   or read again, changed the teacher's own copy and nobody else's, and the whole
+   class went on reading the answers. Every change goes to the assignment too, and
+   the copies follow it (`keyFollow`): live when one is open, else when it is next
+   opened. `drop` says the old answers belong to a file that is no longer the key;
+   without it the class keeps the ones it has until the new ones are read. */
+function keyClassSync(drop) {
+  if (!currentDocId || !isAdmin(currentUser) || keyLocked()) return;
+  var id = currentDocId;
+  var patch = { keyPages: wsKey.pages.slice(), keyPath: wsKey.path || '', keyName: wsKey.name || '' };
+  if (drop || wsKey.rows.length || !keyHasAnything()) patch.keyRows = wsKey.rows.slice(0, ASSIGN_ROWS_MAX);
+  // `update`, never `set`: a paper that was never set must not gain an assignment by this.
+  db.collection(ASSIGN_COLLECTION).doc(id).update(patch).then(function () {
+    var a = assignments.find(function (x) { return x.id === id; });
+    if (a) Object.assign(a, patch);
+  }, function (e) {
+    if (docMissingError(e)) return;
+    console.error('The class’s answer key could not be updated', e);
+    toast('Your students’ copies could not be given this change to the answer key: ' + ((e && e.message) || e), 9000);
+  });
+}
 
 function guidanceLockedNote() {
   return 'The help level on this one is ' + setterName() + '\u2019s to set.';
@@ -33951,13 +34134,13 @@ function canSeeAssignment(a) {
    person who can put it right. */
 function assignmentUntaggedNote(a) {
   if (!a) return '';
-  var missing = [];
-  if (!a.level) missing.push('a level');
-  if (!a.subject) missing.push('a subject');
-  if (!missing.length) return '';
-  return '⚠ It has no ' + missing.join(' or ') + ', so it is on no student’s shelf yet. ' +
-         'Take it off the list, then upload it again with the ' + missing.join(' and ') + ' filled in ' +
-         '(or let Chung GPT read them off the paper).';
+  if (a.level && a.subject) return '';
+  return '⚠ It has no ' + tagsMissing(a, ' or ') + ', so it is on no student’s shelf yet. ' +
+         'Press ✎ Choose its class.';
+}
+/* "level", "subject", or both: what a paper still needs, named as it is. */
+function tagsMissing(p, join) {
+  return [p.level ? '' : 'level', p.subject ? '' : 'subject'].filter(Boolean).join(join);
 }
 
 /* 📌 HAS THIS PAPER REACHED THE CLASS? — the ONE place that is decided.
@@ -34029,7 +34212,7 @@ function assignmentsForMe() {
 function assignmentNotMineText(a) {
   var st = activeStudent() || {};
   if (!a.level || !a.subject) {
-    return '“' + (a.name || 'That worksheet') + '” was set without a level and subject, so it is not on ' +
+    return '“' + (a.name || 'That worksheet') + '” was set without a ' + tagsMissing(a, ' and ') + ', so it is not on ' +
       'anyone’s shelf yet. Ask ' + setterName() + ' to set it again for ' + (st.name || 'this student') + '.';
   }
   var its = [a.level ? levelLabel(a.level) : '', a.subject ? subjectLabel(a.subject) : '']
@@ -37649,7 +37832,10 @@ function lessonVideosWatch(id, epoch) {
   try {
     lessonVideosUnsub = db.collection(ASSIGN_COLLECTION).doc(id).onSnapshot(function (snap) {
       if (epoch !== wsEpoch || lessonVideosFor !== id) return;
+      // With no connection the first answer is "not there": that is the connection, not the teacher.
+      if (snap && !snap.exists && snap.metadata && snap.metadata.fromCache) return;
       var data = snap && snap.exists ? (snap.data() || {}) : null;
+      if (typeof assignmentLive === 'function') assignmentLive(id, data);
       // Taken off the list, or gone: its videos go with it, as they do off the shelf.
       var list = data && data.active !== false ? lessonVideosClean(data.videos) : [];
       var a = assignments.find(function (x) { return x.id === id; });
@@ -39606,8 +39792,10 @@ function classicKeyRefreshRows(epoch) {
   var job = { key: key, stamp: stamp, owner: owner, docId: docId, promise: null };
   keyReadJob = job;
   key.reading = true;
-  key.rows = []; // never teach from rows belonging to an old page selection
-  renderKeyChip();
+  // The answers it has are kept until new ones are in hand: whatever changes
+  // WHICH pages or file are the key empties them itself, so these are this key's,
+  // and a read that failed used to leave the paper with none.
+  renderKeyChip(); if (typeof keyModalSync === 'function') keyModalSync();
   function current() { return epoch === wsEpoch && key === wsKey && stamp === keySourceStamp(key) && owner === (currentUser && currentUser.uid) && docId === currentDocId; }
   job.promise = aiWithDeadline(async function (signal) {
     if (!current()) return;
@@ -39618,16 +39806,20 @@ function classicKeyRefreshRows(epoch) {
     if (key.path) rows = rows.concat(await keyReadPdfAt(key.path, signal));
     aiThrowIfAborted(signal);
     if (!current()) return;
+    if (!rows.length) {
+      toast('The answer key could not be read. Check its pages or upload a clearer copy before asking for help.' + (key.rows.length ? ' The answers it had are kept.' : ''), 6000);
+      return;
+    }
     key.rows = rows;
     setDirty(true);
-    if (rows.length) toast('🔑 ' + rows.length + ' answers read from the key — Chung GPT has them now.', 5000);
-    else toast('The answer key could not be read. Check its pages or upload a clearer copy before asking for help.', 6000);
+    if (typeof keyClassSync === 'function') keyClassSync();
+    toast('🔑 ' + rows.length + ' answer' + (rows.length === 1 ? '' : 's') + ' read from the key — Chung GPT has them now.', 5000);
   }, 90000).catch(function (e) {
-    if (current()) toast('The answer key could not be read. Please try reading it again.', 6000);
+    if (current()) toast('The answer key could not be read. Please try reading it again.' + (key.rows.length ? ' The answers it had are kept.' : ''), 6000);
     console.warn('The answer key could not be read', e);
   }).finally(function () {
     if (keyReadJob === job) { keyReadJob = null; key.reading = false; }
-    if (current()) renderKeyChip();
+    if (current()) { renderKeyChip(); if (typeof keyModalSync === 'function') keyModalSync(); }
   });
   return job.promise;
 }
@@ -40710,7 +40902,11 @@ $('pushLockOn').addEventListener('click', function () { pushLock = true; renderP
 $('pushLockOff').addEventListener('click', function () { pushLock = false; renderPushLock(); });
 
 $('keyChip').addEventListener('click', openKeyModal);
-$('keyClose').addEventListener('click', function () { $('keyModal').classList.remove('open'); });
+$('keyClose').addEventListener('click', function () {
+  $('keyModal').classList.remove('open');
+  // The pages chosen just now are read now, once, rather than in front of the next hint.
+  if (!keyLocked() && keyHasAnything() && !wsKey.rows.length && !wsKey.reading && !wsKey.scanPending) keyRefreshRows(wsEpoch, true);
+});
 $('keyAttach').addEventListener('click', function () { $('keyFileInput').click(); });
 $('keyDetach').addEventListener('click', detachKeyPdf);
 $('keyReread').addEventListener('click', function () { keyRefreshRows(); });
