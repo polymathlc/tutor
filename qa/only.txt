@@ -1,10 +1,2 @@
-voice3-d
-voice3-a
-voice3-c:closingThePanel
-voice3-c:theHintTool
-voice3-c:theWifi
-voice3-c:locked
-voice3-c:aLongLine
-voice3-c:anotherHintForTheSameQuestion
-voice3-b:aShyChild
-voice3-b:theKeywordBox
+voice3-e
+voice3-b:aNoisyRoom
