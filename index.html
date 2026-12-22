@@ -2014,7 +2014,8 @@
     border: 1px solid transparent; font: inherit; font-weight: 700; font-size: 1.02rem; background: transparent; color: var(--ink);
   }
   .wbTitle:hover, .wbTitle:focus { border-color: var(--line); background: var(--bg-soft); outline: none; }
-  .wbSaved { font-size: 0.8rem; color: var(--ink-faint); white-space: nowrap; margin-left: auto; }
+  .wbSaved { font-size: 0.8rem; color: var(--ink-faint); margin-left: auto; max-width: 40%; text-align: right; line-height: 1.25; }
+  #wbCloseBtn { flex: none; white-space: nowrap; }
   #wbHost { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
   .wbListCard {
     background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius);
@@ -3243,7 +3244,7 @@
       </main>
       <div id="wbEditor" aria-hidden="true" role="dialog" aria-label="Whiteboard">
         <div class="wbHead">
-          <button class="btn btnSm btnGhost" id="wbCloseBtn" title="Back to my whiteboards — it is saved">← Boards</button>
+          <button class="btn btnSm btnGhost" id="wbCloseBtn" title="Back to my whiteboards — it saves by itself">← Boards</button>
           <input id="wbTitle" class="wbTitle" maxlength="80" aria-label="The whiteboard's name" placeholder="Name this whiteboard">
           <span class="wbSaved" id="wbStatus" role="status" aria-live="polite"></span>
         </div>
@@ -3651,6 +3652,7 @@
       <span class="pracCount" id="pracCount"></span>
       <!-- ↔ v1.100.0: fill the screen / put it back (practice-size.js) -->
       <button type="button" class="psMaxBtn" id="pracMax" title="Fill the screen" aria-label="Fill the screen" aria-pressed="false">⤢</button>
+      <button type="button" class="btn btnSm btnGhost" id="pracX" title="Stop practising" aria-label="Stop practising">✕</button>
     </div>
     <div class="modalBody" id="pracBody"></div>
     <div class="modalFoot" id="pracFoot"></div>
@@ -20872,26 +20874,50 @@ function snipPromptLines(snip, imagePages) {
 
    SAVING. Every change marks the board dirty and saves `WB_SAVE_MS` after
    the last one; one save is in flight at a time and a change made during
-   it saves again straight after (`wbSaveNow`). Pictures go up FIRST and
-   the board names them by path, never by URL (`forSave`). Until a save
-   lands the board is also kept on the device (`wbDraftWrite`), without its
-   pictures, so a tab closed mid-save loses no writing; `wbOpen` brings a
-   draft newer than the cloud's copy back and says so.
+   it saves again straight after (`wbSaveRec`). Pictures go up FIRST and
+   the board names them by path, never by URL (`forSave`).
+
+   ONE RECORD A BOARD (`rec`, in `wbRecs`), and the board on screen is only
+   the record that has the editor. A record goes on saving after its board
+   is closed, so ← Boards never waits for the network.
+   - TWO DEVICES. A save looks at the cloud first (`wbTakeCloud`). If the
+     file's `generation` is not the one this device last saw, the other
+     device's board is put together with this one (`Whiteboard.pure.merge`)
+     before anything is written. The open board looks again every
+     `WB_LOOK_MS` and whenever the app comes back to the front.
+   - NO NETWORK. Until a save lands the whole board, pictures too, is kept
+     on the device in IndexedDB (`wbKeep`), with a copy of the writing in
+     localStorage for the moment the page is put away, when IndexedDB does
+     not get to finish. `wbLoadRec` puts it together with the cloud's board
+     when it is next opened, and `wbFlushLocal` sends it up after sign-in.
+     No clock is compared anywhere. What a save sent stays on the device as
+     well, so that an older Study Buddy still open somewhere, which writes
+     its own copy over the board, cannot lose it.
+   - THE LIST is written only after it has been READ. "Could not read it" is
+     never "there is nothing in it" (`wbIndexChange`), and a board whose file
+     is there but which the list has lost is put back (`wbRepairList`).
    ===================================================================== */
 var WB_INDEX = 'index.json';
 var WB_SAVE_MS = 1500;
+var WB_SAVE_MAX_MS = 9000;     // …and never longer than this, however long they go on writing
 var WB_RETRY_MS = 8000;
 var WB_THUMB_MS = 15000;
 var WB_DRAFT_MS = 700;
+var WB_READ_MS = 12000;        // a read that has not answered by now is a failed one
+var WB_PUT_MS = 25000;         // …and an upload that has not moved
+var WB_SLOW_MS = 5000;         // a save still going after this says so
+var WB_LOOK_MS = 20000;        // how often the open board looks for the other device
+var WB_LOCAL_MAX = 40;         // saved boards kept on the device as well
 var WB_IMG_PX = 1800;          // the long side of a picture put on a board
 var WB_CUT_PX = 2000;          // the long side a page is rendered at to cut from
 var WB_TARGET_KEY = 'polymath.tutorWbTarget';
 var WB_DRAFT_PREFIX = 'wbDraft:';
 var wb = {
-  inst: null, id: '', uid: '', list: null, listError: '', epoch: 0,
-  saving: null, again: false, timer: null, retry: null, draftTimer: null,
-  rev: 0, savedRev: 0, lastThumb: 0, thumbUrls: {}, status: ''
+  inst: null, id: '', uid: '', rec: null, list: null, listError: '', epoch: 0,
+  thumbUrls: {}, status: '', owed: {}, deleted: {}, repairedAt: 0, indexLane: null, dbOff: false
 };
+var wbRecs = {};               // uid:id → the record of a board that is open or still saving
+var wbLoading = {};            // uid:id → the promise of one being read
 
 function wbReady() { return typeof Whiteboard !== 'undefined' && !!Whiteboard.create; }
 function wbDir(uid) { return MISTAKE_DIR + '/' + (uid || (currentUser && currentUser.uid) || 'nobody') + '/boards'; }
@@ -20906,75 +20932,368 @@ function wbIsMine(path) {
 }
 
 /* ---- Storage: JSON in, JSON out ---- */
+/* The Storage SDK goes on trying for two minutes (a read) or ten (an upload)
+   with nothing said. A read is simply given up on. */
+function wbSoon(p, ms) {
+  return new Promise(function (resolve, reject) {
+    var t = setTimeout(function () { reject(new Error('No answer from the cloud')); }, ms || WB_READ_MS);
+    Promise.resolve(p).then(function (v) { clearTimeout(t); resolve(v); }, function (e) { clearTimeout(t); reject(e); });
+  });
+}
+function wbNotFound(e) { return !!(e && e.code === 'storage/object-not-found'); }
+/* null means there is NO SUCH FILE and nothing else. Every other trouble throws. */
 async function wbReadJson(path) {
-  var url;
-  try { url = await storage.ref(path).getDownloadURL(); }
-  catch (e) {
-    if (e && (e.code === 'storage/object-not-found' || /not.?found/i.test(String(e.message || '')))) return null;
-    throw e;
+  for (var go = 0; ; go++) {
+    var url;
+    try { url = await wbSoon(storage.ref(path).getDownloadURL()); }
+    catch (e) { if (wbNotFound(e)) return null; throw e; }
+    var resp = await wbSoon(fetch(url, { cache: 'no-store' }));
+    if (resp.ok) return JSON.parse(await wbSoon(resp.text(), WB_PUT_MS));
+    // Another device saved it between the two steps: a new file has a new
+    // link, and the old link is refused. That is not an empty board.
+    if (go >= 2 || (resp.status !== 403 && resp.status !== 404)) throw new Error('HTTP ' + resp.status);
+    await new Promise(function (r) { setTimeout(r, 300); });
   }
-  var resp = await fetch(url, { cache: 'no-store' });
-  if (resp.status === 404) return null;
-  if (!resp.ok) throw new Error('HTTP ' + resp.status);
-  return JSON.parse(await resp.text());
+}
+/* Which writing of the file is in the cloud: null when there is no file, ''
+   when that cannot be told. */
+async function wbGen(path) {
+  var ref = storage.ref(path);
+  if (typeof ref.getMetadata !== 'function') return '';
+  try { var m = await wbSoon(ref.getMetadata()); return String((m && (m.generation || m.updated)) || ''); }
+  catch (e) { if (wbNotFound(e)) return null; throw e; }
+}
+/* One upload, given up on — and CANCELLED, or it could land minutes later
+   on top of a newer save — when it has stopped moving. */
+function wbPut(path, what, meta) {
+  var ref = storage.ref(path);
+  var task = typeof what === 'string' ? ref.putString(what, 'data_url') : ref.put(what, meta);
+  if (!task || typeof task.on !== 'function' || typeof task.cancel !== 'function') return Promise.resolve(task);
+  return new Promise(function (resolve, reject) {
+    var most = 0, t = null;
+    function moved() { clearTimeout(t); t = setTimeout(function () { task.cancel(); }, WB_PUT_MS); }
+    moved();
+    task.on('state_changed', function (s) {
+      if (s && s.bytesTransferred > most) { most = s.bytesTransferred; moved(); }
+    }, function (e) { clearTimeout(t); reject(e); }, function () { clearTimeout(t); resolve(task.snapshot); });
+  });
 }
 async function wbWriteJson(path, obj) {
-  var json = JSON.stringify(obj);
-  await storage.ref(path).put(new Blob([json], { type: 'application/json' }),
+  var snap = await wbPut(path, new Blob([JSON.stringify(obj)], { type: 'application/json' }),
     { contentType: 'application/json', cacheControl: 'no-store' });
-  return json.length;
+  return String((snap && snap.metadata && snap.metadata.generation) || '');
 }
 async function wbDeletePath(path) {
   if (!path || !wbIsMine(path)) return;
-  try { await storage.ref(path).delete(); } catch (e) { /* already gone */ }
+  try { await wbSoon(storage.ref(path).delete()); } catch (e) { /* already gone */ }
 }
 
 /* ---- The list ---- */
 async function wbLoadList(force) {
   if (!currentUser || !storage) { wb.list = []; return wb.list; }
-  if (wb.list && !force) return wb.list;
+  if (wb.list && !force && !wb.listError) return wb.list;
+  var uid = currentUser.uid;
   try {
-    wb.list = Whiteboard.pure.cleanIndex(await wbReadJson(wbDir() + '/' + WB_INDEX));
+    var got = Whiteboard.pure.cleanIndex(await wbReadJson(wbDir(uid) + '/' + WB_INDEX));
+    if (!currentUser || currentUser.uid !== uid) return wb.list || [];
+    wb.list = wbListOwed(got);
     wb.listError = '';
+    if (Date.now() - wb.repairedAt > 60000) { wb.repairedAt = Date.now(); wbRepairList(uid); }
   } catch (e) {
+    if (!currentUser || currentUser.uid !== uid) return wb.list || [];
     console.warn('🗒 The list of whiteboards could not be read', e);
     wb.listError = 'Your whiteboards could not be read just now — check the connection and try again.';
-    wb.list = wb.list || [];
+    // Those kept on this device can be opened all the same.
+    if (!wb.list || !wb.list.length) {
+      var kept = await wbLocalAll(uid);
+      wb.list = Whiteboard.pure.cleanIndex(kept.map(function (l) { return Whiteboard.pure.indexEntry(l.board); }));
+    }
   }
   return wb.list;
 }
+/* Lines the list is still owed: a board saved while the list could not be. */
+function wbListOwed(list) {
+  Object.keys(wb.owed).forEach(function (id) { list = Whiteboard.pure.indexUpsert(list, wb.owed[id]); });
+  return list;
+}
 /* Read, change, write — the list is read FRESH every time, so a board
-   saved on the iPad is not dropped from the list by the laptop. */
-async function wbIndexChange(fn) {
-  var fresh = null;
-  try { fresh = Whiteboard.pure.cleanIndex(await wbReadJson(wbDir() + '/' + WB_INDEX)); }
-  catch (e) { fresh = wb.list || []; }
-  var next = fn(fresh) || fresh;
-  await wbWriteJson(wbDir() + '/' + WB_INDEX, { v: 1, boards: next });
-  wb.list = next;
+   saved on the iPad is not dropped from the list by the laptop. A list that
+   could NOT be read is never written: what went up then was one line, and
+   every other board was gone from the list. */
+function wbIndexChange(fn) {
+  var go = function () { return wbIndexChangeNow(fn); };
+  var p = (wb.indexLane || Promise.resolve()).then(go, go);
+  wb.indexLane = p.catch(function () {});
+  return p;
+}
+async function wbIndexChangeNow(fn) {
+  if (!currentUser) throw new Error('Signed out');
+  var uid = currentUser.uid, path = wbDir(uid) + '/' + WB_INDEX, raw = null, broken = null;
+  try { raw = await wbReadJson(path); }
+  catch (e) { if (!(e instanceof SyntaxError)) throw e; broken = e; }
+  var fresh = Whiteboard.pure.cleanIndex(raw);
+  if (!raw) {
+    // No list, or one that is not readable as a list: the folder says what there is.
+    var found = await wbFolderEntries(uid, {});
+    if (!found && broken) throw broken;
+    fresh = Whiteboard.pure.cleanIndex(found || []);
+  }
+  var owed = Object.assign({}, wb.owed);
+  var next = fn(wbListOwed(fresh)) || fresh;
+  await wbWriteJson(path, { v: 1, boards: next });
+  if (currentUser && currentUser.uid === uid) {
+    Object.keys(owed).forEach(function (id) { if (wb.owed[id] === owed[id]) delete wb.owed[id]; });
+    wb.list = next;
+    wb.listError = '';
+  }
   return next;
+}
+/* The boards whose files are in the folder and which `have` does not name.
+   null when the folder may not be listed. */
+async function wbFolderEntries(uid, have) {
+  var ref = storage.ref(wbDir(uid));
+  if (typeof ref.listAll !== 'function') return null;
+  var all;
+  try { all = await wbSoon(ref.listAll()); } catch (e) { return null; }
+  var names = {}, out = [];
+  (all.items || []).forEach(function (x) { names[x.name] = 1; });
+  var ids = Object.keys(names).map(function (n) { var m = /^([A-Za-z0-9_-]{1,40})\.json$/.exec(n); return m ? m[1] : ''; })
+    .filter(function (id) { return id && id !== 'index' && !have[id] && !wb.deleted[id]; }).slice(0, 60);
+  for (var i = 0; i < ids.length; i++) {
+    try {
+      var raw = await wbReadJson(wbBodyPath(ids[i], uid));
+      if (!raw) continue;
+      var b = Whiteboard.pure.cleanBoard(raw);
+      b.id = ids[i];
+      out.push(Whiteboard.pure.indexEntry(b, names[ids[i] + '.thumb.jpg'] ? { thumb: wbThumbPath(ids[i], uid) } : {}));
+    } catch (e) { /* this one can wait for the next look */ }
+  }
+  return out;
+}
+async function wbRepairList(uid) {
+  try {
+    var have = {};
+    (wb.list || []).forEach(function (e) { have[e.id] = 1; });
+    var lost = await wbFolderEntries(uid, have);
+    lost = (lost || []).filter(function (e) { return e && !wb.deleted[e.id]; });
+    if (!lost.length || !currentUser || currentUser.uid !== uid) return;
+    await wbIndexChange(function (list) {
+      lost.forEach(function (e) {
+        if (!wb.deleted[e.id] && !list.some(function (x) { return x.id === e.id; })) list = Whiteboard.pure.indexUpsert(list, e);
+      });
+      return list;
+    });
+    wbRenderList();
+  } catch (e) { console.warn('🗒 The list of whiteboards could not be put right', e); }
 }
 
 /* ---- The draft kept on the device ---- */
-function wbDraftKey(id) { return WB_DRAFT_PREFIX + (currentUser ? currentUser.uid : '') + ':' + id; }
-function wbDraftWrite() {
-  clearTimeout(wb.draftTimer);
-  wb.draftTimer = setTimeout(function () {
-    if (!wb.inst || !wb.id || !currentUser) return;
-    try {
-      var b = Whiteboard.pure.forSave(wb.inst.board());
-      // A picture not uploaded yet is a data: URL a few hundred KB long,
-      // and localStorage holds about five MB for every app on the origin.
-      b.items = b.items.filter(function (it) { return !(it.src && !it.path && /^data:/i.test(it.src)) || it.t !== 'img'; })
-        .map(function (it) { if (it.src && /^data:/i.test(it.src)) { var c = Object.assign({}, it); delete c.src; return c; } return it; });
-      localStorage.setItem(wbDraftKey(wb.id), JSON.stringify(b));
-    } catch (e) { /* storage full or refused — the cloud save still runs */ }
-  }, WB_DRAFT_MS);
+function wbDraftKey(id, uid) { return WB_DRAFT_PREFIX + (uid || (currentUser ? currentUser.uid : '')) + ':' + id; }
+/* IndexedDB: the whole board, pictures and all. */
+function wbDb(action, key, value) {
+  // What could not be read may be the only copy of something: it is not written over.
+  if (wb.dbOff && action === 'put') return Promise.reject(new Error('The device\'s own copies cannot be read'));
+  return wbSoon(new Promise(function (resolve, reject) {
+    var req = indexedDB.open('studyBuddyBoards', 1);
+    req.onupgradeneeded = function () { req.result.createObjectStore('boards'); };
+    req.onerror = function () { reject(req.error); };
+    req.onsuccess = function () {
+      var d = req.result, tx, op;
+      try {
+        tx = d.transaction('boards', action === 'get' || action === 'all' ? 'readonly' : 'readwrite');
+        var st = tx.objectStore('boards');
+        op = action === 'put' ? st.put(value, key) : action === 'delete' ? st.delete(key) : action === 'all' ? st.getAll() : st.get(key);
+      } catch (e) { d.close(); reject(e); return; }
+      tx.oncomplete = function () { d.close(); resolve(op.result); };
+      tx.onerror = tx.onabort = function () { d.close(); reject(tx.error || new Error('The device could not keep it')); };
+    };
+  }), 6000);
 }
-function wbDraftRead(id) {
-  try { var s = localStorage.getItem(wbDraftKey(id)); return s ? JSON.parse(s) : null; } catch (e) { return null; }
+function wbBoardOf(rec) { return rec.inst ? rec.inst.board() : rec.board; }
+function wbRecDirty(rec) { return !!rec && (rec.rev !== rec.savedRev || !!rec.picsOwed); }
+function wbKeep(rec) {
+  var now = Date.now();
+  rec.keepSince = rec.keepSince || now;
+  clearTimeout(rec.keepTimer);
+  rec.keepTimer = setTimeout(function () { wbKeepNow(rec); }, Math.max(0, Math.min(WB_DRAFT_MS, rec.keepSince + 3000 - now)));
 }
-function wbDraftDrop(id) { try { localStorage.removeItem(wbDraftKey(id)); } catch (e) {} }
+async function wbKeepNow(rec) {
+  clearTimeout(rec.keepTimer);
+  rec.keepSince = 0;
+  if (rec.dead) return false;
+  var rev = rec.rev, b = Whiteboard.pure.forSave(wbBoardOf(rec));
+  try {
+    await wbDb('put', rec.uid + ':' + rec.id, { uid: rec.uid, id: rec.id, board: b, base: rec.base, gone: rec.gone,
+      known: rec.known, seq: rev, dirty: wbRecDirty(rec), at: Date.now() });
+    if (rec.dead) { wbLocalDrop(rec.id, rec.uid); return false; }
+    rec.keptRev = Math.max(rec.keptRev, rev);
+    rec.keepFailed = false;
+    var d = wbDraftRead(rec.id, rec.uid);
+    if (d && !(d.seq > rev)) wbDraftDrop(rec.id, rec.uid);
+    return true;
+  } catch (e) {
+    // No IndexedDB (a private window) or no room: the writing at least.
+    rec.keepFailed = !wbDraftWrite(rec) || wbPicsWaiting(rec) > 0;
+    if (rec.status === 'wait') wbRecStatus(rec, 'wait');
+    return false;
+  }
+}
+/* The writing alone, at once: what is left when the page is being put away. */
+function wbDraftWrite(rec) {
+  if (rec.dead) return false;
+  var b = Whiteboard.pure.forSave(wbBoardOf(rec)), pics = [];
+  // A picture not uploaded yet is a data: URL a few hundred KB long,
+  // and localStorage holds about five MB for every app on the origin.
+  b.items = b.items.filter(function (it) {
+    if (it.t !== 'img' || it.path || !/^data:/i.test(it.src || '')) return true;
+    pics.push(it.id);
+    return false;
+  }).map(function (it) { if (it.src && /^data:/i.test(it.src)) { var c = Object.assign({}, it); delete c.src; return c; } return it; });
+  Object.assign(b, { seq: rec.rev, pics: pics, known: rec.known, off: rec.gone });
+  var key = wbDraftKey(rec.id, rec.uid);
+  try { localStorage.setItem(key, JSON.stringify(Object.assign({ base: rec.base }, b))); return true; }
+  catch (e) { try { localStorage.setItem(key, JSON.stringify(b)); return true; } catch (e2) { return false; } }
+}
+function wbDraftRead(id, uid) {
+  try { var s = localStorage.getItem(wbDraftKey(id, uid)); return s ? JSON.parse(s) : null; } catch (e) { return null; }
+}
+function wbDraftDrop(id, uid) { try { localStorage.removeItem(wbDraftKey(id, uid)); } catch (e) {} }
+function wbLocalDrop(id, uid) {
+  wbDraftDrop(id, uid);
+  return wbDb('delete', (uid || currentUser.uid) + ':' + id).catch(function () {});
+}
+/* What this device has of a board, or null: IndexedDB's, or the writing left
+   in localStorage when that is the later one (the page was put away). */
+async function wbLocalRead(id, uid) {
+  var kept = null;
+  try { kept = await wbDb('get', uid + ':' + id); }
+  catch (e) { try { kept = await wbDb('get', uid + ':' + id); } catch (e2) { wb.dbOff = true; } }
+  var d = wbDraftRead(id, uid);
+  if (!d || (kept && !(d.seq > kept.seq))) return kept || null;
+  var b = Whiteboard.pure.cleanBoard(d);
+  b.id = id;
+  if (kept && d.pics) kept.board.items.forEach(function (it) { if (d.pics.indexOf(it.id) >= 0) b.items.push(it); });
+  // A draft an older Study Buddy left has no `seq` and no `base`.
+  return { uid: uid, id: id, board: b, base: d.base || null, gone: d.off || [], known: d.known !== false,
+    seq: d.seq || 1, dirty: true, draftAt: Number(d.updated) || 0 };
+}
+async function wbLocalAll(uid) {
+  try { return ((await wbDb('all')) || []).filter(function (l) { return l && l.uid === uid && l.board; }); } catch (e) { return []; }
+}
+/* What an earlier visit could not send goes up now, opened or not. */
+async function wbFlushLocal() {
+  if (!currentUser || !storage || !wbReady()) return;
+  var uid = currentUser.uid, all = await wbLocalAll(uid);
+  var ids = all.filter(function (l) { return l.dirty; }).map(function (l) { return l.id; });
+  try {
+    for (var k = 0; k < localStorage.length; k++) {
+      var m = new RegExp('^' + WB_DRAFT_PREFIX + uid.replace(/[^\w-]/g, '\\$&') + ':([\\w-]+)$').exec(localStorage.key(k) || '');
+      if (m && ids.indexOf(m[1]) < 0 && (wbDraftRead(m[1], uid) || {}).seq) ids.push(m[1]);
+    }
+  } catch (e) {}
+  for (var i = 0; i < ids.length; i++) {
+    if (!currentUser || currentUser.uid !== uid) return;
+    try { var rec = await wbLoadRec(ids[i]); if (rec && !rec.inst && wbRecDirty(rec)) await wbSaveRec(rec); } catch (e) { /* next time */ }
+  }
+  all.filter(function (l) { return !l.dirty; }).sort(function (a, b) { return b.at - a.at; }).slice(WB_LOCAL_MAX)
+    .forEach(function (l) { wbDb('delete', uid + ':' + l.id).catch(function () {}); });
+}
+
+/* ---- One board's record ---- */
+function wbRecNew(id, uid, o) {
+  return Object.assign({ id: id, uid: uid, inst: null, board: null, base: null, gone: [], gen: '', known: false,
+    rev: 1, savedRev: 1, keptRev: 0, picsOwed: 0, status: '', saving: null, looking: null, again: false, dead: false, stopped: false,
+    timer: null, retry: null, tries: 0, since: 0, keepTimer: null, keepSince: 0, keepFailed: false, lastThumb: 0, thumb: null, draftAt: 0 }, o);
+}
+/* The board, from this device and from the cloud, put together. null when
+   there is no such board any more; throws when it cannot be read at all. */
+function wbLoadRec(id) {
+  var uid = currentUser.uid, key = uid + ':' + id;
+  if (!wbLoading[key]) {
+    wbLoading[key] = wbLoadRecNow(id, uid, key).finally(function () { delete wbLoading[key]; });
+  }
+  return wbLoading[key];
+}
+async function wbLoadRecNow(id, uid, key) {
+  var rec = wbRecs[key];
+  if (rec && !rec.dead) {
+    if (!rec.inst && !rec.saving && !rec.looking) await wbTakeCloud(rec).catch(function () { rec.offline = true; });
+    return rec.dead ? null : rec;
+  }
+  var local = await wbLocalRead(id, uid);
+  if (local) {
+    rec = wbRecNew(id, uid, { board: Whiteboard.pure.cleanBoard(local.board, { allowBlob: true }), base: local.base || null, gone: local.gone || [],
+      known: local.known !== false, rev: local.seq || 1, savedRev: local.dirty ? 0 : local.seq || 1, draftAt: local.draftAt || 0 });
+    rec.board.id = id;
+    wbRecs[key] = rec;
+    try { await wbTakeCloud(rec); } catch (e) { rec.offline = true; }
+    if (rec.dead) return null;
+    rec.brought = wbRecDirty(rec);
+    return rec;
+  }
+  var gen = await wbGen(wbBodyPath(id, uid));
+  var raw = gen === null ? null : await wbReadJson(wbBodyPath(id, uid));
+  if (!raw) return null;
+  var b = Whiteboard.pure.cleanBoard(raw);
+  b.id = id;
+  rec = wbRecNew(id, uid, { board: b, base: Whiteboard.pure.baseOf(b), gone: b.gone || [], gen: gen || '', known: true });
+  wbRecs[key] = rec;
+  return rec;
+}
+/* LOOK AT THE CLOUD, and take in what the student's other device has put
+   there since. Everything after the read happens in one go, so nothing
+   drawn meanwhile can fall between. True when something came. */
+async function wbTakeCloud(rec) {
+  var path = wbBodyPath(rec.id, rec.uid);
+  var gen = await wbGen(path);
+  if (gen && gen === rec.gen) { rec.offline = false; return false; }
+  var raw = gen === null ? null : await wbReadJson(path);
+  if (rec.dead || rec.stopped) return false;
+  rec.offline = false;
+  if (!raw) { if (rec.known) wbGoneElsewhere(rec); return false; }
+  var P = Whiteboard.pure;
+  var m = P.merge(wbBoardOf(rec), raw, rec.base, { newer: rec.draftAt > (Number(raw.updated) || 0), busy: rec.inst ? rec.inst.busyIds() : {} });
+  if (m.took) {
+    if (rec.inst) {
+      rec.inst.absorb(m.patch);
+      if (m.patch.title && document.activeElement !== $('wbTitle')) $('wbTitle').value = m.patch.title;
+    } else P.applyPatch(rec.board, m.patch);
+  }
+  rec.base = P.baseOf(raw);
+  rec.gone = m.gone;
+  rec.gen = gen || '';
+  rec.known = true;
+  if (m.extra && !wbRecDirty(rec)) rec.rev++;      // something here is not up there: it needs a save
+  if (m.took || m.extra) wbKeep(rec);
+  return m.took;
+}
+/* Deleted on another device. With nothing new here it goes from here too, and
+   is NOT written back. With something new here it is kept, and that is said:
+   nobody's writing is thrown away because of a button on another screen. */
+function wbGoneElsewhere(rec) {
+  if (wbRecDirty(rec)) {
+    rec.known = false; rec.base = null; rec.gone = []; rec.gen = '';
+    // Its pictures were deleted with it, so the ones in hand go up again.
+    wbBoardOf(rec).items.forEach(function (it) { if (it.path && /^data:image\//i.test(it.src || '')) wbSetPath(rec, it.id, ''); });
+    toast('This whiteboard was deleted on another device. It is kept, because you have added to it here.', 7000);
+    return;
+  }
+  wbRecEnd(rec);
+  wbLocalDrop(rec.id, rec.uid);
+  wb.list = (wb.list || []).filter(function (e) { return e.id !== rec.id; });
+  if (wb.rec === rec) {
+    wb.epoch++;
+    wbUnmount();
+    wbEditorShow(false);
+    toast('This whiteboard was deleted on another device.', 5000);
+  }
+  wbRenderList();
+}
+function wbRecEnd(rec) {
+  rec.dead = true;
+  [rec.timer, rec.retry, rec.keepTimer].forEach(clearTimeout);
+  if (wbRecs[rec.uid + ':' + rec.id] === rec) delete wbRecs[rec.uid + ':' + rec.id];
+}
 
 /* ---- Pictures ---- */
 /* A picture of any size, as a JPEG no longer than WB_IMG_PX on its long
@@ -21016,7 +21335,7 @@ async function wbImageUrl(path) {
 }
 async function wbUploadPic(uid, boardId, it) {
   var path = wbPicPath(boardId, it.id, it.src, uid);
-  await storage.ref(path).putString(it.src, 'data_url');
+  await wbPut(path, it.src);
   return path;
 }
 
@@ -21026,76 +21345,169 @@ function wbStatus(s) {
   var n = $('wbStatus');
   if (n) n.textContent = s;
 }
-function wbChanged() {
-  wb.rev++;
-  wbStatus('Saving…');
-  wbDraftWrite();
-  clearTimeout(wb.timer);
-  wb.timer = setTimeout(function () { wbSaveNow(); }, WB_SAVE_MS);
+/* 'saving', 'saved' or 'wait' (not in the cloud yet), on the open board. */
+function wbRecStatus(rec, s) {
+  rec.status = s;
+  if (wb.rec !== rec) return;
+  wbStatus(s === 'saving' ? 'Saving…'
+    : s === 'saved' ? (rec.picsOwed ? 'Saved — ' + rec.picsOwed + ' picture' + (rec.picsOwed === 1 ? '' : 's') + ' still to upload' : 'Saved ✓')
+    : rec.keepFailed ? 'Not saved yet — keep this page open' : 'Not in the cloud yet — kept on this device');
 }
-function wbDirty() { return wb.rev !== wb.savedRev; }
+function wbPicWaiting(it) { return !!(it.src && !it.path && /^data:image\//i.test(it.src)); }
+function wbPicsWaiting(rec) { return wbBoardOf(rec).items.filter(wbPicWaiting).length; }
+function wbChanged() {
+  if (wb.rec) wbTouch(wb.rec);
+}
+function wbTouch(rec) {
+  var now = Date.now();
+  rec.rev++;
+  rec.since = rec.since || now;
+  if (rec.status !== 'wait') wbRecStatus(rec, 'saving');
+  wbKeep(rec);
+  clearTimeout(rec.timer);
+  rec.timer = setTimeout(function () { wbSaveRec(rec); }, Math.max(0, Math.min(WB_SAVE_MS, rec.since + WB_SAVE_MAX_MS - now)));
+}
+function wbDirty() { return wbRecDirty(wb.rec); }
+function wbSaveNow(opts) { return wb.rec ? wbSaveRec(wb.rec, opts) : Promise.resolve(true); }
 
-async function wbSaveNow(opts) {
+/* Resolves to whether the board is in the cloud. Never rejects. */
+function wbSaveRec(rec, opts) {
   opts = opts || {};
-  clearTimeout(wb.timer);
-  clearTimeout(wb.retry);
-  if (!wb.inst || !wb.id || !currentUser || !storage) return;
-  if (wb.saving) { wb.again = true; return wb.saving; }
-  if (!wbDirty() && !opts.force) return;
-  var inst = wb.inst, id = wb.id, uid = currentUser.uid, rev = wb.rev;
-  var failedPics = 0;
-  wb.saving = (async function () {
-    var b = inst.board();
-    // ① Pictures first, so the board never names a file that is not there.
-    var paths = {};
-    for (var i = 0; i < b.items.length; i++) {
-      var it = b.items[i];
-      if (it.path || !it.src || !/^data:image\//i.test(it.src)) continue;
-      try {
-        var p = await wbUploadPic(uid, id, it);
-        paths[it.id] = p;
-        if (wb.inst === inst && wb.id === id) inst.setItemPath(it.id, p);
-      } catch (e) { failedPics++; console.warn('🗒 A picture could not be uploaded', e); }
-    }
-    b.items = b.items.map(function (x) { return paths[x.id] ? Object.assign({}, x, { path: paths[x.id] }) : x; });
-    var body = Whiteboard.pure.forSave(b);
-    body.updated = Date.now();
-    await wbWriteJson(wbBodyPath(id, uid), body);
-    // ② The card's picture, now and then — never on every stroke.
-    var thumb = '';
-    if (opts.thumb || Date.now() - wb.lastThumb > WB_THUMB_MS) {
-      try {
-        var url = await inst.thumb();
-        if (url) {
-          await storage.ref(wbThumbPath(id, uid)).putString(url, 'data_url');
-          thumb = wbThumbPath(id, uid);
-          wb.lastThumb = Date.now();
-        }
-      } catch (e) { console.warn('🗒 The board\'s picture could not be saved', e); }
-    }
-    // ③ The list.
-    var entry = Whiteboard.pure.indexEntry(body, { thumb: thumb, thumbAt: Date.now() });
-    try { await wbIndexChange(function (list) { return Whiteboard.pure.indexUpsert(list, entry); }); }
-    catch (e) { console.warn('🗒 The list of whiteboards could not be updated', e); }
-  })();
-  try {
-    await wb.saving;
-    if (wb.inst === inst && wb.id === id) {
-      wb.savedRev = rev;
-      if (!wbDirty()) { inst.markSaved(); wbDraftDrop(id); }
-      wbStatus(failedPics ? 'Saved — ' + failedPics + ' picture' + (failedPics === 1 ? '' : 's') + ' still to upload' : 'Saved ✓');
-      if (failedPics) { wb.savedRev = -1; wb.retry = setTimeout(function () { wbSaveNow(); }, WB_RETRY_MS); }
-    }
-  } catch (e) {
+  clearTimeout(rec.timer);
+  clearTimeout(rec.retry);
+  if (rec.dead || rec.stopped || !currentUser || currentUser.uid !== rec.uid || !storage) return Promise.resolve(false);
+  if (rec.saving) { rec.again = true; return rec.saving; }
+  if (!wbRecDirty(rec) && !opts.thumb) return Promise.resolve(true);
+  var slow = setTimeout(function () { if (wbRecDirty(rec)) wbRecStatus(rec, 'wait'); }, navigator.onLine === false ? 0 : WB_SLOW_MS);
+  rec.since = 0;
+  rec.saving = wbSaveRun(rec, opts).then(function () {
+    rec.tries = 0;
+    rec.failed = false;
+    return !wbRecDirty(rec);
+  }, function (e) {
+    rec.failed = true;
     console.warn('🗒 The whiteboard could not be saved', e);
-    if (wb.inst === inst && wb.id === id) {
-      wbStatus('Not saved yet — trying again…');
-      wb.retry = setTimeout(function () { wbSaveNow(); }, WB_RETRY_MS);
+    if (wbRecDirty(rec)) wbRecStatus(rec, 'wait');
+    return false;
+  }).then(function (ok) {
+    clearTimeout(slow);
+    rec.saving = null;
+    if (rec.dead || rec.stopped) return false;
+    var again = rec.again;
+    rec.again = false;
+    if (ok || !wbRecDirty(rec)) {
+      if (rec.inst) rec.inst.markSaved();
+      wbKeepNow(rec);                               // what was sent stays here too, now marked as sent
+      if (!rec.inst && wbRecs[rec.uid + ':' + rec.id] === rec) delete wbRecs[rec.uid + ':' + rec.id];
+    } else if (again && rec.rev !== rec.savedRev) {
+      setTimeout(function () { wbSaveRec(rec); }, 0);
+    } else {
+      rec.tries++;
+      rec.retry = setTimeout(function () { wbSaveRec(rec); }, Math.min(60000, WB_RETRY_MS * rec.tries));
     }
-  } finally {
-    wb.saving = null;
-    if (wb.again) { wb.again = false; if (wbDirty()) wbSaveNow(); }
+    if (!rec.inst && view === 'board') wbRenderList();
+    return ok;
+  });
+  return rec.saving;
+}
+/* Saved, however many goes that takes (a save already on its way does not
+   have the last stroke in it) — or false as soon as one fails. */
+async function wbSettle(rec, opts) {
+  for (var go = 0; go < 4; go++) {
+    await wbSaveRec(rec, opts);
+    if (!wbRecDirty(rec) && !(opts && opts.thumb && rec.thumb)) return true;
+    if (rec.failed || rec.picsOwed || rec.dead || rec.stopped) return false;
   }
+  return !wbRecDirty(rec);
+}
+async function wbSaveRun(rec, opts) {
+  var P = Whiteboard.pure, id = rec.id, uid = rec.uid, failed = 0;
+  if (rec.looking) await rec.looking;
+  await wbTakeCloud(rec);
+  if (rec.dead || rec.stopped) return;
+  // ① Pictures first, so the board never names a file that is not there.
+  var tried = {}, sent = 0;
+  for (var round = 0; round < 4; round++) {
+    var todo = wbBoardOf(rec).items.filter(function (it) { return wbPicWaiting(it) && !tried[it.id]; });
+    if (!todo.length) break;                        // a picture added while these went up is another round
+    for (var i = 0; i < todo.length; i++) {
+      tried[todo[i].id] = 1;
+      try {
+        var p = await wbUploadPic(uid, id, todo[i]);
+        if (rec.dead || rec.stopped) return;
+        sent++;
+        wbSetPath(rec, todo[i].id, p);
+      } catch (e) { failed++; console.warn('🗒 A picture could not be uploaded', e); }
+    }
+  }
+  if (sent) { await wbTakeCloud(rec); if (rec.dead || rec.stopped) return; }
+  // ② The board. From here to the write nothing waits, so what is marked as
+  // saved is exactly what was sent.
+  if (rec.rev !== rec.savedRev || rec.picsOwed !== failed) {
+    var rev = rec.rev, b = wbBoardOf(rec);
+    var body = P.withGone(P.forSave(b), rec.base, rec.gone);
+    body.updated = Date.now();
+    var gen = await wbWriteJson(wbBodyPath(id, uid), body);
+    rec.savedRev = rev;
+    rec.picsOwed = failed;
+    rec.base = P.baseOf(body);
+    rec.gone = body.gone;
+    rec.gen = gen;
+    rec.known = true;
+    if (!wbRecDirty(rec) || rec.rev === rev) wbRecStatus(rec, 'saved');
+  }
+  if (rec.dead || rec.stopped) return;
+  // ③ The card's picture, now and then — never on every stroke.
+  var thumb = '', making = rec.inst ? null : rec.thumb;
+  rec.thumb = null;
+  if (making || (rec.inst && (opts.thumb || Date.now() - rec.lastThumb > WB_THUMB_MS))) {
+    try {
+      var url = await wbSoon(making || rec.inst.thumb());
+      if (url) {
+        await wbPut(wbThumbPath(id, uid), url);
+        thumb = wbThumbPath(id, uid);
+        rec.lastThumb = Date.now();
+      }
+    } catch (e) { console.warn('🗒 The board\'s picture could not be saved', e); }
+  }
+  if (rec.dead || rec.stopped) return;
+  // ④ The list.
+  var now = wbBoardOf(rec);
+  var entry = P.indexEntry(Object.assign({}, now, { updated: body ? body.updated : now.updated }), { thumb: thumb, thumbAt: Date.now() });
+  try { await wbIndexChange(function (list) { return P.indexUpsert(list, entry); }); }
+  catch (e) { if (!rec.stopped) wb.owed[id] = entry; console.warn('🗒 The list of whiteboards could not be updated', e); }
+}
+function wbSetPath(rec, itemId, path) {
+  if (rec.inst) { rec.inst.setItemPath(itemId, path); return; }
+  rec.board.items = rec.board.items.map(function (x) { return x.id === itemId ? Object.assign({}, x, { path: path || undefined }) : x; });
+}
+/* The open board, looked at again: the other device may have written on it. */
+function wbLook() {
+  var rec = wb.rec;
+  if (!rec || rec.saving || rec.looking || rec.dead || document.visibilityState === 'hidden') return;
+  if (wbRecDirty(rec)) { if (rec.status === 'wait') wbSaveRec(rec); return; }   // else its own timer is running
+  rec.looking = wbTakeCloud(rec).then(function (took) {
+    if (took && wb.rec === rec) wbStatus('Up to date with your other device ✓');
+    else if (rec.status === 'wait' && !wbRecDirty(rec)) wbRecStatus(rec, 'saved');       // the connection is back
+  }, function () { /* no network: the next look, or the next save */ }).then(function () {
+    rec.looking = null;
+    if (!rec.dead && !rec.stopped && wbRecDirty(rec)) wbSaveRec(rec);
+  });
+}
+/* The page is being put away, perhaps for good. */
+function wbPutAway() {
+  Object.keys(wbRecs).forEach(function (k) {
+    var rec = wbRecs[k];
+    if (!wbRecDirty(rec) || rec.stopped) return;
+    if (rec.keptRev < rec.rev) { wbDraftWrite(rec); wbKeepNow(rec); }
+    wbSaveRec(rec);
+  });
+}
+function wbOnline() {
+  Object.keys(wbRecs).forEach(function (k) {
+    if (wbRecDirty(wbRecs[k])) wbSaveRec(wbRecs[k]);   // one that is stuck is asked to go again after
+  });
+  if (wb.inst && wb.rec) { wb.inst.refresh(); wbLook(); }
 }
 
 /* ---- The board, full screen ---- */
@@ -21145,6 +21557,7 @@ function wbCardAction(kind, it) {
     return;
   }
   if (kind === 'checked' && it.verdict === 'right') toast('✅ Right! Tap “✓ I can do this now” when you are sure.', 4200);
+  if (kind === 'checked' && it.verdict === 'compare') toast('This one needs a person’s eye. Compare yours with 👁 Answer' + (m ? ', or press ▶ Practise to have it marked.' : '.'), 5200);
 }
 
 function wbEditorShow(on) {
@@ -21152,27 +21565,53 @@ function wbEditorShow(on) {
   $('wbEditor').setAttribute('aria-hidden', on ? 'false' : 'true');
   document.body.classList.toggle('wbBoardOpen', !!on);
 }
-function wbMount(board) {
+function wbMount(rec) {
   if (!wbReady()) { toast('The whiteboard did not load — please reload the page.'); return; }
   if (!wb.inst) wb.inst = Whiteboard.create($('wbHost'), wbOptions());
+  wbUnmount();
   wbEditorShow(true);
-  wb.id = board.id;
-  wb.rev = 0; wb.savedRev = 0; wb.lastThumb = 0;
-  wb.inst.load(board);
-  $('wbTitle').value = board.title;
-  wbStatus('Saved ✓');
-  try { localStorage.setItem(WB_TARGET_KEY, board.id); } catch (e) {}
+  $('wbHost').inert = false;
+  wbRecs[rec.uid + ':' + rec.id] = rec;
+  wb.inst.load(rec.board);
+  rec.inst = wb.inst;
+  wb.rec = rec;
+  wb.id = rec.id;
+  $('wbTitle').value = rec.board.title;
+  wbRecStatus(rec, rec.offline ? 'wait' : wbRecDirty(rec) ? 'saving' : 'saved');
+  if (rec.offline && !wbRecDirty(rec)) wbStatus('Offline — kept on this device');
+  try { localStorage.setItem(WB_TARGET_KEY, rec.id); } catch (e) {}
+}
+/* The board leaves the screen and its record goes on by itself: the board as
+   it stands, and its picture for the list, are taken off the editor first. */
+function wbUnmount() {
+  var rec = wb.rec;
+  if (rec && wb.inst) wb.inst.finishTyping();      // a note still being typed in is part of the board
+  wb.rec = null;
+  wb.id = '';
+  if (!wb.inst) return null;
+  if (rec) {
+    var line = (wb.list || []).find(function (e) { return e.id === rec.id; });
+    if (!rec.dead && (wbRecDirty(rec) || !(line && line.thumb))) rec.thumb = wb.inst.thumb().catch(function () { return ''; });
+    rec.board = wb.inst.board();
+    rec.inst = null;
+    if (wbRecDirty(rec)) wbKeepNow(rec);
+  }
+  wb.inst.setClean(false);
+  wb.inst.load(Whiteboard.pure.newBoard(''));
+  return rec;
 }
 async function wbOpen(id) {
   if (!currentUser || !wbReady()) return;
   var ep = ++wb.epoch;
   if (view !== 'board') showView('board');
-  await wbLoadList();
-  var entry = (wb.list || []).find(function (e) { return e.id === id; }) || null;
+  var before = wbUnmount();
+  if (before && wbRecDirty(before)) wbSaveRec(before);
   wbEditorShow(true);
+  $('wbHost').inert = true;                 // nothing is written on the sheet before the board is on it
+  $('wbTitle').value = ((wb.list || []).find(function (e) { return e.id === id; }) || { title: '' }).title;
   wbStatus('Opening…');
-  var raw = null;
-  try { raw = await wbReadJson(wbBodyPath(id)); }
+  var rec = null;
+  try { rec = await wbLoadRec(id); }
   catch (e) {
     if (ep !== wb.epoch) return;
     console.warn('🗒 The whiteboard could not be opened', e);
@@ -21181,62 +21620,79 @@ async function wbOpen(id) {
     return;
   }
   if (ep !== wb.epoch) return;
-  var b = Whiteboard.pure.cleanBoard(raw || { id: id, title: entry ? entry.title : '' });
-  b.id = id;
-  var draft = wbDraftRead(id);
-  var fromDraft = false;
-  if (draft && Number(draft.updated) > (raw ? Number(b.updated) || 0 : 0) + 1000) {
-    b = Whiteboard.pure.cleanBoard(draft); b.id = id; fromDraft = true;
+  if (!rec) {
+    wbEditorShow(false);
+    toast('That whiteboard is not there any more — it was deleted on another device.', 5000);
+    wbIndexChange(function (list) { return Whiteboard.pure.indexRemove(list, id); }).then(wbRenderList, function () {});
+    return;
   }
-  wbMount(b);
-  usageNote('board', b.title);
-  if (fromDraft) {
-    toast('Brought back changes that had not reached the cloud yet — saving them now.', 5000);
-    wbChanged();
+  wbMount(rec);
+  usageNote('board', rec.board.title);
+  if (wbRecDirty(rec)) {
+    if (rec.brought) toast('Brought back changes that had not reached the cloud yet — saving them now.', 5000);
+    rec.brought = false;
+    wbSaveRec(rec);
   }
 }
 async function wbNew(title) {
   if (!currentUser || !wbReady()) return null;
   var st = typeof activeStudent === 'function' ? activeStudent() : null;
   var b = Whiteboard.pure.newBoard(title || Whiteboard.pure.defaultTitle(), { who: st && st.name });
-  try {
-    await wbWriteJson(wbBodyPath(b.id), Whiteboard.pure.forSave(b));
-    await wbIndexChange(function (list) { return Whiteboard.pure.indexUpsert(list, Whiteboard.pure.indexEntry(b)); });
-  } catch (e) {
+  var uid = currentUser.uid, gen = '';
+  try { gen = await wbWriteJson(wbBodyPath(b.id), Whiteboard.pure.withGone(Whiteboard.pure.forSave(b), null, [])); }
+  catch (e) {
     console.warn('🗒 A new whiteboard could not be saved', e);
     toast('A new whiteboard could not be saved — check the connection and try again.', 5000);
     return null;
   }
+  if (!currentUser || currentUser.uid !== uid) return null;
+  wbRecs[uid + ':' + b.id] = wbRecNew(b.id, uid, { board: b, base: Whiteboard.pure.baseOf(b), gen: gen, known: true });
+  var entry = Whiteboard.pure.indexEntry(b);
+  try { await wbIndexChange(function (list) { return Whiteboard.pure.indexUpsert(list, entry); }); }
+  catch (e) {
+    // The board is made. The list is told as soon as it can be read.
+    console.warn('🗒 The list of whiteboards could not be updated', e);
+    if (currentUser && currentUser.uid === uid) { wb.owed[b.id] = entry; wb.list = wbListOwed(wb.list || []); }
+  }
   return b;
 }
 async function wbCreateAndOpen() {
-  var b = await wbNew();
-  if (!b) return;
+  var ep = wb.epoch, b = await wbNew();
+  if (!b || ep !== wb.epoch || !currentUser) return;
+  var rec = wbRecs[currentUser.uid + ':' + b.id];
+  if (!rec) return;
   if (view !== 'board') showView('board');
-  wbMount(b);
+  wbMount(rec);
   usageNote('board', b.title);
 }
-/* Leaving a board saves it and puts its picture on the card. */
-async function wbCloseEditor() {
-  if (!$('wbEditor').classList.contains('open')) return;
+/* Leaving a board: back to the list at once, whatever the network is doing.
+   The record goes on saving, and the list says so while it has to. */
+function wbCloseEditor() {
+  if (!$('wbEditor').classList.contains('open')) return Promise.resolve();
   wb.epoch++;
-  if (wb.inst && wb.id) {
-    if (wbDirty()) await wbSaveNow({ thumb: true });
-    else if (!wb.lastThumb && wb.inst.board().items.length) await wbSaveNow({ force: true, thumb: true });
-  }
-  wb.id = '';
-  if (wb.inst) { wb.inst.setClean(false); wb.inst.load(Whiteboard.pure.newBoard('')); }
+  var rec = wbUnmount();
   wbEditorShow(false);
+  $('wbHost').inert = false;
+  if (rec && !rec.dead) {
+    if (wbRecDirty(rec) || (rec.thumb && rec.board.items.length)) {
+      wbSettle(rec, { thumb: !!rec.thumb }).then(function (ok) {
+        if (!ok && wbRecDirty(rec) && !rec.dead && !rec.stopped && !rec.inst) toast(rec.keepFailed
+          ? 'That whiteboard is not saved yet. Keep Study Buddy open until you are back online.'
+          : 'That whiteboard is not in the cloud yet. It is kept on this device and goes up by itself when you are back online.', 6500);
+      });
+    } else delete wbRecs[rec.uid + ':' + rec.id];
+  }
   wbRenderList();
+  return Promise.resolve();
 }
 /* Called when the app leaves the 🗒 view: the board is saved, never lost. */
-function wbLeaveView() {
-  if (wb.inst && wb.id && wbDirty()) wbSaveNow({ thumb: true });
-  if ($('wbEditor').classList.contains('open')) {
-    wb.epoch++;
-    wb.id = '';
-    wbEditorShow(false);
-  }
+function wbLeaveView() { wbCloseEditor(); }
+/* A question practised and got right is "Got it" on the board as well. */
+function wbMistakeSorted(mid) {
+  if (!wb.inst || !wb.rec || !mid) return;
+  wb.inst.board().items.forEach(function (it) {
+    if (it.t === 'q' && it.mid === mid && !it.done) wb.inst.updateItem(it.id, { done: true });
+  });
 }
 
 /* ---- The list screen ---- */
@@ -21287,7 +21743,7 @@ function wbCardNode(e) {
   [ [e.q ? (e.d ? e.d + ' of ' + e.q : e.q) + ' question' + (e.q === 1 ? '' : 's') + (e.d ? ' done' : ' to try') : '', 'chip chipGrade'],
    [e.p ? e.p + ' picture' + (e.p === 1 ? '' : 's') : '', 'chip'],
    [e.who || '', 'chip chipLevel'],
-   [e.updated ? 'Saved ' + prettyDate(e.updated) : '', 'chip'] ].forEach(function (r) {
+   [wbRecDirty(wbRecs[(currentUser ? currentUser.uid : '') + ':' + e.id]) ? 'Not in the cloud yet' : e.updated ? 'Saved ' + prettyDate(e.updated) : '', 'chip'] ].forEach(function (r) {
     if (!r[0]) return;
     var c = document.createElement('span');
     c.className = r[1];
@@ -21350,47 +21806,52 @@ async function wbRename(id) {
   if (wb.inst && wb.id === id) { wb.inst.setTitle(t); $('wbTitle').value = t; return; }
   try {
     await wbEditStored(id, function (b) { b.title = t; });
+    if (e) e.title = t;
     wbRenderList();
   } catch (err) { toast('Could not rename it — please try again.'); }
 }
 async function wbDelete(id) {
   var e = (wb.list || []).find(function (x) { return x.id === id; });
   if (!confirm('Delete the whiteboard “' + (e ? e.title : 'this board') + '” and everything on it? This cannot be undone.')) return;
-  var raw = null;
+  var uid = currentUser.uid, rec = wbRecs[uid + ':' + id], raw = null;
+  // Still on its way up? Then it stops, or that save would write it back.
+  if (rec) { rec.stopped = true; if (rec.saving) await rec.saving; }
+  wb.deleted[id] = 1;
   try { raw = await wbReadJson(wbBodyPath(id)); } catch (err) { raw = null; }
   try {
+    delete wb.owed[id];
     await wbIndexChange(function (list) { return Whiteboard.pure.indexRemove(list, id); });
-  } catch (err) { toast('Could not delete it — check the connection and try again.'); return; }
+  } catch (err) {
+    delete wb.deleted[id];
+    if (rec) { rec.stopped = false; if (wbRecDirty(rec)) wbSaveRec(rec); }
+    toast('Could not delete it — check the connection and try again.');
+    return;
+  }
+  if (rec) wbRecEnd(rec);
   wbRenderList();
   var b = raw ? Whiteboard.pure.cleanBoard(raw) : null;
   var paths = [wbBodyPath(id), wbThumbPath(id)];
   if (b) b.items.forEach(function (it) { if (it.t === 'img' || (it.t === 'q' && !it.mid)) paths.push(it.path); });
   for (var i = 0; i < paths.length; i++) await wbDeletePath(paths[i]);
-  wbDraftDrop(id);
+  wbLocalDrop(id, uid);
   toast('Whiteboard deleted.');
 }
 
-/* A board that is not open, changed in the cloud: read it, change it,
-   upload any new pictures, write it, update the list. The open board is
-   never changed this way — it is changed on screen and saves itself. */
+/* A board that is not open, changed: this device's copy and the cloud's put
+   together, the change made, and saved the way an open board is. Resolves to
+   whether it is in the cloud; when it is not, it is kept here and goes up
+   later. The open board is never changed this way — it is changed on screen. */
 async function wbEditStored(id, fn) {
-  var raw = await wbReadJson(wbBodyPath(id));
-  var entry = (wb.list || []).find(function (x) { return x.id === id; });
-  var b = Whiteboard.pure.cleanBoard(raw || { id: id, title: entry ? entry.title : '' });
-  b.id = id;
-  var r = fn(b);
+  var rec = await wbLoadRec(id);
+  if (!rec) throw new Error('That whiteboard is not there any more');
+  var r = fn(rec.board);
   if (r && typeof r.then === 'function') await r;
-  var uid = currentUser.uid;
-  for (var i = 0; i < b.items.length; i++) {
-    var it = b.items[i];
-    if (it.path || !it.src || !/^data:image\//i.test(it.src)) continue;
-    try { it.path = await wbUploadPic(uid, id, it); } catch (e) { console.warn('🗒 A picture could not be uploaded', e); }
-  }
-  var body = Whiteboard.pure.forSave(b);
-  body.updated = Date.now();
-  await wbWriteJson(wbBodyPath(id), body);
-  await wbIndexChange(function (list) { return Whiteboard.pure.indexUpsert(list, Whiteboard.pure.indexEntry(body)); });
-  return body;
+  rec.rev++;
+  var kept = await wbKeepNow(rec);
+  if (navigator.onLine === false && kept) { wbSaveRec(rec); return false; }
+  var up = await wbSettle(rec);
+  if (!up && !kept) throw new Error('Neither the cloud nor this device could keep it');
+  return up;
 }
 /* Put things on a board — the open one on screen, or a stored one. */
 async function wbAppend(id, items) {
@@ -21406,7 +21867,7 @@ async function wbAppend(id, items) {
     return items.length;
   }
   var added = 0;
-  await wbEditStored(id, function (b) {
+  var up = await wbEditStored(id, function (b) {
     var sizes = items.map(function (x) {
       return x.t === 'q' ? { w: Whiteboard.pure.Q_W, h: Whiteboard.pure.Q_H + 60 } : { w: x.w || 320, h: x.h || 240 };
     });
@@ -21417,6 +21878,7 @@ async function wbAppend(id, items) {
       if (c && b.items.length < Whiteboard.pure.ITEMS_MAX) { b.items.push(c); added++; }
     });
   });
+  if (!up) wb.keptOnly = id;
   return added;
 }
 
@@ -21476,6 +21938,7 @@ async function wbSendItems(items, what, kindNote) {
   try {
     var id = await wbResolveTarget(choice);
     if (!id) return;
+    wb.keptOnly = '';
     var n = await wbAppend(id, items);
     try { localStorage.setItem(WB_TARGET_KEY, id); } catch (e) {}
     if (kindNote) usageNote(kindNote, items[0] && (items[0].doc || (items[0].from && items[0].from.doc)) || '');
@@ -21483,9 +21946,12 @@ async function wbSendItems(items, what, kindNote) {
     if (choice.open) {
       if (view === 'ws') { commitActiveTextEdit(); if (dirty && currentDocId) performSave(true); }
       await wbOpen(id);
+      toast('✓ On the whiteboard.', 1800);      // …and "Putting it on…" is not still there after it is done
     } else {
-      toast('✓ Put ' + (n === 1 ? 'it' : n + ' things') + ' on “' + (e ? e.title : 'your whiteboard') + '”.', 4200);
+      toast('✓ Put ' + (n === 1 ? 'it' : n + ' things') + ' on “' + (e ? e.title : 'your whiteboard') + '”.' +
+        (wb.keptOnly === id ? ' It is kept on this device and goes to the cloud when you are back online.' : ''), 4200);
     }
+    wb.keptOnly = '';
   } catch (err) {
     console.warn('🗒 Could not add to the whiteboard', err);
     toast('Could not put that on the whiteboard — check the connection and try again.', 5000);
@@ -21812,12 +22278,20 @@ function wbAuthChanged() {
   var uid = currentUser ? currentUser.uid : '';
   if (uid === wb.uid) return;
   wb.uid = uid;
-  wb.list = null; wb.listError = ''; wb.thumbUrls = {};
   wb.epoch++;
-  clearTimeout(wb.timer); clearTimeout(wb.retry);
-  wb.id = ''; wb.rev = 0; wb.savedRev = 0;
+  // What the last account had not sent stays on this device under ITS name,
+  // and goes up when it signs in here again.
+  wbUnmount();
+  Object.keys(wbRecs).forEach(function (k) {
+    var rec = wbRecs[k];
+    rec.stopped = true;
+    [rec.timer, rec.retry].forEach(clearTimeout);
+    delete wbRecs[k];
+  });
+  wb.list = null; wb.listError = ''; wb.thumbUrls = {}; wb.owed = {}; wb.deleted = {}; wb.repairedAt = 0;
   if (wb.inst) wb.inst.load(Whiteboard.pure.newBoard(''));
-  if ($('wbEditor')) wbEditorShow(false);
+  if ($('wbEditor')) { wbEditorShow(false); $('wbHost').inert = false; }
+  if (uid) setTimeout(function () { if (wb.uid === uid) wbFlushLocal(); }, 4000);
   if (!uid && view === 'board') showView('home');
 }
 
@@ -21849,9 +22323,16 @@ function wbBind() {
     wsInkBack();
   });
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'hidden' && wb.inst && wb.id && wbDirty()) wbSaveNow();
+    if (document.visibilityState === 'hidden') wbPutAway(); else wbLook();
   });
-  window.addEventListener('pagehide', function () { if (wb.inst && wb.id && wbDirty()) wbSaveNow(); });
+  window.addEventListener('pagehide', wbPutAway);
+  window.addEventListener('focus', wbLook);
+  window.addEventListener('online', wbOnline);
+  // Only for what NOTHING else has: the cloud does not, and this device could not keep it.
+  window.addEventListener('beforeunload', function (e) {
+    if (Object.keys(wbRecs).some(function (k) { return wbRecDirty(wbRecs[k]) && wbRecs[k].keepFailed; })) { e.preventDefault(); e.returnValue = ''; }
+  });
+  setInterval(wbLook, WB_LOOK_MS);
 }
 /* ================= End 🗒 the whiteboard ================= */
 
@@ -28044,7 +28525,10 @@ function pracStart(ids, opts) {
            // 🎯 a session started from ▶ Practise this gap names the gap it is for
            gap: (opts && opts.gap) || '',
            // ⚡ a quick practice remembers its number and subject for ⚡ Another round
-           quick: (opts && opts.quick) || null };
+           quick: (opts && opts.quick) || null,
+           // The questions themselves: the book is read again while this window is open
+           kept: {} };
+  ids.forEach(function (id) { prac.kept[id] = mistakeById(id); });
   var head = $('pracTitle');
   // 🎯 a session started from an objective in the tracker names the objective
   if (head) head.textContent = prac.quick ? '⚡ Quick practice' : ((opts && opts.title) || '✏️ Practise');
@@ -28429,7 +28913,36 @@ function qpGo(again) {
   pracStart(picked.ids, { quick: { n: n, subject: subject } });
 }
 
-function pracCurrent() { return prac ? mistakeById(prac.ids[prac.i]) : null; }
+/* The book's own row while it has one, else the one this session started with:
+   a book that is being read again (or could not be) must not end a practice. */
+function pracCurrent() {
+  if (!prac) return null;
+  var id = prac.ids[prac.i];
+  return mistakeById(id) || (prac.kept && prac.kept[id]) || null;
+}
+/* Is this session still on this question? By ID: the book hands out new
+   objects every time it is read. */
+function pracStillOn(S, id) { return prac === S && S.ids[S.i] === id; }
+/* What a marked retry leaves behind, whatever is on screen by then. The mark
+   belongs to the question it was ASKED about: the student may have pressed
+   Stop, or be on another question, when it arrives. `uid` is who asked. */
+function pracFile(m, verdict, mine, adventureContext, uid, inked) {
+  if (!currentUser || currentUser.uid !== uid) return;
+  qpStamp(m.id);
+  usageNote('practice', m.docName || '');
+  if (!verdict) return;
+  if (typeof StudyAdventure !== 'undefined') StudyAdventure.practice(m, mine, adventureContext, inked);
+  if (verdict !== 'correct') return;
+  usageAdd('practiceRight', 1);
+  /* Getting it right is what the book is FOR, so a correct retry files it
+     under Sorted then and there rather than leaving the student to
+     remember. The card's own ↩︎ puts it straight back — this is the one
+     place the book empties itself, and it must be reversible. */
+  var now = mistakeById(m.id);
+  if (now) { if (!now.cleared) setMistakeCleared(m.id, true); }
+  else mistakesCollRef().doc(m.id).update({ cleared: true }).catch(function () {});   // the book is not in hand just now
+  if (typeof wbMistakeSorted === 'function') wbMistakeSorted(m.id);                   // 🗒 its card on the open board as well
+}
 /* What the question is WORTH, not what it scored. Last time's 0 out of 2 is
    the mark they are here to improve on, and hanging it over the retry is the
    one thing on this screen that could put a child off starting. */
@@ -28474,9 +28987,11 @@ function pracGapNode(m, after) {
 }
 
 async function pracCheck() {
-  if (!prac || prac.busy) return;
+  if (!prac || prac.busy || prac.revealed) return;
   var m = pracCurrent();
   if (!m) return;
+  // Marking takes seconds, and `prac` may be another session, or none, by the end.
+  var S = prac, uid = currentUser ? currentUser.uid : '', result = null;
   var adventureContext = typeof StudyAdventure !== 'undefined' ? StudyAdventure.capture(m.subject) : null;
   var el = $('pracAnswer');
   var mine = String((el ? el.value : prac.typed) || '').trim();
@@ -28501,6 +29016,7 @@ async function pracCheck() {
   }
   var typedNow = mine;
   if (!mine) mine = PRAC_DRAWN_WORDS;
+  prac.typed = typedNow;
   prac.busy = true;
   pracRender();
   try {
@@ -28537,27 +29053,26 @@ async function pracCheck() {
     var out = _parseAIJson(raw) || {};
     var v = String(out.verdict || '').toLowerCase().trim();
     if (!MARK_VERDICTS[v]) v = '';
-    prac.result = { verdict: v, feedback: _mkStr(out.feedback, 900), mine: mine };
+    result = { verdict: v, feedback: _mkStr(out.feedback, 900), mine: mine };
+    if (!v && !result.feedback) throw new Error('A mark with nothing in it');
   } catch (e) {
-    prac.result = { verdict: '', feedback: 'That did not go through. ' + aiFailText(e) +
-      ' The answer is below — check it against what you wrote.', mine: mine };
+    // What went wrong is for the console: a pupil can do nothing with the
+    // name of an engine or the state of its bill.
+    console.warn('✏️ A practice answer could not be marked', e);
+    result = { verdict: '', feedback: 'Chung GPT could not mark this one just now. Check what you wrote against the answer below, ' +
+      'or come back to it later — it is still in your mistake book.', mine: mine };
   }
-  prac.busy = false;
-  prac.revealed = true;
-  prac.done++;
-  qpStamp(m.id);
-  usageNote('practice', m.docName || '');
-  if (prac.result && prac.result.verdict === 'correct') usageAdd('practiceRight', 1);
-  if (prac.result && prac.result.verdict && typeof StudyAdventure !== 'undefined') StudyAdventure.practice(m, mine, adventureContext);
-  if (prac.result && prac.result.verdict === 'correct') {
-    prac.right++;
-    /* Getting it right is what the book is FOR, so a correct retry files it
-       under Sorted then and there rather than leaving the student to
-       remember. The card's own ↩︎ puts it straight back — this is the one
-       place the book empties itself, and it must be reversible. */
-    if (!m.cleared) setMistakeCleared(m.id, true);
+  S.busy = false;
+  var here = pracStillOn(S, m.id) && !S.revealed;
+  if (here) {
+    S.revealed = true;
+    S.result = result;
+    S.done++;
+    if (result.verdict === 'correct') S.right++;
   }
-  pracRender();
+  pracFile(m, result.verdict, typedNow, adventureContext, uid, inked);
+  if (here) pracRender();
+  else if (result.verdict === 'correct' && currentUser && currentUser.uid === uid) toast('✅ Your answer' + (m.number ? ' to question ' + m.number : '') + ' was right. It has moved to Sorted.', 4200);
 }
 
 /* The rest of ▶ Practise for an MCQ: the portal's question, with its own
@@ -28577,6 +29092,7 @@ function pracRenderMcq(m, body, foot) {
     skip.textContent = 'Show me the answer';
     skip.addEventListener('click', function () { ui.reveal(); });
     foot.appendChild(skip);
+    foot.appendChild(pracQuitBtn());
     return;
   }
   var r = prac.result || {};
@@ -28596,6 +29112,14 @@ function pracRenderMcq(m, body, foot) {
   next.textContent = prac.i >= prac.ids.length - 1 ? 'Finish' : 'Next question';
   next.addEventListener('click', pracNext);
   foot.appendChild(next);
+  foot.appendChild(pracQuitBtn());
+}
+function pracQuitBtn() {
+  var quit = document.createElement('button');
+  quit.className = 'btn btnGhost';
+  quit.textContent = 'Stop';
+  quit.addEventListener('click', pracClose);
+  return quit;
 }
 
 function pracNext() {
@@ -28605,6 +29129,7 @@ function pracNext() {
   prac.revealed = false;
   prac.result = null;
   prac.typed = '';
+  prac.mcq = null;
   prac.draw = null;           // ✏️ a fresh page for the next question
   pracRender();
 }
@@ -28660,9 +29185,10 @@ function pracMcqSpec(m, onChecked, onRevealed) {
    the colours and the ⓘ away. */
 function pracMcqUi(m) {
   if (prac.mcq && prac.mcq.id === m.id) return prac.mcq.ui;
+  var S = prac, uid = currentUser ? currentUser.uid : '';
   var adventureContext = typeof StudyAdventure !== 'undefined' ? StudyAdventure.capture(m.subject) : null;
   var ui = CerMcq.mount(document, pracMcqSpec(m, function (r) {
-    if (!prac || pracCurrent() !== m) return;
+    if (!pracStillOn(S, m.id) || S.revealed) return;
     var mine = '(' + r.label + ')' + (function () {
       var o = mistakeOptions(m)[parseInt(r.chosen, 10) - 1];
       return o && o.text ? ' ' + o.text : '';
@@ -28670,18 +29196,12 @@ function pracMcqUi(m) {
     prac.revealed = true;
     prac.result = { verdict: r.ok ? 'correct' : 'wrong', feedback: '', mine: mine, mcq: true };
     prac.done++;
-    qpStamp(m.id);
-    usageNote('practice', m.docName || '');
-    if (r.ok) usageAdd('practiceRight', 1);
-    if (typeof StudyAdventure !== 'undefined') StudyAdventure.practice(m, mine, adventureContext);
-    if (r.ok) {
-      prac.right++;
-      // A correct retry files it under Sorted, as the written retry does.
-      if (!m.cleared) setMistakeCleared(m.id, true);
-    }
+    if (r.ok) prac.right++;
+    // A correct retry files it under Sorted, as the written retry does.
+    pracFile(m, prac.result.verdict, mine, adventureContext, uid);
     pracRender();
   }, function () {
-    if (!prac || pracCurrent() !== m || prac.revealed) return;
+    if (!pracStillOn(S, m.id) || S.revealed) return;
     prac.revealed = true;
     prac.result = { verdict: '', feedback: '', mine: '', mcq: true };
     prac.done++;
@@ -29015,7 +29535,9 @@ function pracRender(finished) {
     var skip = document.createElement('button');
     skip.className = 'btn';
     skip.textContent = 'Show me the answer';
+    skip.disabled = !!prac.busy;        // the answer they gave is being marked: the mark comes first
     skip.addEventListener('click', function () {
+      if (!prac || prac.busy || prac.revealed) return;
       prac.revealed = true;
       var box = $('pracAnswer');
       prac.result = { verdict: '', feedback: '', mine: String((box ? box.value : prac.typed) || '') };
@@ -29030,11 +29552,7 @@ function pracRender(finished) {
     next.addEventListener('click', pracNext);
     foot.appendChild(next);
   }
-  var quit = document.createElement('button');
-  quit.className = 'btn btnGhost';
-  quit.textContent = 'Stop';
-  quit.addEventListener('click', pracClose);
-  foot.appendChild(quit);
+  foot.appendChild(pracQuitBtn());
 }
 
 /* =====================================================================
@@ -43678,6 +44196,7 @@ $('fitBtn').addEventListener('click', fitWidth);
 $('saveBtn').addEventListener('click', function () { performSave().catch(saveCrashed); });
 $('printBtn').addEventListener('click', openPrintModal);
 $('snipBtn').addEventListener('click', function () { snipStart(); });   // ✂️ v1.74.0
+if ($('pracX')) $('pracX').addEventListener('click', pracClose);   // ✕ on ✏️ Practise, on every kind of question
 wbBind();   // 🗒 the whiteboard, 📸 To whiteboard and 👁 Workings (v1.103.0)
 $('printCancel').addEventListener('click', function () { $('printModal').classList.remove('open'); });
 $('printPlain').addEventListener('click', function () { printWorksheet(false); });

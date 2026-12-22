@@ -1056,56 +1056,184 @@
   /* ✍️ TRYING IT                                                       */
   /* ---------------------------------------------------------------- */
   /* IS THIS ANSWER THE KEY'S? Generous where a pupil writes the same thing
-     another way — "36", "36 students", "= 36", "1,200" for "1200", "3/4"
-     for "0.75" — and never generous about the number itself. Returns
-     true, false, or null when there is no key to check against. */
-  function numsOf(s) {
-    var t = String(s == null ? '' : s).replace(/(\d),(?=\d{3}\b)/g, '$1');
-    var out = [];
-    var re = /(\d+)\s+(\d+)\s*\/\s*(\d+)|(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)(½)?|½/g, mm;
-    while ((mm = re.exec(t))) {
-      if (mm[1]) out.push(+mm[1] + (+mm[3] ? +mm[2] / +mm[3] : 0));
-      else if (mm[4]) out.push(+mm[5] ? +mm[4] / +mm[5] : NaN);
-      else if (mm[6]) out.push(+mm[6] + (mm[7] ? 0.5 : 0));
-      else out.push(0.5);
-    }
-    return out.filter(function (n) { return isFinite(n); });
+     another way — "36", "36 students", "72 ÷ 2 = 36", "1,200" for "1200",
+     "3/4" for "0.75" — and never generous about the answer itself. Returns
+     true, false, or null when a rule cannot tell: there is no key, the key is
+     a sentence (one stray word of it is not an answer), a unit was changed
+     ("200 cm" for "2 m"), or only one part of two was given. A window that
+     gets null asks the pupil to compare. NEVER A FALSE ✓ AND NEVER A FALSE ✗:
+     where this is in doubt it is null.
+
+     THE NUMBER THAT COUNTS IS THE ONE AFTER THE LAST "=", in the key and in
+     the answer alike: "72 ÷ 3 = 24" answers "24 beads". */
+  var FRACS = { '½': '1/2', '¼': '1/4', '¾': '3/4', '⅓': '1/3', '⅔': '2/3', '⅕': '1/5', '⅖': '2/5', '⅗': '3/5', '⅘': '4/5',
+    '⅙': '1/6', '⅚': '5/6', '⅛': '1/8', '⅜': '3/8', '⅝': '5/8', '⅞': '7/8' };
+  function plain(s) {
+    return String(s == null ? '' : s).toLowerCase()
+      .replace(/[½¼¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/g, function (f) { return ' ' + FRACS[f]; })
+      .replace(/[−–—]/g, '-').replace(/[’‘']/g, '').replace(/×/g, ' x ').replace(/[·•∙]/g, ' x ')
+      .replace(/⁄/g, '/').replace(/[：∶]/g, ':')
+      .replace(/(\d),(?=\d{3}(?!\d))/g, '$1')                                       // 1,200
+      .replace(/\b([mck]?m)\s*(?:\^\s*([23])|([²³])|([23]))(?![\d.\/])/g, function (_, u, a, b, c) { return u + ((a || c || (b === '²' ? '2' : '3')) === '2' ? '²' : '³'); })
+      .replace(/\s+/g, ' ').trim();
+  }
+  /* What it says, with nothing dropped that could change what it means: a
+     minus sign, a colon and a "<" are the answer as much as the digits. */
+  function sameAs(s) {
+    return plain(s).replace(/^(?:the )?(?:answer|ans)(?: is)?\s*[:=]?\s*/, '').replace(/^=\s*/, '').replace(/[.!,;]+$/, '')
+      .replace(/["“”]/g, '').replace(/\s*([-+x÷*\/=<>:%$(),])\s*/g, '$1').trim();
   }
   function wordsOf(s) {
-    return String(s == null ? '' : s).toLowerCase().replace(/[’']/g, '')
-      .replace(/[^a-z0-9.½\/]+/g, ' ').replace(/\s+/g, ' ').trim();
+    return plain(s).replace(/[^a-z0-9.%$²³\/-]+/g, ' ').replace(/(^|\s)[.\/-]+|[.\/-]+(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
   }
+  /* unit → [what it measures, how many of the smallest one] */
+  var UNITS = {}, addUnits = function (dim, list) { Object.keys(list).forEach(function (k) { k.split(' ').forEach(function (u) { UNITS[u] = [dim, list[k], k]; }); }); };
+  addUnits('length', { 'mm millimetre millimetres': 1, 'cm centimetre centimetres': 10, 'm metre metres meter meters': 1000, 'km kilometre kilometres': 1e6 });
+  addUnits('mass', { 'g gram grams': 1, 'kg kilogram kilograms': 1000 });
+  addUnits('volume', { 'ml millilitre millilitres': 1, 'l litre litres liter liters': 1000 });
+  addUnits('time', { 's sec secs second seconds': 1, 'min mins minute minutes': 60, 'h hr hrs hour hours': 3600, 'day days': 86400, 'week weeks': 604800, 'month months': 0, 'year years': 0 });
+  addUnits('money', { 'cent cents ¢': 1, '$ dollar dollars': 100 });
+  addUnits('area', { 'mm²': 1, 'cm²': 100, 'm²': 1e6, 'km²': 1e12 });
+  addUnits('solid', { 'mm³': 1, 'cm³': 1000, 'm³': 1e9 });
+  addUnits('percent', { '% percent': 1 });
+  addUnits('degree', { '° degree degrees °c °f': 1 });
+  addUnits('am', { 'am a.m a.m.': 1 });
+  addUnits('pm', { 'pm p.m p.m.': 1 });
+  // Words that make the number in front of them another number.
+  var TIMES = /^(?:ones?|tens?|hundreds?|thousands?|millions?|tenths?|hundredths?|thousandths?|dozens?|units?|parts?|halves|half|thirds?|quarters?|fifths?|sixths?|eighths?|x|y|z|a|b|c|n|p|k)$/;
+  var SMALL = /^(?:the|a|an|is|are|was|were|it|its|there|in|of|each|every|to|at|by|for|and|he|she|they|has|have|had|will|be|on|altogether|total|answer|ans|about|per|left)$/;
+  /* The numbers of a piece of text: [{ v, u (its unit, or ''), w (the word after it) }]. */
+  function numsOf(s, joined) {
+    var t = plain(s), out = [], mm;
+    if (joined) t = t.replace(/(^|[^\d.\/])(\d{1,3})((?: \d{3})+)(?![\d.\/]| ?\/)/g, function (_, a, b, c) { return a + b + c.replace(/ /g, ''); });   // 1 200
+    var re = /(\d+)\s+(\d+)\s*\/\s*(\d+)|(\d+(?:\.\d+)?|\.\d+)\s*\/\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?|\.\d+)/g;
+    while ((mm = re.exec(t))) {
+      var before = t.slice(0, mm.index), after = t.slice(re.lastIndex);
+      if (/[a-wyz²³]$/.test(before) || /[a-z]x$/.test(before)) continue;             // H2O, P5, CO2: part of a name
+      var v = mm[1] ? +mm[1] + (+mm[3] ? +mm[2] / +mm[3] : NaN) : mm[4] ? (+mm[5] ? +mm[4] / +mm[5] : NaN) : +mm[6];
+      if (!isFinite(v)) continue;
+      if (/(?:^|[(=:<>x÷*+,\s])-\s?\$?$/.test(before) && !/[\d)%²³a-z]\s*-\s?\$?$/.test(before)) v = -v;
+      var w = (/^\s*(%|°\s?[cf]?|¢|[ap]\.m\.?|[mck]?m[²³]|[a-z]+)/.exec(after) || [])[1] || '';
+      w = w.replace(/\s/g, '');
+      var u = /\$\s*$/.test(before) ? '$' : UNITS[w] ? w : '';
+      out.push({ v: v, u: u, w: w });
+    }
+    return out;
+  }
+  function hasSum(t) { return /[+÷*]|\dx\d|\d x |[\d)] ?- ?[\d(]/.test(t); }
+  /* The part that is the answer: after the last "=", or before it when what
+     comes after is the sum ("24 = 72 ÷ 3"). */
+  function lastPart(s) {
+    var parts = plain(s).split('=').map(function (x) { return x.trim(); }).filter(Boolean);
+    if (parts.length < 2) return parts[0] || '';
+    var end = parts[parts.length - 1];
+    if (hasSum(end)) { var bare = parts.filter(function (x) { return /\d/.test(x) && !hasSum(x); }); if (bare.length === 1) return bare[0]; }
+    return end;
+  }
+  function near(a, b) { return Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(a)); }
+  // "Same unit" is by name: cm, centimetre and centimetres are one.
+  function unitClash(a, b) { return !!(a.u && b.u && UNITS[a.u][2] !== UNITS[b.u][2]); }
+  /* 2 h 30 min → 9000 seconds; null when it is not one amount in units. */
+  function amount(list) {
+    var dim = '', sum = 0;
+    for (var i = 0; i < list.length; i++) {
+      var u = UNITS[list[i].u];
+      if (!u || !u[1] || (dim && u[0] !== dim)) return null;
+      dim = u[0]; sum += list[i].v * u[1];
+    }
+    return dim ? { dim: dim, sum: sum } : null;
+  }
+  function content(s) { return wordsOf(s).split(' ').filter(function (w) { return w && !SMALL.test(w); }); }
   function answerMatches(key, given) {
     var k = String(key == null ? '' : key).trim(), g = String(given == null ? '' : given).trim();
     if (!k) return null;
     if (!g) return false;
-    if (wordsOf(k) === wordsOf(g)) return true;
-    var kn = numsOf(k), gn = numsOf(g);
-    if (kn.length && gn.length) {
-      /* The key's LAST number is the answer ("(2) 36", "Q5: 36 students"):
-         a pupil who wrote just that number has it. All of them, in order,
-         is the other way to be right ("2 h 30 min"). */
-      var near = function (a, b) { return Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(a)); };
-      if (gn.length === kn.length && gn.every(function (n, i) { return near(n, kn[i]); })) return true;
-      if (gn.length === 1 && near(gn[0], kn[kn.length - 1])) return true;
-      return false;
+    if (sameAs(k) === sameAs(g)) return true;
+    // "(2) 36", "Q5: 36", "24 beads (2 marks)": what is round the answer is not the answer.
+    var bare = plain(k).replace(/\s*[\[(]\s*\d+\s*(?:m|marks?)?\s*[\])]\s*$/, function (x) { return /m/.test(x) || /\[/.test(x) ? '' : x; });
+    var label = /^(?:q(?:uestion)?\s*\d+[a-z]?\s*[:.)]|\(?\s*(?:[a-h]|[1-8])\s*\)|(?:[a-h]|[1-8])[.:]\s)\s*(?=\S)/.exec(bare);
+    if (label) {
+      bare = bare.slice(label[0].length);
+      if (sameAs(bare) === sameAs(g)) return true;
+      if (/^\(\s*[a-h1-8]\s*\)$/i.test(g)) return sameAs(g) === sameAs(label[0]) ? true : null;
     }
-    var kw = wordsOf(k), gw = wordsOf(g);
-    return kw.length > 2 && gw.length > 2 && (kw.indexOf(gw) >= 0 || gw.indexOf(kw) >= 0);
+    bare = bare.replace(/^(?:the )?(?:answer|ans)(?: is)?\s*[:=]?\s*/, '');
+    var yes = /^(?:yes|no|true|false)$/;
+    if (yes.test(sameAs(bare)) && yes.test(sameAs(g))) return false;
+    if (/\bnot\b|n[’']?t\b|\bor\b/i.test(g)) return null;                              // "not 24", "24 or 25"
+
+    var end = lastPart(bare), kn = numsOf(end), first = kn[0];
+    var lead = kn.length ? content(end.slice(0, end.search(/\d/)).replace(/[-$(]+$/, '')) : [];
+    var words = kn.length ? content(end.replace(/\d+(?:\.\d+)?/g, ' ')).filter(function (w) { return !UNITS[w] && /[a-z]/.test(w); }) : [];
+    /* A key in WORDS — a sentence, even one with a number in it — is right
+       when the pupil has written it, and otherwise a person has to look. */
+    if (!kn.length || lead.length || (kn.length === 1 && words.length > 2) || hasSum(end) || /[<>]/.test(end)) {
+      var a = content(bare).join(' '), b = content(g).join(' ');
+      return a && a === b && !/[<>+*÷-]/.test(plain(bare) + plain(g)) ? true : null;
+    }
+    var typed = lastPart(g), sum = plain(g).indexOf('=') < 0 && hasSum(plain(g));
+    var gn = numsOf(typed), gj = numsOf(typed, true);
+    if (gj.length !== gn.length && gj.length === kn.length) gn = gj;                   // "1 200" for 1200
+    if (numsOf(end, true).length !== kn.length) { if (gn.length === numsOf(end, true).length) kn = numsOf(end, true); first = kn[0]; }
+    if (!gn.length || sum) return null;                                                // "twenty-four", "72 ÷ 3"
+
+    if (gn.length === kn.length) {
+      var clash = false, odd = false;
+      var same = gn.every(function (n, i) {
+        var m = kn[i];
+        if (unitClash(m, n)) clash = true;
+        // 5 tens is not 5, and 2x is not 2.
+        if (m.w !== n.w && !UNITS[m.w] && !UNITS[n.w] && (TIMES.test(m.w) || TIMES.test(n.w))) odd = true;
+        return near(m.v, n.v);
+      });
+      if (same && odd) return null;
+      if (same && !clash) {
+        if (kn.length > 1 && /[:]/.test(end) !== /[:]/.test(typed)) return null;        // 1 : 3, or 1 and 3?
+        // "24 boys" for "24 girls": both name the thing, and not the same thing.
+        var kt = words, gt = content(typed.replace(/\d+(?:\.\d+)?/g, ' ')).filter(function (w) { return !UNITS[w] && /[a-z]/.test(w); });
+        // "24 cm" for "24 beads", "24 beads" for "24 cm".
+        var cross = function (x, y, named) { return x.some(function (n, i) { return n.u && !y[i].u; }) && named.length > 0; };
+        if (cross(gn, kn, kt) || cross(kn, gn, gt)) return null;
+        var stem = function (w) { return w.replace(/(?:es|s)$/, ''); };
+        if (kt.length && gt.length && !gt.some(function (w) { return kt.some(function (x) { return stem(x) === stem(w); }); })) return null;
+        return true;
+      }
+      if (same && clash) return false;                                                 // 24 cm for 24 m
+    }
+    var ka = amount(kn), ga = amount(gn);
+    if (ka && ga && ka.dim === ga.dim && near(ka.sum, ga.sum)) return null;            // 200 cm for 2 m: right, if the unit was free
+    if (kn.length === 1 && gn.length === 1 && (first.u === '%') !== (gn[0].u === '%') &&
+        near(first.v * (first.u === '%' ? 0.01 : 1), gn[0].v * (gn[0].u === '%' ? 0.01 : 1))) return null;
+    if (/[ap]m|a\.m|p\.m|\d:\d\d/.test(end + typed)) return null;                      // a time of day has many spellings
+    var hit = function (list, x) { return list.some(function (y) { return near(x.v, y.v); }); };
+    if (gn.length !== kn.length && (gn.some(function (x) { return hit(kn, x); }))) return null;   // a part of it, or more than it
+    if (label && gn.length === 1 && String(gn[0].v) === label[0].replace(/\D/g, '')) return null;  // "2" for "(2) 36"
+    if (end !== bare && hit(numsOf(bare.slice(0, bare.lastIndexOf('='))), gn[0]) && !hasSum(bare)) return null;   // "1/2 h" for "1/2 h = 30 min"
+    return false;
   }
   /* Which option the key names: "(2) 36", "2", "B", or the option's own text. */
   function optionIsKey(key, opt, i) {
     var k = String(key == null ? '' : key).trim();
     if (!k) return null;
     var lab = String((opt && opt.label) || (i + 1)).replace(/[()\s.]/g, '').toLowerCase();
-    var head = /^\(?\s*([a-f]|[1-6])\s*[).:]?(?:\s|$)/i.exec(k);
+    // "(2) 36", "2. 36", "B" — but "A magnet" is not option A, and "3 cm" is not option 3.
+    var head = /^\(?\s*([a-f]|[1-6])\s*(?:[).:](?:\s|$)|\)|$)/i.exec(k);
     if (head) {
       var h = head[1].toLowerCase();
       if (h === lab || h === String(i + 1) || h === 'abcdef'.charAt(i)) return true;
       if (k.replace(head[0], '').trim() === '') return false;
     }
     var txt = (opt && opt.text) || '';
-    return txt ? answerMatches(k.replace(/^\(?\s*(?:[a-f]|[1-6])\s*[).:]\s*/i, ''), txt) === true : false;
+    return txt ? answerMatches(k.replace(/^\(?\s*(?:[a-f]|[1-6])\s*(?:[).:]\s+|\))\s*/i, ''), txt) === true : false;
+  }
+  /* Was the option they tapped the right one? null when the key does not name
+     ONE of them: with no option that is the key's, every tap was "not quite". */
+  function optionVerdict(key, opts, i) {
+    var hits = [], k = String(key == null ? '' : key).trim();
+    (opts || []).forEach(function (o, n) {
+      if (optionIsKey(k, o, n) === true || (/^[1-6]$/.test(k) && o && String(o.text || '').trim() === k)) hits.push(n);
+    });
+    return hits.length === 1 ? hits[0] === i : null;
   }
   /* spec: { opts: [{ label, text }], correct: index or -1, ans, why: [lines], pictureOpts: n }
      The options to tap, or a box to type in, and a Check. The answer is
@@ -1147,6 +1275,7 @@
     var say = function (ok) {
       res.className = 'lpTryRes ' + (ok === true ? 'lpTryOk' : ok === false ? 'lpTryNo' : 'lpTryUn');
       res.textContent = ok === true ? '✓ That’s right!' : ok === false ? '✗ Not quite — have another go, or show the answer.'
+        : spec.ans ? 'Compare yours with the answer — press Show the answer.'
         : 'There is no answer key on this one — show the answer to compare.';
       if (ok === true) showKey();
     };
@@ -1162,7 +1291,7 @@
           b.addEventListener('click', function () {
             Array.prototype.forEach.call(row.childNodes || row.children || [], function (x) { if (x.classList) x.classList.remove('on'); });
             b.classList.add('on');
-            var ok = spec.correct >= 0 ? i === spec.correct : optionIsKey(spec.ans, o, i);
+            var ok = spec.correct >= 0 ? i === spec.correct : opts.length ? optionVerdict(spec.ans, opts, i) : optionIsKey(spec.ans, o, i);
             say(ok);
           });
           row.appendChild(b);
@@ -1880,7 +2009,7 @@
     tierOf: tierOf,
     practiceBlocks: practiceBlocks,
     questionHtml: questionHtml,
-    answerMatches: answerMatches,
+    answerMatches: answerMatches, optionVerdict: optionVerdict,
     optionIsKey: optionIsKey,
     setMcq: setMcq,
     tryNode: tryNode,

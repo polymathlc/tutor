@@ -18,6 +18,13 @@
     three_days: ['Finding your rhythm', 'Studied on three different days', 'flame'],
     seven_days: ['Steady explorer', 'Studied on seven different days', 'flame'],
     ten_practices: ['Practice pioneer', 'Ten practice sessions completed', 'flag'],
+    // The names the server uses (functions/gamification-core.js).
+    'first-step': ['First steps', 'Your first completed practice', 'footsteps'],
+    'steady-three': ['Three-day spark', 'Studied three days in a row', 'flame'],
+    'ten-questions': ['Curious explorer', 'Ten questions practised', 'flag'],
+    'level-three': ['Adventure unlocked', 'Reached level three', 'flag'],
+    'level-five': ['Star scholar', 'Reached level five', 'star'],
+    'ten-comebacks': ['Resilience star', 'Ten mistakes turned into progress', 'spark'],
     level_3: ['Trailblazer', 'Reached level three', 'flag'],
     level_5: ['Star explorer', 'Reached level five', 'star']
   };
