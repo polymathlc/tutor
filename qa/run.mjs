@@ -21,7 +21,7 @@ for (const f of files) {
       await Promise.race([fn(lab), new Promise((_, no) => { timer = setTimeout(() => no(new Error('scenario ran past ' + (fn.limit || 150000) + ' ms')), fn.limit || 150000); })]);
     } catch (e) { bad++; console.log('  !! THREW ' + (e && e.stack || e)); await Promise.race([lab.shotAll('threw-' + name), new Promise(r => setTimeout(r, 15000))]); }
     clearTimeout(timer);
-    await Promise.race([lab.closeAll(), new Promise(r => setTimeout(() => { console.log('  !! closing the pages hung'); r(); }, 20000))]);
+    { let t; await Promise.race([lab.closeAll(), new Promise(r => { t = setTimeout(() => { console.log('  !! closing the pages hung'); r(); }, 20000); })]); clearTimeout(t); }
     console.log('  (' + Math.round((Date.now() - t) / 1000) + ' s)');
   }
 }

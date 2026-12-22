@@ -9,7 +9,7 @@ const headerNow = () => {
 export async function headerFits(lab) {
   for (const release of ['classic', 'published']) {
     lab.release = release;
-    for (const name of ['Caius Tan', LONG]) {
+    for (const name of ['Caius Tan', 'Nur Aisyah Binte Mohammad', LONG]) {
       const kid = await lab.student({ name, level: 'P5' }), page = await lab.page({ user: kid, size: [1180, 820], touch: true }), bad = {};
       await lab.wait(1200);
       for (const [w, h] of [[1366, 1024], [1194, 834], [1180, 820], [1112, 834], [1080, 810], [1024, 768], [932, 430], [844, 390], [834, 1194], [820, 1180], [810, 1080], [768, 1024], [744, 1133], [667, 375], [430, 932], [414, 896], [390, 844], [375, 667], [360, 640]]) {
@@ -42,7 +42,8 @@ export async function phoneSideways(lab) {
   for (const [w, h] of [[844, 390], [667, 375], [932, 430]]) {
     const page = await lab.page({ user: kid, size: [w, h] }); await lab.wait(500);
     await page.locator('#appsBtn').click(); await lab.wait(200);
-    const menu = await page.evaluate(() => { const p = document.querySelector('#appsPanel'), last = [...p.querySelectorAll('.appsOpt')].at(-1); last.scrollIntoView({ block: 'nearest' }); const r = last.getBoundingClientRect(); return { bottom: Math.round(r.bottom), seen: innerHeight, scrolls: p.scrollHeight > p.clientHeight + 1 }; });
+    const spot = await page.evaluate(() => { const r = document.querySelector('#appsPanel').getBoundingClientRect(); return [r.left + 60, r.top + 60]; }); await page.mouse.move(...spot); await page.mouse.wheel(0, 600); await lab.wait(300); await lab.shot(page, 'sideways-apps-' + w);
+    const menu = await page.evaluate(() => { const p = document.querySelector('#appsPanel'), last = [...p.querySelectorAll('.appsOpt')].at(-1); const r = last.getBoundingClientRect(); return { bottom: Math.round(r.bottom), seen: innerHeight, scrolls: p.scrollHeight > p.clientHeight + 1 }; });
     await page.keyboard.press('Escape');
     await lab.openWs(page, id); await lab.wait(3200);
     const paper = await page.evaluate(() => ({ header: Math.round(document.querySelector('#app > header').offsetHeight), bar: document.querySelector('#wsTop').offsetHeight, paper: document.querySelector('#viewerArea').clientHeight, all: innerHeight }));
