@@ -92,7 +92,8 @@
     var badge = document.getElementById('adventureNav');
     if (badge) { badge.hidden = !user(); badge.textContent = teacher() ? '✦ Adventure' : '✦ Level ' + (p && p.level || 1); }
     var status = document.getElementById('adventureRewardStatus');
-    if (status) { status.textContent = pending.length ? pending.length + ' practice reward' + (pending.length === 1 ? '' : 's') + ' waiting to sync' : lastAward;
+    var waiting = pending.filter(isReady).length;
+    if (status) { status.textContent = waiting ? waiting + ' practice reward' + (waiting === 1 ? '' : 's') + ' waiting to sync' : lastAward;
       status.hidden = !status.textContent; }
   }
   function accept(data, c) {
@@ -114,23 +115,25 @@
     await work;
     if (refreshPromise === work) refreshPromise = null;
   }
-  function reset() { generation++; pending = []; identity = ''; learner = ''; state = null; profileOwner = null; lastAward = ''; refreshPromise = null; selectedSubject = ''; acceptedSequence = 0; acceptedServerTime = 0; preferencePending = false; if (ui && ui.close) ui.close(); paint(); }
+  /* `keep`: the account is the same and only the child is not known yet. */
+  function reset(keep) { generation++; pending = keep === true ? ofThisAccount() : []; identity = ''; learner = ''; state = null; profileOwner = null; lastAward = ''; refreshPromise = null; selectedSubject = ''; acceptedSequence = 0; acceptedServerTime = 0; preferencePending = false; if (ui && ui.close) ui.close(); paint(); }
   function sync() {
     mount();
     var c = context(), next = key(c), host = document.getElementById('adventureHome'), bar = document.getElementById('adventureSubjectBar');
     if (host) host.hidden = !c && !teacher();
     if (bar) bar.hidden = !c || subjects().length < 2;
     if (!c) {
-      if (identity) reset();
+      if (identity) reset(true);
       if (teacher() && ui && mounted) state = { isTeacher: true, profile: { alias: 'Your learning community', companion: 'orbit', level: 1 }, quests: [], leaderboard: { entries: [], available: false } };
       paint(); return;
     }
     if (next === identity) { paint(); return; }
     /* The same child looking at another subject: the answers still being
        checked are theirs, whichever league is on screen. They used to be
-       thrown away here, rewards and all. Only another child, or another
-       account, empties the queue. */
-    if (learner !== learnerIdentity(c)) { generation++; pending = []; preferencePending = false; learner = learnerIdentity(c); }
+       thrown away here, rewards and all. A brother's or sister's wait under
+       their own name (`nextReady`) until that child is chosen again. Only
+       another account empties the queue. */
+    if (learner !== learnerIdentity(c)) { generation++; pending = ofThisAccount(); preferencePending = false; learner = learnerIdentity(c); }
     refreshPromise = null; state = null; profileOwner = null; lastAward = ''; identity = next; selectedSubject = c.subject; acceptedSequence = 0; acceptedServerTime = 0;
     if (ui && ui.close) ui.close();
     var select = document.getElementById('adventureSubject');
@@ -138,32 +141,38 @@
     refresh();
     drain();
   }
+  function ofThisAccount() { var u = user(); return pending.filter(function (p) { return u && p.context.uid === u.uid; }); }
+  // Is it the child on screen's? The context it was made in may be an earlier visit's.
+  function isReady(entry) { var now = context(entry.context.subject); return !!now && key(now) === key(entry.context); }
+  function done(entry) { pending = pending.filter(function (p) { return p !== entry; }); }
   async function drain() {
     if (draining) return;
     draining = true;
     try {
-      while (pending.length) {
-        var entry = pending[0];
-        if (!current(entry.context)) { pending.shift(); continue; }
+      for (;;) {
+        var entry = pending.find(isReady);
+        if (!entry) break;
+        var c = Object.assign({}, entry.context, { generation: generation });
         try {
-          var data = await request(Object.assign({ action: 'attempt' }, entry.body), entry.context);
-          if (pending[0] === entry) pending.shift();
-          if (!current(entry.context)) continue;
-          var oldBadges = state && state.profile ? (state.profile.badges || []).map(function (b) { return b.id; }) : [];
-          if (entry.context.subject === context().subject) accept(data, entry.context);
+          var data = await request(Object.assign({ action: 'attempt' }, entry.body), c);
+          done(entry);
+          if (!current(c)) continue;
+          // Nothing read before this (the first connection failed): nobody can say which badges are new.
+          var known = state && state.profile ? (state.profile.badges || []).map(function (b) { return b.id; }) : null;
+          if (c.subject === context().subject) accept(data, c);
           else await refresh();
           var award = data.award || {};
-          if (!current(entry.context)) continue;
+          if (!current(c)) continue;
           if (award.xp > 0) {
             var message = award.kind === 'correction' ? 'A comeback worth celebrating!' : 'Your practice paid off!';
             lastAward = '+' + award.xp + ' XP · ' + message;
-            var earned = (data.profile && data.profile.badges || []).filter(function (b) { return b.earned && oldBadges.indexOf(b.id) < 0; });
+            var earned = known ? (data.profile && data.profile.badges || []).filter(function (b) { return b.earned && known.indexOf(b.id) < 0; }) : [];
             if (ui) ui.celebrate({ xp: award.xp, message: message, badges: earned });
           } else if (award.reason && ['duplicate', 'already_rewarded'].indexOf(award.reason) < 0) lastAward = ({ not_verified: 'This question could not be verified for XP. Keep learning — your worksheet marks are saved.', practice_first: 'Comeback XP starts with a practice attempt recorded in your adventure.', keep_trying: 'Keep trying — comeback XP arrives when you correct the mistake.', daily_cap: 'Daily XP goal reached. Great work today!' })[award.reason] || 'Progress checked — keep exploring.';
           paint();
         } catch (e) {
-          if (!current(entry.context)) { if (pending[0] === entry) pending.shift(); continue; }
-          if (pending[0] === entry && (e.status === 400 || e.status === 422 || (e.status === 409 && e.code !== 'already_checking'))) pending.shift();
+          if (!current(c)) continue;                  // another child now: it waits under its own name
+          if (e.status === 400 || e.status === 422 || (e.status === 409 && e.code !== 'already_checking')) done(entry);
           state = Object.assign({}, state || {}, { loading: false, error: e.message }); paint(); break;
         }
       }
@@ -175,9 +184,10 @@
     return q;
   }
   function queue(item, answer, kind, c, questionImage) {
-    if (!c || !current(c)) return;
+    if (!c || !user() || c.uid !== user().uid) return;
     var q = questionText(item), a = String(answer || '').trim();
-    if (!q || !a || pending.length >= 60) return;
+    // A whole exam paper is over a hundred questions. The server checks 120 a day.
+    if (!q || !a || pending.filter(function (p) { return key(p.context) === key(c); }).length >= 200) return;
     var fingerprint = JSON.stringify([key(c), kind, q, a]);
     var picture = typeof questionImage === 'string' && questionImage.length <= 1400000 && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(questionImage) ? questionImage : '';
     if (pending.some(function (p) { return p.fingerprint === fingerprint && (p.body.questionImage || '') === picture; })) return;
@@ -205,7 +215,8 @@
     if (!c || !current(c)) return;
     var pictures = Object.create(null);
     (items || []).forEach(function (item) {
-      if (!item.marked || item.verdict === 'blank') return;
+      // "Treat blanks as wrong" marks an empty space: there is no answer in it to check.
+      if (!item.marked || item.verdict === 'blank' || item.blankWrong) return;
       var pageNum = Number(item.page);
       // Capture the student's current page now; never read another worksheet
       // later when a queued verification reaches the front of the queue.
@@ -251,23 +262,23 @@
         picture = await drawnPicture(drawn, printed);
       } catch (e) { picture = ''; }
       if (!picture && !String(answer || '').trim()) return;
-      if (picture && current(c)) queue(item, (String(answer || '').trim() + ' ' + DRAWN_ANSWER).trim(), 'correction', c, picture);
-      else if (current(c)) queue(item, answer, 'correction', c, '');
+      if (picture) queue(item, (String(answer || '').trim() + ' ' + DRAWN_ANSWER).trim(), 'correction', c, picture);
+      else queue(item, answer, 'correction', c, '');
       return;
     }
     try {
       if (typeof global.mistakeImageUrl === 'function' && typeof global.mbStoredPage === 'function') {
         var loading = (async function () {
           var url = await global.mistakeImageUrl(item);
-          if (!url || !current(c)) return '';
+          if (!url) return '';
           var source = await global.mbStoredPage(url);
-          return current(c) ? compressedPicture(source) : '';
+          return compressedPicture(source);
         })();
         picture = await Promise.race([loading, new Promise(function (resolve) { timer = setTimeout(function () { resolve(''); }, 8000); })]);
       }
     } catch (e) { /* Reward verification can still use the saved question text. */ }
     finally { clearTimeout(timer); }
-    if (current(c)) queue(item, answer, 'correction', c, picture);
+    queue(item, answer, 'correction', c, picture);     // (it waits if a brother or sister was chosen meanwhile)
   }
   async function action(name, payload) {
     if (name === 'leaderboard') { if (!teacher()) await refresh(); return; }

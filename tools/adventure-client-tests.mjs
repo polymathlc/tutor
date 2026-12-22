@@ -279,7 +279,45 @@ test('mistake diagrams are loaded from their stored image and cannot follow a si
   const checking = h.api.practice(task, 'It gains heat.', h.api.capture('math'));
   h.switchStudent(1); await until(() => h.last()?.profile?.learnerKey === learnerKey('parent', 'Ben'));
   stored.resolve({ width: 800, height: 1000, label: 'the old sibling’s mistake' }); await checking;
-  assert.equal(images.length, 0); assert.equal(h.calls.filter(c => c.body.action === 'attempt').length, 0);
+  assert.equal(h.calls.filter(c => c.body.action === 'attempt').length, 0, 'nothing is sent as the sister');
+  assert.doesNotMatch(h.nodes.get('adventureRewardStatus').textContent, /waiting/, 'nor shown as theirs');
+  // It waited under Alice's own name, with Alice's own picture (it used to be thrown away).
+  h.switchStudent(0); await until(() => h.calls.some(c => c.body.action === 'attempt'));
+  const sent = h.calls.find(c => c.body.action === 'attempt').body;
+  assert.equal(sent.studentIndex, 0); assert.equal(sent.learnerKey, learnerKey('parent', 'Alice')); assert.equal(images.length, 1); assert.match(sent.questionImage, /^data:image/);
+});
+
+const reply = (h, body, xp = 10) => ({ ...h.snapshot(body.studentIndex, body.subject, { xp }), award: { xp, kind: 'practice' } });
+const many = n => Array.from({ length: n }, (_, i) => ({ ...task, question: 'Why does ice number ' + (i + 1) + ' melt in a warm room?' }));
+test('rewards still being checked are finished when that child is chosen again', async () => {
+  const h = harness(); await h.ready(); const first = deferred(); let sent = 0;
+  h.handler = body => body.action !== 'attempt' ? h.snapshot(body.studentIndex, body.subject) : ++sent === 1 ? first.promise.then(() => reply(h, body)) : reply(h, body);
+  h.api.marked(many(3), h.api.capture('math')); await until(() => sent === 1);
+  h.switchStudent(1); await until(() => h.last()?.profile?.learnerKey === learnerKey('parent', 'Ben')); first.resolve(); await new Promise(r => setTimeout(r, 20));
+  assert.equal(sent, 1, 'none goes up while another child is on screen');
+  h.switchStudent(0); await until(() => new Set(h.calls.filter(c => c.body.action === 'attempt').map(c => c.body.question)).size === 3);
+  assert.ok(h.calls.filter(c => c.body.action === 'attempt').every(c => c.body.studentIndex === 0 && c.body.learnerKey === learnerKey('parent', 'Alice')));
+  // Another ACCOUNT never sends them.
+  const held = deferred(); h.handler = body => body.action !== 'attempt' ? h.snapshot(body.studentIndex, body.subject) : held.promise;
+  h.api.marked([{ ...task, question: 'Why does the last ice cube melt?' }], h.api.capture('math')); const n = h.calls.filter(c => c.body.action === 'attempt').length;
+  h.context.currentUser = h.user('other'); h.api.reset(); h.api.sync(); held.resolve(reply(h, { studentIndex: 0, subject: 'math' })); await new Promise(r => setTimeout(r, 20)); assert.ok(h.calls.filter(c => c.body.action === 'attempt').length <= n + 1);
+  assert.ok(!h.calls.some(c => c.body.action === 'attempt' && c.headers.Authorization === 'Bearer token:other'));
+});
+test('a whole exam paper waits, not its first sixty questions', async () => {
+  const h = harness(); await h.ready(); h.handler = body => body.action !== 'attempt' ? h.snapshot() : reply(h, body);
+  h.api.marked(many(120), h.api.capture('math')); await until(() => h.calls.filter(c => c.body.action === 'attempt').length === 120);
+});
+test('badges earned long ago are not new because the first connection failed', async () => {
+  const h = harness(); await h.ready(); h.handler = () => ({ status: 503, data: {} }); h.switchStudent(1); await until(() => h.last()?.error);
+  assert.ok(!h.last().profile);
+  h.handler = body => ({ ...h.snapshot(1, 'science', { xp: 900, completed: 40, corrected: 12, bestStreak: 5 }), award: { xp: 10, kind: 'practice' } });
+  h.api.marked([task], h.api.capture('science')); await until(() => h.celebrations.length === 1);
+  assert.deepEqual(h.celebrations[0].badges, []); assert.equal(h.celebrations[0].xp, 10);
+});
+test('a blank counted as wrong is no answer, so it is not sent to be checked', async () => {
+  const h = harness(); await h.ready(); h.handler = body => body.action !== 'attempt' ? h.snapshot() : reply(h, body);
+  h.api.marked([{ ...task, blankWrong: true, studentAnswer: '(left blank)' }, { ...task, question: 'Why does water boil in a hot pan?' }], h.api.capture('math'));
+  await until(() => h.celebrations.length === 1); assert.deepEqual(h.calls.filter(c => c.body.action === 'attempt').map(c => c.body.question), ['Why does water boil in a hot pan?']);
 });
 
 test('a saved mistake diagram accompanies its correction when the learner stays active', async () => {
