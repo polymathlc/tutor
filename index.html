@@ -41928,7 +41928,11 @@ function lessonTeacher() { return lessonAdmin() && !!currentDocId && !wsMeta.ass
 // The worksheet a video belongs to: the teacher's own, which a copy names as
 // its assignment — the two share one id.
 function lessonOwnerId() { return wsMeta.assignmentId || currentDocId || ''; }
-function lessonBusy() { return !!lessonCapture || !!(lessonPending && lessonAdmin() && currentUser.uid === lessonPending.uid); }
+// One only OFFERED again (`lessonWaitingOffer`) is safe on this device: it holds up
+// neither closing the page nor practising as a pupil, unless it is on its way up.
+function lessonBusy() {
+  return !!lessonCapture || !!(lessonPending && lessonAdmin() && currentUser.uid === lessonPending.uid && (!lessonPending.found || lessonPending.saving));
+}
 function lessonPictureState() {
   return annotations.filter(annPastePic).map(function (a) { return [a.id, a.page, a.x, a.y, a.w, a.h, a.src]; });
 }
@@ -42133,8 +42137,10 @@ async function lessonWaitingOffer() {
 /* 🙋 A TALK WITH ONE PUPIL IS NEVER PART OF A LESSON. Asked by consult.js before
    the teacher joins a call, and by consult-answer.js before an answer is
    recorded: a recording under way is stopped and saved, and the microphone is
-   let go. `why` is what the teacher is told. */
+   let go. The teacher's own live tutor ends too, or it would listen to the pupil
+   and talk into the call. `why` is what the teacher is told. */
 async function lessonInterrupt(why) {
+  if (liveActive()) stopLiveTutor();
   if ($('lessonModal').classList.contains('open')) lessonCloseModal();
   var c = lessonCapture;
   if (!c) return false;
@@ -46011,6 +46017,8 @@ function dialogClose(m) {
   else if (m.id === 'qpModal') qpClose();
   else if (m.id === 'cropModal') $('cropCancel').click();
   else if (m.id === 'lsModal') m.querySelector('.lsClose').click();
+  // These are not shut by a class (`DIALOG_WHILE_THERE`), or have work running behind them (`.lpBack`).
+  else if (m.matches('.lpBack, ' + DIALOG_WHILE_THERE)) m.querySelector('.lpX, .caClose, .pwa-sheet-actions button').click();
   else m.classList.remove('open');
 }
 function dialogDress(m) {
