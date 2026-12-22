@@ -9,3 +9,8 @@ const go = marked => async lab => {
 export const shelfAfterWriting = go(false);
 export const shelfAfterMarking = go(true);
 export const shelfAfterWritingAgain = go(false);
+/* The same steps with the save waited for: this shows the cause, and passes today. */
+export async function shelfWhenTheSaveIsWaitedFor(lab) {
+  const { page } = await open(lab, { pages: 3, inkOn: [1] }); await lab.write(page, 1, [[80, 420], [200, 425], [300, 420]]); await lab.until(page, () => /Saved/.test(document.getElementById('saveBtn').textContent), null, 9000); await lab.wait(1200); await lab.write(page, 1, [[80, 520], [200, 525], [300, 520]]);
+  await page.evaluate(async () => { await performSave(true); }); await page.click('#backBtn'); await lab.wait(4000); lab.ok('on the shelf', (await page.evaluate(() => worksheets.length)) === 1); clean(lab, page);
+}
