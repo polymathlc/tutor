@@ -669,6 +669,13 @@
     S.sendMsg = ''; S.sendBad = false; S.editing = '';
     S.lastFocus = doc().activeElement;
     var back = ensureHost();
+    // The line typed for one paper's email is not the next paper's.
+    if (S.docId !== S.opts.docId) {
+      var line = back.querySelector('.lsMsg');
+      if (line) line.value = '';
+      S.showText = '';
+    }
+    S.docId = S.opts.docId;
     var account = String(S.opts.account || '');
     if (account !== S.account) {
       // Another person on this device: nothing typed or shown for the last one stays.
@@ -712,7 +719,8 @@
     (ids || []).forEach(function (id) {
       var k = jobKey(id);
       if (S.jobs[k] && (S.jobs[k].state === 'waiting' || S.jobs[k].state === 'working')) return;
-      S.jobs[k] = { id: id, docId: S.opts.docId, state: 'waiting', words: 'Waiting its turn…', error: '', at: Date.now() };
+      // The job keeps the paper it is about: another one may be open by its turn.
+      S.jobs[k] = { id: id, docId: S.opts.docId, opts: S.opts, state: 'waiting', words: 'Waiting its turn…', error: '', at: Date.now() };
       S.queue.push(k);
     });
     paint();
@@ -733,8 +741,8 @@
     }
   }
   async function runJob(job) {
-    var o = S.opts || {};
     var sameSheet = function () { return S.opts && S.opts.docId === job.docId; };
+    var o = (sameSheet() ? S.opts : job.opts) || {};
     var v = (o.videos || []).find(function (x) { return x && x.id === job.id; });
     if (!v) { job.state = 'error'; job.error = 'That video is no longer on the worksheet.'; return; }
     var list = orderVideos(o.videos || []);
@@ -754,7 +762,7 @@
         return;
       }
       var note = { v: 1, text: out.text, at: Date.now(), ms: Number(v.lessonRecording.duration) || 0 };
-      await saveNote(job.docId, job.id, note);
+      await saveNote(job.docId, job.id, note, o);
       job.state = 'done'; job.words = 'Written.';
     } catch (e) {
       job.state = 'error';
@@ -770,8 +778,8 @@
     if (job.ctrl) { try { job.ctrl.abort(); } catch (e) {} }
     paint();
   }
-  async function saveNote(docId, id, note) {
-    var o = S.opts || {};
+  async function saveNote(docId, id, note, opts) {
+    var o = opts || S.opts || {};
     if (!isTeacher()) throw new Error('Only the teacher saves the summary.');
     if (typeof o.save !== 'function') throw new Error('The summary cannot be saved here.');
     var saved = await o.save(docId, function (map) {
@@ -810,6 +818,9 @@
       var r = await o.send({ worksheetId: o.sendWs || o.docId, to: parsed.emails, message: isTeacher() && msgBox ? str(msgBox.value, NOTE_MSG_MAX) : '' });
       if (r && r.ok) {
         S.sendBad = false;
+        // It was for this family: the next email starts without it.
+        var sent = doc().querySelector('#lsModal .lsMsg');
+        if (sent && msgBox && sent.value === msgBox.value && S.opts && S.opts.docId === o.docId) sent.value = '';
         S.sendMsg = '📧 Sent to ' + parsed.emails.join(', ') + '.' + (r.skipped ? ' (' + r.skipped + ' question' + (r.skipped === 1 ? '' : 's') + ' not written up yet were listed with their links only.)' : '');
       } else {
         S.sendBad = true;
