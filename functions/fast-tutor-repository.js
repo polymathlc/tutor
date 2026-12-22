@@ -39,7 +39,9 @@ function createTeachRepository(db) {
       ceiling, worksheetGuidance, level: normalizeLevel(a?.level) || normalizeLevel(w.level), studentLevel: normalizeLevel(student?.level), subject: clip(a?.subject || w.subject, 40), pageCount: Number(w.pageCount) || 0,
       assignmentId: w.assignmentId || '', locked: Boolean(a?.guidanceLocked), storagePath: clip(a?.storagePath || w.storagePath, 1000),
       keyPath: clip(a?.keyPath || w.keyPath || savedBody.key?.path, 1000), keyPages,
-      keyRows: rows.slice(0, 400), bodyPath: clip(w.bodyPath, 1000),
+      keyRows: rows.slice(0, 400), // Each save of a big worksheet writes a new body file. The name of the file is not the lesson:
+      // hashing it would throw the prepared teaching away every few seconds.
+      bodyPath: clip(w.bodyPath, 1000).replace(/\.body\.[^./]+\.json$/, '.body.json'),
       // Assignment writes are teacher-owned. createdAt changes when it is
       // republished; hashing its entire teaching metadata invalidates old packs.
       assignmentRevision: a ? hash(JSON.stringify({ guidance: a.guidance, keyRows: a.keyRows || [], keyPages: a.keyPages || [], keyPath: a.keyPath || '', createdAt: a.createdAt || null, updatedAt: a.updatedAt || null })) : ''
