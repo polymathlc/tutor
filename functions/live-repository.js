@@ -32,14 +32,20 @@ function createRepository(db) {
     const ownerRef = limits.doc(ownerKey);
     const day = dayKey(now);
     const seconds = liveDuration(policy);
+    /* The document every start in the centre would write to. It is only read
+       when a centre-wide cap is on: with the caps off it did nothing but make a
+       class that starts together queue for it. The centre's own count is still
+       there, one per account (`day` and `starts` on each owner's record). */
+    const shared = capOn(policy.concurrent) || capOn(policy.globalStartsPerDay);
+    let replaced = null;
     const lease = {
       id, uid, ownerKey, worksheetId, sessionId: null,
       createdAt: now, expiresAt: now + seconds * 1000,
-      cleanupAt: now + 60000
+      cleanupAt: now + 60000, slot: shared
     };
     await db.runTransaction(async tx => {
       const [worksheet, owner, global, profile] = await Promise.all([
-        tx.get(db.collection('tutorWorksheets').doc(worksheetId)), tx.get(ownerRef), tx.get(globalRef), tx.get(db.collection('studentProfiles').doc(uid))
+        tx.get(db.collection('tutorWorksheets').doc(worksheetId)), tx.get(ownerRef), shared ? tx.get(globalRef) : null, tx.get(db.collection('studentProfiles').doc(uid))
       ]);
       if (!worksheet.exists || worksheet.data().ownerUid !== uid) {
         throw new LiveError(403, 'worksheet_not_owned', 'Open one of your saved worksheets before starting a live lesson.');
@@ -56,27 +62,24 @@ function createRepository(db) {
       // selected saved profile influence the provider's system instructions.
       lease.teachingContext = { worksheetLevel: normalizeLevel(assignment?.level) || normalizeLevel(savedWorksheet.level), studentLevel: normalizeLevel(students[studentIndex]?.level) };
       const ownerData = owner.data() || {};
-      const globalData = global.data() || {};
-      /* ONE STALE RULE FOR BOTH LOCKS. A reservation older than a whole
+      const globalData = global?.data() || {};
+      /* THE STALE RULE FOR THE SHARED SLOTS. A reservation older than a whole
          lesson plus a minute cannot be a lesson still running — it is a
          release that never landed. */
       const staleBefore = now - (seconds * 1000 + 60000);
-      /* THE ACCOUNT'S OWN LOCK LETS GO OF ITSELF TOO, and until v1.33.0 it
-         did not. `currentLease` is cleared by `release`, so a tab closed
-         mid-lesson, a dropped network or a failed close left it set — and
-         then EVERY later start on that account was refused with "a live
-         lesson is already open", for ever, about a lesson that ended days
-         ago. That is the concurrency slot's own fault (v1.32.0) wearing a
-         per-account hat, and it is the one limit a student could hit that
-         would never come back on its own.
+      /* 🔁 THE ACCOUNT'S OWN LOCK GOES TO THE NEWEST START. It used to refuse a
+         second lesson for as long as the first could still be running, an hour.
+         But the lock is only given back by a stop that arrives, and one that does
+         not (no Wi-Fi, a killed tab, a sign-in that ran out) left the pupil told
+         to end a lesson they could not see. So the new lesson takes the lock and
+         the old one is handed back as `replaced`, for the caller to close.
 
-         `leaseAt` is the moment it was taken. A lock with NO `leaseAt` is
-         one written before this shipped and is let go, exactly as a legacy
-         `active[key] = true` is: the alternative strands those accounts
-         permanently, where this costs at most one double-billed lesson,
-         once, for an account that really was live at the deploy. */
-      if (ownerData.currentLease && Number(ownerData.leaseAt) > staleBefore) {
-        throw new LiveError(409, 'lesson_already_active', 'A live lesson is already open on this account. End it before starting another.');
+         `superseded` is for a start still on its way when it is overtaken: its
+         `activate` is refused, and it then closes the call it has just made. */
+      replaced = null;
+      if (ownerData.currentLease) {
+        const old = await tx.get(sessions.doc(ownerData.currentLease));
+        if (old.exists) replaced = old.data();
       }
       const starts = ownerData.day === day ? Number(ownerData.starts || 0) : 0;
       /* The count is KEPT whether or not it is capped — it is what the
@@ -99,6 +102,7 @@ function createRepository(db) {
       Object.keys(globalData.active || {}).forEach(key => {
         if (Number(globalData.active[key]) > staleBefore) active[key] = globalData.active[key];
       });
+      if (replaced) delete active[replaced.id];   // the lesson this one takes over is not a second one
       const globalStarts = globalData.day === day ? Number(globalData.starts || 0) : 0;
       /* TWO REFUSALS, NEVER ONE SENTENCE FOR BOTH. "Twenty lessons are
          running right now" comes back in minutes and "the centre has used
@@ -115,17 +119,18 @@ function createRepository(db) {
       }
       active[id] = now;
       tx.set(ownerRef, { day, starts: starts + 1, currentLease: id, leaseAt: now });
-      tx.set(globalRef, { day, starts: globalStarts + 1, active });
+      if (shared) tx.set(globalRef, { day, starts: globalStarts + 1, active });
+      if (replaced) tx.update(sessions.doc(replaced.id), { cleanupAt: now, superseded: true });
       tx.set(sessions.doc(id), lease);
     });
-    return lease;
+    return { ...lease, replaced };
   }
 
   async function activate(lease, sessionId) {
     await db.runTransaction(async tx => {
       const ref = sessions.doc(lease.id);
       const snap = await tx.get(ref);
-      if (!snap.exists) throw new Error('Live reservation expired.');
+      if (!snap.exists || snap.data().superseded) throw new LiveError(409, 'lesson_moved', 'Your live lesson was started again somewhere else.');
       tx.update(ref, { sessionId, cleanupAt: lease.expiresAt });
     });
   }
@@ -133,19 +138,41 @@ function createRepository(db) {
   async function recover(lease) {
     // Keep the provider ID discoverable if activation failed after the paid
     // call was created. Do not postpone the expiry of the original lease.
-    await sessions.doc(lease.id).set({ ...lease, cleanupAt: Date.now() });
+    const { replaced, ...record } = lease;
+    await sessions.doc(lease.id).set({ ...record, cleanupAt: Date.now() });
+  }
+
+  /* The voice service did not confirm that this session closed. The lock goes
+     back at once; the record stays, due now and then a little later after each
+     further failure (up to an hour), so that one call that will not close cannot
+     keep the clean-up from the ones behind it. It is never given up. */
+  async function retire(lease, now) {
+    await db.runTransaction(async tx => {
+      const ownerRef = limits.doc(lease.ownerKey), sessionRef = sessions.doc(lease.id);
+      const [owner, current, global] = await Promise.all([tx.get(ownerRef), tx.get(sessionRef), lease.slot === false ? null : tx.get(globalRef)]);
+      const ownerData = owner.data() || {};
+      if (ownerData.currentLease === lease.id) tx.set(ownerRef, { ...ownerData, currentLease: null, leaseAt: null });
+      if (global?.data()?.active?.[lease.id]) {
+        const active = { ...global.data().active };
+        delete active[lease.id];
+        tx.set(globalRef, { ...global.data(), active });
+      }
+      if (!current.exists) return;
+      const failed = Number(current.data().closeFailed) || 0;
+      tx.update(sessionRef, { sessionId: lease.sessionId, closeFailed: failed + 1, cleanupAt: now + Math.min(failed, 60) * 60000 });
+    });
   }
 
   async function release(lease) {
     await db.runTransaction(async tx => {
       const ownerRef = limits.doc(lease.ownerKey);
       const sessionRef = sessions.doc(lease.id);
-      const [owner, global, current] = await Promise.all([tx.get(ownerRef), tx.get(globalRef), tx.get(sessionRef)]);
+      const [owner, global, current] = await Promise.all([tx.get(ownerRef), lease.slot === false ? null : tx.get(globalRef), tx.get(sessionRef)]);
       // A sweeper may have read a pending reservation just before creation
       // finished. Never delete its newly activated, still-paid session.
       if (!lease.sessionId && current.data()?.sessionId) return;
       const ownerData = owner.data() || {};
-      const globalData = global.data() || {};
+      const globalData = global?.data() || {};
       const active = { ...(globalData.active || {}) };
       delete active[lease.id];
       /* A START THAT NEVER BECAME A CALL IS NOT A LESSON USED. The day's
@@ -172,7 +199,7 @@ function createRepository(db) {
           starts: Math.max(0, Number(ownerData.starts || 0) - (refund ? 1 : 0))
         });
       }
-      if (global.exists) tx.set(globalRef, { ...globalData, active });
+      if (global?.exists) tx.set(globalRef, { ...globalData, active });
       tx.delete(sessionRef);
     });
   }
@@ -180,18 +207,30 @@ function createRepository(db) {
   async function find(uid, sessionId) {
     const owner = await limits.doc(userKey(uid)).get();
     const id = owner.data()?.currentLease;
-    if (!id) return null;
-    const snap = await sessions.doc(id).get();
-    const lease = snap.data();
-    return lease?.uid === uid && lease.sessionId === sessionId ? lease : null;
+    if (id) {
+      const lease = (await sessions.doc(id).get()).data();
+      if (lease?.uid === uid && lease.sessionId === sessionId) return lease;
+    }
+    // A lesson that a newer one took over, or whose first close was not
+    // confirmed, no longer holds the lock but is still this pupil's to end.
+    const rest = await sessions.where('sessionId', '==', sessionId).limit(5).get();
+    return rest.docs.map(doc => doc.data()).find(lease => lease.uid === uid) || null;
   }
 
-  async function expired(now) {
-    const snap = await sessions.where('cleanupAt', '<=', now).limit(40).get();
+  // Whether this account's lock belongs to a different, newer lesson.
+  async function movedOn(uid, sessionId) {
+    const id = (await limits.doc(userKey(uid)).get()).data()?.currentLease;
+    if (!id) return false;
+    const lease = (await sessions.doc(id).get()).data();
+    return !!lease && lease.sessionId !== sessionId;
+  }
+
+  async function expired(now, limit = 40) {
+    const snap = await sessions.where('cleanupAt', '<=', now).limit(limit).get();
     return snap.docs.map(doc => doc.data());
   }
 
-  return { reserve, activate, recover, release, find, expired, checkCentreStudent };
+  return { reserve, activate, recover, retire, release, find, movedOn, expired, checkCentreStudent };
 }
 
 module.exports = { createRepository, dayKey, userKey, SESSION_COLLECTION, LIMIT_COLLECTION };

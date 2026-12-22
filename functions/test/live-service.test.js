@@ -17,6 +17,8 @@ function harness(overrides = {}) {
       async recover(...args) { calls.push(['recover', ...args]); },
       async release(...args) { calls.push(['release', ...args]); },
       async find(...args) { calls.push(['find', ...args]); return { ...lease, sessionId: 'live-opaque-1' }; },
+      async retire(...args) { calls.push(['retire', ...args]); },
+      async movedOn() { return false; },
       async expired() { return []; }
     },
     provider: {
@@ -62,7 +64,7 @@ test('valid start authenticates before reserving and sends only fixed server con
   assert.equal(result.headers['Cache-Control'], 'no-store');
 });
 
-for (const origin of ['https://evil.example', 'https://polymathlc.github.io.evil.example', 'null', undefined]) {
+for (const origin of ['https://evil.example', 'https://polymathlc.github.io.evil.example', 'https://polymathlc.com.sg.evil.example', 'http://polymathlc.com.sg', 'https://evil.polymathlc.com.sg', 'https://polymathlc.com.sg:8443', 'null', undefined]) {
   test(`rejects untrusted origin ${origin} before contacting dependencies`, async () => {
     const h = harness(); const result = await h.request(undefined, { headers: { origin } });
     assert.equal(result.statusCode, 403); assert.deepEqual(h.calls, []);
@@ -213,7 +215,9 @@ test('disconnecting during creation closes the paid session instead of leaving i
 
 test('stop only closes a session returned by ownership lookup and is idempotent otherwise', async () => {
   const h = harness();
-  assert.equal((await h.request({ action: 'stop', sessionId: 'live-opaque-1' })).statusCode, 200);
+  const ended = await h.request({ action: 'stop', sessionId: 'live-opaque-1' });
+  assert.equal(ended.statusCode, 200);
+  assert.deepEqual(ended.body, { stopped: true });
   assert.deepEqual(h.calls.slice(-3).map(call => call[0]), ['find', 'close', 'release']);
   assert.deepEqual(h.calls.find(call => call[0] === 'find'), ['find', 'child', 'live-opaque-1']);
   const stranger = harness({ repository: { async find() { return null; } } });
@@ -221,11 +225,80 @@ test('stop only closes a session returned by ownership lookup and is idempotent 
   assert.ok(!stranger.calls.some(call => call[0] === 'close'));
 });
 
-test('failed stop retains the lease so the server sweeper can retry', async () => {
+/* The lock used to be kept until the voice service confirmed, which refused the
+   pupil's next lesson for an hour. Only the RECORD is kept now, to close again. */
+test('a stop the voice service does not confirm frees the account and keeps the call to close again', async () => {
   const h = harness({ provider: { async close() { throw new Error('network failure'); } } });
-  assert.equal((await h.request({ action: 'stop', sessionId: 'live-opaque-1' })).statusCode, 503);
+  const r = await h.request({ action: 'stop', sessionId: 'live-opaque-1' });
+  assert.equal(r.statusCode, 200);
+  assert.deepEqual(r.body, { stopped: false }, 'the page is told to ask again');
   assert.ok(!h.calls.some(call => call[0] === 'release'));
+  assert.equal(h.calls.find(call => call[0] === 'retire')[1].sessionId, 'live-opaque-1');
 });
+
+test('a stop says when the account has moved on to a newer lesson', async () => {
+  const h = harness({ repository: { async movedOn(uid, id) { assert.deepEqual([uid, id], ['child', 'live-opaque-1']); return true; } } });
+  assert.deepEqual((await h.request({ action: 'stop', sessionId: 'live-opaque-1' })).body, { stopped: true, moved: true });
+});
+
+test('a new start closes the account\'s old call before it pays for another', async () => {
+  const old = { id: 'lease-0', uid: 'child', sessionId: 'old-call' };
+  const h = harness({ repository: { async reserve() { return { id: 'lease-1', uid: 'child', expiresAt: 601000, sessionId: null, replaced: old }; } } });
+  const r = await h.request();
+  assert.equal(r.statusCode, 200);
+  assert.deepEqual(h.calls.map(call => call[0]).filter(name => !['auth', 'appCheck'].includes(name)), ['close', 'release', 'create', 'activate']);
+  assert.equal(h.calls.find(call => call[0] === 'close')[1], 'old-call');
+  assert.equal(h.calls.find(call => call[0] === 'release')[1].id, 'lease-0');
+});
+
+test('an old call that will not close is kept for later and does not refuse the new lesson', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const old = { id: 'lease-0', uid: 'child', sessionId: 'old-call' };
+  let fail;
+  const h = harness({ repository: { async reserve() { return { id: 'lease-1', uid: 'child', expiresAt: 601000, sessionId: null, replaced: old }; } },
+    provider: { close: () => new Promise((_, reject) => { fail = () => reject(new Error('no answer')); }) } });
+  let done = false;
+  const pending = h.request().then(r => { done = true; return r; });
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+  assert.ok(!h.calls.some(call => call[0] === 'create'), 'it waits for the old call first');
+  t.mock.timers.tick(4000);
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+  assert.ok(h.calls.some(call => call[0] === 'create'), 'but only so long');
+  t.mock.timers.tick(1000);
+  assert.equal((await pending).statusCode, 200); assert.ok(done);
+  fail(); await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.calls.find(call => call[0] === 'retire')[1].id, 'lease-0');
+});
+
+test('a start overtaken on its way closes the call it made and says the lesson moved', async () => {
+  const h = harness({ repository: { async activate() { throw new LiveError(409, 'lesson_moved', 'Your live lesson was started again somewhere else.'); } } });
+  const r = await h.request();
+  assert.equal(r.statusCode, 409); assert.equal(r.body.error.code, 'lesson_moved');
+  assert.deepEqual(h.calls.filter(call => ['close', 'release'].includes(call[0])).map(call => call[0]), ['close', 'release']);
+});
+
+/* The scheduled clean-up is not deployed, so other people's requests do it. */
+test('a start closes a few abandoned calls beside itself, and their faults are not its own', async () => {
+  let asked = [];
+  const h = harness({ repository: { async expired(at, limit) { asked.push([at, limit]); return [{ id: 'a', sessionId: 'left-a' }, { id: 'b', sessionId: 'left-b' }]; } },
+    provider: { async close(id) { if (id === 'left-b') throw new Error('offline'); } } });
+  assert.equal((await h.request()).statusCode, 200);
+  assert.deepEqual(asked, [[1000, 5]]);
+  assert.deepEqual(h.calls.filter(call => call[0] === 'release').map(call => call[1].id), ['a']);
+  assert.deepEqual(h.calls.filter(call => call[0] === 'retire').map(call => call[1].id), ['b']);
+  await h.request();
+  assert.equal(asked.length, 1, 'a class starting together looks once, not thirty times');
+  const broken = harness({ repository: { async expired() { throw new Error('no index'); } } });
+  assert.equal((await broken.request()).statusCode, 200);
+});
+
+for (const origin of ['https://polymathlc.github.io', 'https://polymathlc.com.sg', 'https://www.polymathlc.com.sg']) {
+  test('a lesson can be started from ' + origin, async () => {
+    const r = await harness().request(undefined, { headers: { origin } });
+    assert.equal(r.statusCode, 200);
+    assert.equal(r.headers['Access-Control-Allow-Origin'], origin);
+  });
+}
 
 test('server cleanup closes expired calls even without the browser and leaves failures for retry', async () => {
   const h = harness({ repository: { async expired() { return [{ id: 'a', sessionId: 'expired-a' }, { id: 'b', sessionId: 'failed-b' }, { id: 'c', sessionId: null }]; } }, provider: { async close(id) { if (id === 'failed-b') throw new Error('offline'); } } });

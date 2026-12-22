@@ -140,7 +140,8 @@ test('somebody else\'s worksheet reads as missing; a withdrawn paper has nothing
     'tutorWorksheets/C1': { ownerUid: 'kid', assignmentId: 'GONE' },
     'tutorWorksheets/C2': { ownerUid: 'kid', assignmentId: 'OFF' },
     'tutorAssignments/OFF': { ...teacherSheet(), active: false },
-    'tutorWorksheets/S2': teacherSheet({ ownerUid: 'kid', videoNotes: {} })
+    'tutorWorksheets/S2': { ownerUid: 'kid', assignmentId: 'BLANK' },
+    'tutorAssignments/BLANK': { ...teacherSheet({ videoNotes: {} }), active: true }
   });
   await assert.rejects(s.repository.send(kidUser, { worksheetId: 'S1', to: ['a@b.co'], message: '' }, time, false), e => e.code === 'not_found');
   await assert.rejects(s.repository.send(kidUser, { worksheetId: 'NOPE', to: ['a@b.co'], message: '' }, time, false), e => e.code === 'not_found');
@@ -150,8 +151,27 @@ test('somebody else\'s worksheet reads as missing; a withdrawn paper has nothing
   assert.equal([...s.records.keys()].filter(k => k.startsWith(MAIL_COLLECTION)).length, 0, 'no mail on any refusal');
 });
 
+/* A pupil can write anything into their own worksheet, and this email carries
+   the teacher's name to any address: nothing of theirs may reach it. */
+test('a student cannot put words of their own into the email', async () => {
+  const mine = teacherSheet({ ownerUid: 'kid', name: 'BUY NOW spam.example', videoNotes: { vA: { text: 'Click spam.example' } } });
+  const s = store({
+    'tutorWorksheets/OWN': mine,
+    'tutorWorksheets/COPY': { ...mine, assignmentId: 'S1', level: 'spam', subject: 'spam' },
+    'tutorWorksheets/ODD': { ...mine, assignmentId: 'NOFLAG' },
+    'tutorAssignments/S1': { ...teacherSheet({ name: '' }), active: true },
+    'tutorAssignments/NOFLAG': teacherSheet()
+  });
+  await assert.rejects(s.repository.send(kidUser, { worksheetId: 'OWN', to: ['a@b.co'], message: '' }, time, false), e => e.code === 'not_set_paper' && e.status === 403);
+  await assert.rejects(s.repository.send(kidUser, { worksheetId: 'ODD', to: ['a@b.co'], message: '' }, time, false), e => e.code === 'no_videos');
+  await s.repository.send(kidUser, { worksheetId: 'COPY', to: ['a@b.co'], message: '' }, time, false);
+  const mail = JSON.stringify(s.records.get(MAIL_COLLECTION + '/summary_kid_' + time));
+  assert.match(mail, /Find 1 unit\./);
+  assert.doesNotMatch(mail, /spam/i);
+});
+
 test('a student is held to the gap and the daily ceiling; the day turns over in Singapore', async () => {
-  const s = store({ 'tutorWorksheets/S2': teacherSheet({ ownerUid: 'kid' }) });
+  const s = store({ 'tutorWorksheets/S2': { ownerUid: 'kid', assignmentId: 'S1' }, 'tutorAssignments/S1': { ...teacherSheet(), active: true } });
   const body = { worksheetId: 'S2', to: ['a@b.co'], message: '' };
   await s.repository.send(kidUser, body, time, false);
   await assert.rejects(s.repository.send(kidUser, body, time + 1000, false), e => e.code === 'too_soon');

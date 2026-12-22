@@ -27,8 +27,8 @@ function database() {
       return {
         doc: id => doc(`${name}/${id}`),
         where(field, op, bound) {
-          assert.equal(op, '<=');
-          return { limit: n => ({ async get() { return { docs: [...data.entries()].filter(([path, value]) => path.startsWith(`${name}/`) && value[field] <= bound).slice(0, n).map(([, value]) => ({ data: () => structuredClone(value) })) }; } }) };
+          assert.ok(op === '<=' || op === '==', op);
+          return { limit: n => ({ async get() { return { docs: [...data.entries()].filter(([path, value]) => path.startsWith(`${name}/`) && (op === '==' ? value[field] === bound : value[field] <= bound)).slice(0, n).map(([, value]) => ({ data: () => structuredClone(value) })) }; } }) };
         }
       };
     },
@@ -107,11 +107,19 @@ test('invalid saved assignment references cannot reserve a voice call', async ()
   assert.equal(db.data.size, 1);
 });
 
-test('two concurrent starts for the same account cannot allocate two paid calls', async () => {
+/* The newest start wins, and still only ONE of the two may become a paid call:
+   the overtaken one is refused at `activate`, where its caller closes it. */
+test('two concurrent starts for the same account can only ever activate one paid call', async () => {
   const { db, repo, now } = setup();
-  const results = await Promise.allSettled([repo.reserve('child', 'sheet', now, LIMITS), repo.reserve('child', 'sheet', now, LIMITS)]);
-  assert.equal(results.filter(result => result.status === 'fulfilled').length, 1);
-  assert.equal(results.find(result => result.status === 'rejected').reason.status, 409);
+  const [first, second] = await Promise.all([repo.reserve('child', 'sheet', now, LIMITS), repo.reserve('child', 'sheet', now, LIMITS)]);
+  assert.equal(first.replaced, null);
+  assert.equal(second.replaced.id, first.id);
+  assert.equal(second.replaced.sessionId, null, 'the first had no call yet');
+  await assert.rejects(repo.activate(first, 'too-late'), error => error.code === 'lesson_moved' && error.status === 409);
+  await repo.activate(second, 'the-one');
+  assert.equal(db.data.get(`${LIMIT_COLLECTION}/${userKey('child')}`).currentLease, second.id);
+  await repo.release(second.replaced);
+  await assert.rejects(repo.activate(first, 'too-late'), error => error.code === 'lesson_moved', 'nor once its record has been cleared away');
   assert.equal([...db.data.keys()].filter(path => path.startsWith(`${SESSION_COLLECTION}/`)).length, 1);
 });
 
@@ -137,7 +145,6 @@ test('a delayed release cannot unlock or delete a newer lesson', async () => {
   const second = await repo.reserve('child', 'sheet', now + 1000, LIMITS);
   await repo.release(first);
   assert.equal(db.data.get(`${LIMIT_COLLECTION}/${userKey('child')}`).currentLease, second.id);
-  assert.deepEqual(Object.keys(db.data.get(`${LIMIT_COLLECTION}/_global`).active), [second.id]);
   assert.ok(db.data.has(`${SESSION_COLLECTION}/${second.id}`));
 });
 
@@ -252,17 +259,81 @@ test('an account lock left behind by a closed tab is let go', async () => {
   }
 });
 
-test('…but a lesson that really is open still refuses a second one', async () => {
+/* 🔁 This used to pin the REFUSAL of a second lesson. The lock is only given
+   back by a stop that arrives, so a dropped Wi-Fi or a killed tab refused the
+   pupil for an hour over a lesson they could not see. The newest start wins now,
+   and the old session is handed back to be closed. */
+test('a lesson that is still open is taken over, and handed back to be closed', async () => {
   const { db, repo, now } = setup();
   const first = await repo.reserve('child', 'sheet', now, LIMITS);
-  assert.equal(db.data.get(`${LIMIT_COLLECTION}/${userKey('child')}`).leaseAt, now,
-    'a lock with no time on it can never be told from an abandoned one');
-  await assert.rejects(repo.reserve('child', 'sheet', now + 60000, LIMITS),
-    error => error.code === 'lesson_already_active');
-  await repo.release(first);
-  assert.equal(db.data.get(`${LIMIT_COLLECTION}/${userKey('child')}`).currentLease, null,
-    'release frees the lock itself — the stale rule is the net under it, not the way out');
-  assert.ok((await repo.reserve('child', 'sheet', now + 61000, LIMITS)).id, 'and it frees on release');
+  await repo.activate(first, 'old-call');
+  const second = await repo.reserve('child', 'sheet', now + 60000, LIMITS);
+  assert.equal(second.replaced.id, first.id);
+  assert.equal(second.replaced.sessionId, 'old-call', 'the caller can close the paid call');
+  assert.equal(db.data.get(`${LIMIT_COLLECTION}/${userKey('child')}`).currentLease, second.id);
+  assert.deepEqual((await repo.expired(now + 60000)).map(lease => lease.id), [first.id], 'and it is due for closing whatever happens to that caller');
+  assert.ok(!('replaced' in db.data.get(`${SESSION_COLLECTION}/${second.id}`)));
+  assert.equal(await repo.movedOn('child', 'old-call'), true);
+  assert.equal((await repo.find('child', 'old-call')).id, first.id, 'the old page may still end its own call');
+  assert.equal(await repo.find('other-child', 'old-call'), null);
+  await repo.release({ ...first, sessionId: 'old-call' });
+  assert.equal(db.data.get(`${LIMIT_COLLECTION}/${userKey('child')}`).currentLease, second.id, 'which never unlocks the new one');
+  await repo.activate(second, 'new-call');
+  assert.equal(await repo.movedOn('child', 'new-call'), false);
+  await repo.release(second);
+  assert.equal(db.data.get(`${LIMIT_COLLECTION}/${userKey('child')}`).currentLease, second.id, 'a pending copy cannot end a running call');
+  await repo.release({ ...second, sessionId: 'new-call' });
+  assert.equal(db.data.get(`${LIMIT_COLLECTION}/${userKey('child')}`).currentLease, null);
+  assert.equal(await repo.movedOn('child', 'new-call'), false);
+});
+
+test('a refused start takes nothing over', async () => {
+  const { db, repo, now } = setup();
+  const first = await repo.reserve('child', 'sheet', now, LIMITS);
+  await repo.activate(first, 'running');
+  await assert.rejects(repo.reserve('child', 'not-theirs', now + 1000, LIMITS), error => error.code === 'worksheet_not_owned');
+  assert.equal(db.data.get(`${LIMIT_COLLECTION}/${userKey('child')}`).currentLease, first.id);
+  await repo.activate(first, 'running');
+});
+
+test('a call that would not close gives the lock back, stays on record, and waits longer each time', async () => {
+  const { db, repo, now } = setup();
+  const lease = await repo.reserve('child', 'sheet', now, LIMITS);
+  await repo.activate(lease, 'stuck');
+  await repo.retire({ ...lease, sessionId: 'stuck' }, now + 5000);
+  assert.equal(db.data.get(`${LIMIT_COLLECTION}/${userKey('child')}`).currentLease, null);
+  assert.equal(db.data.get(`${LIMIT_COLLECTION}/${userKey('child')}`).starts, 1, 'the lesson was used');
+  const [due] = await repo.expired(now + 5000);
+  assert.equal(due.sessionId, 'stuck');
+  assert.equal((await repo.find('child', 'stuck')).id, lease.id, 'the page can ask for it again');
+  await repo.retire(due, now + 5000);
+  assert.deepEqual(await repo.expired(now + 5000), [], 'it does not hold the clean-up for ever');
+  assert.equal((await repo.expired(now + 65000)).length, 1);
+  for (let i = 0; i < 100; i++) await repo.retire(due, now);
+  assert.equal(db.data.get(`${SESSION_COLLECTION}/${lease.id}`).cleanupAt, now + 3600000, 'never more than an hour, and never given up');
+  await repo.release(due);
+  assert.equal(db.data.has(`${SESSION_COLLECTION}/${lease.id}`), false);
+  await repo.retire(due, now);
+  assert.equal(db.data.has(`${SESSION_COLLECTION}/${lease.id}`), false, 'a late failure does not bring a closed call back');
+});
+
+/* The shared record is a queue when a class starts together, and with the caps
+   off nothing reads it. A lesson started under the old code still gives it back. */
+test('with the centre-wide caps off, starts and stops leave the shared record alone', async () => {
+  const { db, repo, now } = setup(), path = `${LIMIT_COLLECTION}/_global`;
+  const lease = await repo.reserve('child', 'sheet', now, LIMITS);
+  await repo.release(lease);
+  assert.equal(db.data.has(path), false);
+  db.data.set(path, { active: { [lease.id]: now, other: now }, day: '2026-09-16', starts: 2 });
+  const { slot, ...older } = lease;
+  await repo.release(older);
+  assert.deepEqual(db.data.get(path).active, { other: now });
+  const capped = await repo.reserve('child', 'sheet', now, { ...CAPPED, concurrent: 2 });
+  assert.deepEqual(Object.keys(db.data.get(path).active).sort(), [capped.id, 'other'].sort());
+  const again = await repo.reserve('child', 'sheet', now, { ...CAPPED, concurrent: 2 });
+  assert.deepEqual(Object.keys(db.data.get(path).active).sort(), [again.id, 'other'].sort(), 'taking over your own lesson is not a second slot');
+  await repo.retire({ ...again, sessionId: 'x' }, now);
+  assert.deepEqual(Object.keys(db.data.get(path).active), ['other']);
 });
 
 /* THE REPORTED FAULT. The allowance is spent in `reserve`, before the

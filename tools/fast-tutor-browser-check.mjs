@@ -168,7 +168,11 @@ async function startLiveReply(message, id, keep = false) {
       liveTutor.worksheetId = currentDocId; liveTutor.guidance = wsMeta.guidance;
       liveTutor.delegations = new Set(); liveTutor.working = false;
       liveTutor.checkController = null; liveTutor.contextSnapshot = null;
-      liveTutor.channel = { readyState: 'open', send: value => window.__sent.push(JSON.parse(value)), close() { this.readyState = 'closed'; } };
+      // …and it confirms a close as the service does, or the page's own deadline ends a LATER fixture's lesson.
+      const channel = liveTutor.channel = { readyState: 'open', close() { this.readyState = 'closed'; }, send: value => {
+        const event = JSON.parse(value); window.__sent.push(event);
+        if (event.type === 'session.close') setTimeout(() => channel.onmessage && channel.onmessage({ data: '{"type":"session.closed"}' }), 0);
+      } };
     }
     liveTutor.transcript = [{ who: 'student', text: message, start: Date.now(), end: Date.now() + 1 }];
     window.__liveTasks[id] = { done: false };
@@ -549,8 +553,11 @@ try {
   await untilHeld(); releaseHeld(); await liveFinished('live-two-pages');
   assert.equal((await spoken('live-two-pages')).join(' '), whole);
 
-  // A response in flight must not survive a change of pupil, worksheet,
-  // teacher guidance, notebook reference, or student working.
+  // A response in flight must not survive a change of pupil, worksheet, help
+  // level or the teacher's notes. It DOES survive the pupil's own pen: this list
+  // used to hold "working" too, so a child who asked and went on writing, which is
+  // what children do, was never answered and never told. And a question whose
+  // answer had to be dropped is said to be, so nobody waits in silence.
   const staleSpeech = [];
   for (const kind of ['user', 'student', 'worksheet', 'guidance', 'notes', 'style', 'correction-style', 'working']) {
     await installFixture();
@@ -570,10 +577,14 @@ try {
     }, kind);
     await untilHeld(); releaseHeld(); await liveFinished(id);
     const stale = await spoken(id);
-    if (stale.length) staleSpeech.push({ kind, stale });
+    if (kind === 'working') assert.equal(stale.join(' '), whole, 'writing while the tutor thinks does not lose the answer');
+    else if (['notes', 'style', 'correction-style'].includes(kind)) {
+      assert.equal(stale.length, 1, kind + ' changes end in one said failure');
+      assert.match(stale[0], /ask me that again/); assert.doesNotMatch(stale[0], /groups/);
+    } else if (stale.length) staleSpeech.push({ kind, stale });
     assert.equal(await page.evaluate(() => window.__fallback.length), 0, kind + ' changes do not start a stale fallback');
   }
-  assert.deepEqual(staleSpeech, [], 'context changes discard all stale spoken guidance, including error messages');
+  assert.deepEqual(staleSpeech, [], 'a change of pupil, worksheet or help level says nothing at all to the wrong lesson');
 
   await installFixture();
   // Real live streaming shows an exact quote before PDF text extraction finishes.

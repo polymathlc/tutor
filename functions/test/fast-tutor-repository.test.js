@@ -99,11 +99,12 @@ test('paid reservations cap concurrency and burst usage but never touch existing
   db.data.set(rootPath, original);
   const first = await repo.reserve(context, body, 'prepare', now);
   await assert.rejects(repo.reserve(context, body, 'prepare', now), error => error.code === 'teaching_busy');
-  const replies = await Promise.all([repo.reserve(context, body, 'reply', now), repo.reserve(context, body, 'reply', now)]);
+  // A question holds two (the hint and the check beside it), and so does the correction that follows it.
+  const replies = await Promise.all([1, 2, 3, 4].map(() => repo.reserve(context, body, 'reply', now)));
   await assert.rejects(repo.reserve(context, body, 'reply', now), error => error.code === 'teaching_busy');
   await Promise.all([repo.release(first), ...replies.map(lease => repo.release(lease))]);
   assert.deepEqual(db.data.get(rootPath), original);
-  for (let i = 3; i < POLICY.paidPerMinute; i++) { const lease = await repo.reserve(context, body, 'reply', now); await repo.release(lease); }
+  for (let i = 5; i < POLICY.paidPerMinute; i++) { const lease = await repo.reserve(context, body, 'reply', now); await repo.release(lease); }
   await assert.rejects(repo.reserve(context, body, 'reply', now), error => error.code === 'teaching_limit');
 });
 test('expired reservations recover and delayed release cannot erase another active reservation', async () => {

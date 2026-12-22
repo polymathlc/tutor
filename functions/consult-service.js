@@ -53,11 +53,11 @@
      collection, so a question left in one is answered from any of them. Three
      things had to widen for that, and each one is widened for THIS endpoint
      alone, never for the live tutor's or the centre's:
-       · THE ORIGIN. `consultOrigin` is `allowedOrigin` plus the two
-         polymathlc.com.sg origins, compared WHOLE — a lookalike such as
-         `https://polymathlc.com.sg.example` is still refused, and so is the
-         same name over plain http. `allowedOrigin` itself is left exactly as
-         it was: every other service here reads it.
+       · THE ORIGIN. The two polymathlc.com.sg origins, compared WHOLE — a
+         lookalike such as `https://polymathlc.com.sg.example` is still
+         refused, and so is the same name over plain http. Study Buddy is
+         served from there too, so they are on the one list
+         every service reads (`allowedOrigin`, cors.js).
        · THE ACCOUNT. The two portals also sign students in with a password,
          so `consultStudent` accepts a `password` sign-in beside the Google
          and centre-practice ones `isSupportedStudent` already takes — and it
@@ -74,7 +74,8 @@
          the request body is still `{ consultId }` and nothing more.
    ===================================================================== */
 
-const { APP_ID, allowedOrigin } = require('./live-service');
+const { APP_ID } = require('./live-service');
+const { SITE_ORIGINS, allowedOrigin } = require('./cors');
 const { ADMIN_EMAIL, CentreError, isSupportedStudent, protectedIdentity } = require('./centre-auth');
 
 const CONSULT_EMAIL = ADMIN_EMAIL;
@@ -96,7 +97,7 @@ const TIME_ZONE = 'Asia/Singapore';
 /* The Science portal is served from GitHub Pages AND mirrored to the centre's
    own domain, so a student can be on either when they press 🙋. These two
    are the mirror's, and they are compared whole. */
-const COM_SG_ORIGINS = Object.freeze(['https://polymathlc.com.sg', 'https://www.polymathlc.com.sg']);
+const COM_SG_ORIGINS = Object.freeze(SITE_ORIGINS.filter(origin => /polymathlc\.com\.sg$/.test(origin)));
 
 /* Where a student asked, as the email says it. A fixed table, so the document
    can only ever choose between these words — never put its own in. */
@@ -110,11 +111,8 @@ const DEFAULT_APP_WORD = APP_WORDS.tutor;
 
 const plain = value => !!value && typeof value === 'object' && !Array.isArray(value);
 
-/* Every origin the consult endpoint answers. `allowedOrigin` is shared with
-   the other services and stays as it is; the mirror is added here only. */
-function consultOrigin(origin) {
-  return allowedOrigin(origin) || (typeof origin === 'string' && COM_SG_ORIGINS.includes(origin));
-}
+// Every origin the consult endpoint answers: the one list all the services share.
+const consultOrigin = allowedOrigin;
 
 /* Who may ask for a consult. A Google account or a centre practice login (the
    Study Buddy rule), or — for the two portals — a password account. The

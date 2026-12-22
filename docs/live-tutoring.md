@@ -52,7 +52,8 @@ still verify model access and actual microphone/speaker behavior.
 The browser posts only to
 `https://us-central1-mathgen--app.cloudfunctions.net/studyBuddyLive`, with its Firebase ID token
 and App Check token. It never receives the OpenAI key. The app uses its existing App Check web
-app registration. Production requests must originate from `https://polymathlc.github.io`.
+app registration. Production requests must originate from `https://polymathlc.github.io` or the centre's own
+site, `https://polymathlc.com.sg` and `https://www.polymathlc.com.sg` (`functions/cors.js`, one list for every service).
 Localhost origins are accepted for development but still require real authentication and App Check.
 
 The Firestore collections `studyBuddyLiveSessions` and `studyBuddyLiveLimits` hold session IDs,
@@ -121,7 +122,8 @@ duration. Daily start and centre-wide concurrency caps are disabled in
 `functions/live-service.js`. The browser uses the session’s returned
 `maxDurationSeconds` for both the clock and the stop time. A legacy reply
 without a valid duration gets a ten-minute fallback. Server-side cleanup still
-closes abandoned lessons. Keep the cleanup job with the session function.
+closes abandoned lessons. Keep the cleanup job with the session function. Until that
+job can be deployed, each start and stop also closes up to five overdue sessions.
 
 The client keeps a pending check when a learner repeats a question number.
 It waits up to 1.2 seconds for a split number and cancels superseded work on a
@@ -148,7 +150,8 @@ Use a saved worksheet while signed into Study Buddy with a Google account:
    the transcript. Test a pause between “Question” and the number.
 3. Test mute/unmute, interruptions, End, leaving Live, switching worksheets, signing out,
    a rejected microphone permission, and a lost connection. Confirm the microphone stops.
-4. Verify a second concurrent session is refused and server cleanup removes expired sessions.
+4. Verify a second start on the same account ends the first lesson, whose page says it moved to another device,
+   and that server cleanup removes expired sessions.
 5. Check Cloud Functions logs for sanitized failure codes if startup fails. Verify the key's
    OpenAI project has access to the Live model and sufficient quota.
 

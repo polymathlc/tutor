@@ -4,6 +4,8 @@ const { createHash, randomBytes, randomUUID } = require('node:crypto');
 const { sessionConfig } = require('./live-service');
 const { ADMIN_EMAIL } = require('./centre-auth');
 const { normalizeLevel } = require('./learner-guidance');
+const { allowedOrigin } = require('./cors');
+const { within, occasionally } = require('./bounded');
 const BUCKET = 'mathgen--app.firebasestorage.app';
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
 const TRIAL_SECONDS = 5 * 60;
@@ -13,7 +15,6 @@ const IP_LIMIT = 25;
 const DAILY_LIMIT = 300;
 class SampleError extends Error { constructor(status, code, message) { super(message); this.status = status; this.code = code; } }
 const hash = value => createHash('sha256').update(value).digest('hex');
-function allowedOrigin(origin) { return ['https://polymathlc.github.io', 'https://polymathlc.com.sg', 'https://www.polymathlc.com.sg'].includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(origin || ''); }
 function subjectOf(body) { if (!['math', 'science'].includes(body?.subject)) throw new SampleError(400, 'invalid_subject', 'Choose Maths or Science.'); return body.subject; }
 function validWorksheet(value, subject) {
   if (!value || typeof value.id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(value.id) || typeof value.title !== 'string' || !value.title.trim()) return false;
@@ -54,13 +55,30 @@ function createSampleRepository(db) {
   async function release(guest) { await sessions.doc(guest.id).update({ sessionId: null, pending: false, liveStarts: Math.max(0, guest.liveStarts || 0), liveExpiresAt: require('firebase-admin/firestore').FieldValue.delete() }); }
   async function find(token, subject) { if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) return null; const snap = await sessions.doc(hash(token)).get(); return snap.exists && snap.data().subject === subject ? { ...snap.data(), id: snap.id } : null; }
   async function clear(guest) { await sessions.doc(guest.id).update({ sessionId: null, pending: false, liveExpiresAt: require('firebase-admin/firestore').FieldValue.delete() }); }
-  async function expired(now) { const snap = await sessions.where('liveExpiresAt', '<=', now).limit(50).get(); return snap.docs.map(doc => ({ ...doc.data(), id: doc.id })); }
+  // A trial call whose close was not confirmed: due again at `at`, after the ones behind it.
+  async function retry(guest, at) { await sessions.doc(guest.id).update({ liveExpiresAt: at }); }
+  async function expired(now, limit = 50) { const snap = await sessions.where('liveExpiresAt', '<=', now).limit(limit).get(); return snap.docs.map(doc => ({ ...doc.data(), id: doc.id })); }
   async function publish(subject, worksheet) { await config.set({ sampleMaterials: { [subject]: { worksheet } } }, { mergeFields: [`sampleMaterials.${subject}.worksheet`] }); }
-  return { selected, open, use, activate, recover, release, find, clear, expired, publish };
+  return { selected, open, use, activate, recover, release, find, clear, retry, expired, publish };
 }
 function createSampleService({ auth, repository, liveProvider, teachProvider, questionService, bucket, now = Date.now, report = () => {} }) {
-  async function close(guest) { if (guest.sessionId) await liveProvider.close(guest.sessionId); await repository.clear(guest); }
+  async function close(guest) {
+    if (guest.sessionId) {
+      try { await liveProvider.close(guest.sessionId); }
+      catch (error) { try { await repository.retry(guest, now() + 60000); } catch { report('sample_close_retry_needed'); } throw error; }
+    }
+    await repository.clear(guest);
+  }
+  /* 🧹 A trial is five minutes, and the page is what ends it. When the page was
+     simply closed, the scheduled sweep below should; it is not deployed. So the
+     next visitor to any sample page closes a few expired calls beside their own
+     request (never a stop: that one is a call being closed already). */
+  const tidy = occasionally(async () => { await Promise.allSettled((await repository.expired(now(), 5)).map(close)); }, 20000, now);
   async function publicAction(body, req) {
+    const tidying = body.action === 'stop' ? null : tidy();
+    try { return await answer(body, req); } finally { if (tidying) await within(tidying, 1000); }
+  }
+  async function answer(body, req) {
     const subject = subjectOf(body);
     // The teacher-selected sample questions on the public pages (home page card,
     // Sample Materials tab) are always open: no guest session, no expiry, no
