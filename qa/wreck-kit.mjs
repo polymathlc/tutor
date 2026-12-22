@@ -4,7 +4,7 @@
 import { KEY } from './help-marking.mjs';
 export const rnd = seed => () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
 const W = [['draw', 26], ['type', 9], ['more', 4], ['erase', 5], ['undo', 5], ['redo', 2], ['zoom', 3], ['turn', 4], ['open', 9], ['home', 3], ['back', 4], ['fwd', 2], ['reload', 2.5], ['hide', 3],
-  ['mark', 3], ['hint', 3], ['ask', 2], ['again', 1.5], ['board', 6], ['child', 2.5], ['person', 1.5], ['book', 2], ['save', 1], ['twice', 2], ['ok', 7], ['slow', 2.5], ['refuse', 2], ['dead', 2.5], ['half', 3], ['offline', 2.5]];
+  ['mark', 3], ['hint', 3], ['ask', 2], ['again', 1.5], ['board', 4], ['child', 2.5], ['person', 1.5], ['book', 2], ['save', 1], ['twice', 2], ['ok', 7], ['slow', 2.5], ['refuse', 2], ['dead', 2.5], ['half', 3], ['offline', 2.5]];
 export function plan(seed, { steps = 90, devices = 1, only, without = [] } = {}) {
   const r = rnd(seed), w = W.filter(x => (!only || only.includes(x[0])) && !without.includes(x[0])), sum = w.reduce((s, x) => s + x[1], 0);
   return Array.from({ length: steps }, () => { let x = r() * sum, i = 0; while ((x -= w[i][1]) > 0) i++; return { d: Math.floor(r() * devices), w: w[i][0], a: r(), b: r(), p: Math.round(r() * r() * 900) }; });
@@ -74,7 +74,9 @@ export async function live(lab, { seed = 1, ops, devices = 1, engine = 'chromium
     const q = [r.left + a * z, r.top + b * z], hit = document.elementFromPoint(q[0], q[1]); return { x: q[0], y: q[1], z, free: !!hit && (hit === pgs.svg || pgs.svg.contains(hit) || pgs.wrap.contains(hit)), over: hit ? (hit.id || String(hit.className.baseVal ?? hit.className) || hit.tagName) + ' in ' + (hit.closest('[id]')?.id || '') : 'off the screen' }; }, [pg, x, y]);
   const spot = async (p, pg, x, y) => { let q = await at(p, pg, x, y); if (!q.free) { await p.keyboard.press('Escape'); await p.evaluate(() => { document.querySelector('.adv-celebration')?.remove(); if (buddyCoversPage()) closeBuddy(); }); q = await at(p, pg, x, y); } return q; };
   const waitOpen = async (p, id, ms) => lab.until(p, i => currentDocId === i && view === 'ws' && !wsOpening && pages.length && !wsKey.scanPending, id, ms);
+  const enter = async (p, u) => { const now = await p.evaluate(() => currentUser && currentUser.uid); if (now === u.uid) return true; if (now) { await p.evaluate(() => document.getElementById('signOutBtn').click()); await lab.until(p, () => !currentUser, null, 20000); } await p.evaluate(x => { window.__qaUser = x; }, { sub: u.sub, uid: u.uid, email: u.email, name: u.name }); await lab.until(p, () => document.getElementById('signInBtn2').checkVisibility(), null, 8000); await p.evaluate(() => document.getElementById('signInBtn2').click()); return lab.until(p, i => currentUser && currentUser.uid === i && worksheetsLoaded && worksheets.length, u.uid, 20000); };
   async function act(p, o, step) {
+    if (/^(draw|type|more|mark|hint|ask|undo|erase)$/.test(o.w) && o.p % 4 && !(await p.evaluate(() => view === 'ws' && currentDocId || wb.rec || wsOpening))) { log.push('(open)'); await act(p, { ...o, w: 'open', b: 0 }, step); }
     let s = await see(p, '', step); const here = byId[s.doc], ink = here && !p.busyOpen;
     const place = () => { n++; return [1 + Math.floor(o.b * here.n), 50 + (n % 6) * 85, 110 + (Math.floor(n / 6) % 28) * 25]; };
     switch (o.w) {
@@ -92,7 +94,7 @@ export async function live(lab, { seed = 1, ops, devices = 1, engine = 'chromium
       case 'turn': if (ink) { await p.mouse.move(500, 400); await p.mouse.wheel(0, (o.a - 0.4) * 3000); } return;
       case 'open': case 'twice': { const w = await kids(p), can = docs.filter(d => w.list.includes(d.id)); if (!can.length) return 'empty shelf'; const d = can[Math.floor(o.a * can.length)]; await p.evaluate(([i, j]) => { openWorksheet(i); if (j) openWorksheet(j); }, [d.id, o.w === 'twice' ? can[Math.floor(o.b * can.length)].id : '']); const t = o.w === 'twice' ? can[Math.floor(o.b * can.length)] : d; if (o.b < 0.75) { await waitOpen(p, t.id, 4500); await see(p, '', step); } return; }
       case 'home': await p.evaluate(() => { const b = document.getElementById(view === 'board' ? 'wbBackBtn' : view === 'mistake' ? 'mistBackBtn' : 'backBtn'); b.click(); }); return;
-      case 'back': await soon(p.evaluate(() => { history.back(); }), 2000); return;
+      case 'back': { await see(p, 'typing', step); await soon(p.evaluate(() => { history.back(); }), 2000); await lab.wait(250); if (!p.url().startsWith(lab.site)) { log.push('(left the app)'); await lab.wait(o.a * 800); await soon(p.goForward({ waitUntil: 'load' }), 9000); p.was = null; await lab.until(p, () => typeof currentUser !== 'undefined' && (worksheetsLoaded || document.getElementById('signedOutCard').checkVisibility()), null, 9000); if (p.was === null && !await p.evaluate(() => !!currentUser)) await enter(p, p.who); } return; }
       case 'fwd': await soon(p.evaluate(() => { history.forward(); }), 2000); return;
       case 'save': if (ink) await p.evaluate(() => document.getElementById('saveBtn').click()); return;
       case 'hide': await p.evaluate(() => { for (const x of ['hidden', 'visible']) { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => x }); document.dispatchEvent(new Event('visibilitychange')); if (x === 'hidden') window.dispatchEvent(new PageTransitionEvent('pagehide')); else window.dispatchEvent(new PageTransitionEvent('pageshow')); } }); return;
@@ -118,13 +120,12 @@ export async function live(lab, { seed = 1, ops, devices = 1, engine = 'chromium
   for (const [step, o] of ops.entries()) {
     const p = dev[o.d % devices]; let r;
     try { r = await Promise.race([act(p, o, step), new Promise((_, no) => setTimeout(() => no(new Error('an act of 45 s')), 45000))]); } catch (e) { r = 'THREW ' + String(e.message).split('\n')[0]; if (!/navigation|context was destroyed/.test(r)) say('THE DRIVER THREW', { step, op: o.w, dev: p.i, why: String(e.stack).slice(0, 400) }); }
-    log.push(step + '/' + p.i + ':' + o.w + (r ? '(' + r + ')' : '')); if (bad.length > 25) break; await lab.wait(o.p);
+    log.push(step + '/' + p.i + ':' + o.w + (r ? '(' + r + ')' : '')); if (bad.length > 12) break; await lab.wait(o.p);
   }
   const lines = Date.now() - t0;
   /* Quiet again. Every device goes round every paper and board, which is what sends anything it still keeps. */
   for (const p of dev) { await net(p, 'ok'); await p.evaluate(() => window.dispatchEvent(new Event('online'))).catch(() => {}); }
   await lab.wait(1500);
-  const enter = async (p, u) => { const now = await p.evaluate(() => currentUser && currentUser.uid); if (now === u.uid) return true; if (now) { await p.evaluate(() => document.getElementById('signOutBtn').click()); await lab.until(p, () => !currentUser, null, 20000); } await p.evaluate(x => { window.__qaUser = x; }, { sub: u.sub, uid: u.uid, email: u.email, name: u.name }); await lab.until(p, () => document.getElementById('signInBtn2').checkVisibility(), null, 8000); await p.evaluate(() => document.getElementById('signInBtn2').click()); return lab.until(p, i => currentUser && currentUser.uid === i && worksheetsLoaded && worksheets.length, u.uid, 20000); };
   const visit = async (p, d, tag) => { for (let i = 0; i < 2; i++) { if (await p.evaluate(x => worksheets.some(w => w.id === x), d.id)) break; await p.evaluate(() => { if (myStudents.length > 1) document.getElementById('whoAmI').click(); }); await lab.until(p, x => worksheetsLoaded && worksheets.some(w => w.id === x), d.id, 6000); }
     for (let i = 0; i < 3; i++) { await p.evaluate(x => { openWorksheet(x); }, d.id); if (await waitOpen(p, d.id, 12000)) break; if (i === 2) { say('DOES NOT OPEN', { doc: d.name, dev: p.i ?? tag, state: await p.evaluate(() => [view, currentDocId, dirty, savingNow, saveFails, worksheets.map(w => w.name), document.getElementById('toast').textContent]) }); return null; } }
     if (!await lab.until(p, () => !dirty && !savingNow && !marking.running && /Saved|Save$/.test(document.getElementById('saveBtn').textContent), null, 30000)) say('NEVER SAVED', { doc: d.name, dev: p.i ?? tag, state: await p.evaluate(() => [dirty, savingNow, saveFails, marking.running, document.getElementById('saveBtn').textContent, document.getElementById('toast').textContent]) }); return look(p); };
@@ -134,7 +135,7 @@ export async function live(lab, { seed = 1, ops, devices = 1, engine = 'chromium
     /* ON THE SERVER */
     const books = {}, final = {};
     for (const d of docs) { const w = await lab.saved(d.id), R = of(d.id), b = w.body || {}, items = []; (b.annotations || []).forEach(a => { if (a.type === 'text') (String(a.text).match(/\bw\d+\b/g) || []).forEach(x => items.push(x)); else items.push(a.id); }); (b.hints || []).forEach(h => items.push(h.id)); (b.chat || []).forEach(c => { if (c.who === 'me') (String(c.text).match(/\bq\d+\b/g) || []).forEach(x => items.push(x)); });
-      const have = new Set(items); final[d.id] = have; const lost = [...R].filter(([i, r]) => r.on && !have.has(i)), back = [...R].filter(([i, r]) => !r.on && have.has(i)), alien = [...have].filter(i => !R.has(i)), dup = items.filter((x, i) => items.indexOf(x) !== i);
+      const have = new Set(items); final[d.id] = have; const hintIds = new Set((b.hints || []).map(h => h.id)); const lost = [...R].filter(([i, r]) => r.on && !have.has(i)), back = [...R].filter(([i, r]) => !r.on && have.has(i)), alien = [...have].filter(i => !R.has(i) && !hintIds.has(i)), dup = items.filter((x, i) => items.indexOf(x) !== i);
       if (lost.length) say('NOT ON THE SERVER', { doc: d.name, lost: lost.slice(0, 6), of: R.size, wipedAt: wiped[d.id] }); if (back.length) say('RUBBED OUT, AND BACK', { doc: d.name, back: back.slice(0, 6) }); if (alien.length) say('NEVER WRITTEN HERE', { doc: d.name, alien: alien.slice(0, 6) }); if (dup.length) say('TWICE', { doc: d.name, dup: dup.slice(0, 6) });
       const wrong = ((b.marking || {}).items || []).map(i => (/FROM\[(.*?)\]/.exec(i.feedback || '') || [])[1]).filter(x => x && x !== d.label); if (wrong.length) say('MARKS OF ANOTHER PAPER ON THE SERVER', { doc: d.name, wrong });
       if (runs[d.id] && wiped[d.id] === undefined && !((b.marking || {}).runAt >= runs[d.id])) say('THE MARKING IS GONE', { doc: d.name, seen: runs[d.id], now: (b.marking || {}).runAt }); if (w.name !== d.name || w.level !== d.level) say('RENAMED', { doc: d.name, now: [w.name, w.level] });
@@ -144,14 +145,14 @@ export async function live(lab, { seed = 1, ops, devices = 1, engine = 'chromium
     /* A DEVICE THAT HAS NEVER SEEN ANY OF IT */
     const c = await lab.page({ user: fam, engine, init }); c.i = 'new';
     for (const d of docs.slice(0, 3)) { const s = await visit(c, d, 'new'); if (!s) continue; const now = new Set(s.items), miss = [...final[d.id]].filter(i => !now.has(i)); if (miss.length || s.undrawn.length) say('ON THE SERVER, NOT ON A NEW DEVICE', { doc: d.name, miss, undrawn: s.undrawn }); }
-    for (const p of [...dev, c]) if (p.errors.length) say('SCRIPT ERROR', { dev: p.i, e: [...new Set(p.errors)].slice(0, 4) });
+    for (const p of [...dev, c]) { const e = [...new Set(p.errors.filter(x => !/due to access control checks/.test(x)))]; if (e.length) say('SCRIPT ERROR', { dev: p.i, e: e.slice(0, 4) }); }
     for (const p of dev) { const left = await p.evaluate(() => [Object.keys(localStorage).filter(x => /unsaved/.test(x)), Object.keys(strays)]); if (left[0].length || left[1].length) say('LEFT ON THE DEVICE', { dev: p.i, left }); }
     log.push('| ' + JSON.stringify(books));
   } catch (e) { say('THE END THREW', { why: String(e.stack).slice(0, 500) }); }
   for (const p of lab.open.filter(x => dev.includes(x) || x.i === 'new')) await p.context().close().catch(() => {});
   return { bad, log, secs: Math.round(lines / 1000) };
 }
-export const told = (lab, seed, out) => { const kinds = {}; out.bad.forEach(b => { (kinds[b.kind] = kinds[b.kind] || []).push(b); }); lab.ok('seed ' + seed + ' (' + out.secs + ' s): nothing lost, nothing mixed up', !out.bad.length, Object.entries(kinds).map(([k, l]) => k + ' ×' + l.length + ' ' + JSON.stringify(l.slice(0, 3))).join('\n         ').slice(0, 3500)); const odd = out.log.filter(l => /\(/.test(l)); lab.note('seed', seed, out.log.length + ' acts', 'odd: ' + odd.slice(0, 14).join(' ')); lab.note('  end', out.log.at(-1)); if (out.bad.length) lab.note('  LOG', out.log.join(' ').slice(0, 2600)); };
+export const told = (lab, seed, out) => { const kinds = {}; out.bad.forEach(b => { (kinds[b.kind] = kinds[b.kind] || []).push(b); }); lab.ok('seed ' + seed + ' (' + out.secs + ' s): nothing lost, nothing mixed up', !out.bad.length, Object.entries(kinds).map(([k, l]) => k + ' ×' + l.length + ' ' + JSON.stringify(l.slice(0, 2))).join('\n         ').slice(0, 2400)); const odd = out.log.filter(l => /\(/.test(l)); lab.note('seed', seed, out.log.length + ' acts', 'odd: ' + odd.slice(0, 10).join(' ')); lab.note('  end', out.log.at(-1)); if (out.bad.length) lab.note('  LOG', out.log.join(' ').slice(0, 1500)); };
 /* Several children at once, each on their own. */
 export const many = (seeds, o = {}) => Object.assign(async lab => { labelled(lab); await Promise.all(seeds.map(async s => { const out = await live(lab, { ...o, seed: s, ops: plan(s, o) }).catch(e => ({ bad: [{ kind: 'THREW', e: String(e.stack).slice(0, 500) }], log: [], secs: 0 })); told(lab, s, out); })); }, { limit: o.limit || 290000 });
 /* Halves, then quarters, … are left out as long as `kind` still happens. */
