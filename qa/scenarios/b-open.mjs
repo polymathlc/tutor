@@ -2,9 +2,8 @@
 export async function startingASetPaperSaysItFailed(lab) {
   const t = await lab.teacher(), kid = await lab.student({ name: 'Mei Ling Ong', level: 'P5' });
   await lab.worksheet(t, { id: 'seed', name: 'Set paper', pageCount: 1 });
-  const a = (await lab.db.collection('tutorWorksheets').doc('seed').get()).data();
   const teach = await lab.page({ user: lab.TEACHER, size: 'laptop' });
-  await teach.evaluate(async () => { await loadWorksheets(); openPushModal('seed'); }); await lab.wait(500); await teach.click('#pushGo'); await lab.wait(2500);
+  await lab.openWs(teach, 'seed'); await lab.write(teach, 1); await teach.evaluate(async () => { await performSave(); await loadWorksheets(); showView('home'); openPushModal('seed'); }); await lab.wait(500); await teach.click('#pushGo'); await lab.wait(2500);
   const page = await lab.page({ user: kid, size: 'ipadWide' });
   const set = await page.evaluate(() => assignments.map(a => a.name)); lab.note('set for the class', set);
   await page.evaluate(() => { window.__toasts = []; const real = toast; window.toast = toast = function (m, ms) { window.__toasts.push(m); return real(m, ms); }; });
