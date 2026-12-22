@@ -1,4 +1,4 @@
-import { noErrors, line, savedQuiet, on, words, said, press, ended, marks, Q, R, until, book, mistake, KEY, ink, KEYED, CAT, ANN, BEN, THREE, home, be, shelf, doc, setPaper, bookIds, who } from './family-help.mjs';
+import { noErrors, line, savedQuiet, on, words, said, press, ended, marks, Q, R, until, book, mistake, KEY, ink, KEYED, CAT, ANN, BEN, THREE, home, be, moveTo, shelf, doc, setPaper, bookIds, who } from '../family-help.mjs';
 import { go, status } from '../live-help.mjs';
 import { ask, consults, join, linked } from '../class-help.mjs';
 /* Ann on the iPad and Ben on the laptop, both in a live lesson. */
@@ -27,3 +27,10 @@ export async function changedInTheMiddle(lab) {
   noErrors(lab, page);
 }
 changedInTheMiddle.limit = 200000;
+
+/* The iPad's page is left open from December; in January the teacher moves Ann up. */
+export async function leftOpenOverTheHolidays(lab) {
+  const t = await lab.teacher(); await setPaper(lab, 'n5', { name: 'Old class', level: 'P5' }); const fam = await lab.student({ name: 'Ann Goh Mei Lin', students: [THREE[1]] }), page = await lab.page({ user: fam, size: 'ipad' }); await home(lab, page); await words(page); const T = await lab.page({ user: t, size: 'laptop' }); await moveTo(lab, T, ANN, 0, 'P6'); await setPaper(lab, 'n6', { name: 'New class', level: 'P6' }); await T.close();
+  await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); await lab.wait(500); await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus')); window.dispatchEvent(new Event('pageshow')); }); await lab.wait(3000);
+  await page.click('#mistakesBtn'); await lab.wait(800); await page.click('#mistBackBtn'); await lab.wait(3000); const s = await shelf(page); lab.ok('the new class’s paper is there when the child comes back to the app', /New class/.test(s), s.replace(/\s+/g, ' ').slice(0, 250)); lab.note('level on screen', await page.evaluate(() => activeStudent().level)); await lab.shot(page, 'left-open'); noErrors(lab, page);
+}

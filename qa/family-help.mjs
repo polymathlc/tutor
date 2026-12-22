@@ -1,5 +1,5 @@
-import { KEYED, noErrors, line, quiet as savedQuiet, on, words, said } from '../saving-help.mjs';
-import { press, ended, marks, Q, R, until, book, mistake, KEY, ink } from '../mark2-help.mjs';
+import { KEYED, noErrors, line, quiet as savedQuiet, on, words, said } from './saving-help.mjs';
+import { press, ended, marks, Q, R, until, book, mistake, KEY, ink } from './mark2-help.mjs';
 export { KEYED, noErrors, line, savedQuiet, on, words, said, press, ended, marks, Q, R, until, book, mistake, KEY, ink };
 export const CAT = 'Cat Goh', ANN = 'Ann Goh Mei Lin', BEN = 'Ben Goh Jun Wei';
 export const THREE = [{ name: CAT, level: 'P3', subject: 'science' }, { name: ANN, level: 'P5', subject: 'both' }, { name: BEN, level: 'P6', subject: 'math' }];

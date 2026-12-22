@@ -1,4 +1,4 @@
-import { KEYED, noErrors, mistake, CAT, ANN, BEN, THREE, home, be, shelf, doc, setPaper, diag, moveTo, bookIds, roster, who } from './family-help.mjs';
+import { KEYED, noErrors, mistake, CAT, ANN, BEN, THREE, home, be, shelf, doc, setPaper, diag, moveTo, bookIds, roster, who } from '../family-help.mjs';
 const names = { [CAT]: 'Cat', [ANN]: 'Ann', [BEN]: 'Ben' };
 async function look(lab, page, tag, shots) {
   const out = {}; for (const n of [CAT, ANN, BEN]) { lab.ok(tag + ': can be ' + names[n], await be(lab, page, n)); const s = await shelf(page); await page.click('#mistakesBtn'); await lab.until(page, () => view === 'mistake'); await lab.wait(900); const b = await bookIds(page); if (shots) await lab.shot(page, tag + '-book-' + names[n]); await page.click('#mistBackBtn'); await home(lab, page); out[n] = { papers: ['CatOld', 'AnnOld', 'AnnGone', 'BenOld', 'BenScience', 'CatNew'].filter(x => s.includes(x)).join(), book: b }; if (shots) await lab.shot(page, tag + '-home-' + names[n], { full: true });
@@ -30,3 +30,25 @@ export async function aBrotherJoins(lab) {
   await be(lab, page, 'Eli Lee'); const e = await shelf(page); lab.ok('Eli does not have it', !/DanOld/.test(e), e.slice(0, 300)); await lab.shot(page, 'eli'); lab.note('named', (await doc(lab, a)).child); noErrors(lab, page);
 }
 aBrotherJoins.limit = 120000;
+
+const year = async (lab, moves) => { for (const [i, L] of moves) { const T = await lab.page({ user: lab.TEACHER, size: 'laptop' }); await lab.until(T, () => currentUser && worksheetsLoaded); await moveTo(lab, T, CAT, i, L); await T.context().close(); } };
+/* After January Ann (now P6) presses Start fresh: Ben's old questions must stay. */
+export async function startFreshAfterJanuary(lab) {
+  await lab.teacher(); const fam = await lab.student({ name: CAT, students: THREE }), M = (id, level, docId) => mistake(lab, fam.uid, { id, level, docId, key: docId + '|1|1', topic: 'T' + id }); await M('annGone', 'P5', 'x'); for (const i of [1, 2, 3]) await M('benGone' + i, 'P6', 'y' + i);
+  await year(lab, [[0, 'P4'], [1, 'P6'], [2, 'S1']]); lab.ok('(moved)', await roster(lab, fam.uid) === 'Cat P4,Ann P6,Ben S1'); const page = await lab.page({ user: fam, size: 'ipad' }); await home(lab, page); await be(lab, page, BEN); await page.click('#mistakesBtn'); await lab.wait(1200); lab.ok('Ben’s old questions are in Ben’s book', /benGone1/.test(await bookIds(page)), await bookIds(page)); await lab.shot(page, 'fresh-ben-book'); await page.click('#mistBackBtn');
+  await be(lab, page, ANN); await page.click('#mistakesBtn'); await lab.wait(1200); await page.click('#mistFresh'); await lab.until(page, () => /freshGo/.test(document.getElementById('freshGo').id) && !/Counting/.test(document.getElementById('freshModal').innerText)); await lab.wait(500); await lab.shot(page, 'fresh-ann'); lab.note('it says', (await page.locator('#freshModal').innerText()).replace(/\s+/g, ' ')); const box = page.locator('#freshModal input[type=checkbox]'); if (await box.count()) await box.first().check(); await page.click('#freshGo'); await lab.wait(3500);
+  const left = (await lab.db.collection('users').doc(fam.uid).collection('mistakes').get()).docs.map(d => d.id).join(); lab.ok('Ann’s Start fresh leaves Ben’s questions', /benGone1/.test(left) && /benGone3/.test(left), left || 'nothing left'); noErrors(lab, page);
+}
+startFreshAfterJanuary.limit = 150000;
+/* One stray paper of a level nobody is in (a level chosen wrongly at first and put right): nobody's old papers are named. */
+export async function oneStrayPaper(lab) {
+  await lab.teacher(); const fam = await lab.student({ name: CAT, students: THREE }), W = (name, level, subject = 'math') => lab.worksheet(fam, { name, level, subject, pageCount: 1, body: KEYED }); await W('AnnStray', 'P4'); await W('AnnOld', 'P5'); const b = await W('BenOld', 'P6'); await year(lab, [[0, 'P4'], [1, 'P6'], [2, 'S1']]); const d = await doc(lab, b); lab.note('Ben’s paper says', d.child, d.children);
+  const page = await lab.page({ user: fam, size: 'ipad' }); await home(lab, page); await be(lab, page, BEN); const s = await shelf(page); lab.ok('Ben still has his P6 paper', /BenOld/.test(s), s.replace(/\s+/g, ' ').slice(0, 260)); await lab.shot(page, 'stray-ben', { full: true }); await be(lab, page, ANN); lab.note('Ann’s shelf', (await shelf(page)).replace(/\s+/g, ' ').slice(0, 300)); noErrors(lab, page);
+}
+oneStrayPaper.limit = 120000;
+/* What each has earned goes up with them. */
+export async function theAdventureGoesUpToo(lab) {
+  await lab.teacher(); const fam = await lab.student({ name: CAT, students: THREE }), C = lab.require('./gamification-core'); for (const [n, xp] of [[CAT, 300], [ANN, 700], [BEN, 1100]]) { const k = C.learnerKey(fam.uid, n); await lab.db.collection('tutorGameProfiles').doc(k).set({ ...C.initialProfile({ uid: fam.uid, learnerKey: k }), xp, completed: 9 }); }
+  await year(lab, [[0, 'P4'], [1, 'P6'], [2, 'S1']]); const page = await lab.page({ user: fam, size: 'ipadWide', engine: 'webkit' }); await home(lab, page); for (const [n, xp] of [[BEN, 1100], [CAT, 300], [ANN, 700]]) { await be(lab, page, n); lab.ok(n + ' has ' + xp, await lab.until(page, x => (document.getElementById('homeSignedIn').innerText.replace(/,/g, '')).includes(String(x)), xp, 9000)); } await lab.shot(page, 'adventure-ann'); noErrors(lab, page);
+}
+theAdventureGoesUpToo.limit = 120000;
