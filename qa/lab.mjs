@@ -270,7 +270,7 @@ export async function startLab() {
   }
   lab.page = async ({ size = 'ipadWide', user = null, path: at = '/index.html', signIn = true, touch, permissions = ['microphone', 'camera'], context: given, engine = 'chromium', init, dark = false, reload } = {}) => {
     const [width, height] = Array.isArray(size) ? size : SIZES[size];
-    if (engine === 'webkit' && !safari) safari = await webkit.launch({ proxy: { server: 'http://127.0.0.1:9', bypass: '127.0.0.1,localhost' } });
+    if (engine === 'webkit' && !safari) safari = await webkit.launch();
     const context = given || await (engine === 'webkit' ? safari : browser).newContext({ viewport: { width, height }, hasTouch: touch ?? width < 1300, colorScheme: dark ? 'dark' : 'light', ...(engine === 'webkit' ? {} : { permissions }) });
     const page = await context.newPage(); lab.open.push(page);
     page.errors = []; page.logs = []; page.leaks = [];
