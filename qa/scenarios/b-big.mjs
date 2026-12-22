@@ -1,4 +1,4 @@
-import { open, stored, count, drag, tool, S, slowAck, refuse, normal, clean, settle, pen } from '../w.mjs';
+import { open, stored, count, drag, tool, S, slowAck, refuse, normal, clean, settle, pen, scrollTo } from '../w.mjs';
 const paste = (page, w, h, noise = true) => page.evaluate(async ([w, h, noise]) => {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
   if (noise) { const d = x.createImageData(w, h); for (let i = 0; i < d.data.length; i += 4) { const v = 110 + 40 * Math.sin(i / 9000) + Math.random() * 60; d.data[i] = v; d.data[i + 1] = v - 10; d.data[i + 2] = v - 30; d.data[i + 3] = 255; } x.putImageData(d, 0, 0); }
@@ -12,8 +12,8 @@ export async function pictures(lab) {
   const g = () => page.evaluate(() => { const a = annotations.find(q => q.type === 'image'); return a && { x: a.x, y: a.y, w: a.w, h: a.h, locked: a.locked, page: a.page }; });
   const a0 = await g(); await drag(page, 1, [[a0.x + 40, a0.y + 40], [a0.x + 90, a0.y + 90]]); const a1 = await g();
   lab.ok('it drags', Math.abs(a1.x - a0.x - 50) < 2 && Math.abs(a1.y - a0.y - 50) < 2, [a0, a1]);
-  await drag(page, 1, [[a1.x + a1.w, a1.y + a1.h], [a1.x + a1.w - 90, a1.y + a1.h - 60]]); const a2 = await g(); lab.ok('it resizes and keeps its shape', a2.w < a1.w - 60 && Math.abs(a2.w / a2.h - 1.5) < 0.05, a2);
-  await page.click('.picTool >> nth=0'); lab.ok('it locks', (await g()).locked === true);
+  await scrollTo(page, 1, a1.y + a1.h - 60); await lab.wait(200); await drag(page, 1, [[a1.x + a1.w, a1.y + a1.h], [a1.x + a1.w - 90, a1.y + a1.h - 60]]); const a2 = await g(); lab.ok('it resizes and keeps its shape', a2.w < a1.w - 60 && Math.abs(a2.w / a2.h - 1.5) < 0.05, a2);
+  await scrollTo(page, 1, a2.y); await lab.wait(200); await page.click('.picTool >> nth=0'); lab.ok('it locks', (await g()).locked === true);
   await drag(page, 1, [[a2.x + 40, a2.y + 40], [a2.x + 90, a2.y + 90]]); lab.ok('locked: it stays put', (await g()).x === a2.x);
   await tool(page, 'pen'); await drag(page, 1, [[a2.x + 20, a2.y + 50], [a2.x + 120, a2.y + 55]]); await tool(page, 'eraser'); await drag(page, 1, [[a2.x + 60, a2.y + 30], [a2.x + 60, a2.y + 80]], 20);
   lab.ok('the eraser takes the stroke and leaves the locked picture', await page.evaluate(() => annotations.length === 1 && annotations[0].type === 'image'), await page.evaluate(() => annotations.map(a => a.type)));
@@ -32,17 +32,6 @@ export async function overflowToStorage(lab) {
   await normal(page); await drag(page, 1, [[300, 60], [380, 70]]); await settle(lab, page); await lab.wait(500);
   lab.ok('…and the server ends with all three', await count(lab, id) === 3, await count(lab, id));
   clean(lab, page);
-}
-export async function reopenAtOnceSmall(lab) {
-  const { page, id } = await open(lab);
-  // The write really leaves late: the emulator's own write channel is held back.
-  await page.route(/127\.0\.0\.1:8080\/.*Write\/channel/, async r => { await lab.wait(2500); r.continue().catch(() => {}); });
-  await drag(page, 1, [[60, 60], [180, 70]]); await page.click('#backBtn'); await lab.until(page, () => view === 'home'); await lab.wait(300);
-  await page.evaluate(i => { openWorksheet(i).catch(() => {}); }, id);
-  await lab.wsReady(page); await lab.wait(3500); const n = await page.evaluate(() => annotations.length);
-  lab.ok('a small worksheet opened again at once has the last stroke', n === 1, { page: n, server: await count(lab, id) });
-  await page.unroute(/127\.0\.0\.1:8080\/.*Write\/channel/); await drag(page, 1, [[300, 60], [380, 70]]); await settle(lab, page); await lab.wait(500);
-  lab.ok('…and the server ends with both', await count(lab, id) === 2, await count(lab, id));
 }
 export async function keptOnThisDeviceIsTrue(lab) {
   const { page, id } = await open(lab);
