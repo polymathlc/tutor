@@ -555,7 +555,8 @@ ok('…and the teacher\'s writing stays on the page to work from',
   await student.page.evaluate(() => !!document.querySelector('.pageWrap svg.consultInk path[data-stroke]')));
 await student.page.click('#consultPanel button.btnGhost');
 ok('Clear takes the writing off', await until(() => student.page.evaluate(() => !document.querySelector('.pageWrap svg.consultInk path[data-stroke]')), 3000));
-ok('…and the button goes back to Consult', /^🙋 Consult$/.test((await student.page.textContent('#consultBtn')).trim()));
+// premium.js draws the hand now, every time the button says something new.
+ok('…and the button goes back to Consult', /^Consult$/.test((await student.page.textContent('#consultBtn')).trim()));
 ok('no pop-up is left on the teacher\'s screen', await teacher.page.evaluate(() => !document.querySelector('#consultAlerts .consultAlert')));
 
 console.log('\n🔗 The email link');
@@ -648,7 +649,7 @@ ok('the email endpoint is told, with the id and NOTHING else', endpointCalls.len
   JSON.stringify(Object.keys(qCall.body)) === '["consultId"]' && qCall.body.consultId === qId, JSON.stringify(endpointCalls.slice(callsBefore).map(c => c.body)));
 ok('the pick comes down and the button is Consult again', await until(() => student.page.evaluate(() =>
   !document.body.classList.contains('consultPicking') && !document.querySelector('.consultQBox') &&
-  /^🙋 Consult$/.test(document.getElementById('consultBtn').textContent.trim())), 4000));
+  /^Consult$/.test(document.getElementById('consultBtn').textContent.trim())), 4000));
 
 console.log('\n📝 The teacher answers it with a recording');
 await teacher.page.evaluate(() => {

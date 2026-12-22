@@ -106,6 +106,7 @@ function installStudyInterface(mode) {
 // Move the existing buttons, including their access checks and listeners.
 // The install button must stay visible to the PWA kit's layout check.
 function studyHeaderTools(mode) {
+  if (typeof headerFitStop === 'function') headerFitStop();
   const header = document.querySelector('#app > header');
   const compact = matchMedia('(max-width: 1199px)');
   const phone = matchMedia('(max-width: 720px)');

@@ -3253,7 +3253,8 @@ ok('a gesture already on the page is left alone when the overlay rebuilds',
    lifting it out and putting it back flashes exactly as a rebuild does. */
 ok('…and the overlay\'s wipe steps over it rather than detaching it',
    /var tutorNodes = Array\.prototype\.slice\.call\(svg\.querySelectorAll\('g\[data-point\], g\[data-work\], g\[data-focus\]'\)\);/.test(html) &&
-   /if \(tutorNodes\.indexOf\(n\) === -1\) svg\.removeChild\(n\);/.test(html) &&
+   // `n !== kept`: the box being typed in is stepped over too, or its caret goes to the front.
+   /if \(n !== kept && tutorNodes\.indexOf\(n\) === -1\) svg\.removeChild\(n\);/.test(html) &&
    !/while \(svg\.firstChild\) svg\.removeChild\(svg\.firstChild\);/.test(html),
    'a detached node flashes its way back in every time the child commits a stroke');
 ok('…and it is drawn UNDER the student\'s own ink',
@@ -4288,7 +4289,8 @@ ok('the chip is repainted wherever the step moves, from the ONE sync',
 ok('…and it offers the note again rather than vanishing at the last step',
    /From the start/.test(WORK_SRC) && /tutorWorkRestart\(\)/.test(WORK_SRC));
 ok('the chip is lifted clear of the maths pad and the keyword check on a phone',
-   /if \(step\) step\.style\.bottom = \(h && phone\) \? up : '';/.test(html),
+   // Measured for real, at every size, in qa/regress/look-floats.mjs.
+   /if \(step\) \{\n\s*step\.style\.bottom = from\(stepAt\);/.test(html),
    'a chip buried under the maths pad is the one control that fills the working in, unreachable');
 ok('every DOM call in the chip is defensive',
    /typeof \$ === 'function' \? \$\('workStep'\) : null/.test(WORK_SRC),
