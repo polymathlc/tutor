@@ -1,3 +1,9 @@
-class-more
-class-consult:theTeacherSwitchesBetweenTwo
-class-consult:twoPupilsAskAtOnce
+class-more:theTeacherOnTwoScreens
+class-more:theRoomOnAPhone
+class-more:aNewNameOnAnOpenPaper
+class-consult:theLiveTutorDuringAConsult
+class-consult:thePupilsPageReloadsMidCall
+class-consult:stillWaitingAfterHalfAnHour
+class-links:aRecordingThatCouldNotBeSent
+class-story:theSummaryIsLostWhenTheLevelIsChanged
+class-lesson:theClassWatches
