@@ -42,7 +42,7 @@ export async function setStartLockAndTakeOff(lab) {
 }
 setStartLockAndTakeOff.limit = 200000;
 
-async function doubleTapStartSlow(lab) {
+export async function doubleTapStartSlow(lab) {
   const T = await teacherPage(lab), kid = await lab.student(); await paper(lab, 'Beads paper'); await reload(lab, T); await setPaper(T, 'Beads paper'); await lab.until(T, () => window.__toasts.some(t => /Set at/.test(t)));
   const P = await pupilPage(lab, kid);
   await P.route('**/v0/b/**', async r => { await lab.wait(700); r.continue().catch(() => {}); });
@@ -61,7 +61,7 @@ async function doubleTapStartSlow(lab) {
 }
 doubleTapStartSlow.limit = 180000;
 
-async function keyPageHiddenLater(lab) {
+export async function keyPageHiddenLater(lab) {
   const T = await teacherPage(lab), kid = await lab.student(); const id = await paper(lab, 'Late key paper', { keyPages: [], body: keyBody([], []) }); await reload(lab, T);
   await setPaper(T, 'Late key paper'); await lab.until(T, () => window.__toasts.some(t => /Set at/.test(t)));
   const P = await pupilPage(lab, kid); await cardBtn(P, 'Late key paper', 'Start it'); await lab.wsReady(P);
@@ -81,7 +81,7 @@ async function keyPageHiddenLater(lab) {
 }
 keyPageHiddenLater.limit = 180000;
 
-async function keyWindow(lab) {
+export async function keyWindow(lab) {
   const T = await teacherPage(lab); await paper(lab, 'Key work'); await reload(lab, T);
   await cardBtn(T, 'Key work', 'Open'); await lab.wsReady(T); await toasts(T);
   await T.click('#keyChip'); await lab.wait(300); lab.note('state', await lab.text(T, '#keyState'));
