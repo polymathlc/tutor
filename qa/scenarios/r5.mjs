@@ -15,7 +15,7 @@ async function card(lab, release, size) {
   }
   lab.ok(release + ' ' + size + ': the tutor is heard when it lights words up between two pages', !lost, tried); await lab.shot(page, 'card-' + release + '-' + size); noErrors(lab, page);
 }
-export async function cardIpad(lab) { await card(lab, 'classic', 'ipad'); }
+async function cardIpad(lab) { await card(lab, 'classic', 'ipad'); }
 async function cardWide(lab) { await card(lab, 'classic', 'ipadWide'); }
 async function cardPhone(lab) { await card(lab, 'classic', 'phone'); }
 async function cardPhonePublished(lab) { await card(lab, 'published', 'phone'); }
@@ -24,10 +24,10 @@ async function cardPhonePublished(lab) { await card(lab, 'published', 'phone'); 
 export async function whileWaiting(lab) {
   const { page } = await begin(lab, { size: 'ipad', extra: { touch: true } }); reply(lab, line); lab.ai.times.respFirst = 2200;
   const during = async (name, fn) => { await fresh(lab); const since = Date.now(); await lab.voice.ask(' Is my working for question 1 right'); await lab.wait(500); await fn(); await quiet(lab, page); lab.ok(name + ': the reply is said', said(lab, since).join(' ') === line, { said: said(lab, since), status: await status(page) }); };
+  await during('typing an answer in a text box', async () => { await page.evaluate(() => setTool('text')); await lab.wait(100); const b = await page.evaluate(() => { const r = pages[0].svg.getBoundingClientRect(); return [r.left + r.width * .3, r.top + r.height * .25]; }); await page.touchscreen.tap(...b); await lab.wait(200); await page.keyboard.type('72 / 3'); lab.note('typed', await page.evaluate(() => [editingId, annotations.filter(a => a.type === 'text').length])); });
+  await page.keyboard.press('Escape'); await page.evaluate(() => { commitActiveTextEdit(); setTool('pen'); }); await lab.wait(300);
   await during('turning the iPad', async () => { await page.setViewportSize({ width: 1180, height: 820 }); });
   await page.setViewportSize({ width: 820, height: 1180 }); await lab.wait(600);
-  await during('typing an answer in a text box', async () => { await page.evaluate(() => setTool('text')); await lab.wait(100); const b = await page.evaluate(() => { const r = pages[0].svg.getBoundingClientRect(); return [r.left + r.width * .3, r.top + r.height * .25]; }); await page.mouse.click(...b); await lab.wait(200); await page.keyboard.type('72 / 3'); lab.note('typed', await page.evaluate(() => [editingId, annotations.filter(a => a.type === 'text').length])); });
-  await page.keyboard.press('Escape'); await page.evaluate(() => { commitActiveTextEdit(); setTool('pen'); }); await lab.wait(300);
   await during('rubbing out / undo', async () => { await page.click('#undoBtn').catch(e => lab.note(e.message.split('\n')[0])); });
   await during('closing the Look here card or the box', async () => { await page.locator('#mthPad button[aria-label*=lose]').first().click({ timeout: 1500 }).catch(() => lab.note('no box')); });
   await during('nothing', async () => {});
@@ -63,10 +63,10 @@ async function race(lab, release) {
   const again = await ask(lab, page, ' say that again'); lab.note('say that again', again); noErrors(lab, page);
 }
 export async function raceClassic(lab) { await race(lab, 'classic'); }
-export async function racePublished(lab) { await race(lab, 'published'); }
+async function racePublished(lab) { await race(lab, 'published'); }
 
 /* On a phone: what can be pressed once the tutor has answered. */
-export async function phoneButtons(lab) {
+async function phoneButtons(lab) {
   const { page } = await begin(lab, { size: 'phone', extra: { touch: true } }); reply(lab, '[[focus p1 | Q1 | ' + Q + ']] [[work p1 200,250 | 3 groups = 72 | 1 group = ?]] ' + line); const out = await ask(lab, page, ' Is my working for question 1 right'); await lab.voice.say(out.join(' ')); await lab.wait(500);
   const top = sel => page.evaluate(s => { const n = document.querySelector(s); if (!n || !n.checkVisibility()) return 'hidden'; const r = n.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return n === e || n.contains(e) ? 'reachable' : 'under ' + (e ? (e.closest('[id]')?.id || e.className) : 'nothing (off screen)'); }, sel);
   const at = {}; for (const s of ['#liveEndBtn', '#liveMuteBtn', '.focusShow', '#workStep button']) at[s] = await top(s); lab.ok('phone: End, Mute, Show page and Next step can be pressed', Object.values(at).every(x => x === 'reachable'), at);

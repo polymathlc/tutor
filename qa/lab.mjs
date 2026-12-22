@@ -243,7 +243,7 @@ export async function startLab() {
     const init = firebase.initializeApp.bind(firebase); let done = false;
     firebase.initializeApp = (c, n) => { const app = init(c, n); if (done) return app; done = true;
       const a = firebase.auth(); a.useEmulator('http://127.0.0.1:9099', { disableWarnings: true });
-      firebase.firestore().useEmulator('127.0.0.1', 8080, { merge: true }); firebase.storage().useEmulator('127.0.0.1', 9199); firebase.functions().useEmulator('127.0.0.1', ${apiPort});
+      if (!/Chrom/.test(navigator.userAgent)) firebase.firestore().settings({ experimentalForceLongPolling: true, merge: true }); firebase.firestore().useEmulator('127.0.0.1', 8080, { merge: true }); firebase.storage().useEmulator('127.0.0.1', 9199); firebase.functions().useEmulator('127.0.0.1', ${apiPort});
       const go = () => { const u = window.__qaUser; if (!u) return Promise.reject(Object.assign(new Error('closed'), { code: 'auth/popup-closed-by-user' }));
         return a.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(JSON.stringify({ sub: u.sub, email: u.email, email_verified: true, name: u.name }))); };
       a.signInWithPopup = go; a.signInWithRedirect = go; return app; };
@@ -270,7 +270,7 @@ export async function startLab() {
   }
   lab.page = async ({ size = 'ipadWide', user = null, path: at = '/index.html', signIn = true, touch, permissions = ['microphone', 'camera'], context: given, engine = 'chromium', init, dark = false, reload } = {}) => {
     const [width, height] = Array.isArray(size) ? size : SIZES[size];
-    if (engine === 'webkit' && !safari) safari = await webkit.launch();
+    if (engine === 'webkit' && !safari) safari = await webkit.launch({ proxy: { server: 'http://127.0.0.1:9', bypass: '127.0.0.1,localhost' } });
     const context = given || await (engine === 'webkit' ? safari : browser).newContext({ viewport: { width, height }, hasTouch: touch ?? width < 1300, colorScheme: dark ? 'dark' : 'light', ...(engine === 'webkit' ? {} : { permissions }) });
     const page = await context.newPage(); lab.open.push(page);
     page.errors = []; page.logs = []; page.leaks = [];

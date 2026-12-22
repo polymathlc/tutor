@@ -24,10 +24,10 @@ export async function cardPhonePublished(lab) { await card(lab, 'published', 'ph
 export async function whileWaiting(lab) {
   const { page } = await begin(lab, { size: 'ipad', extra: { touch: true } }); reply(lab, line); lab.ai.times.respFirst = 2200;
   const during = async (name, fn) => { await fresh(lab); const since = Date.now(); await lab.voice.ask(' Is my working for question 1 right'); await lab.wait(500); await fn(); await quiet(lab, page); lab.ok(name + ': the reply is said', said(lab, since).join(' ') === line, { said: said(lab, since), status: await status(page) }); };
+  await during('typing an answer in a text box', async () => { await page.evaluate(() => setTool('text')); await lab.wait(100); const b = await page.evaluate(() => { const r = pages[0].svg.getBoundingClientRect(); return [r.left + r.width * .3, r.top + r.height * .25]; }); await page.touchscreen.tap(...b); await lab.wait(200); await page.keyboard.type('72 / 3'); lab.note('typed', await page.evaluate(() => [editingId, annotations.filter(a => a.type === 'text').length])); });
+  await page.keyboard.press('Escape'); await page.evaluate(() => { commitActiveTextEdit(); setTool('pen'); }); await lab.wait(300);
   await during('turning the iPad', async () => { await page.setViewportSize({ width: 1180, height: 820 }); });
   await page.setViewportSize({ width: 820, height: 1180 }); await lab.wait(600);
-  await during('typing an answer in a text box', async () => { await page.evaluate(() => setTool('text')); await lab.wait(100); const b = await page.evaluate(() => { const r = pages[0].svg.getBoundingClientRect(); return [r.left + r.width * .3, r.top + r.height * .25]; }); await page.mouse.click(...b); await lab.wait(200); await page.keyboard.type('72 / 3'); lab.note('typed', await page.evaluate(() => [editingId, annotations.filter(a => a.type === 'text').length])); });
-  await page.keyboard.press('Escape'); await page.evaluate(() => { commitActiveTextEdit(); setTool('pen'); }); await lab.wait(300);
   await during('rubbing out / undo', async () => { await page.click('#undoBtn').catch(e => lab.note(e.message.split('\n')[0])); });
   await during('closing the Look here card or the box', async () => { await page.locator('#mthPad button[aria-label*=lose]').first().click({ timeout: 1500 }).catch(() => lab.note('no box')); });
   await during('nothing', async () => {});
