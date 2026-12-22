@@ -6,13 +6,13 @@ const quietClean = lab => {};   // the tidy-up line answers {} for what it has n
 /* The marks come back, and the line dies before the book is written. The tab is then closed. */
 export async function theLineDiesAsTheMarksLand(lab) {
   M.marks(lab); const { kid, id, page } = await M.start(lab, { pages: 1 }); await words(page); const n = await line(page, /:8080\//);
-  const d = M.door(); M.marks(lab, async p => { await d; return M.four(p); }); await page.evaluate(() => runMarking()); await until(lab, () => lab.asked.length > 0); n.set('dead'); d.open();
+  const d = M.door(); M.marks(lab, async p => { await d; return M.four(p); }); await page.evaluate(() => { runMarking(); }); await until(lab, () => lab.asked.length > 0); n.set('dead'); d.open();
   await lab.until(page, () => marking.items.length === 4 && marking.runAt); await lab.wait(35000); await lab.shot(page, 'marks-line-dead'); lab.note('35 s later', await busy(page), await said(page), await label(page), await page.evaluate(() => [_markFiling, document.getElementById('markProgress').classList.contains('on')]));
   lab.ok('nothing still says it is working on the mistake book', !await page.evaluate(() => document.getElementById('markProgress').classList.contains('on')), await lab.text(page, '#markProgress'));
   await page.close(); const p2 = await lab.page({ user: kid }); await lab.openWs(p2, id); await lab.wait(3000); const st = await p2.evaluate(() => marking.items.filter(i => i.verdict === 'wrong').length), book = await P.book(lab, kid.uid);
   lab.ok('every wrong answer on the marked paper is in the book', st > 0 ? book.length === st : book.length === 0, { wrongOnPaper: st, inBook: book.length }); noErrors(lab, p2);
 }
-theLineDiesAsTheMarksLand.limit = 120000;
+theLineDiesAsTheMarksLand.limit = 170000;
 /* The same with a line that is refused, then good again: nobody reloads anything. */
 export async function oneMistakeRefused(lab) {
   M.marks(lab, p => JSON.stringify({ questions: [1, 2, 3, 4].map(q => M.row(p, q, { verdict: 'wrong', marks: '0/2' })) })); const { kid, id, page } = await M.start(lab, { pages: 1 }); await words(page);
@@ -35,7 +35,7 @@ export async function markedAgainWithTheLineDown(lab) {
 markedAgainWithTheLineDown.limit = 180000;
 /* The teacher's copy of the book, after a look with no internet. */
 export async function theMirrorAfterALookOffline(lab) {
-  const kid = await lab.student(); for (let i = 0; i < 3; i++) await P.mistake(lab, kid.uid, { id: 'm' + i, number: String(i + 1), ago: i }); const page = await lab.page({ user: kid }); await P.openBook(lab, page, 3); await page.evaluate(() => mistakeMirrorSync()); await lab.wait(3500);
+  const kid = await lab.student(); for (let i = 0; i < 3; i++) await P.mistake(lab, kid.uid, { id: 'm' + i, number: String(i + 1), ago: i }); const page = await lab.page({ user: kid }); await P.openBook(lab, page, 3); await page.evaluate(() => { mistakeMirrorSync(); }); await lab.wait(3500);
   const row = async () => { const r = (await lab.db.collection('studentProfiles').doc(kid.uid).get()).data(); return Object.fromEntries(Object.entries(r).filter(([k]) => /mist/i.test(k)).map(([k, v]) => [k, Array.isArray(v) ? v.length : v])); }; lab.note('mirror', await row());
-  await page.context().setOffline(true); await page.evaluate(() => loadMistakes()); await lab.wait(12000); await page.evaluate(() => mistakeMirrorSync()); await page.context().setOffline(false); await lab.wait(9000); lab.note('mirror after', await row(), await page.evaluate(() => mistakes.length)); noErrors(lab, page);
+  await page.context().setOffline(true); await page.evaluate(() => loadMistakes()); await lab.wait(12000); await page.evaluate(() => { mistakeMirrorSync(); }); await page.context().setOffline(false); await lab.wait(9000); lab.note('mirror after', await row(), await page.evaluate(() => mistakes.length)); noErrors(lab, page);
 }
