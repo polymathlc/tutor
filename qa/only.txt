@@ -1,13 +1,4 @@
-i-more:safariSignedOut
-i-more:safariWork
-i-more:headerFitsNames
-i-more:typedAnswerThenSignOut
-i-more:slowProfileHidesSetPapers
-i-more:pinSlowAndOdd
-i-more:wrongAccountAtQuestions
-c-switch:nothingLeaks
-h-more
-b-pass:pinThenGoogle
-a-basic:firstPaintSignedIn
-a-basic:firstQuestionsOffline
-d-centre
+i-more:safariOpenAfterReload
+c-switch:signOutKeepsWriting
+c-switch:otherTab
+c-switch:openThenSignOut
