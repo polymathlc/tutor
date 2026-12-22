@@ -1,5 +1,1 @@
-teach-proofs:theLevelOfTheLastUpload
-teach-proofs:twoPapersOffTheList
-teach-proofs:whichHelpLevelTheCardSays
-teach-sunday:tenPapersOnSunday
-teach-monday
+teach-start
