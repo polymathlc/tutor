@@ -270,7 +270,7 @@ export async function startLab() {
   }
   lab.page = async ({ size = 'ipadWide', user = null, path: at = '/index.html', signIn = true, touch, permissions = ['microphone', 'camera'], context: given, engine = 'chromium', init, dark = false, reload } = {}) => {
     const [width, height] = Array.isArray(size) ? size : SIZES[size];
-    if (engine === 'webkit' && !safari) safari = await webkit.launch();
+    if (lab.engine) engine = lab.engine; if (engine === 'webkit' && !safari) safari = await webkit.launch();
     const context = given || await (engine === 'webkit' ? safari : browser).newContext({ viewport: { width, height }, hasTouch: touch ?? width < 1300, colorScheme: dark ? 'dark' : 'light', ...(engine === 'webkit' ? {} : { permissions }) });
     const page = await context.newPage(); lab.open.push(page);
     page.errors = []; page.logs = []; page.leaks = [];
@@ -299,7 +299,7 @@ export async function startLab() {
   };
   lab.signIn = async page => {
     await page.waitForFunction(() => { const b = document.getElementById('signInBtn2'), h = document.getElementById('homeSignedIn'); return (b && b.checkVisibility()) || (h && !h.classList.contains('hidden')); }, null, { timeout: 15000 });
-    if (await page.locator('#signInBtn2').isVisible()) await page.click('#signInBtn2');
+    if (await page.locator('#signInBtn2').isVisible()) await page.click('#signInBtn2', { timeout: 1500 }).catch(() => {});   // after a reload the account may arrive by itself while we reach for it
     await page.waitForFunction(() => currentUser && (() => { const h = document.getElementById('homeSignedIn'); return (h && !h.classList.contains('hidden')) || document.querySelector('#onboardModal.open'); })(), null, { timeout: 20000 }); console.log('  ..   signed in as ' + await page.evaluate(() => currentUser.uid + ' / ' + currentUser.email));
     await wait(600);
   };
