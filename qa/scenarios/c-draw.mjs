@@ -17,7 +17,7 @@ export async function everyTool(lab) {
   await tool(page, 'eraser'); await drag(page, 1, [[50, 75], [260, 75]], 30); lab.note('after the eraser', await types(page)); await page.keyboard.press('Control+z'); lab.ok('one Ctrl+Z brings the rubbed-out ink back', (await types(page)).length === 7, await types(page)); await page.keyboard.press('Control+Shift+Z'); lab.note('redo', await types(page)); await page.keyboard.press('Control+z');
   // move, recolour, resize a selected shape
   await tool(page, 'select'); const g = () => page.evaluate(() => { const a = annotations.find(x => x.type === 'rect'); return { x: a.x, y: a.y, c: a.color, w: a.width }; }); const r0 = await g();
-  await drag(page, 1, [[395, 75], [395, 175]]); const r1 = await g(); lab.ok('a box moves with the select tool', Math.abs(r1.y - r0.y - 100) < 2, [r0, r1]);
+  await drag(page, 1, [[405, 65], [405, 165]]); const r1 = await g(); lab.ok('a box moves with the select tool', Math.abs(r1.y - r0.y - 100) < 2, [r0, r1]);
   await page.click('.swatch >> nth=1'); lab.ok('a selected box takes a new colour', (await g()).c === '#E53935', await g()); await page.click('#sizeUp'); lab.ok('…and a new size', (await g()).w === r1.w + 1, await g()); await lab.shot(page, 'selected');
   await page.keyboard.press('Delete'); lab.ok('the Delete key takes a selected box away', !(await types(page)).includes('rect'), await types(page));
   await page.keyboard.press('Backspace');
@@ -55,7 +55,7 @@ const inkOf = (page, idx) => page.evaluate(i => { const a = annotations[i], p = 
 export async function typedAnswerOnPaper(lab) {
   const { page } = await open(lab, { size: 'laptop' }); await page.click('#buddyClose'); await tool(page, 'text');
   const say = [['Chinese', 60, 130, '我最喜欢的动物是小狗，因为它很可爱，也很聪明。每天放学回家，它都会在门口等我，看见我就摇尾巴，我觉得非常开心。'], ['English', 60, 260, 'I like dogs best because they are clever and wait for me at the door every day after school, wagging their tails.'], ['Sum set out with spaces', 60, 400, '   7 2\n ÷   3\n = 2 4'], ['Near the right edge', 540, 200, 'twenty four beads']];
-  for (const [n, x, y, t] of say) { await tapAt(page, 1, x, y); if (t.includes('\n')) for (const [i, l] of t.split('\n').entries()) { if (i) await page.keyboard.press('Enter'); await page.keyboard.type(l); } else await page.keyboard.insertText(t); }
+  for (const [n, x, y, t] of say) { await scrollTo(page, 1, y); await lab.wait(120); await tapAt(page, 1, x, y); if (t.includes('\n')) for (const [i, l] of t.split('\n').entries()) { if (i) await page.keyboard.press('Enter'); await page.keyboard.type(l); } else await page.keyboard.insertText(t); }
   await page.keyboard.press('Escape'); await lab.wait(300); await lab.shot(page, 'typed-on-screen');
   for (const [i, [n]] of say.entries()) { const r = await inkOf(page, i); lab.note(n, r); lab.ok(n + ': the printed / marked copy stays inside the page and matches the screen', r.flat.right <= r.pageW - 2 && Math.abs(r.flat.right - r.screen.right) < 25 && Math.abs(r.flat.bottom - r.screen.bottom) < 25, r); }
   await page.evaluate(() => { window.print = () => { window.__printed = [...document.querySelectorAll('#printSheet img')].map(i => [i.naturalWidth, i.naturalHeight, i.src]); }; });
@@ -79,8 +79,8 @@ export async function writingWhileThingsArrive(lab) {
   await page.evaluate(() => { openBuddy('marking'); runMarking(); }); let n = 1; const t = Date.now();
   while (Date.now() - t < 9000 || !(await page.evaluate(() => marking.items.length))) { const y = 60 + (n % 18) * 40, x = 60 + Math.floor(n / 18) * 110; await scrollTo(page, 1, y); const a = await at(page, 1, x, y); await page.mouse.move(a[0], a[1]); await page.mouse.down(); for (let i = 1; i <= 12; i++) { await page.mouse.move(a[0] + i * 6, a[1] + (i % 2) * 8); await lab.wait(12); } await page.mouse.up(); n++; if (Date.now() - t > 40000) break; }
   const s = await page.evaluate(() => ({ n: annotations.length, short: annotations.slice(1).filter(a => a.points.length < 12).map(a => a.points.length), items: marking.items.length })); lab.ok('every stroke is there and whole', s.n === n && !s.short.length, { drew: n, ...s });
-  await tool(page, 'text'); await tapAt(page, 1, 80, 200); await page.evaluate(() => { runMarking(true).catch(() => {}); }); await page.keyboard.type('I think the answer is twenty four because seventy two shared by three', { delay: 60 }); await lab.wait(300);
-  lab.note('typed while re-marking', await page.evaluate(() => [document.activeElement.className, document.activeElement.innerText, editingId])); await page.keyboard.press('Escape');
+  await page.evaluate(() => { runMarking(true).catch(() => {}); }); await tool(page, 'text'); await scrollTo(page, 1, 200); await lab.wait(150); await tapAt(page, 1, 80, 200); await page.keyboard.type('I think the answer is twenty four because seventy two shared by three', { delay: 60 }); await lab.wait(300);
+  lab.note('typed while re-marking', await page.evaluate(() => [document.activeElement.className, document.activeElement.innerText.slice(0, 90), editingId])); await page.keyboard.press('Escape');
   lab.ok('every letter is there', (await page.evaluate(() => annotations.at(-1).text)) === 'I think the answer is twenty four because seventy two shared by three', await page.evaluate(() => annotations.at(-1).text)); await lab.shot(page, 'written-while-marking'); clean(lab, page);
 }
 export async function startASetPaper(lab) {
