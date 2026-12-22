@@ -4514,10 +4514,10 @@ ok('the answer is not on screen until the question has been answered',
    ===================================================================== */
 section('The first sign-in');
 
-/* A profile that could NOT be read comes in as null, and the answer must be
-   "ask" — letting somebody through on a read error is an account that
-   silently skips the fee question for good. */
-eq('a profile that could not be read is asked', S.onboardNeeds(null), true);
+/* null is a row the SERVER says is not there. One that could not be read never
+   gets this far: it is asked for again (`rosterAsk`), because asking a family
+   that has answered is how children used to be dropped (tools/people-tests.mjs). */
+eq('an account with no row at all is asked', S.onboardNeeds(null), true);
 eq('a profile with no answers is asked', S.onboardNeeds({ name: 'Wei Ling' }), true);
 eq('an answer to an OLDER version is asked again',
    S.onboardNeeds({ tutorOnboard: { v: 0, parent: 'a', students: ['b'] } }), true);

@@ -63,3 +63,11 @@ test('the wiring: the slot, the files, and an anonymous user is never a student'
   assert.match(head, /OfficePass\.busy\(\)/);
   assert.match(head, /return;/);
 });
+
+test('a refusal is told apart from "somebody else must ask", and a link names its child', () => {
+  assert.equal(P.codeUid(CODE), 'office-famA-sA1'); assert.equal(P.codeUid(''), '');
+  for (const code of ['pass_unknown', 'pin_wait', 'not_on_roster', 'offline', 'slow']) assert.equal(P.finalRefusal(code), true, code + ': nobody is signed out for it');
+  for (const code of ['sign_in_required', 'failed', '', undefined]) assert.equal(P.finalRefusal(code), false);
+  for (const code of ['offline', 'slow', 'app_check_required', 'whatever']) assert.doesNotMatch(P.errorWords(code), /fetch|abort|AppCheck|Firebase/i);
+  assert.match(src, /current = await whoIsHere\(\);[\s\S]*global\.confirm\(/, 'who is here is known before it asks');
+});

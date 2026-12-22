@@ -1520,6 +1520,18 @@
   .obStudentRow { display: flex; gap: 8px; align-items: flex-end; }
   .obStudentRow .obField { flex: 1; min-width: 0; }
   .obDrop { flex: none; min-height: 44px; margin-bottom: 12px; }
+  .whoSwitch { display: none; }
+  @media (max-width: 720px) {
+    .whoSwitch:not(.hidden) { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px;
+      margin: 0 0 14px; padding: 8px 14px; font: inherit; font-size: 0.88rem; text-align: left; color: var(--ink);
+      background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-sm); cursor: pointer; }
+    #whoSwitchName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+    .whoSwitchDo { flex: none; color: var(--ink-soft); }
+  }
+  .authWait { text-align: center; padding: 22vh 16px 0; opacity: 0; animation: authWaitIn .3s .5s forwards; }
+  @keyframes authWaitIn { to { opacity: 1; } }
+  .obAccount { margin: 0; padding: 0 24px; overflow-wrap: anywhere; }
+  .obAccount .linkish { font: inherit; color: inherit; background: none; border: 0; padding: 12px 0; min-height: 44px; text-decoration: underline; cursor: pointer; }
   /* Neither route is preselected and neither is louder than the other: an
      agreement to pay something has to be CHOSEN, not arrived at by pressing
      whichever button was highlighted. */
@@ -2884,6 +2896,8 @@
     <div class="view on" id="homeView">
       <main>
 
+        <!-- Until sign-in has said who is here: a signed-in pupil never sees the sign-in page flash past. -->
+        <p class="sub hidden authWait" id="authWait" role="status">Opening Study Buddy…</p>
         <div class="card hidden" id="signedOutCard">
           <div class="adventureLandingArt" aria-hidden="true"><img src="assets/companions/orbit-welcome.webp" width="240" height="240" alt="" onerror="this.hidden=true"><span class="adventureSpark sparkOne">✦</span><span class="adventureSpark sparkTwo">✧</span></div>
           <span class="adventureEyebrow">Small steps. Big discoveries.</span>
@@ -2902,6 +2916,8 @@
         </div>
 
         <div id="homeSignedIn" class="hidden">
+          <!-- A phone's header has no room for the name, so with more than one child on the account the switch is here. -->
+          <button id="whoSwitch" class="whoSwitch hidden" type="button" title="Change student"><span id="whoSwitchName"></span><span class="whoSwitchDo">Change</span></button>
           <div id="adventureSubjectBar" class="adventureSubjectBar" hidden><label for="adventureSubject">Your adventure</label><select id="adventureSubject" aria-label="Adventure subject"></select></div>
           <section id="adventureHome" aria-label="Your learning adventure"></section>
           <div class="adventureRewardLine"><span id="adventureRewardStatus" role="status" hidden></span><button id="adventureRetry" class="btn btnSm btnGhost" type="button" title="Refresh progress and retry pending rewards">↻ Sync progress</button></div>
@@ -3581,6 +3597,7 @@
   <div class="modalCard">
     <div class="modalHead"><h2 id="onboardTitle">Welcome</h2></div>
     <div class="modalBody" id="onboardBody"></div>
+    <p class="hint obAccount"><span id="onboardWho"></span> <button type="button" class="linkish" id="onboardOther">Use a different account</button></p>
     <div class="modalFoot" id="onboardFoot"></div>
   </div>
 </div>
@@ -4396,7 +4413,9 @@ if (typeof pdfjsLib === 'undefined') {
 }
 
 var db = null, auth = null, storage = null;
-if (typeof firebase === 'undefined') {
+/* Each part of Firebase is a file of its own, and a blocker can refuse just
+   one of them: then `firebase` is there and `firebase.auth` is not. */
+if (typeof firebase === 'undefined' || ['auth', 'firestore', 'storage'].some(function (part) { return typeof firebase[part] !== 'function'; })) {
   MISSING_LIBS.push('sign-in and storage');
 } else {
   firebase.initializeApp({
@@ -9338,7 +9357,7 @@ function removePictureAnn(id) {
    that: it is drawn into the page picture by `drawAnnsOnCtx`, exactly like a
    bar model drawn with the pen. That is the point — it is never the tutor's
    (the 👉 finger and the ✍️ working are, and they stay off `annotations`). */
-var MS_BOARD_KEY = 'polymath.msBoard';     // this device's scratch model (the key Ans Key uses)
+var MS_BOARD_KEY = 'polymath.msBoard';     // + ':' + uid: this account's scratch model on this device
 var MS_WIN_KEY = 'polymath.tutorMsWin';    // the window's box — this app's own, its screens differ
 var MS_MIN_W = 520, MS_MIN_H = 420, MS_HEAD_ONLY_H = 60;
 var MS_DATA_VERSION = 1;
@@ -9485,9 +9504,15 @@ function toggleModelStudio() { msOpen() ? closeModelStudio() : openModelStudio()
 
 /* ---- Remembering the model ---- */
 
+/* The scratch board is one account's: a shared iPad must not open on the last
+   pupil's drawing. The owner is taken when it is opened, so a flush that runs
+   while the account is changing still goes to whoever drew it. */
+var msScratchUid = '';
+function msBoardKey() { return MS_BOARD_KEY + ':' + msScratchUid; }
 function msLoadScratch() {
+  msScratchUid = (currentUser && currentUser.uid) || '';
   var saved = null;
-  try { saved = JSON.parse(localStorage.getItem(MS_BOARD_KEY) || 'null'); } catch (e) { saved = null; }
+  try { saved = JSON.parse(localStorage.getItem(msBoardKey()) || 'null'); } catch (e) { saved = null; }
   msAttachedId = null;
   msApi().load(saved && Array.isArray(saved.el) ? saved.el : []);
 }
@@ -9521,7 +9546,7 @@ function msFlush() {
     return;
   }
   try {
-    localStorage.setItem(MS_BOARD_KEY, JSON.stringify({ v: MS_DATA_VERSION, el: api.elements() }));
+    localStorage.setItem(msBoardKey(), JSON.stringify({ v: MS_DATA_VERSION, el: api.elements() }));
   } catch (e) {
     toast('The model is too big to remember on this device — put it on the page to keep it.', 4200);
   }
@@ -29438,8 +29463,17 @@ async function loadShelves() {
 /* THE ONE WRITER. Every change to the bookcase — made, renamed, taken off
    — goes through here, so the cap, the normalising and the renumbering
    cannot drift between them. */
+var _shelfSaving = false;
 async function shelfSave(list) {
   if (!isAdmin(currentUser)) return false;
+  /* The list is written WHOLE, and a write waits quietly for as long as there
+     is no connection: a second change made meanwhile would be made to the
+     bookcase without the first. */
+  if (_shelfSaving) { toast('The last change to the bookcase is still being saved. Try again in a moment.', 6000); return false; }
+  _shelfSaving = true;
+  var slow = setTimeout(function () {
+    toast('No connection, so the bookcase is not saved yet. Keep this page open and it saves by itself.', 9000);
+  }, 4000);
   var clean = shelfNorm(list);
   try {
     await db.collection(ASSIGN_COLLECTION).doc(SHELF_DOC_ID).set({
@@ -29475,6 +29509,9 @@ async function shelfSave(list) {
       ? 'The bookcase could not be saved — the rules do not allow it yet. ' + assignRulesHint()
       : 'The bookcase could not be saved: ' + ((e && e.message) || e), 12000);
     return false;
+  } finally {
+    clearTimeout(slow);
+    _shelfSaving = false;
   }
 }
 async function shelfCreate(name, level, subject, year) {
@@ -34845,6 +34882,9 @@ async function quickNoteSave() {
   if (!isAdmin(currentUser)) return;
   var text = $('qnText').value.trim();
   if (!text) { toast('Type the note first — one line is enough.'); $('qnText').focus(); return; }
+  // A second tap while the first is being written would be a second note.
+  if ($('qnSave').disabled) return;
+  $('qnSave').disabled = true;
   var qnSubj = $('qnSubject').value.trim();
   var note = {
     title: styleTrim($('qnTitle').value.trim(), 140) || quickNoteTitleFrom(text),
@@ -34865,12 +34905,21 @@ async function quickNoteSave() {
   };
   try {
     var id = 'note_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-    await notesCollRef(currentUser.uid).doc(id).set(note);
+    var writing = notesCollRef(currentUser.uid).doc(id).set(note), slow = false;
+    // With no connection the write waits, and says nothing, until there is one.
+    await Promise.race([writing, rosterWait(6000).then(function () { slow = true; })]);
     $('quickNoteModal').classList.remove('open');
+    if (slow) {
+      writing.catch(function (e) { toast('The note could not be saved: ' + ((e && e.message) || e), 7000); });
+      toast('No connection, so the note is not saved yet. Keep this page open and it saves by itself.', 8000);
+      return;
+    }
     toast('✅ Noted — every app follows “' + note.title + '”' +
       (note.subjects.length ? ' on every ' + subjectLabel(note.subjects[0]) + ' paper' : '') + ' from now on.', 5000);
   } catch (e) {
     toast('Could not save: ' + ((e && e.message) || e), 5000);
+  } finally {
+    $('qnSave').disabled = false;
   }
 }
 
@@ -35122,10 +35171,9 @@ var _peopleRows = null;
 
 function peopleRef(uid) { return db.collection(PEOPLE_COL).doc(uid); }
 
-/* Has this account answered THIS version of the questions? A profile that
-   could not be read comes in as null and the answer is NO — never let
-   somebody through on an error, because the alternative is an account that
-   silently skips the fee question for good. */
+/* Has this account answered THIS version of the questions? `null` is a row
+   the SERVER says is not there. A row that could not be read never comes in
+   here at all: see `rosterAsk`. */
 function onboardNeeds(profile) {
   if (!profile) return true;
   var o = profile.tutorOnboard;
@@ -35173,6 +35221,64 @@ function onboardValid(draft) {
             (draft.enrolled === true || draft.enrolled === false));
 }
 
+/* ---- ONLY THE SERVER CAN SAY A FAMILY HAS NOT ANSWERED ----
+   A slow line used to ask a family of two all over again, and pressing Start
+   then replaced both children with one named after the Google account. The
+   sign-in's own writes to this row (the usage counters, the "last seen") went
+   out before it had been read, so Firestore answered the read from what was
+   waiting on the device: those few fields and no answers. A read that failed
+   counted as "never answered" too.
+
+   So the row is read from the SERVER, and a read that fails is asked again
+   for as long as they are signed in. Meanwhile they are let in, and the
+   questions come only when the server itself says the row is missing or not
+   answered — so nobody is asked twice, and nobody skips the fee question. */
+var ROSTER_READ_MS = 12000;     // one try
+var ROSTER_QUIET_MS = 2500;     // then this device's own copy of the students, if it has one
+var ROSTER_KNOWN_KEY = 'tutorStudents:';
+var _rosterRun = 0;             // which sign-in is asking
+var _rosterRead = false;        // the server has answered for this account
+
+function rosterWait(ms) { return new Promise(function (res) { setTimeout(res, ms); }); }
+async function rosterRead(uid) {
+  var timer;
+  try {
+    var snap = await Promise.race([
+      peopleRef(uid).get({ source: 'server' }),
+      new Promise(function (_, no) { timer = setTimeout(function () { no(new Error('no answer in time')); }, ROSTER_READ_MS); })
+    ]);
+    return snap.exists ? (snap.data() || {}) : null;
+  } finally { clearTimeout(timer); }
+}
+/* Never throws. It answers `{ profile }`, or null when `gone()` says nobody
+   is waiting for it any more or the tries it was given have run out. */
+async function rosterAsk(uid, gone, tries) {
+  for (var n = 0; !gone() && !(tries && n >= tries); n++) {
+    if (n) await rosterWait(Math.min(15000, 1000 * Math.pow(2, n - 1)));
+    try { return { profile: await rosterRead(uid) }; }
+    catch (e) { console.warn('roster: not read yet', e); }
+  }
+  return null;
+}
+/* The students this account had last time, for as long as it stays signed in
+   on this device (`rosterForget` runs at sign-out). It only fills in while
+   the server is slow; what the server says always replaces it. */
+function rosterRemember(uid) {
+  if (typeof CentreAdmin !== 'undefined' && CentreAdmin.isPractice()) return;
+  try { localStorage.setItem(ROSTER_KNOWN_KEY + uid, JSON.stringify(myStudents)); } catch (e) {}
+}
+function rosterRemembered(uid) {
+  try {
+    var list = normStudents(JSON.parse(localStorage.getItem(ROSTER_KNOWN_KEY + uid) || '[]'));
+    return list.length && list.every(studentComplete) ? list : null;
+  } catch (e) { return null; }
+}
+function rosterForget() {
+  try {
+    Object.keys(localStorage).forEach(function (k) { if (k.indexOf(ROSTER_KNOWN_KEY) === 0) localStorage.removeItem(k); });
+  } catch (e) {}
+}
+
 /* THE GATE. Called from the auth hook for a signed-in student. It resolves
    when they may use the app — which is immediately for an admin, and for
    anyone who has already answered. */
@@ -35181,31 +35287,49 @@ async function onboardRequire(user) {
   // The teacher is not a student, so they are not asked and they do not get
   // a row: their own roster is a list of the people they teach.
   if (isAdmin(user)) return;
-  var profile = null, readFailed = false;
-  try {
-    var snap = await peopleRef(user.uid).get();
-    profile = snap.exists ? (snap.data() || {}) : null;
-  } catch (e) {
-    readFailed = true;
-    console.warn('roster: profile could not be read', e);
-  }
+  var run = ++_rosterRun;
+  function gone() { return run !== _rosterRun || !currentUser || currentUser.uid !== user.uid; }
+  // Somebody else is signed in now: this gate must not settle THEIR roster.
+  var never = new Promise(function () {});
   if (typeof CentreAdmin !== 'undefined' && CentreAdmin.isPractice()) {
+    var got = await rosterAsk(user.uid, gone, 3);
+    if (gone()) return never;
+    var profile = got && got.profile;
     var chosen = normStudents(profile && profile.tutorOnboard && profile.tutorOnboard.students)[CentreAdmin.lockedStudentIndex()];
-    if (readFailed || !studentComplete(chosen)) {
+    if (!got || !studentComplete(chosen)) {
       toast('This student profile is unavailable. Ask your teacher to start centre practice again.', 6000);
       await auth.signOut();
       return;
     }
+    _rosterRead = true;
     adoptStudents(profile);
     noteSignedIn(user, profile);
     return;
   }
-  if (!onboardNeeds(profile) && !readFailed) {
+  async function answered(profile) {
+    _rosterRead = true;
+    if (onboardNeeds(profile)) { await onboardOpen(user, profile); return; }
+    var before = JSON.stringify(myStudents);
     adoptStudents(profile);
+    rosterRemember(user.uid);
     noteSignedIn(user, profile);
-    return;
+    // The list was drawn before this was known, or for what this device remembered.
+    if (late && JSON.stringify(myStudents) !== before) loadWorksheets();
   }
-  await onboardOpen(user, profile);
+  var late = false;
+  var known = rosterRemembered(user.uid);
+  var asking = rosterAsk(user.uid, gone);
+  var first = await Promise.race([asking, rosterWait(known ? ROSTER_QUIET_MS : ROSTER_WAIT_MS)]);
+  if (gone()) return never;
+  if (first) {
+    await answered(first.profile);
+    return gone() ? never : undefined;
+  }
+  late = true;
+  asking.then(function (x) { if (x && !gone()) return answered(x.profile); })
+    .catch(function (e) { console.warn('first sign-in: could not be asked', e); });
+  if (known) adoptStudents({ tutorOnboard: { students: known } });
+  else toast('The connection is slow. Your class worksheets will show as soon as it answers.', 5000);
 }
 
 /* ---- WHO IS WORKING RIGHT NOW ----
@@ -35218,7 +35342,7 @@ async function onboardRequire(user) {
    The index is clamped on the way out, never trusted: a student removed from
    the roster leaves a stored index pointing past the end of the list, and a
    filter reading `undefined.level` would show nothing at all. */
-var ACTIVE_KEY = 'tutorActiveStudent';
+var ACTIVE_KEY = 'tutorActiveStudent';   // + ':' + uid: one family's choice is not the next family's
 var myStudents = [];          // [{ name, level, subject }] for the signed-in account
 var _activeIdx = 0;
 
@@ -35227,14 +35351,21 @@ function loadActiveIdx() {
     _activeIdx = CentreAdmin.lockedStudentIndex();
     return;
   }
-  try { _activeIdx = parseInt(localStorage.getItem(ACTIVE_KEY), 10) || 0; }
-  catch (e) { _activeIdx = 0; }
+  try {
+    var key = activeKey(), old = localStorage.getItem(ACTIVE_KEY);
+    // One key for the whole device, until v1.106.2: read once, then gone.
+    if (old !== null) { if (localStorage.getItem(key) === null) localStorage.setItem(key, old); localStorage.removeItem(ACTIVE_KEY); }
+    _activeIdx = parseInt(localStorage.getItem(key), 10) || 0;
+  } catch (e) { _activeIdx = 0; }
 }
+function activeKey() { return ACTIVE_KEY + ':' + ((currentUser && currentUser.uid) || ''); }
 function setActiveIdx(i) {
   if (typeof CentreAdmin !== 'undefined' && CentreAdmin.isPractice()) i = CentreAdmin.lockedStudentIndex();
   if (i !== _activeIdx && typeof ContinuousMarking !== 'undefined') ContinuousMarking.reset();
   _activeIdx = i;
-  try { localStorage.setItem(ACTIVE_KEY, String(i)); } catch (e) {}
+  // A teacher's practice session is not the family choosing.
+  if (typeof CentreAdmin !== 'undefined' && CentreAdmin.isPractice()) return;
+  try { localStorage.setItem(activeKey(), String(i)); } catch (e) {}
 }
 function activeStudent() {
   if (!myStudents.length) return null;
@@ -35280,6 +35411,8 @@ var _rosterLate = false;      // a list was painted without knowing who is worki
 function rosterReset() {
   myStudents = [];
   _rosterLate = false;
+  _rosterRun++;
+  _rosterRead = false;
   _rosterWait = new Promise(function (res) { _rosterDone = res; });
 }
 /* Who is working is now known — or is never going to be. Idempotent, so
@@ -35534,7 +35667,9 @@ function onboardOpen(user, profile) {
     // Whatever was answered before comes back with its level and subject
     // where it had them — an account asked again because the questions
     // changed must not have to retype the answers that did not.
-    students: known.length ? known : [{ name: String(user.displayName || '').trim(), level: '', subject: '' }],
+    // `was` marks a child who is on the account already (see `onboardMerge`).
+    students: known.length ? known.map(function (st) { return { name: st.name, level: st.level, subject: st.subject, was: st.name }; })
+                           : [{ name: String(user.displayName || '').trim(), level: '', subject: '' }],
     enrolled: (o.enrolled === true || o.enrolled === false) ? o.enrolled : null,
     step: 1
   };
@@ -35562,10 +35697,30 @@ function onboardFinish() {
   if (done) done();
 }
 
-async function onboardSave(user) {
-  var d = _onboardDraft;
-  if (!d || !onboardValid(d)) return;
-  var clean = onboardClean(d);
+/* NO CHILD EVER LEAVES AN ACCOUNT THROUGH THIS DIALOG. The students the row
+   holds at the moment of saving keep their places (a place in the list is how
+   the centre's practice sessions name a child); an answer about one of them
+   updates them, and anybody new goes after them. */
+function onboardMerge(stored, answers) {
+  function same(a, b) { return String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase(); }
+  var left = (answers || []).slice();
+  var out = (stored || []).map(function (st) {
+    var i = left.findIndex(function (a) { return a.was && same(a.was, st.name); });
+    if (i < 0) i = left.findIndex(function (a) { return same(a.name, st.name); });
+    if (i < 0) return st;
+    var a = left.splice(i, 1)[0];
+    return { name: a.name || st.name, level: a.level || st.level, subject: a.level ? a.subject : st.subject };
+  });
+  left.forEach(function (a) { if (out.length < 8) out.push({ name: a.name, level: a.level, subject: a.subject }); });
+  return out;
+}
+/* The write itself. The row is read again first, from the server and for as
+   long as that takes, so what is written is always added to what is there. */
+async function onboardStore(user, clean, answers, gone) {
+  var now = await rosterAsk(user.uid, gone);
+  if (!now || gone()) return null;
+  var row = now.profile || {};
+  clean.students = onboardMerge(normStudents((row.tutorOnboard || {}).students), answers);
   var patch = { tutorOnboard: clean, email: user.email || '',
                 tutorLastSeen: firebase.firestore.FieldValue.serverTimestamp() };
   // The row's OWN `level` and `subject` are the fields Ans Key and the Scan
@@ -35574,13 +35729,37 @@ async function onboardSave(user) {
   // set up here would be levelless everywhere else on the shared roster.
   var lead = clean.students[0];
   if (lead && lead.level) { patch.level = lead.level; patch.subject = lead.subject; }
+  var known = String(row.name || '').trim();
+  if (!known && lead) patch.name = lead.name;
+  await peopleRef(user.uid).set(patch, { merge: true });
+  return clean;
+}
+var ONBOARD_SAVE_MS = 6000;
+async function onboardSave(user) {
+  var d = _onboardDraft;
+  if (!d || !onboardValid(d)) return;
+  var clean = onboardClean(d);
+  var answers = d.students.map(function (st) {
+    var one = normStudents([st])[0];
+    return one && { was: st.was || '', name: one.name.slice(0, 80), level: one.level, subject: studentSubject(one) };
+  }).filter(Boolean);
+  var run = _rosterRun, slow = false;
+  function gone() { return run !== _rosterRun || !currentUser || currentUser.uid !== user.uid; }
+  function adopt(students) {
+    myStudents = normStudents(students);
+    rosterRemember(user.uid);
+  }
   try {
-    var snap = await peopleRef(user.uid).get();
-    var known = String((snap.exists && snap.data().name) || '').trim();
-    if (!known && clean.students[0]) patch.name = clean.students[0].name;
-  } catch (e) { /* the name is a nicety; the answers are not */ }
-  try {
-    await peopleRef(user.uid).set(patch, { merge: true });
+    /* A write never settles on a dead connection. They are let in after a few
+       seconds and it carries on by itself; if the page is closed first, the
+       server still says "not answered" and they are asked next time. */
+    var storing = onboardStore(user, clean, answers, gone);
+    storing.then(function (done) {
+      if (!slow || !done || gone()) return;
+      adopt(done.students); renderAuth(); loadWorksheets();
+    }, function (e) { if (slow) console.warn('roster: answers could not be saved', e); });
+    slow = await Promise.race([storing.then(function () { return false; }), rosterWait(ONBOARD_SAVE_MS).then(function () { return true; })]);
+    if (slow && !gone()) toast('The connection is slow. You can start now: your answers are saved as soon as it answers.', 5000);
   } catch (e) {
     // A WRITE that failed lets them through and asks again next time.
     // Trapping somebody behind a dialog they have already answered — on a
@@ -35588,10 +35767,11 @@ async function onboardSave(user) {
     console.warn('roster: answers could not be saved', e);
     toast('Saved on this device only — we will ask again next time.', 5000);
   }
+  if (gone()) return;   // signed out meanwhile: this screen is not theirs any more
   // The list is already loaded and was filtered against no student at all,
   // so it is re-filtered now rather than left showing everything until the
   // next reload.
-  myStudents = normStudents(clean.students);
+  adopt(clean.students);
   setActiveIdx(0);
   rosterSettled();
   onboardFinish();
@@ -35611,6 +35791,8 @@ function onboardRender() {
   var foot = $('onboardFoot');
   body.innerHTML = '';
   foot.innerHTML = '';
+  // The wrong Google account is found out here, and the header is behind this window.
+  $('onboardWho').textContent = currentUser ? 'Signed in as ' + (currentUser.email || currentUser.displayName || 'this account') : '';
 
   if (d.step === 1) {
     $('onboardTitle').textContent = 'Welcome to Study Buddy';
@@ -35637,7 +35819,7 @@ function onboardRender() {
         d.students[i].name = v;
         obSyncNext();
       }));
-      if (d.students.length > 1) {
+      if (d.students.length > 1 && !st.was) {   // a child on the account already stays on it
         var rm = document.createElement('button');
         rm.className = 'btn btnSm btnGhost obDrop';
         rm.textContent = '✕';
@@ -36000,7 +36182,9 @@ function usageSeedRecent(u) {
   var ref;
   try { ref = peopleRef(u.uid); } catch (e) { return; }
   if (!ref || !ref.get) return;
-  ref.get().then(function (snap) {
+  // From the server: this device's own unsent counters would read as a row
+  // with no history, and the next flush would write that over the real one.
+  ref.get({ source: 'server' }).then(function (snap) {
     // A different account signed in while the read was in flight.
     if (_usage !== u) return;
     var d = (snap && snap.exists && snap.data()) || {};
@@ -36069,6 +36253,9 @@ function usageFlush(now) {
   var u = _usage;
   clearTimeout(u.timer);
   u.timer = null;
+  // The row is read before anything is written to it (see `rosterAsk`).
+  // Leaving the page or signing out writes at once, as it always has.
+  if (!now && !_rosterRead) { u.timer = setTimeout(function () { usageFlush(); }, USAGE_FLUSH_MS); return; }
   var keys = Object.keys(u.inc);
   if (!keys.length && !u.recent.length) return;
   var patch = { tutorLastSeen: firebase.firestore.FieldValue.serverTimestamp() };
@@ -36711,10 +36898,11 @@ function peopleAsText() {
 
 function renderAuth() {
   if (!libsReady()) { renderMissingLibs(); return; }
-  var signedIn = !!currentUser;
-  $('signInBtn').classList.toggle('hidden', signedIn);
+  var signedIn = !!currentUser, waiting = !signedIn && authWaiting;
+  $('authWait').classList.toggle('hidden', !waiting);
+  $('signInBtn').classList.toggle('hidden', signedIn || waiting);
   $('signOutBtn').classList.toggle('hidden', !signedIn);
-  $('signedOutCard').classList.toggle('hidden', signedIn);
+  $('signedOutCard').classList.toggle('hidden', signedIn || waiting);
   $('homeSignedIn').classList.toggle('hidden', !signedIn);
   $('mistakesBtn').classList.toggle('hidden', !signedIn);
   $('quickPracBtn').classList.toggle('hidden', !signedIn);
@@ -36736,26 +36924,77 @@ function renderAuth() {
   var canSwitch = signedIn && !isAdmin(currentUser) && myStudents.length > 1 && !(typeof CentreAdmin !== 'undefined' && CentreAdmin.isPractice());
   $('whoAmI').title = canSwitch ? 'Switch student' : '';
   $('whoAmI').style.cursor = canSwitch ? 'pointer' : '';
+  $('whoSwitch').classList.toggle('hidden', !canSwitch);
+  $('whoSwitchName').textContent = canSwitch ? who.replace(/ ▾$/, '') : '';
   applyNotesVisibility();
   refreshAiEngineNames();
   if (typeof StudyAdventure !== 'undefined') StudyAdventure.sync();
   if (typeof CentreAdmin !== 'undefined') CentreAdmin.renderSession();
 }
 
+/* True until the first answer about who is signed in, or until it has taken
+   so long that the sign-in page is the better thing to show. While a
+   remembered account is still being checked it may take a little longer. */
+var authWaiting = !!auth;
+function authWaitOver() {
+  if (!authWaiting) return;
+  authWaiting = false;
+  if (!currentUser) renderAuth();
+}
+if (authWaiting) {
+  setTimeout(function () { if (!auth.currentUser) authWaitOver(); }, 6000);
+  setTimeout(authWaitOver, 16000);
+}
+
+/* What a failed Google sign-in says, in words a parent can act on. '' is
+   for the ones they did themselves. */
+function signInWords(e) {
+  switch (String((e && e.code) || '')) {
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+    case 'auth/user-cancelled': return '';
+    case 'auth/network-request-failed': return 'No connection to Google. Check the wifi and try again.';
+    case 'auth/user-disabled': return 'This account has been switched off. Please ask Mr Chung.';
+    case 'auth/too-many-requests': return 'Too many tries. Wait a few minutes and try again.';
+    case 'auth/web-storage-unsupported':
+    case 'auth/popup-blocked':
+    case 'auth/operation-not-supported-in-this-environment':
+      return 'This browser is blocking the Google window. Allow pop-ups and cookies for this site, or open it in Safari or Chrome.';
+    default: return 'Google could not sign you in just now. Try again in a moment.';
+  }
+}
+function signInFailed(e) {
+  console.warn('sign in', e);
+  _signInAt = 0;   // that window is gone: the next press is a new try
+  var words = signInWords(e);
+  if (words) toast(words, 6000);
+}
+var SIGN_IN_REDIRECT_KEY = 'tutorSignInRedirect';
+var _signInAt = 0, _signInPick = false;
 function signIn() {
   if (!libsReady()) { renderMissingLibs(); return; }
+  // A second press of the same tap would cancel the window the first opened.
+  if (Date.now() - _signInAt < 1200) return;
+  _signInAt = Date.now();
   var provider = new firebase.auth.GoogleAuthProvider();
-  auth.signInWithPopup(provider).catch(function (e) {
+  // After "Use a different account" Google must ask which, not reuse the last.
+  if (_signInPick && provider.setCustomParameters) provider.setCustomParameters({ prompt: 'select_account' });
+  auth.signInWithPopup(provider).then(function () { _signInPick = false; _signInAt = 0; }, function (e) {
     // A popup blocked on a phone is the commonest failure — fall back rather
     // than leaving a button that does nothing.
     if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) {
-      auth.signInWithRedirect(provider);
-      return;
+      try { sessionStorage.setItem(SIGN_IN_REDIRECT_KEY, '1'); } catch (x) {}
+      return auth.signInWithRedirect(provider);
     }
-    if (e && e.code === 'auth/popup-closed-by-user') return;
-    toast('Could not sign in: ' + ((e && e.message) || e), 5000);
-  });
+    throw e;
+  }).catch(signInFailed);
 }
+/* Back from Google's own page: a failure there is only told to this call. */
+(function () {
+  var back = null;
+  try { back = sessionStorage.getItem(SIGN_IN_REDIRECT_KEY); sessionStorage.removeItem(SIGN_IN_REDIRECT_KEY); } catch (e) {}
+  if (back && auth && auth.getRedirectResult) auth.getRedirectResult().catch(signInFailed);
+})();
 function signOut() {
   if (typeof CentreAdmin !== 'undefined' && CentreAdmin.isPractice()) return CentreAdmin.endPractice();
   if (!auth || signingOut) return;
@@ -40812,7 +41051,8 @@ function summaryOptions() {
     base: LessonSummary.pure.appBase(location),
     videos: lessonVisibleVideos(),
     notes: wsVideoNotes,
-    name: wsMeta.name || '',
+    account: (currentUser && currentUser.uid) || '',
+    name: docName || '',
     level: wsMeta.paperLevel || wsMeta.level || '',
     subject: wsMeta.subject || '',
     teacherName: setterName(),
@@ -40835,7 +41075,7 @@ function summaryOpen() {
   if (!lessonVisibleVideos().length) { toast('This worksheet has no video solutions yet.'); return; }
   lessonPlaylistClosePanel();
   LessonSummary.open(summaryOptions());
-  usageNote('summary', wsMeta.name || '');
+  usageNote('summary', docName || '');
 }
 // The list or the notes moved under an open window (a live snapshot, a save).
 function summaryRefresh() {
@@ -40870,7 +41110,7 @@ async function summarySend(req) {
     var out = null;
     try { out = await res.json(); } catch (e) { out = null; }
     if (res.ok) {
-      usageNote('summarymail', wsMeta.name || '');
+      usageNote('summarymail', docName || '');
       return { ok: true, skipped: (out && out.skipped) || 0 };
     }
     return { ok: false, code: (out && out.error && out.error.code) || ('http_' + res.status),
@@ -40956,6 +41196,7 @@ if (auth) auth.onAuthStateChanged(async function (user) {
      is ignored, and one left over from an interrupted sign-in is signed out. */
   if (user && user.isAnonymous) {
     if (!(typeof OfficePass !== 'undefined' && OfficePass.busy())) { try { await auth.signOut(); } catch (e) {} }
+    else authWaitOver();   // the card says what the link or PIN is doing
     return;
   }
   var authEpoch = ++authChangeEpoch;
@@ -40978,6 +41219,9 @@ if (auth) auth.onAuthStateChanged(async function (user) {
   renderLiveTutor();
   if (typeof ContinuousMarking !== 'undefined') ContinuousMarking.reset();
   currentUser = user || null;
+  authWaiting = false;
+  // The first questions are one account's: another arriving closes them.
+  onboardFinish();
   // 🎬 A recording, a replay, an export and the Record window are one
   // account's, and none of them carries across to the next.
   lessonRoleChanged();
@@ -41040,6 +41284,7 @@ if (auth) auth.onAuthStateChanged(async function (user) {
     //   fills in.
   } else {
     usageStop();
+    rosterForget();
     _peopleRows = null;
     onboardFinish();
     // Signed out: nothing is coming, so nothing may be left waiting.
@@ -41634,9 +41879,14 @@ $('qnSave').addEventListener('click', quickNoteSave);
 /* Switching student re-filters the list and re-tags what is uploaded next.
    It is a plain rotation rather than a menu: with two children on one login
    a tap is the whole interaction, and there is nothing to find. */
-$('whoAmI').addEventListener('click', function () {
+$('whoSwitch').addEventListener('click', switchStudent);
+$('whoAmI').addEventListener('click', switchStudent);
+function switchStudent() {
   if (typeof CentreAdmin !== 'undefined' && CentreAdmin.isPractice()) return;
   if (!currentUser || isAdmin(currentUser) || myStudents.length < 2) return;
+  // The open paper is the first child's: left open, its marks and rewards
+  // would be counted for the second. ← saves it and goes home.
+  if (view === 'ws') $('backBtn').click();
   var next = (_activeIdx + 1) % myStudents.length;
   setActiveIdx(next);
   renderAuth();
@@ -41644,7 +41894,9 @@ $('whoAmI').addEventListener('click', function () {
   var st = activeStudent();
   if (st) toast('Now showing ' + st.name + '’s ' + levelLabel(st.level) + ' ' +
                 subjectLabel(studentSubject(st)) + ' worksheets.', 4000);
-});
+}
+
+$('onboardOther').addEventListener('click', function () { _signInPick = true; signOut(); });
 
 $('uploadBtn').addEventListener('click', openUploadModal);
 $('findPaperBtn').addEventListener('click', openFindPaper);
