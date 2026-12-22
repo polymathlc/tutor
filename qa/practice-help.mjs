@@ -10,7 +10,7 @@ export async function mistake(lab, uid, { id, pic, ago = 0, ...rest } = {}) {
   const ref = lab.db.collection('users').doc(uid).collection('mistakes').doc(id);
   const doc = { key: 'wsold|1|' + id, docId: 'wsold', docName: 'Division practice', level: 'P5', subject: 'math', page: 1, number: '1',
     question: '3 equal groups contain 72 beads. How many beads are in each group?', type: 'open', options: [], option: '', studentAnswer: '72 / 3 = 23', answer: '24 beads', explanation: '72 divided by 3 is 24.',
-    feedback: '', verdict: 'wrong', skipped: false, marks: '1/2', topic: 'Division', lo: '', sylTopic: '', tag: '', tagWhy: '', keyed: false, blocks: [], imagePath: '', shot: '', cropV: 2, cleared: false,
+    feedback: '', verdict: 'wrong', skipped: false, marks: '1/2', topic: 'Division', lo: '', sylTopic: '', tag: '', tagWhy: '', keyed: false, blocks: [], imagePath: '', shot: '', cropV: 3, cleared: false,
     createdAt: lab.Timestamp.fromMillis(Date.now() - ago * 60000), ...rest };
   if (pic) {
     doc.imagePath = 'tutor-mistakes/' + uid + '/' + id + '.jpg'; doc.shot = 'question';

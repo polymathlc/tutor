@@ -1,0 +1,25 @@
+/* The picture of a wrong question holds that question and no other: sums, dollars, Chinese, and two side by side. No AI. */
+import { quiet, body } from '../view2-kit.mjs';
+import { mistake, book, poll } from '../practice-help.mjs';
+const INK = ['#e00000', '#00a000', '#0000e0', '#d000d0', '#e08000', '#00a0b0'], q = (i, n, text, style = '') => `<div style="position:absolute;${style}">${n} ${text}<br><span style="display:inline-block;width:60px;height:40px;margin-top:20px;background:${INK[i]}"></span></div>`, sheet = h => `<div style="position:relative;height:950px">${h}</div>`;
+const down = (sep, list) => sheet(list.map((t, i) => q(i, i + 1 + sep, t, `left:0;top:${60 + i * 200}px`)).join(''));
+const SUMS = ['Siti has 45 beads and Ali has 67. How many altogether?', '345 + 67 = ____', '$4.50 is shared by 3 boys. How much each?', 'Which number is a factor of 18?'], ZH = ['小明有五个苹果，他吃了两个，还剩几个？', '小华有八支铅笔，送给弟弟三支，还剩几支？', '妈妈买了十个鸡蛋，用了四个，还剩几个？'];
+const SIDE = ['A box holds 3 rows of 6 beads.', 'A tray holds 4 rows of 7 cups.', '12 x 3 =', '13 x 4 ='], side = sheet(SIDE.map((t, i) => q(i, i + 1 + '.', t, `left:${i % 2 ? 370 : 0}px;top:${80 + (i >> 1) * 300}px;width:320px`)).join(''));
+const MCQ = ['Which is the largest?', 'Which is the smallest?'], mcq = sheet(MCQ.map((t, i) => q(i, i + 1 + '.', t, `left:0;top:${60 + i * 400}px`) + ['(1) 409', '(3) 904', '(2) 490', '(4) 940'].map((o, k) => `<div style="position:absolute;left:${k % 2 ? 370 : 25}px;top:${180 + i * 400 + (k >> 1) * 40}px">${o}</div>`).join('') + `<span style="position:absolute;left:420px;top:${270 + i * 400}px;width:60px;height:40px;background:${INK[i]}"></span>`).join(''));
+/* Which of the six colours are in a picture, and how wide it is. */
+const inks = (page, url) => page.evaluate(async ([u, all]) => { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext('2d'); x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data, n = all.map(() => 0), want = all.map(h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16))); for (let k = 0; k < d.length; k += 4) want.forEach((w, j) => { if (Math.abs(d[k] - w[0]) + Math.abs(d[k + 1] - w[1]) + Math.abs(d[k + 2] - w[2]) < 40) n[j]++; }); return { has: n.map((v, j) => v > 300 ? j + 1 : 0).filter(Boolean).join(), w: c.width, h: c.height }; }, [url, INK]);
+export async function eachQuestionIsCutByItself(lab) {
+  const kid = await lab.student(), page = await lab.page({ user: kid, size: 'laptop' });
+  for (const [name, html, words, how] of [['sums', down('.', SUMS), SUMS], ['Chinese', down('、', ZH), ZH], ['side by side', side, SIDE, 'half'], ['options in two columns', mcq, MCQ, 'whole']]) {
+    const id = await lab.worksheet(kid, { name, pdf: await lab.pdf([html]), pageCount: 1, body: body([]) }); await page.evaluate(() => loadWorksheets()); await lab.openWs(page, id); const bad = [];
+    for (const [i, t] of words.entries()) { const url = await page.evaluate(([n, w]) => qbandCrop(qbOpenSource, { number: String(n), page: 1, question: w }), [i + 1, t]), r = url ? await inks(page, url) : { has: 'no picture' }; if (r.has !== String(i + 1) || (how === 'half' && r.w > 900)) bad.push([i + 1, r]); if (how === 'whole' && r.w < 600) bad.push(['cut in two', r]); } lab.ok(name + ': each picture has its own question and no other', !bad.length, bad); await page.evaluate(() => showView('home')); await lab.wait(300);
+  } quiet(lab, page);
+}
+/* A picture cut by the old rule is cut again when the book is opened; one the pupil cut by hand is theirs. */
+export async function anOldPictureIsCutAgain(lab) {
+  const kid = await lab.student(), id = await lab.worksheet(kid, { pdf: await lab.pdf([down('.', SUMS)]), pageCount: 1, body: body([]) }), base = { docId: id, page: 1, shot: 'question', cropV: 2, type: 'open' };
+  await mistake(lab, kid.uid, { id: 'old1', number: '1', question: SUMS[0], pic: '<p>two questions in one picture</p>', ...base }); await mistake(lab, kid.uid, { id: 'hand1', number: '2', question: SUMS[1], pic: '<p>cut by hand</p>', ...base });
+  const ref = lab.db.collection('users').doc(kid.uid).collection('mistakes'), hand = 'tutor-mistakes/' + kid.uid + '/hand1-hm1abc.jpg', was = (await ref.doc('hand1').get()).data(); await lab.bucket.file(was.imagePath).copy(lab.bucket.file(hand)); await ref.doc('hand1').update({ imagePath: hand });
+  const page = await lab.page({ user: kid, size: 'laptop' }); await page.click('#mistakesBtn'); const now = await poll(lab, async () => (await book(lab, kid.uid)).find(m => m.id === 'old1' && m.cropV > 2), 15000); lab.ok('the old one is cut again', !!now, now); await lab.wait(800);
+  if (now) { const url = 'data:image/jpeg;base64,' + (await lab.bucket.file(now.imagePath).download())[0].toString('base64'), r = await inks(page, url); lab.ok('…to question 1 alone', r.has === '1', r); } const h = (await book(lab, kid.uid)).find(m => m.id === 'hand1'); lab.ok('the one cut by hand is left alone', h.imagePath === hand, h.imagePath); quiet(lab, page);
+}
