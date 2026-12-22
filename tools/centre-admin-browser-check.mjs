@@ -180,10 +180,10 @@ try {
   await page.evaluate(() => { window.__events = []; window.__saveFails = false; });
   await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.getByRole('button', { name: 'Start practice', exact: true }).click()]);
   const handoff = await page.evaluate(() => JSON.parse(sessionStorage.getItem('centre-test-events')));
-  assert.deepEqual(handoff.slice(0, 7),
-    ['stop', 'flush', 'save', 'api:startPractice', 'signout', 'persistence:session', 'custom-login'],
-    'practice saves teacher work, ends the admin session, uses session persistence, then signs in with the student token');
-  assert.ok(handoff.slice(7).every(event => ['stop', 'flush'].includes(event)), 'page teardown only repeats safe cleanup');
+  assert.deepEqual(handoff.slice(0, 6),
+    ['stop', 'flush', 'save', 'api:startPractice', 'persistence:session', 'custom-login'],
+    'practice saves teacher work, takes the admin sign-in off the device, then replaces it with the student token');
+  assert.ok(handoff.slice(6).every(event => ['stop', 'flush'].includes(event)), 'page teardown only repeats safe cleanup');
   const start = requests.at(-1).body;
   assert.equal(start.targetUid, 'family-fixture'); assert.equal(start.studentIndex, 1);
   assert.deepEqual(start.expectedStudent, profiles['family-fixture'].tutorOnboard.students[1]);

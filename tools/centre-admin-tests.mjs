@@ -63,7 +63,7 @@ function harness(options = {}) {
     flushSave: () => h.events.push(['flushSave']),
     performSave: async () => { h.events.push(['save']); if (options.saveFails) return false; context.dirty = false; return true; },
     dirty: !!options.dirty, currentDocId: options.dirty ? 'worksheet' : null, savingNow: false,
-    firebase: { auth: { Auth: { Persistence: { SESSION: 'session' } } } },
+    firebase: { auth: { Auth: { Persistence: { SESSION: 'session', LOCAL: 'local' } } } },
     auth: {
       async signOut() { h.events.push(['signOut']); context.currentUser = null; },
       async setPersistence(value) { h.events.push(['persistence', value]); },
@@ -165,16 +165,27 @@ test('account read failures show retry and never offer practice from a cached ro
   assert.match(h.document.querySelectorAll('p').map(el => el.textContent).join(' '), /could not be read/);
 });
 
-test('practice saves current work, requests a chosen child, signs out, sets session persistence, and reloads', async () => {
+/* No signOut() before the token (v1.107): with the owner's private preview on, signing out hides and reloads the page
+   at once, so the token was never used. The student's sign-in replaces the teacher's instead. */
+test('practice saves current work, requests a chosen child, sets session persistence, replaces the sign-in, and reloads', async () => {
   const h = harness({ dirty: true }); h.controls(); await until(() => h.button('Practise as Ben'));
   await h.button('Practise as Ben').click(); await h.button('Start practice').click();
   assert.deepEqual(h.calls[0].body, { action: 'startPractice', targetUid: 'parent-account', studentIndex: 1, expectedStudent: students[1] });
   const actions = h.events.map(event => event[0]);
   assert.ok(actions.indexOf('save') < actions.indexOf('api'));
-  assert.ok(actions.indexOf('signOut') < actions.indexOf('persistence'));
+  assert.equal(actions.includes('signOut'), false);
   assert.ok(actions.indexOf('persistence') < actions.indexOf('signInWithCustomToken'));
   assert.ok(actions.indexOf('signInWithCustomToken') < actions.indexOf('reload'));
-  assert.deepEqual(h.events.find(event => event[0] === 'persistence'), ['persistence', 'session']);
+  assert.deepEqual(h.events.filter(event => event[0] === 'persistence'), [['persistence', 'session']]);
+});
+
+test('a practice token that is refused leaves the teacher signed in, as before', async () => {
+  const h = harness(); h.context.auth.signInWithCustomToken = async () => { throw new Error('token refused'); };
+  h.controls(); await until(() => h.button('Practise as Alice'));
+  await h.button('Practise as Alice').click(); await h.button('Start practice').click();
+  assert.deepEqual(h.events.filter(event => event[0] === 'persistence').map(event => event[1]), ['session', 'local']);
+  assert.equal(h.events.some(event => event[0] === 'reload'), false);
+  assert.match(h.document.querySelectorAll('p').map(el => el.textContent).join(' '), /token refused/);
 });
 
 test('failed worksheet save prevents issuing a practice token or changing account', async () => {

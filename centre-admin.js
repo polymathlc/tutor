@@ -5,7 +5,7 @@
   var ENDPOINT = 'https://us-central1-mathgen--app.cloudfunctions.net/studyBuddyCentre';
   var LEVELS = ['P3', 'P4', 'P5', 'P6', 'S1'];
   var SUBJECTS = [{ value: 'science', label: 'Science' }, { value: 'math', label: 'Mathematics' }, { value: 'both', label: 'Mathematics and Science' }, { value: 'english', label: 'English' }, { value: 'chinese', label: 'Chinese' }];
-  var practice = null, expiryTimer = null, authGeneration = 0, modal = null, busy = false, leaving = false, sessionError = '';
+  var practice = null, expiryTimer = null, warnTimer = null, authGeneration = 0, modal = null, busy = false, leaving = false, sessionError = '';
 
   function user() { return global.currentUser || null; }
   function teacher() { return !!(user() && typeof global.isAdmin === 'function' && global.isAdmin(user()) && !practice); }
@@ -237,21 +237,29 @@
     var start = button('Start practice', async function () {
       if (busy) return;
       setBusy(view, true, 'Saving your work and starting practice…');
-      var signedOut = false;
+      var kept = false;
       try {
         requireTeacher(); await settleWork();
         var result = await api('startPractice', { targetUid: targetUid, studentIndex: index, expectedStudent: cleanStudent(expected) });
         if (typeof result.token !== 'string' || !result.token || result.targetUid !== targetUid || result.studentIndex !== index) throw new Error('The server did not return the requested practice session. Please try again.');
-        closeAdminDialogs();
-        await global.auth.signOut(); signedOut = true;
-        await global.auth.setPersistence(global.firebase.auth.Auth.Persistence.SESSION);
+        /* The student's sign-in REPLACES the teacher's, in one step. Signing out
+           first ran the private preview's own guard, which hides and reloads the
+           page at once (interface-release.js `leave`) — before the student's token
+           had been used, so the teacher was only ever signed out. Now that guard
+           runs when the student has arrived, and finds them still there after
+           its reload. The teacher's sign-in is kept nowhere: SESSION takes it off
+           the device and the student's is written over it. */
+        await global.auth.setPersistence(global.firebase.auth.Auth.Persistence.SESSION); kept = true;
         await global.auth.signInWithCustomToken(result.token);
+        kept = false;
+        closeAdminDialogs();
         // Reload drops cached teacher worksheets, notes and modal state. The
         // next page must validate signed claims before loading student data.
         global.location.reload();
       } catch (e) {
-        setBusy(view, false, message(e) + (signedOut ? ' You are signed out. Close this window and sign in as admin to retry.' : ''));
-        if (signedOut) { start.hidden = true; view.foot.firstChild.textContent = 'Close'; }
+        // Nobody changed: the teacher is still signed in, as they were before.
+        if (kept) { try { await global.auth.setPersistence(global.firebase.auth.Auth.Persistence.LOCAL); } catch (_) {} }
+        setBusy(view, false, message(e));
       }
     }, true);
     view.foot.appendChild(start); start.focus();
@@ -286,7 +294,7 @@
     load(); return section;
   }
   function clearSession() {
-    authGeneration++; practice = null; sessionError = ''; clearTimeout(expiryTimer); expiryTimer = null; renderSession();
+    authGeneration++; practice = null; sessionError = ''; clearTimeout(expiryTimer); clearTimeout(warnTimer); expiryTimer = warnTimer = null; renderSession();
   }
   function protectedAccount(account, claims) {
     var emails = ['chungzhikai@gmail.com', 'abigail.yew@stanfordmanpower.com'];
@@ -298,9 +306,18 @@
     return privileged(claims.role) || privileged(roles) || (Array.isArray(roles) && roles.some(privileged)) ||
       (!!roles && typeof roles === 'object' && Object.keys(roles).some(function (key) { return roles[key] && privileged(key); }));
   }
+  /* The page reloads when practice time runs out, so what happened is said by
+     the page that comes after it. */
+  var OVER_KEY = 'tutorPracticeOver';
+  function sayOver() {
+    if (leaving) return;   // this page is the one going away
+    var over = null;
+    try { over = global.sessionStorage.getItem(OVER_KEY); global.sessionStorage.removeItem(OVER_KEY); } catch (_) {}
+    if (over && typeof global.toast === 'function') global.toast('Practice time has ended and your work is saved. Ask your teacher to start again.', 20000);
+  }
   async function authReady(account) {
     clearSession();
-    if (!account) return null;
+    if (!account) { sayOver(); return null; }
     var generation = authGeneration;
     var result = await bounded(account.getIdTokenResult(), 15000, 'The signed-in account could not be verified. Please sign in again.');
     if (generation !== authGeneration) return null;
@@ -314,6 +331,8 @@
     practice = { uid: account.uid, studentIndex: index, expiresAt: expires };
     if (typeof global.setActiveIdx === 'function') global.setActiveIdx(index);
     expiryTimer = setTimeout(function () { endPractice(true); }, Math.min(2147483647, Math.max(0, expires * 1000 - Date.now())));
+    var left = expires * 1000 - Date.now(), soon = 5 * 60000;
+    if (left > soon) warnTimer = setTimeout(function () { note('Practice time ends in 5 minutes.'); }, Math.min(2147483647, left - soon));
     renderSession(); return practice;
   }
   function renderSession() {
@@ -336,6 +355,7 @@
     try {
       await settleWork();
       closeAdminDialogs(); closeModal(true);
+      if (expired) { try { global.sessionStorage.setItem(OVER_KEY, '1'); } catch (_) {} }
       await global.auth.signOut();
       clearSession(); global.location.reload();
     } catch (e) { sessionError = (expired ? 'Practice time has ended. ' : '') + message(e); renderSession(); note(sessionError); }
