@@ -3544,7 +3544,7 @@
     if (T.root && T.root.parentNode) T.root.parentNode.removeChild(T.root);
     T.root = null;
     T.id = ''; T.ref = null; T.data = null; T.view = null; T.strokes = {}; T.order = []; T.drawing = null; T.snap = null;
-    T.rev = 0; T.docReady = false; T.opening = false; T.askingLate = false;
+    T.rev = 0; T.docReady = false; T.opening = false; T.askingLate = false; T.gone = false;
     renderAlerts();
   }
 

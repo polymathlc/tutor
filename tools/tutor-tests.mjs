@@ -178,7 +178,7 @@ vm.runInContext(SRC_DEADLINES + '\n' + SRC_CORE + '\n' + SRC_ANN + '\n' + SRC_PI
                 '\n' + SRC_SIZE + '\n' + SRC_BODY + '\n' + SRC_STAMP + '\n' + SRC_JOIN + '\n' + SRC_SAVE +
                 '\n' + SRC_PRAC + '\n' + SRC_PEOPLE + '\n' + SRC_COVER + '\n' + SRC_GUIDE +
                 '\n' + SRC_REBUILD + '\n' + SRC_TIERS + '\n' + SRC_MIRROR + '\n' + SRC_QNODES + '\n' + SRC_PALM +
-                '\n' + SRC_RULER,
+                '\n' + SRC_RULER + '\n' + between('function pageUnitOf(', 'var _pdfDraws', 'the size of a page\'s own point'),
                 sandbox, { filename: 'index.html' });
 const S = sandbox;
 
@@ -4231,12 +4231,15 @@ ok('a line that must be cut is cut between numbers, and says so',
 const wkNote = { at: { x: 100, y: 200 }, lines: ['3 units = 12', '1 unit = 12 ÷ 3', '5 units = ?'] };
 const wkWas = S.tutorWorkGeom(wkNote, 600, 850), wkHits = (g, b) => b.x2 > g.x && b.x < g.x + g.w && b.y2 > g.y && b.y < g.y + g.h;
 const wkLine = { x: 40, y: wkWas.y + 10, x2: 560, y2: wkWas.y + 24 };
+const wkBig = S.tutorWorkGeom({ at: wkNote.at, lines: wkNote.lines }, 3000, 4250);
 ok('a note with nothing under it stays where it was asked for', S.tutorWorkSpot(wkNote, 600, 850, [{ x: 40, y: 10, x2: 560, y2: 30 }]) === null);
 const wkMoved = S.tutorWorkGeom({ ...wkNote, spot: S.tutorWorkSpot(wkNote, 600, 850, [wkLine]) }, 600, 850);
 ok('a note over a printed line slides just clear of it', !wkHits(wkMoved, wkLine) && Math.hypot(wkMoved.x - wkWas.x, wkMoved.y - wkWas.y) <= 120, JSON.stringify(wkMoved));
 ok('…and it is the WHOLE note that is clear, not only the lines showing yet',
    !wkHits(S.tutorWorkGeom({ ...wkNote, step: 3, spot: S.tutorWorkSpot(wkNote, 600, 850, [{ x: 40, y: wkWas.y + wkWas.h - 6, x2: 560, y2: wkWas.y + wkWas.h + 6 }]) }, 600, 850),
      { x: 40, y: wkWas.y + wkWas.h - 6, x2: 560, y2: wkWas.y + wkWas.h + 6 }));
+ok('a page as big as a photo moves it as far, in its own bigger points',
+   !wkHits(S.tutorWorkGeom({ ...wkNote, step: 3, spot: S.tutorWorkSpot(wkNote, 3000, 4250, [{ x: wkBig.x, y: wkBig.y, x2: wkBig.x + wkBig.w, y2: wkBig.y + 300 }]) }, 3000, 4250), { x: wkBig.x, y: wkBig.y, x2: wkBig.x + wkBig.w, y2: wkBig.y + 300 }));
 ok('a page with no clear place keeps it where it was asked for', S.tutorWorkSpot(wkNote, 600, 850, [{ x: 0, y: 0, x2: 600, y2: 850 }]) === null);
 /* AND IT REALLY IS SMALLER ON THE PAGE, measured rather than asserted. */
 const wkNow = S.tutorWorkGeom(

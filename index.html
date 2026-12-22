@@ -6839,7 +6839,7 @@ function rasterVisiblePages() {
     // A hidden answer-key page measures 0 tall at offsetTop 0, which reads
     // as "at the top of the viewport" — so it would be rasterised on every
     // scroll, for a picture nobody is looking at.
-    if (pageIsKey(p.num) || keyPageHeld(p.num)) { releasePageCanvas(p); return; }
+    if (pageIsKey(p.num) || keyPageHeld(p.num)) { releasePageCanvas(p); sharpDrop(p); return; }
     var pTop = p.wrap.offsetTop;
     var pBottom = pTop + p.wrap.offsetHeight;
     if (pBottom >= top && pTop <= bottom) renderPageCanvas(p);
@@ -7653,13 +7653,14 @@ function annWrapText(text, maxW, width) {
 }
 
 /* The best picture of a page's print there is: the screen's, or the one drawn to
-   be read (`pageSharpen`). */
+   be read (`pageSharpen`), which is still there when the page has been scrolled far
+   away while it was made ready. A canvas of no size when there is neither. */
 function pagePicture(p) { return p._sharp && p._sharp.width > p.canvas.width ? p._sharp : p.canvas; }
 
 /* The whole page, with every annotation on it, as base64 JPEG (no data:
    prefix) — the shape the Gemini bridge wants. */
 function compositeJpeg(p, maxDim, quality) {
-  if (!p || !p.canvas || !p.canvas.width || !p.canvas.height) return null;
+  if (!p || !p.canvas || !pagePicture(p).width || !pagePicture(p).height) return null;
   syncActiveTextEditValue();
   var c = pagePicture(p);
   var f = Math.min(1, (maxDim || 1400) / Math.max(c.width, c.height));
@@ -7678,7 +7679,7 @@ function compositeJpeg(p, maxDim, quality) {
    the ink composited in. The question a hint is asked about usually sits
    just above where the student tapped. */
 function bandDataUrl(p, yTop, yBottom, quality, mark) {
-  if (!p || !p.canvas || !p.canvas.width || !p.canvas.height) return null;
+  if (!p || !p.canvas || !pagePicture(p).width || !pagePicture(p).height) return null;
   syncActiveTextEditValue();
   var c = pagePicture(p);
   var kx = c.width / p.baseW;
@@ -7824,7 +7825,7 @@ function drawTapMark(ctx, x, y, r) {
    is the ONE picture a `point` or a `work` block may be measured on, and the
    request names it by the number it really has rather than by an ordinal. */
 function pageJpegForModel(p, maxDim, quality, tap) {
-  if (!p || !p.canvas || !p.canvas.width || !p.canvas.height) return null;
+  if (!p || !p.canvas || !pagePicture(p).width || !pagePicture(p).height) return null;
   syncActiveTextEditValue();
   var c = pagePicture(p);
   var f = Math.min(1, (maxDim || 1400) / Math.max(c.width, c.height));
@@ -12715,7 +12716,8 @@ function floatBoxLayout() {
      chip. `foot` is measured up from the bottom of what can be seen. */
   var stepOn = step && !step.hidden, stepW = stepOn ? step.offsetWidth : 0, stepH = stepOn ? step.offsetHeight : 0;
   var area = wide - side, foot, stepAt, subsAt;
-  if (kind === 'side') {
+  // Closed on a phone held sideways, "Open live controls" is at the foot, as on one held upright.
+  if (kind === 'side' && (open || wide > 900)) {
     foot = h ? h + 36 : 24;
     stepAt = h && area - 494 < stepW + 40 ? foot : 24;       // the box is 470 wide, 24 from the left
     subsAt = foot;
@@ -14859,18 +14861,19 @@ var WORK_SLIDE = 120, WORK_SLIDE_STEP = 6;
 function tutorWorkSpot(w, baseW, baseH, taken) {
   var g = tutorWorkGeom({ at: w.at, lines: w.lines }, baseW, baseH);
   if (!g) return null;
+  var u = pageUnitOf(baseW, baseH), slide = WORK_SLIDE * u, stride = WORK_SLIDE_STEP * u;      // a photo-sized page has bigger points
   var near = (taken || []).filter(function (b) {
-    return b.x2 > g.x - WORK_SLIDE && b.x < g.x + g.w + WORK_SLIDE && b.y2 > g.y - WORK_SLIDE && b.y < g.y + g.h + WORK_SLIDE;
+    return b.x2 > g.x - slide && b.x < g.x + g.w + slide && b.y2 > g.y - slide && b.y < g.y + g.h + slide;
   });
   function clear(x, y) {
     return !near.some(function (b) { return b.x2 > x - 2 && b.x < x + g.w + 2 && b.y2 > y - 1 && b.y < y + g.h + 1; });
   }
   if (clear(g.x, g.y)) return null;
   var best = null, least = Infinity;
-  for (var dy = -WORK_SLIDE; dy <= WORK_SLIDE; dy += WORK_SLIDE_STEP) {
-    for (var dx = -WORK_SLIDE; dx <= WORK_SLIDE; dx += WORK_SLIDE_STEP) {
+  for (var dy = -slide; dy <= slide; dy += stride) {
+    for (var dx = -slide; dx <= slide; dx += stride) {
       var far = Math.hypot(dx, dy < 0 ? dy * 1.5 : dy), x = g.x + dx, y = g.y + dy;
-      if (far >= least || far > WORK_SLIDE || x < 0 || y < 0 || x + g.w > baseW || y + g.h + g.step > baseH || !clear(x, y)) continue;
+      if (far >= least || far > slide || x < 0 || y < 0 || x + g.w > baseW || y + g.h + g.step > baseH || !clear(x, y)) continue;
       best = { x: x, y: y }; least = far;
     }
   }
@@ -26104,6 +26107,15 @@ function liveStillHere(generation) {
     liveHeaders(user).then(function (headers) { if (liveCurrent(generation)) liveTutor.headers = headers; }, function () {});
   }
 }
+/* The card that says why a lesson ended is folded away with the panel, so then it is
+   said over the page: a child must not go on talking to nobody. One that ended because
+   the app was put away hears it on coming back. */
+var liveEndUnsaid = '';
+function liveEndSay(why) {
+  liveEndUnsaid = '';
+  if (view !== 'ws' || !$('buddy') || !$('buddy').classList.contains('closed')) return;
+  if (document.hidden) liveEndUnsaid = why; else toast(why, 12000);
+}
 function stopLiveTutor(message) {
   if (liveTutor.phase === 'closing' || (!liveActive() && !liveTutor.pc && !liveTutor.stream)) return;
   var sessionId = liveTutor.sessionId, headers = liveTutor.headers, user = liveTutor.user;
@@ -26114,6 +26126,7 @@ function stopLiveTutor(message) {
   liveTutor.phase = 'closing';
   liveSubsClear();
   tutorMarksClear();                  // the tutor has gone; its finger and its working do not stay on the page
+  if (typeof message === 'string') liveEndSay(finalMessage);
   liveWakeDrop();
   liveRescueDrop();
   if (liveTutor.checkController) liveTutor.checkController.abort();
@@ -26157,6 +26170,7 @@ function stopLiveTutor(message) {
     // Only the server knows that the account has a newer lesson somewhere else.
     if (result && result.moved && liveTutor.generation === ended) {
       finalMessage = LIVE_MOVED;
+      liveEndSay(finalMessage);
       if (finished) liveStatus(finalMessage);
     }
     if (result && result.stopped === true) release();
@@ -26245,7 +26259,6 @@ function liveIdleLook() {
   if (liveTutor.idleAt) {
     if (now - liveTutor.idleAt < LIVE_IDLE_END_MS) return false;
     stopLiveTutor(LIVE_IDLE_END);
-    if ($('buddy') && $('buddy').classList.contains('closed')) toast(LIVE_IDLE_END, 12000);      // the card that says so is folded away
     return true;
   }
   if (now - liveTutor.activeAt < LIVE_IDLE_ASK_MS || liveTutor.working || liveOrbState() === 'talking') return false;
@@ -46908,7 +46921,7 @@ bindLiveControls();
   }, { capture: true, passive: true });
 });
 var LIVE_HIDDEN = 'Your lesson ended because Study Buddy was put away or the screen went off. Press Start to go on.';
-document.addEventListener('visibilitychange', function () { if (document.hidden) stopLiveTutor(LIVE_HIDDEN); else liveWakeHold(); });
+document.addEventListener('visibilitychange', function () { if (document.hidden) stopLiveTutor(LIVE_HIDDEN); else { liveWakeHold(); if (liveEndUnsaid) liveEndSay(liveEndUnsaid); } });
 window.addEventListener('pagehide', function () { stopLiveTutor(LIVE_HIDDEN); });
 window.addEventListener('online', function () { liveUnclosedSoon(1500, true); });
 /* 🗂🎓 The shelf list is narrowed by the class, and the class is chosen
