@@ -1,2 +1,7 @@
-r3c-crops
-r3e-more
+r3a-lines:turnedChrome
+r3a-lines:boxesAndMixed
+r3a-lines:mixedSafariAndRotatedIpad
+r3c-crops:sumsWithAFigure
+r3c-crops:columnCrops
+r3e-more:aPhotoSizedPage
+r3e-more:scannersPictures
