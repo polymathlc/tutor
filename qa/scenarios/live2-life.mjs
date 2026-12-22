@@ -21,14 +21,14 @@ export async function lockedOutAfterWifiDrop(lab) {
   lab.note('leases, locks', await leases(lab), await locks(lab), 'mics', await micsOpen(page));
   lab.ok('back online, a new lesson starts', await go(lab, page, 8000), await status(page)); await lab.shot(page, 'locked-out');
   // The same, with the page reloaded, is no way round it.
-  await page.reload(); await lab.signIn(page); await lab.openWs(page, id); await page.evaluate(() => openBuddy('live')); await lab.wait(300);
+  await page.reload(); await lab.until(page, () => currentUser && worksheets.length, null, 20000); await lab.openWs(page, id); await page.evaluate(() => openBuddy('live')); await lab.wait(300);
   lab.ok('after a reload, a new lesson starts', await go(lab, page, 8000), await status(page));
   noErrors(lab, page);
 }
 export async function reloadAndSwipeAway(lab) {
   const { page, kid, id } = await begin(lab);
-  await page.reload(); await clean(lab, page, 'reload mid-lesson').catch(e => lab.note(e.message)); lab.note('leases, locks', await leases(lab), await locks(lab));
-  await lab.signIn(page); await lab.openWs(page, id); await page.evaluate(() => openBuddy('live')); await lab.wait(300);
+  await page.reload(); await lab.wait(2500); lab.ok('a reload mid-lesson gives the lease back', !(await leases(lab)) && !(await locks(lab)), [await leases(lab), await locks(lab)]);
+  await lab.until(page, () => currentUser && worksheets.length, null, 20000); await lab.openWs(page, id); await page.evaluate(() => openBuddy('live')); await lab.wait(300);
   lab.ok('a lesson starts after the reload', await go(lab, page, 8000), await status(page));
   // the tab is closed
   const other = await page.context().newPage(); await page.close({ runBeforeUnload: false }); await lab.wait(3000);
@@ -60,7 +60,7 @@ export async function endAfterPassExpires(lab) {
 
 /* Every other way a lesson ends. */
 export async function waysToEnd(lab) {
-  const { page, kid, id } = await begin(lab); const id2 = await lab.worksheet(kid, { name: 'Second paper' }); lab.ai.times.respFirst = 1500;
+  const { page, kid, id } = await begin(lab); const id2 = await lab.worksheet(kid, { name: 'Second paper' }); await page.evaluate(() => loadWorksheets()); lab.ai.times.respFirst = 1500;
   const again = async what => lab.ok(what + ': starts again', await go(lab, page, 9000), await status(page));
   await page.click('#liveEndBtn'); await clean(lab, page, 'End'); await again('after End');
   await lab.voice.ask(' Is my working for question 1 right'); await lab.wait(500); let since = Date.now(); await page.click('#liveEndBtn'); await clean(lab, page, 'End while a reply is on its way'); await lab.wait(2500); lab.ok('nothing more is said after End', !said(lab, since).length, said(lab, since)); await again('after that');
