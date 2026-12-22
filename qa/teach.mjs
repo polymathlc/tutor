@@ -23,5 +23,5 @@ export async function setPaper(page, name, { level, lock } = {}) {
   if (lock === false) await page.click('#pushLockOff');
   await page.click('#pushGo');
 }
-export const reload = async (lab, page) => { await page.reload({ waitUntil: 'load' }); await lab.signIn(page).catch(e => console.log('  (reload sign-in: ' + e.message.split('\n')[0] + ')')); await watchToasts(page); };
+export const reload = async (lab, page) => { await page.reload({ waitUntil: 'load' }); await watchToasts(page); await page.waitForFunction(() => currentUser && !document.getElementById('homeSignedIn').classList.contains('hidden'), null, { timeout: 25000 }); await lab.wait(900); };
 export const clean = (lab, ...pages) => { for (const p of pages) { lab.ok('no script errors', !p.errors.length, p.errors); const l = p.logs.filter(x => !/Failed to load resource|dropbox/i.test(x)); if (l.length) lab.note('logs', [...new Set(l)].slice(0, 8)); if (p.leaks.length) lab.note('leaks', [...new Set(p.leaks)].slice(0, 5)); } };

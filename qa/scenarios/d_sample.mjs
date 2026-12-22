@@ -1,0 +1,16 @@
+import { clean } from '../teach.mjs';
+async function publish(lab, page, title = 'Sample division') { const pdf = (await lab.pdf(3)).toString('base64'); await lab.teacher(); return page.evaluate(async ([pdf, title]) => { const t = await currentUser.getIdToken(); const r = await fetch('https://us-central1-mathgen--app.cloudfunctions.net/sampleMaterialsAdmin', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ action: 'uploadWorksheet', subject: 'math', title, level: 'P5', pdfBase64: pdf }) }); return [r.status, await r.json()]; }, [pdf, title]); }
+export async function samplePage(lab) {
+  const E = await lab.page({ path: '/sample.html?subject=science', signIn: false }); await lab.wait(2000); lab.note('nothing published', await lab.text(E, '#notice')); await lab.shot(E, 'sample-none');
+  await lab.teacher(); const T = await lab.page({ user: lab.TEACHER, size: 'laptop' }); const pub = await publish(lab, T); lab.ok('published', pub[0] === 200, pub);
+  const S = await lab.page({ path: '/sample.html?subject=math', signIn: false }); await S.waitForFunction(() => !document.getElementById('workspace').hidden, null, { timeout: 20000 }).catch(() => {}); await lab.wait(3500); lab.note('status', await lab.text(S, '#liveStatus'), await lab.text(S, '#notice')); await lab.shot(S, 'sample');
+  await lab.voice.ask('How do I do question 1'); await lab.wait(2500); lab.note('voice', lab.voice.events.map(e => e.type), await lab.text(S, '#conversation'));
+  const b = await S.locator('#inkCanvas').boundingBox(); await S.mouse.move(b.x + 80, b.y + 200); await S.mouse.down(); await S.mouse.move(b.x + 220, b.y + 230, { steps: 8 }); await S.mouse.up(); await S.click('#next'); await S.click('#next'); await S.click('#next', { timeout: 1500 }).catch(() => {}); await lab.wait(1200); lab.note('page', await lab.text(S, '#pageLabel'));
+  await S.fill('#question', 'What is 72 ÷ 3?'); await S.locator('#ask').dblclick(); await lab.wait(300); await S.click('#hint', { timeout: 1000 }).catch(() => {}); await lab.wait(3500); lab.note('conversation', await lab.text(S, '#conversation')); await lab.shot(S, 'sample-asked');
+  await S.click('#mute'); lab.note('muted', await lab.text(S, '#liveStatus')); await S.click('#stop'); await lab.wait(900); lab.note('ended', await lab.text(S, '#liveStatus'), 'server closed', lab.voice.calls.map(c => c.closedBy)); await S.click('#start'); await lab.wait(2500); lab.note('second start', await lab.text(S, '#liveStatus')); await lab.shot(S, 'sample-second-start');
+  lab.fnDelay = 0; lab.offlineFns.add('studyBuddySample'); await S.click('#hint'); await lab.wait(1200); lab.note('network down', await lab.text(S, '#conversation .message:last-child')); lab.offlineFns.clear();
+  const pub2 = await publish(lab, T, 'A newer worksheet'); await S.click('#hint'); await lab.wait(1500); lab.note('worksheet replaced', pub2[0], await lab.text(S, '#conversation .message:last-child'));
+  const F = await lab.page({ path: '/sample.html?subject=math', signIn: false, size: 'phone', permissions: [] }); await lab.wait(5000); lab.note('phone, microphone refused', await lab.text(F, '#liveStatus'), 'sideways', await lab.sideways(F)); await lab.shot(F, 'sample-phone', { full: true });
+  clean(lab, E, S, F);
+}
+samplePage.limit = 160000;

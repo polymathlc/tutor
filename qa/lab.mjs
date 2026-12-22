@@ -132,7 +132,11 @@ export async function startLab() {
     studyBuddySummary: pick('./lesson-summary-service', m => m.createSummaryService({ ...base, repository: m.createSummaryRepository(db) })),
     studyBuddyPaper: pick('./paper-fetch-service', m => m.createPaperService({ ...base, fetch: async u => { if (lab.paper) return lab.paper(String(u)); return new Response('no paper', { status: 404 }); } })),
   };
-  lab.services = services; lab.upstream = upstream;
+  // The public sample page's two endpoints, built the way functions/index.js builds them.
+  const sample = pick('./sample-materials-service', m => m.createSampleService({ auth, repository: m.createSampleRepository(db), liveProvider, teachProvider: require('./fast-tutor-provider').createTeachProvider(opts),
+    questionService: require('./sample-questions').createSampleQuestionService({ db, providerOptions: opts }), bucket, report }));
+  if (sample) { services.studyBuddySample = { handler: sample.handler }; services.sampleMaterialsAdmin = { handler: sample.adminHandler }; }
+  lab.sample = sample; lab.services = services; lab.upstream = upstream;
 
   /* ---------------- the live voice: a second WebRTC peer in its own tab ---------------- */
   let voicePage = null, voiceBrowser = null;
@@ -187,7 +191,7 @@ export async function startLab() {
   }
   const api = createServer(async (req, res) => {
     const chunks = []; for await (const c of req) chunks.push(c);
-    req.rawBody = Buffer.concat(chunks); try { req.body = JSON.parse(req.rawBody); } catch { req.body = {}; }
+    req.rawBody = Buffer.concat(chunks); try { req.body = JSON.parse(req.rawBody); } catch { req.body = {}; } if (/^text\/plain/i.test(req.headers['content-type'] || '')) req.body = req.rawBody.toString(); req.ip = '10.0.0.1';
     req.get = k => req.headers[k.toLowerCase()];
     res.status = c => { res.statusCode = c; return res; }; res.set = (k, v) => { res.setHeader(k, v); return res; };
     res.json = v => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(v)); return res; }; res.send = v => { res.end(v); return res; };
@@ -246,7 +250,9 @@ export async function startLab() {
       firebase.firestore().useEmulator('127.0.0.1', 8080, { merge: true }); firebase.storage().useEmulator('127.0.0.1', 9199); firebase.functions().useEmulator('127.0.0.1', ${apiPort});
       const go = () => { const u = window.__qaUser; if (!u) return Promise.reject(Object.assign(new Error('closed'), { code: 'auth/popup-closed-by-user' }));
         return a.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(JSON.stringify({ sub: u.sub, email: u.email, email_verified: true, name: u.name }))); };
-      a.signInWithPopup = go; a.signInWithRedirect = go; return app; };
+      a.signInWithPopup = go; a.signInWithRedirect = go;
+      const proto = Object.getPrototypeOf(firebase.storage().ref('x')), link = proto.getDownloadURL; proto.getDownloadURL = function () { return link.call(this).then(u => u.replace(/^http:\\/\\/127\\.0\\.0\\.1:9199/, 'https://firebasestorage.googleapis.com')); };
+      return app; };
   })();`;
   const stubs = {
     'firebase-app.js': 'export const initializeApp = () => ({});',
@@ -263,6 +269,9 @@ export async function startLab() {
   async function gate(page, route) {
     const url = route.request().url(), headers = { 'Access-Control-Allow-Origin': '*' };
     const file = url.split('?')[0].split('/').pop();
+    if (url.startsWith('https://firebasestorage.googleapis.com/')) { try { const q = route.request(), h = q.headers(), r = await fetch(url.replace('https://firebasestorage.googleapis.com', 'http://127.0.0.1:9199'), { headers: h.range ? { range: h.range } : {} }); const b = Buffer.from(await r.arrayBuffer()), out = { ...headers, 'Content-Type': r.headers.get('content-type') || 'application/octet-stream', 'Accept-Ranges': 'bytes' };
+      const m = /bytes=(\d+)-(\d*)/.exec(h.range || ''); if (m && r.status === 200) { const to = m[2] ? Math.min(+m[2], b.length - 1) : b.length - 1; return await route.fulfill({ status: 206, headers: { ...out, 'Content-Range': `bytes ${m[1]}-${to}/${b.length}` }, body: b.subarray(+m[1], to + 1) }); }
+      if (r.headers.get('content-range')) out['Content-Range'] = r.headers.get('content-range'); return await route.fulfill({ status: r.status, headers: out, body: b }); } catch { return route.abort(); } }
     if (url.includes('/firebasejs/') && stubs[file]) return route.fulfill({ contentType: 'text/javascript', headers, body: stubs[file] });
     if (CDN.test(url) && !page.blockCdn?.(url)) { try { const got = await fromCdn(url); return await route.fulfill({ contentType: got.type, headers, body: file === 'firebase-functions-compat.js' ? got.body.toString() + patch() : got.body }); } catch { return route.abort(); } }
     if (!/access-gate\.js|google-analytics|googletagmanager/.test(url)) page.leaks.push(url.slice(0, 140));
