@@ -7,7 +7,7 @@ b=$(git branch --show-current); [[ $b == qa/* ]] || { echo "not a qa/ branch"; e
 git add -A; git commit -qm "${1:-qa run}" --allow-empty
 for i in 1 2 3 4; do git push -q -f origin "$b" 2>/tmp/push.$$ && break || { sleep $((i*4)); [[ $i == 4 ]] && { cat /tmp/push.$$; exit 1; }; }; done
 sha=$(git rev-parse HEAD); id=""
-for i in $(seq 40); do id=$(gh api "repos/polymathlc/tutor/actions/workflows/qa.yml/runs?head_sha=$sha&per_page=1" --jq '.workflow_runs[0].id // empty' 2>/dev/null || true); [[ -n $id ]] && break; sleep 3; done
+for i in $(seq 40); do id=$(gh api "repos/polymathlc/tutor/actions/runs?head_sha=$sha&per_page=5" --jq '[.workflow_runs[]|select(.name=="QA lab")][0].id // empty' 2>/dev/null || true); [[ $id =~ ^[0-9]+$ ]] && break; id=""; sleep 3; done
 [[ -n $id ]] || { echo "no run appeared for $sha"; exit 1; }
 echo "run $id"
 for i in $(seq 180); do s=$(gh api "repos/polymathlc/tutor/actions/runs/$id" --jq .status 2>/dev/null || true); [[ $s == completed ]] && break; sleep 6; done
