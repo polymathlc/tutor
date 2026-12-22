@@ -2,7 +2,7 @@ import { lesson, idle, locks, watch } from '../lib-server.mjs';
 
 /* SERVER-1: a lesson that outlives the sign-in token it began with cannot be ended on the server. */
 export async function endAfterTokenExpired(lab) {
-  const kid = await lab.student(), page = await lab.page({ user: kid }), ws = await lab.worksheet(kid);
+  const kid = await lab.student(), ws = await lab.worksheet(kid), page = await lab.page({ user: kid });
   await lab.openWs(page, ws); const seen = watch(page, 'studyBuddyLive');
   const one = await lesson(lab, page); lab.ok('the first lesson starts', one.live, one.said);
   // The token the lesson began with has run out: the same (unsigned, emulator) token, with its expiry in the past.
@@ -16,7 +16,7 @@ export async function endAfterTokenExpired(lab) {
 }
 /* SERVER-2: the connection drops, the lesson ends, and the pupil is locked out when it comes back. */
 export async function endWhileOffline(lab) {
-  const kid = await lab.student(), page = await lab.page({ user: kid }), ws = await lab.worksheet(kid);
+  const kid = await lab.student(), ws = await lab.worksheet(kid), page = await lab.page({ user: kid });
   await lab.openWs(page, ws); const seen = watch(page, 'studyBuddyLive');
   const one = await lesson(lab, page); lab.ok('the first lesson starts', one.live, one.said);
   await page.context().setOffline(true); await lab.voice.drop();
@@ -31,16 +31,18 @@ export async function endWhileOffline(lab) {
   lab.ok('no script errors', !page.errors.length, page.errors);
 }
 /* SERVER-2b: reload in the middle of a lesson (tested also in Safari's engine), and a tab that is killed. */
-export async function reloadMidLesson(lab) {
-  const kid = await lab.student(), page = await lab.page({ user: kid }), ws = await lab.worksheet(kid);
+export const reloadMidLesson = lab => reload(lab, 'chromium');
+export const reloadMidLessonSafari = lab => reload(lab, 'webkit');
+async function reload(lab, engine) {
+  const kid = await lab.student(), ws = await lab.worksheet(kid), page = await lab.page({ user: kid, engine });
   await lab.openWs(page, ws); const one = await lesson(lab, page); lab.ok('the first lesson starts', one.live, one.said);
-  await page.reload(); await page.waitForFunction(() => currentUser, null, { timeout: 15000 }); await lab.wait(1500);
+  await page.reload(); await page.waitForFunction(() => currentUser && worksheets.length, null, { timeout: 15000 }); await lab.wait(1500);
   lab.note('after reload', await locks(lab)); await lab.openWs(page, ws);
   const two = await lesson(lab, page); lab.ok('a lesson can start after a reload', two.live, two.said);
   await page.evaluate(() => stopLiveTutor('')); await lab.wait(1500);
 }
 export async function tabKilledMidLesson(lab) {
-  const kid = await lab.student(), page = await lab.page({ user: kid }), ws = await lab.worksheet(kid);
+  const kid = await lab.student(), ws = await lab.worksheet(kid), page = await lab.page({ user: kid });
   await lab.openWs(page, ws); const one = await lesson(lab, page); lab.ok('the first lesson starts', one.live, one.said);
   const cdp = await page.context().newCDPSession(page); cdp.send('Page.crash').catch(() => {}); await lab.wait(1500);
   const again = await lab.page({ user: kid }); await lab.openWs(again, ws); lab.note('locks', await locks(lab));
@@ -49,7 +51,7 @@ export async function tabKilledMidLesson(lab) {
 }
 /* SERVER-3: End, then Start again straight away, with the server a normal distance away. */
 export async function endThenStartAtOnce(lab) {
-  const kid = await lab.student(), page = await lab.page({ user: kid }), ws = await lab.worksheet(kid);
+  const kid = await lab.student(), ws = await lab.worksheet(kid), page = await lab.page({ user: kid });
   await lab.openWs(page, ws); lab.fnDelay = 900;
   const one = await lesson(lab, page); lab.ok('the first lesson starts', one.live, one.said);
   await page.click('#liveEndBtn'); await page.waitForSelector('#liveStartBtn', { state: 'visible', timeout: 9000 });
@@ -64,7 +66,7 @@ export async function endThenStartAtOnce(lab) {
 }
 /* SERVER-4: the card promises an hour and the lesson is ended at ten minutes. */
 export async function tenMinutes(lab) {
-  const kid = await lab.student(), page = await lab.page({ user: kid }), ws = await lab.worksheet(kid);
+  const kid = await lab.student(), ws = await lab.worksheet(kid), page = await lab.page({ user: kid });
   await lab.openWs(page, ws); await page.evaluate(() => openBuddy('live')); lab.note('before it starts', await lab.text(page, '#liveClock'));
   const one = await lesson(lab, page); lab.ok('the lesson starts', one.live, one.said); await lab.wait(1200);
   await page.evaluate(() => { liveTutor.startedAt -= 9.9 * 60000; }); await lab.wait(1200); lab.note('clock at 9:55', await lab.text(page, '#liveClock')); await lab.shot(page, 'clock-before-ten');
