@@ -1,2 +1,2 @@
-import { storm } from '../storm-monkey.mjs';
-export const s6 = storm(6); export const s41 = storm(41); export const s42 = storm(42, { big: 900000 }); export const s43 = storm(43);
+import { boards } from '../storm-boards.mjs';
+export const e1 = boards(31, { steps: 100, apart: true }); export const e2 = boards(32, { steps: 100, apart: true, engine: 'webkit' });

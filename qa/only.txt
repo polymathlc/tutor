@@ -1,10 +1,7 @@
-j-boards:b7
-j-boards:b8
-j-boards:b7apart
-j-boards:b8apart
-f-boards2
-g-boards3
+c-boards:oneBoardInTwoTabs
+c-boards:andAgain
+c-boards:onTwoDevicesItIsKept
+b-marking:theLineDiesAsTheMarksLand
+h-storm3
+f-storm1
 o-uploads
-i-more:anUploadLeftBeforeItsLastStep
-i-more:theHelpLevelOnADeadLine
-i-more:sortedMistakesAfterMarkingAgain

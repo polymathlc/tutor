@@ -14,4 +14,4 @@ const uploads = (seed, { engine, n = 5, limit = 240000 } = {}) => Object.assign(
   if (w.filter(x => x.assignmentId === 'set1').length > 1) fail('the set paper was started once', w.filter(x => x.assignmentId).map(x => [x.id, x.body.length]));
   await until(lab, async () => { for (const [i, d] of Object.entries(ink)) if (!(await ids(lab, d)).includes(i)) return false; return true; }, 30000); for (const [i, d] of Object.entries(ink)) if (!(await ids(lab, d)).includes(i)) fail('what was written meanwhile is in its own paper', [i, d]); const errs = page.errors.filter(e => !/access control checks/.test(e)); if (errs.length) fail('no script errors', errs.slice(0, 3)); lab.ok('uploads ' + seed + ': ' + names.length + ' papers', !bad, log.join(' | ')); lab.note('told', (await said(page)).filter(t => /not|Could/.test(t)).slice(-6)); lab.engine = null;
 }, { limit });
-export const u1 = uploads(1); export const u2 = uploads(2); export const u3 = uploads(3);
+export const u1 = uploads(1); export const u4 = uploads(4); export const u5 = uploads(5, { engine: "webkit" }); export const u6 = uploads(6);
