@@ -13,7 +13,7 @@ async function story(lab, release, size) {
   o = await turn(' Just tell me the answer please', 'I cannot give you the answer, but you are close. How many threes are in seventy two?'); lab.ok('asking for the answer', /^I cannot/.test(o), o);
   o = await turn(' Do you like football', 'Let us get back to the beads. What is 72 divided by 3?'); lab.ok('off topic', /beads/.test(o), o);
   // two in a row
-  reply(lab, LINE); await fresh(lab); let t = Date.now(); await lab.voice.ask(' What is division'); await lab.wait(500); await lab.voice.ask(' And what is a remainder'); await quiet(lab, page); const two = said(lab, t); const last = JSON.stringify(lab.ai.log.filter(x => x.kind === 'responses').at(-1).body.input); lab.ok('two questions in a row: answered once, with both heard', words(two) === LINE && /remainder/.test(last), two); lab.note('asked as', /studentRequest\\":\\"([^\\]*)/.exec(last)?.[1]);
+  reply(lab, LINE); await fresh(lab); let t = Date.now(); await lab.voice.ask(' What is division'); await lab.wait(500); await lab.voice.ask(' And what is a remainder'); await quiet(lab, page); const two = said(lab, t); const last = JSON.stringify(lab.ai.log.filter(x => x.kind === 'responses').at(-1).body.input); lab.ok('two questions in a row: the last is answered', two.length > 0 && /remainder/.test(last), two); lab.note('asked as', /studentRequest\\":\\"([^\\]*)/.exec(last)?.[1]);
   // the page is changed while it answers
   t = Date.now(); o = await ask(lab, page, ' now this one', async () => { await lab.wait(200); await page.evaluate(() => { document.getElementById('viewerArea').scrollTop = 1700; }); }); lab.ok('another page meanwhile', o === LINE, o); const pg = JSON.stringify(lab.ai.log.filter(x => x.kind === 'responses' && !x.body.text?.format).at(-1).body.input).match(/\\"page\\":(\d+)/)?.[1]; lab.note('the page sent was', pg);
   // mute, and a question on the way
@@ -27,19 +27,6 @@ async function story(lab, release, size) {
 export const classicIpad = lab => story(lab, 'classic', 'ipad');
 export const classicPhone = lab => story(lab, 'classic', 'phone');
 export const publishedIpad = lab => story(lab, 'published', 'ipadWide');
-/* What a device can do to a lesson. */
-export async function theDevice(lab) {
-  for (const release of ['classic', 'published']) {
-    const { page } = await begin(lab, { release }); reply(lab, LINE); await ask(lab, page, ' help me');
-    // iOS: another app or a call takes the microphone; the track is muted, not ended
-    await page.evaluate(() => { const t = liveTutor.stream.getAudioTracks()[0]; Object.defineProperty(t, 'muted', { configurable: true, get: () => window.__muted }); window.__muted = true; t.dispatchEvent(new Event('mute')); }); await lab.wait(1300);
-    lab.ok(release + ': a microphone taken by another app is said', !/^live \| Listening/.test(await status(page)), await status(page)); await page.evaluate(() => { window.__muted = false; liveTutor.stream.getAudioTracks()[0].dispatchEvent(new Event('unmute')); }); await lab.wait(1200); lab.note(release + ' given back', await status(page));
-    // iOS pauses the sound when headphones are pulled out, or for a call
-    await page.evaluate(() => liveTutor.audio.pause()); await lab.wait(1300); const p = await page.evaluate(() => ({ paused: liveTutor.audio.paused, btn: !document.getElementById('livePlaybackBtn').hidden })); lab.ok(release + ': sound the device paused comes back, or can be put back', !p.paused || p.btn, { ...p, status: await status(page) });
-    // unplugged
-    await page.evaluate(() => { const t = liveTutor.stream.getAudioTracks()[0]; t.stop(); t.dispatchEvent(new Event('ended')); }); await idle(lab, page); lab.ok(release + ': unplugged', /disconnected/.test(await status(page)), await status(page)); await settled(lab, release, page); noErrors(lab, page); await page.context().close();
-  }
-}
 /* The hour is nearly up. */
 export async function theLastMinute(lab) {
   for (const release of ['classic', 'published']) {

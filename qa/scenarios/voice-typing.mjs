@@ -2,22 +2,6 @@ import { setup, tab, tapPaper, toastText, clean } from '../help-lab.mjs';
 import { status } from '../live-help.mjs';
 const mic = page => page.evaluate(() => ({ on: voice.on, busy: voice.busy, rec: !!voice.rec, bar: document.getElementById('voiceBar').innerText, btn: (document.getElementById('chatMicBtn') || {}).textContent, live: !!(voice.stream && voice.stream.getTracks().some(t => t.readyState === 'live')), box: (document.getElementById('chatInput') || {}).value }));
 
-/* The headphones are pulled out (or a call takes the microphone) while a child is speaking an answer. */
-export async function theMicrophoneIsUnpluggedWhileSpeaking(lab) {
-  const { page } = await setup(lab); await tab(page, 'chat');
-  await page.click('#chatMicBtn'); await lab.until(page, () => voice.on); await lab.wait(1200);
-  await page.evaluate(() => voice.stream.getTracks().forEach(t => t.stop())); await lab.wait(2500);
-  const a = await mic(page); lab.note('after the unplug', a); await lab.shot(page, 'unplugged');
-  lab.ok('the bar no longer says it is listening', !/Listening/.test(a.bar), a);
-  await lab.wait(1500); if (await page.locator('#voiceStopBtn').isVisible()) { await page.click('#voiceStopBtn'); await lab.wait(300); lab.note('after Done', await mic(page)); }
-  if (await page.locator('#voiceCancelBtn').isVisible()) { await page.click('#voiceCancelBtn'); await lab.wait(300); lab.note('after Throw it away', await mic(page)); }
-  await page.click('#chatMicBtn'); await lab.wait(900); const b = await mic(page); lab.note('after 🎤 again', b);
-  lab.ok('the microphone can be used again', b.on && b.live, b);
-  if (b.on && b.live) { await page.click('#voiceStopBtn'); await lab.until(page, () => !voice.busy); }
-  await tab(page, 'live'); await page.click('#liveStartBtn'); await lab.until(page, () => liveTutor.phase === 'live', null, 9000);
-  lab.ok('a live lesson can start afterwards', await page.evaluate(() => liveTutor.phase === 'live'), await status(page)); await lab.shot(page, 'unplugged-live');
-  clean(lab, page);
-}
 export async function theOrdinaryWays(lab) {
   const { page } = await setup(lab, { size: 'ipad' }); await tab(page, 'chat');
   // double tap

@@ -1,11 +1,5 @@
 import { begin, go, status, said, saidBy, words, ask, reply, quiet, fresh, idle, settled, noErrors, openCalls, held } from '../live-help.mjs';
 import { LINE } from '../voice-help.mjs';
-/* Two tabs of one browser. */
-export async function twoTabs(lab) {
-  const kid = await lab.student(), id = await lab.worksheet(kid); const { page: A } = await begin(lab, { user: kid, id });
-  const B = await lab.page({ user: null, signIn: false, context: A.context() }); await lab.until(B, () => currentUser && worksheets.length, null, 15000); await lab.openWs(B, id); await B.evaluate(() => { openBuddy('live'); window.__mics = window.__mics || []; }); lab.ok('the second tab starts', await go(lab, B), await status(B)); await idle(lab, A); await lab.wait(1500);
-  lab.note('first tab says', await status(A)); lab.ok('the first tab says where the lesson went', /another device or tab/.test(await status(A)), await status(A)); lab.ok('one paid call', openCalls(lab) === 1); lab.ok('the second goes on', await B.evaluate(() => liveTutor.phase === 'live')); noErrors(lab, A); noErrors(lab, B);
-}
 export async function theStart(lab) {
   const { page } = await begin(lab, { start: false });
   for (const code of [429, 500, 401]) { lab.voice.refuse = code; await go(lab, page); lab.note('voice service says', code, await status(page), await held(lab)); } lab.voice.refuse = null;

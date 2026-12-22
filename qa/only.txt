@@ -1,3 +1,0 @@
-voice-bugs
-voice-ok
-voice-trouble:whoWaitsForTheTidying
