@@ -18,6 +18,13 @@
     three_days: ['Finding your rhythm', 'Studied on three different days', 'flame'],
     seven_days: ['Steady explorer', 'Studied on seven different days', 'flame'],
     ten_practices: ['Practice pioneer', 'Ten practice sessions completed', 'flag'],
+    // The names the server uses (functions/gamification-core.js).
+    'first-step': ['First steps', 'Your first completed practice', 'footsteps'],
+    'steady-three': ['Three-day spark', 'Studied three days in a row', 'flame'],
+    'ten-questions': ['Curious explorer', 'Ten questions practised', 'flag'],
+    'level-three': ['Adventure unlocked', 'Reached level three', 'flag'],
+    'level-five': ['Star scholar', 'Reached level five', 'star'],
+    'ten-comebacks': ['Resilience star', 'Ten mistakes turned into progress', 'spark'],
     level_3: ['Trailblazer', 'Reached level three', 'flag'],
     level_5: ['Star explorer', 'Reached level five', 'star']
   };
@@ -231,7 +238,7 @@
   function rhythm() {
     const section = node('section', 'adv-panel adv-rhythm');
     section.append(heading('Find your rhythm', 'SHOWING UP COUNTS', icon('flame', 'adv-panel-symbol')));
-    const count = node('div', 'adv-rhythm-count'); count.append(node('strong', '', format(profile().studyDays)), node('span', '', 'days of discovery'));
+    const count = node('div', 'adv-rhythm-count'); count.append(node('strong', '', format(profile().studyDays)), node('span', '', number(profile().studyDays) === 1 ? 'day of discovery' : 'days of discovery'));
     section.append(count, node('p', 'adv-panel-description', 'A few questions today. A little more confidence tomorrow. Every study day counts.'));
     const week = node('div', 'adv-week');
     const dates = Array.isArray(state.activeDays) ? state.activeDays : Array.isArray(profile().activeDays) ? profile().activeDays : [];
@@ -405,9 +412,20 @@
     else host?.querySelector('button')?.focus();
     modalOrigin = null;
   }
+  // Several rewards in a row are one card, added up. Over a window (▶ Practise,
+  // the report) the card would lie on its buttons, so it waits for it to close.
+  let won = null;
   function celebrate(reward) {
     reward = reward || {};
-    clearTimeout(toastTimer); toast?.remove();
+    won = { xp: number(won?.xp) + number(reward.xp), message: reward.message || won?.message,
+      badges: [...new Set([...(won?.badges || []), ...(Array.isArray(reward.badges) ? reward.badges : [])])] };
+    showWon();
+  }
+  function showWon() {
+    clearTimeout(toastTimer);
+    if (document.querySelector('.modalBack.open, .lpBack.open, .adv-modal-backdrop')) { toast?.remove(); toast = null; toastTimer = setTimeout(showWon, 500); return; }
+    const reward = won || {};
+    toast?.remove();
     toast = node('div', 'adv-celebration'); toast.setAttribute('role', 'status'); toast.setAttribute('aria-live', 'polite'); toast.setAttribute('aria-atomic', 'true');
     toast.append(image(profile().companion, 'celebrate', 'adv-toast-character'));
     const copy = node('div', 'adv-toast-copy');
@@ -416,14 +434,14 @@
     if (number(reward.xp)) detail.push('+' + format(reward.xp) + ' XP');
     if (Array.isArray(reward.badges) && reward.badges.length) detail.push(reward.badges.map(item => badgeMeta(item).name).join(' · '));
     copy.append(node('span', '', detail.join(' · ') || 'Your progress is worth celebrating.')); toast.append(copy);
-    const close = button('', () => { clearTimeout(toastTimer); toast?.remove(); toast = null; }, 'adv-toast-close', 'close'); close.setAttribute('aria-label', 'Dismiss celebration'); toast.append(close);
+    const close = button('', () => { clearTimeout(toastTimer); toast?.remove(); toast = null; won = null; }, 'adv-toast-close', 'close'); close.setAttribute('aria-label', 'Dismiss celebration'); toast.append(close);
     const confetti = node('div', 'adv-confetti'); confetti.setAttribute('aria-hidden', 'true');
     for (let i = 0; i < 12; i++) { const piece = node('i'); piece.style.setProperty('--i', text(i)); confetti.append(piece); }
     toast.append(confetti); document.body.append(toast);
-    toastTimer = setTimeout(() => { toast?.remove(); toast = null; }, 6500);
+    toastTimer = setTimeout(() => { toast?.remove(); toast = null; won = null; }, 6500);
   }
   function destroy() {
-    closeModal(); clearTimeout(toastTimer); toast?.remove(); toast = null;
+    closeModal(); clearTimeout(toastTimer); toast?.remove(); toast = null; won = null;
     if (host) { host.replaceChildren(); host.classList.remove('adv-root'); }
     host = null; callback = null; state = {};
   }

@@ -66,6 +66,11 @@
   // A live consult whose teacher has stopped beating for this long, on a
   // connection that is not up, goes back to waiting so the pop-up returns.
   var TEACHER_GONE_MS = 75 * 1000;
+  // …and sooner once a call that was up has been down for a while: two missed beats.
+  var DROPPED_GONE_MS = 45 * 1000;
+  var DROPPED_FOR_MS = 12 * 1000;
+  // A pupil whose device has said nothing for this long, with the call down.
+  var STUDENT_GONE_MS = 50 * 1000;
 
   // The page mirror. The long side is what makes printed text readable on
   // the teacher's screen; the frame rate is a page, not a film.
@@ -366,6 +371,7 @@
     if (m.t === 'ink') { var s = cleanStroke(m); return s ? { t: 'ink', stroke: s } : null; }
     if (m.t === 'drop') return strokeIdOk(m.id) ? { t: 'drop', id: m.id } : null;
     if (m.t === 'clear') return { t: 'clear' };
+    if (m.t === 'bye') return { t: 'bye' };
     if (m.t === 'laser') {
       var page = Number(m.page);
       if (!(page >= 1 && page <= 2000)) return null;
@@ -731,7 +737,7 @@
     mirror: null, mirrorTimer: null, lastDraw: 0, lastSig: '',
     strokes: {}, live: {}, laser: null, laserTimer: null,
     heartbeat: null, supervisor: null, lastSnap: 0, liveSince: 0, connectedAt: 0,
-    notify: null, panel: null, minimized: false, asking: false, busy: false, gen: 0,
+    notify: null, panel: null, minimized: false, asking: false, busy: 0, gen: 0,
     view: null, soundBlocked: false,
     seenNav: {}, seenNavOrder: [], navNoteAt: 0, navNoteText: '', navNoteTimer: null,
     pick: null, pickBound: false, goneBusy: false
@@ -806,15 +812,27 @@
     renderPanel();
   }
 
+  /* "Not now" on the question means nobody is called — also when the
+     microphone prompt is already up, or the call is on its way out: the new
+     `gen` is what `startConsult` finds changed when it comes back. */
+  function closeAsk() {
+    S.asking = false;
+    if (S.busy && S.busy === S.gen) S.gen++;
+    // The last consult's "Keep it" is still kept.
+    if (S.status === 'ended' || S.status === 'cancelled') S.panelClosed = true;
+    renderPanel();
+  }
+
   async function startConsult() {
-    if (S.busy) return;
+    if (S.busy && S.busy === S.gen) return;
     var u = user(), d = db();
     if (!u || !d) { toast('Study Buddy is still connecting. Try again in a moment.'); return; }
     if (typeof global.lessonCapture !== 'undefined' && global.lessonCapture) {
       toast('Finish the recording first.'); return;
     }
-    S.busy = true; S.asking = false;
+    S.asking = false;
     var gen = ++S.gen;
+    S.busy = gen;
     try {
       // The live tutor holds the microphone. A consult with a person
       // replaces a conversation with the machine.
@@ -823,7 +841,7 @@
       // the button rather than a surprise. Refused is fine: the teacher can
       // still see the page and write on it.
       await openMic();
-      if (gen !== S.gen) { stopMic(); return; }
+      if (gen !== S.gen) return;
       watchMicEnd();
       var ref = d.collection(COLLECTION).doc();
       var view = currentView();
@@ -857,7 +875,7 @@
       toast('Could not reach ' + teacherName() + ' just now: ' + ((e && e.message) || e), 7000);
       if (gen === S.gen) resetStudent(true);
     } finally {
-      S.busy = false;
+      if (S.busy === gen) S.busy = 0;
     }
   }
 
@@ -892,15 +910,20 @@
 
   async function openMic() {
     stopMic();
+    var gen = S.gen;
     try {
       if (!global.navigator || !global.navigator.mediaDevices || !global.navigator.mediaDevices.getUserMedia) return null;
-      S.mic = await global.navigator.mediaDevices.getUserMedia({
+      var got = await global.navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false
       });
+      // Allowed after they had already said "Not now": turned off again, and
+      // never put over the microphone of a consult asked for since.
+      if (gen !== S.gen) { got.getTracks().forEach(function (t) { t.stop(); }); return null; }
+      S.mic = got;
       S.micOn = true;
       return S.mic;
     } catch (e) {
-      S.mic = null;
+      if (gen === S.gen) S.mic = null;
       return null;
     }
   }
@@ -962,7 +985,7 @@
     try {
       var keepOn = S.micOn;
       await openMic();
-      if (gen !== S.gen) { stopMic(); return false; }
+      if (gen !== S.gen) return false;
       S.micOn = keepOn !== false;
       watchMicEnd();
       attachMic();
@@ -1088,7 +1111,7 @@
       if (S.handledRev !== rev) return;
     }
     closePc();
-    S.rev = rev; S.seenTc = {}; S.buf = []; S.docReady = false; S.liveSince = now(); S.connectedAt = 0;
+    S.rev = rev; S.seenTc = {}; S.buf = []; S.docReady = false; S.liveSince = now(); S.connectedAt = 0; S.downSince = 0;
     if (!Peer) return;
     var pc;
     try { pc = new Peer({ iceServers: ice() }); } catch (e) { return; }
@@ -1328,7 +1351,9 @@
     if (S.status === 'live') {
       var connected = !!(S.pc && S.pc.connectionState === 'connected');
       var tseen = stampMs(S.data && S.data.tseen);
-      if (!connected && tseen && t - tseen > TEACHER_GONE_MS) {
+      S.downSince = connected ? 0 : (S.downSince || t);
+      var dropped = S.connectedAt && !connected && t - S.downSince > DROPPED_FOR_MS;
+      if (!connected && tseen && t - tseen > (dropped ? DROPPED_GONE_MS : TEACHER_GONE_MS)) {
         // Guarded: the teacher's silence may be because they pressed "Not
         // now" on another screen, and `waiting` must never undo that.
         // One at a time: the supervisor ticks every second, a transaction
@@ -1632,6 +1657,21 @@
       return;
     }
     var root = panelRoot();
+    // "Keep it" puts the ended panel away; the next question brings it back.
+    if (S.asking || !(S.status === 'ended' || S.status === 'cancelled')) S.panelClosed = false;
+    root.hidden = !!S.panelClosed;
+    /* The question being typed. Every heartbeat comes back as a snapshot, and
+       building the box again under a child's fingers lost their words and sent
+       the next letters to the worksheet's shortcuts. Nothing in the form has
+       changed, so only the title above it may have to. */
+    var typing = root.querySelector('.consultQText'), form = pickFormKey();
+    if (typing && form && root._pickForm === form) {
+      var head0 = root.querySelector('.consultTitle'), words0 = statusWords(S.status, S.endedBy) || 'Consult';
+      if (head0 && head0.textContent !== words0) head0.textContent = words0;
+      return;
+    }
+    root._pickForm = form;
+    var caret = typing && global.document.activeElement === typing ? [typing.selectionStart, typing.selectionEnd] : null;
     var keepVideo = root.querySelector('video.consultCamVideo');
     while (root.firstChild) root.removeChild(root.firstChild);
     root.classList.toggle('consultMin', !!S.minimized && S.status === 'live');
@@ -1652,12 +1692,17 @@
       root.appendChild(el('p', 'consultText', teacherName() + ' will get an email and a pop-up. Once they join, they can see this page, write on it to show you, and talk to you on video.'));
       var row = el('div', 'consultRow');
       row.appendChild(btn('Ask for help', 'btnPrimary', function () { startConsult(); }, 'Ask ' + teacherName() + ' to join'));
-      row.appendChild(btn('Not now', 'btnGhost', function () { S.asking = false; renderPanel(); }));
+      row.appendChild(btn('Not now', 'btnGhost', closeAsk));
       root.appendChild(row);
       return;
     }
 
-    if (S.pick) { renderPickPanel(root); return; }
+    if (S.pick) {
+      renderPickPanel(root);
+      var box = caret && root.querySelector('.consultQText');
+      if (box && !box.disabled) { try { box.focus({ preventScroll: true }); box.setSelectionRange(caret[0], caret[1]); } catch (e) {} }
+      return;
+    }
 
     if (S.status === 'later') {
       root.appendChild(el('p', 'consultText', teacherName() + ' is here but cannot take a call just now. Show the part of the page you need help with and ask your question — you will get a recorded answer back.'));
@@ -1697,7 +1742,7 @@
       cam.appendChild(v);
       var hasVideo = !!(S.remote && S.remote.getVideoTracks && S.remote.getVideoTracks().length);
       if (!hasVideo) cam.appendChild(el('div', 'consultCamNone', S.pc && S.pc.connectionState === 'connected'
-        ? teacherName() + '’s camera is off' : 'Connecting to ' + teacherName() + '…'));
+        ? teacherName() + '’s camera is off' : (S.connectedAt ? 'Waiting for ' + teacherName() + ' to come back…' : 'Connecting to ' + teacherName() + '…')));
       var sound = btn('🔊 Tap to hear ' + teacherName(), 'btnPrimary consultSound', function () { S.soundBlocked = false; playRemote(); renderSoundBtn(); });
       sound.hidden = !S.soundBlocked;
       cam.appendChild(sound);
@@ -1715,8 +1760,9 @@
       root.appendChild(navLine);
       var state = S.pc ? S.pc.connectionState : '';
       if (state && state !== 'connected') {
-        root.appendChild(el('p', 'consultNote', state === 'failed'
+        root.appendChild(el('p', 'consultNote', state === 'failed' && !S.connectedAt
           ? 'The video could not connect on this network. ' + teacherName() + ' can still see your page and write on it.'
+          : S.connectedAt ? teacherName() + '’s connection dropped. Stay here — they can join again.'
           : 'Connecting…'));
       }
       var r3 = el('div', 'consultRow');
@@ -1743,14 +1789,37 @@
     root.appendChild(r4);
   }
 
+  /* 'ended' and 'cancelled' are the panel's own buttons. 'left' is the pupil
+     signing out: it must be called BEFORE the sign-out, while the write is
+     still theirs to make, and it leaves nothing of the consult on the screen.
+     It never waits longer than END_WAIT_MS on a dead connection. */
+  var END_WAIT_MS = 3000;
   async function endStudent(status) {
-    var ref = S.ref;
-    if (ref) {
+    var ref = S.ref, left = status === 'left', gen = S.gen;
+    if (left) status = 'ended';
+    if (ref && (S.status === 'waiting' || S.status === 'live' || S.status === 'later')) {
       try {
-        await ref.update({ status: status, endedBy: 'student', endedAt: now(), offer: null, answer: null, tc: [], sc: [] });
+        await Promise.race([
+          ref.update({ status: status, endedBy: 'student', endedAt: now(), offer: null, answer: null, tc: [], sc: [] }),
+          new Promise(function (res) { setTimeout(res, END_WAIT_MS); })
+        ]);
       } catch (e) { /* the listener below still ends it locally */ }
+      if (gen !== S.gen) return;   // finished by its own snapshot, and perhaps another begun
     }
-    finishStudent(status, 'student');
+    if (left) resetStudent(true);
+    else finishStudent(status, 'student');
+  }
+
+  /* Signed out some other way (another tab, a class link): the account that
+     could write "ended" has gone, so the teacher's side is told down the call
+     itself, which is left up just long enough to carry it. */
+  function sayBye() {
+    var pc = S.pc, ch = S.channel;
+    if (S.status !== 'live' || !pc || !ch || ch.readyState !== 'open') return;
+    try { ch.send(JSON.stringify({ t: 'bye' })); } catch (e) { return; }
+    S.pc = null; S.channel = null;
+    try { ch.onmessage = pc.ontrack = pc.onicecandidate = pc.ondatachannel = pc.onconnectionstatechange = null; } catch (e) {}
+    setTimeout(function () { try { pc.close(); } catch (e) {} }, 800);
   }
 
   /* The call is over: the connection, the microphone, the mirror and the
@@ -1765,6 +1834,10 @@
     stopMirror();
     S.status = status; S.endedBy = endedBy || '';
     S.handledRev = null;
+    // The last stroke came down the call and its own record had not: what is on
+    // the page is what is kept, and the panel's words have to know it is there.
+    Object.keys(S.live).forEach(function (k) { if (!S.strokes[k]) S.strokes[k] = S.live[k]; });
+    S.live = {};
     renderStudentInk();
     renderPanel(); syncButton();
     if (status === 'cancelled' && !Object.keys(S.strokes).length) resetStudent(false);
@@ -2123,7 +2196,7 @@
       var said = await global.transcribeAudio(b64, v.mime, hint);
       if (S.pick !== pick) return;
       said = qClean(said);
-      if (said) pick.text = qClean((pick.text ? pick.text + ' ' : '') + said);
+      if (said) { pick.text = qClean((pick.text ? pick.text + ' ' : '') + said); pick.said = (pick.said || 0) + 1; }
       else toast('Did not catch any speech — tap 🎤 and try again.');
     } catch (e) {
       toast('Could not turn that into words: ' + ((e && e.message) || e), 6000);
@@ -2131,6 +2204,14 @@
       if (pick.voice === v) pick.voice = null;
       renderPanel();
     }
+  }
+
+  /* Everything the question form is drawn from except the words in it, or ''
+     when it is not up. */
+  function pickFormKey() {
+    var q = S.pick;
+    if (!q || !q.form || S.asking) return '';
+    return JSON.stringify([S.id, q.page, q.box || null, !!q.sending, q.voice ? (q.voice.busy ? 'writing' : 'on') : '', q.said || 0]);
   }
 
   /* The pick and the form, drawn inside the student's panel. */
@@ -2361,6 +2442,7 @@
     if (gen !== T.gen || T.id !== id) return false;
     T.heartbeat = setInterval(function () {
       if (T.ref) T.ref.update({ tseen: now() }).catch(function () {});
+      renderRoomStatus();
     }, HEARTBEAT_MS);
     return true;
   }
@@ -2464,6 +2546,7 @@
       }
       T.firstOffer = false;
       T.docReady = true;
+      roomRemember({ id: T.id, rev: rev });
       if (T.buf.length) {
         var late = T.buf.slice(); T.buf = [];
         T.ref.update({ tc: arrayUnion(late) }).catch(function () {});
@@ -2481,6 +2564,8 @@
       var m = parseMessage(ev.data);
       if (!m) return;
       if (m.t === 'view') setTeacherView(m.view);
+      // Signed out on their side, where they can no longer write it themselves.
+      if (m.t === 'bye' && T.ref) guardedUpdate(T.ref, ['live'], { status: 'ended', endedBy: 'student', endedAt: now(), offer: null, answer: null, tc: [], sc: [] });
     };
     ch.onopen = function () { renderRoomStatus(); };
   }
@@ -2786,7 +2871,9 @@
     var s = T.root.querySelector('.cRoomStatus');
     var state = T.pc ? T.pc.connectionState : '';
     var text = '';
-    if (!T.pc) text = 'Video is not available in this browser — the page will come as pictures.';
+    var seen = stampMs(T.data && T.data.seen);
+    if (T.connectedOnce && state !== 'connected' && seen && now() - seen > STUDENT_GONE_MS) text = (cleanText(T.data && T.data.studentName, NAME_MAX) || 'The student') + ' has left or lost the connection.';
+    else if (!T.pc) text = 'Video is not available in this browser — the page will come as pictures.';
     else if (state === 'connected') text = '● Live · ' + studentMicWords(T.data);
     else if (state === 'failed') text = 'Video could not connect — showing pictures of the page instead.';
     else if (T.data && T.data.answer && Number(T.data.arev) === T.rev) text = 'Connecting…';
@@ -3227,7 +3314,30 @@
     teardownRoom();
   }
 
+  /* THE TAB THAT WAS IN THE ROOM AND RELOADED. Its goodbye very often never
+     lands, so the consult stayed `live` with nobody in it: no pop-up for the
+     teacher and "Mr Chung is with you" for the pupil, for over a minute. The
+     tab remembers the call it had up; if the document still says that same
+     offer is live, nobody else took it over and it goes back to waiting. */
+  var ROOM_KEY = 'tutorConsultRoom';
+  function roomRemember(x) {
+    try { if (x) global.sessionStorage.setItem(ROOM_KEY, JSON.stringify(x)); else global.sessionStorage.removeItem(ROOM_KEY); } catch (e) {}
+  }
+  async function roomRecover() {
+    var was = null;
+    try { was = JSON.parse(global.sessionStorage.getItem(ROOM_KEY) || 'null'); } catch (e) {}
+    roomRemember(null);
+    var ref = was && consultIdOk(was.id) && consultRef(was.id);
+    if (!ref) return;
+    try {
+      var snap = await ref.get(), data = (snap.exists && snap.data()) || {};
+      if (data.status !== 'live' || Number(data.rev) !== Number(was.rev) || T.id === was.id) return;
+      await guardedUpdate(ref, ['live'], { status: 'waiting', teacherLeft: true, offer: null, answer: null, tc: [], sc: [] });
+    } catch (e) { console.warn('consult: the last room could not be looked at', e); }
+  }
+
   function teardownRoom() {
+    roomRemember(null);
     T.gen++;
     if (T.unsub) { try { T.unsub(); } catch (e) {} }
     if (T.inkUnsub) { try { T.inkUnsub(); } catch (e) {} }
@@ -3511,7 +3621,7 @@
     var uid = u ? u.uid : '';
     if (uid !== lastUid) {
       // One account's consult is never the next person's.
-      if (S.id || S.asking) resetStudent(true);
+      if (S.id || S.asking) { sayBye(); resetStudent(true); }
       if (T.id) teardownRoom();
       stopWatcher();
       W.dismissed = {}; W.seenIds = {};
@@ -3529,6 +3639,7 @@
     if (admin() && !practice()) {
       startWatcher();
       if (pendingJoin) { var id = pendingJoin; pendingJoin = ''; openRoom(id); }
+      else roomRecover();
     } else {
       // A student (or the teacher practising as one): the answers to the
       // questions they left come back here, whichever device they asked on.
@@ -3550,7 +3661,7 @@
       global.addEventListener('pagehide', function () { studentPageHide(); teacherPageHide(); });
       global.addEventListener('keydown', function (e) {
         if (e.key !== 'Escape') return;
-        if (S.asking) { S.asking = false; renderPanel(); }
+        if (S.asking || (S.busy && S.busy === S.gen)) closeAsk();
       });
     }
     syncButton();

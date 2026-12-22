@@ -52,7 +52,8 @@
     marking: 'M9 4H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3 M9 2.5h6V6H9z M8.5 14l2.5 2.5 4.5-5',
     chat: 'M4 19.5V7a2.5 2.5 0 0 1 2.5-2.5h11A2.5 2.5 0 0 1 20 7v7a2.5 2.5 0 0 1-2.5 2.5H8z M8.5 9h7 M8.5 12h4.5',
     wave: 'M4 10v4 M8 6.5v11 M12 3.5v17 M16 7.5v9 M20 10v4',
-    send: 'M12 19V5.5 M6 11l6-6 6 6'
+    send: 'M12 19V5.5 M6 11l6-6 6 6',
+    play: 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M10 9v6l5-3z'
   };
 
   /* Which control wears which drawing. `label` is the control's own words
@@ -97,6 +98,9 @@
     ['#inkToggleBtn', 'eye', '👁'],
     ['#inkToggleBtn', 'eyeOff', '🙈'],
     ['#consultBtn', 'hand', '🙋'],
+    ['#consultLogBtn', 'hand', '🙋'],
+    ['#consultLogBtn', 'play', '🎬'],
+    ['#setAllBtn', 'pin', '📌'],
     ['#printBtn', 'print', '🖨'],
     ['#keyChip', 'key', '🔑']
   ];
@@ -184,13 +188,13 @@
     new MutationObserver(function () { dressDrawn(root); }).observe(root, { childList: true, subtree: true });
   });
 
-  /* The answer-key chip and the Workings switch write their own words as a
-     lesson goes on, emoji included. Each time they do, the drawing is put
+  /* The answer-key chip, the Workings switch, Consults and Set all write their
+     own words as a lesson goes on, emoji included. Each time they do, the drawing is put
      back. Putting it back is itself a change, but by then the button has its
      drawing and the second look finds nothing to do. */
   if (typeof MutationObserver === 'function') {
     var watcher = new MutationObserver(dressAllLeading);
-    ['#keyChip', '#inkToggleBtn'].forEach(function (selector) {
+    ['#keyChip', '#inkToggleBtn', '#consultBtn', '#consultLogBtn', '#setAllBtn'].forEach(function (selector) {
       var button = document.querySelector(selector);
       if (button) watcher.observe(button, { childList: true });
     });

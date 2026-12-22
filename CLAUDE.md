@@ -2,6 +2,35 @@
 
 Guidance for Claude when working in this repo.
 
+## 🧪 THE LAB, and WHAT THE FIRST ROUND OF TESTING CHANGED (v1.108.0)
+
+**`qa/` runs the whole app end to end** in GitHub Actions: the real page in Chromium or WebKit, the Firebase emulators,
+this repository's own functions, and a stand-in for every AI, App Check and the voice service. No secret, no real
+account, no real data. Every pull request runs `qa/regress/*.mjs`; a push to a `qa/**` branch runs `qa/scenarios/*.mjs`
+(`qa/go.sh "message"`). A new fault gets a scenario there first. See `qa/README.md`.
+
+- **How a page is saved, opened and left** is written above `performSave`. A save is a JOB with its paper's id, body and
+  `editCount`; the answer is compared with what is on screen now. Every save is a transaction, and another device's work
+  is joined (`bodyMerge`), never written over. Large bodies go to a NEW `<id>.body.<tag>.json` each time. Every door out
+  of a worksheet goes through `leaveWorksheet`; every account change through `accountLeaves`.
+- **Anything that comes back from a wait asks whose it is**: `wsEpoch` for the worksheet, `openSeq` for the open,
+  `currentUser.uid` for the person, the session and question id in practice. Never `aiBusy` alone.
+- **`marking.safe`** is what a save writes while a run is going. `_markFiling` is the `wsEpoch` being filed, or false.
+- **The answer-key check with no AI** (`keyOpenHeld`): the student's own paper shows except what the text check flags; a
+  set paper also holds the last two unchecked pages. Nothing shows before the text check has run.
+- **The class follows the teacher**: `keyClassSync` writes the assignment, `assignmentLive` and `keyFollow` bring it to an
+  open copy. A copy's key pages are only ever added to.
+- **Live**: the newest start takes the account's lock; a call left open is closed by whoever starts or ends next, since the
+  clean-up timers are not deployed. `functions/cors.js` holds the one list of allowed addresses. Unclosed sessions are
+  kept in `tutorLiveUnclosed` and ended again. The spoken answer is tied to child, worksheet, help level and key only.
+- **The first questions** appear only when the SERVER says they are unanswered (`onboardRequire`). A failed read lets a
+  returning student in; saving adds to the record (`onboardMerge`).
+- **`headerFitBind`** moves the real buttons into More. **`dialogSync`** makes `#app` inert while a `.modalBack` is open, so
+  a new window must be one, and must not sit inside `#app`.
+- **`aiFailText(e)`** is what a student reads when an AI fails; the detail goes to the console.
+- **Objectives marked `unasked: true`** in `lo-marks.js` are named in reports but not offered to the marking.
+- `lo-practice.js` and `lo-marks.js` changed here and must be copied to Ans Key.
+
 ## ✨ EVERY MISTAKE CLEANED UP, Clean | Original, and THE BOOK SORTED (v1.107.0)
 
 This REPLACES the in-run rebuild described further down (`MB_BUILD_MAX`, `markRation`, `mbRebuild`, `_mbBuildFrom`,
@@ -4606,7 +4635,7 @@ is free; not enrolled is **$100 a month**, agreed to by a parent or guardian.
   **only when it is empty**: a name a teacher typed in Ans Key must not be
   replaced by whatever a parent typed here, and a row with no name at all is
   worse than either. Every write is a **merge**.
-- **A failed READ asks.** Letting somebody through on a read error is an
+- *(Reversed in v1.108.0: only the server’s own answer asks. See THE LAB, at the top.)* **A failed READ asks.** Letting somebody through on a read error is an
   account that silently skips the fee question for good.
 - **A failed WRITE lets them through and asks again next time.** Trapping
   somebody behind a dialog they have already answered — on a dropped

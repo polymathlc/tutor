@@ -75,9 +75,17 @@ function createAskRepository(db) {
         updatedAt: new Date(now).toISOString() }, { merge: true });
     });
   }
+  /* ChatGPT was too busy to answer, so nothing was spent. The page asks again,
+     and a class marking together must not use up the day on refusals. */
+  async function refund(uid, now) {
+    await db.runTransaction(async tx => {
+      const stats = (await tx.get(ref(uid))).data() || {};
+      if (stats.openAiDay === dayKey(now) && Number(stats.openAiCount) > 0) tx.set(ref(uid), { openAiCount: Number(stats.openAiCount) - 1 }, { merge: true });
+    });
+  }
   // A read of the same document: it opens the database connection.
   async function warm(uid) { await ref(uid).get(); }
-  return { reserve, warm };
+  return { reserve, refund, warm };
 }
 
 const cleanText = value => String(value == null ? '' : value).slice(0, MAX_TEXT);
@@ -206,10 +214,11 @@ function createAskService({ auth, appCheck, repository, provider, now = Date.now
     openTo(res, origin, { stream: true });
     if (req.method === 'OPTIONS') return res.status(204).send('');
     if (req.method !== 'POST') return res.status(405).json({ error: { code: 'method_not_allowed', message: 'Use POST.' } });
+    let user = null;
     try {
       if (!/^application\/json(?:;|$)/i.test(req.get('content-type') || '')) throw new AskError(415, 'invalid_request', 'Send a JSON request.');
       const warming = isWarm(req.body), ask = warming ? null : validate(req.body);
-      const user = await identify(req);
+      user = await identify(req);
       if (warming) { await repository.warm(user.uid); return res.status(204).send(''); }
       await repository.reserve(user.uid, dailyCap(user), now());
       if (controller.signal.aborted) return;
@@ -223,6 +232,7 @@ function createAskService({ auth, appCheck, repository, provider, now = Date.now
       return res.end();
     } catch (error) {
       stop();
+      if (user && error instanceof AskError && error.code === 'upstream_busy') { try { await repository.refund(user.uid, now()); } catch { /* the count stands */ } }
       if (controller.signal.aborted || res.destroyed) return;
       const known = error instanceof AskError;
       if (!known || error.status >= 500 || error.code.startsWith('upstream')) report('ask_' + (known ? error.code : 'request_failed'));

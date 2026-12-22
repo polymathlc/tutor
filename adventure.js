@@ -3,7 +3,9 @@
 (function (global) {
   'use strict';
   var ENDPOINT = 'https://us-central1-mathgen--app.cloudfunctions.net/studyBuddyGame';
-  var state = null, identity = '', generation = 0, pending = [], draining = false, selectedSubject = '';
+  var state = null, identity = '', learner = '', generation = 0, pending = [], draining = false, selectedSubject = '';
+  // gamification-provider.js knows these words: keep the two the same.
+  var DRAWN_ANSWER = '[My answer is drawn on the attached picture, in coloured pen strokes.]';
   var ui = global.StudyAdventureUI, mounted = false, lastAward = '', refreshPromise = null, profileOwner = null;
   var requestSequence = 0, acceptedSequence = 0, acceptedServerTime = 0, preferencePending = false;
   function user() { return global.currentUser || null; }
@@ -112,7 +114,7 @@
     await work;
     if (refreshPromise === work) refreshPromise = null;
   }
-  function reset() { generation++; pending = []; identity = ''; state = null; profileOwner = null; lastAward = ''; refreshPromise = null; selectedSubject = ''; acceptedSequence = 0; acceptedServerTime = 0; preferencePending = false; if (ui && ui.close) ui.close(); paint(); }
+  function reset() { generation++; pending = []; identity = ''; learner = ''; state = null; profileOwner = null; lastAward = ''; refreshPromise = null; selectedSubject = ''; acceptedSequence = 0; acceptedServerTime = 0; preferencePending = false; if (ui && ui.close) ui.close(); paint(); }
   function sync() {
     mount();
     var c = context(), next = key(c), host = document.getElementById('adventureHome'), bar = document.getElementById('adventureSubjectBar');
@@ -124,11 +126,17 @@
       paint(); return;
     }
     if (next === identity) { paint(); return; }
-    generation++; pending = []; refreshPromise = null; state = null; profileOwner = null; lastAward = ''; identity = next; selectedSubject = c.subject; acceptedSequence = 0; acceptedServerTime = 0; preferencePending = false;
+    /* The same child looking at another subject: the answers still being
+       checked are theirs, whichever league is on screen. They used to be
+       thrown away here, rewards and all. Only another child, or another
+       account, empties the queue. */
+    if (learner !== learnerIdentity(c)) { generation++; pending = []; preferencePending = false; learner = learnerIdentity(c); }
+    refreshPromise = null; state = null; profileOwner = null; lastAward = ''; identity = next; selectedSubject = c.subject; acceptedSequence = 0; acceptedServerTime = 0;
     if (ui && ui.close) ui.close();
     var select = document.getElementById('adventureSubject');
     if (select) { select.replaceChildren(); subjects().forEach(function (s) { var option = document.createElement('option'); option.value = s; option.textContent = global.subjectLabel(s); select.appendChild(option); }); select.value = c.subject; }
     refresh();
+    drain();
   }
   async function drain() {
     if (draining) return;
@@ -208,9 +216,45 @@
       queue(item, item.studentAnswer, 'practice', c, pictures[pageNum]);
     });
   }
-  async function practice(item, answer, c) {
+  /* What the pupil DREW, as one picture for the check: each inked picture of
+     the question under the last. `drawn` is ✏️ Practise's own composites,
+     { mimeType, data, withPicture }; one that could not include the printed
+     question gets the saved picture above it. */
+  async function drawnPicture(drawn, printed) {
+    var parts = printed ? [printed] : [];
+    for (var i = 0; i < drawn.length; i++) {
+      var img = await new Promise(function (resolve) {
+        var im = new global.Image(); im.onload = function () { resolve(im); }; im.onerror = function () { resolve(null); };
+        im.src = 'data:' + drawn[i].mimeType + ';base64,' + drawn[i].data;
+      });
+      if (img) parts.push(img);
+    }
+    if (parts.length < (printed ? 2 : 1)) return '';
+    var wide = Math.max.apply(null, parts.map(function (p) { return p.width; })), tall = 0;
+    var rows = parts.map(function (p) { var h = Math.round(p.height * wide / p.width), at = tall; tall += h + 12; return [p, at, h]; });
+    var canvas = document.createElement('canvas'), ctx; canvas.width = wide; canvas.height = tall; ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, wide, tall);
+    rows.forEach(function (r) { ctx.drawImage(r[0], 0, r[1], wide, r[2]); });
+    return compressedPicture(canvas);
+  }
+  async function practice(item, answer, c, drawn) {
     if (!c || !current(c)) return;
     var picture = '', timer;
+    if (drawn && drawn.length) {
+      // The strokes ARE the answer, so without their picture there is nothing to check.
+      try {
+        var bare = drawn.some(function (d) { return !d.withPicture; }), printed = null;
+        if (bare && typeof global.mistakeImageUrl === 'function' && typeof global.mbStoredPage === 'function') {
+          var link = await global.mistakeImageUrl(item);
+          printed = link ? await global.mbStoredPage(link) : null;
+        }
+        picture = await drawnPicture(drawn, printed);
+      } catch (e) { picture = ''; }
+      if (!picture && !String(answer || '').trim()) return;
+      if (picture && current(c)) queue(item, (String(answer || '').trim() + ' ' + DRAWN_ANSWER).trim(), 'correction', c, picture);
+      else if (current(c)) queue(item, answer, 'correction', c, '');
+      return;
+    }
     try {
       if (typeof global.mistakeImageUrl === 'function' && typeof global.mbStoredPage === 'function') {
         var loading = (async function () {

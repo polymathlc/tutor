@@ -197,6 +197,8 @@ body.adventure-enabled #wsList .wsCard:not(.booklet) { background: #fff; border-
   #pane-live.on { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); gap: 18px; align-items: start; }
   #pane-live .liveVisual { min-height: 88px; margin-top: 3px; }
   #pane-live #liveOrb { --u: .62px; }
+  #pane-live[data-phase="live"] .liveVisual { min-height: 76px; }
+  #pane-live[data-phase="live"] #liveOrb { --u: .52px; }
   #pane-live .liveLog { border: none; padding: 4px; margin: 0; }
   #pane-live #liveTitle { display: none; }
   #pane-live #liveStatus { margin-top: 0; }

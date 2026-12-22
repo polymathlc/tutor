@@ -66,7 +66,7 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '1.107.0';
+  var VERSION = '1.108.0';
 
   /* ---- Limits ---- */
   var NOTE_MAX = 2400;            // the written lines kept per video (saved)
@@ -85,7 +85,8 @@
   var EMAILS_MAX_STUDENT = 3;
   var NOTE_MSG_MAX = 500;         // the teacher's own line at the top of an email
   var CACHE_PREFIX = 'ls1:';      // a transcript, on this device only
-  var TO_KEY = 'polymath.summaryTo';
+  var TO_KEY = 'polymath.summaryTo';   // + ':' + the account: one family's email is not the next pupil's
+  var STOP_AFTER_MS = 900;        // a double tap on ✍️ Write is not a ■ Stop
   var ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
   var EMAIL_RE = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
   var LESSON_DIRS = ['pdf-annotator', 'tutor-worksheets'];
@@ -594,10 +595,10 @@
     try { global.localStorage.setItem(CACHE_PREFIX + id, JSON.stringify(value)); } catch (e) { /* storage full or refused: nothing lost */ }
   }
   function rememberedTo() {
-    try { return String(global.localStorage.getItem(TO_KEY) || '').slice(0, 2000); } catch (e) { return ''; }
+    try { return String(global.localStorage.getItem(TO_KEY + ':' + S.account) || '').slice(0, 2000); } catch (e) { return ''; }
   }
   function rememberTo(text) {
-    try { global.localStorage.setItem(TO_KEY, String(text || '').slice(0, 2000)); } catch (e) {}
+    try { global.localStorage.setItem(TO_KEY + ':' + S.account, String(text || '').slice(0, 2000)); } catch (e) {}
   }
 
   /* ---- The window ----
@@ -607,7 +608,7 @@
      window shows it done when it is opened again. */
   var S = {
     host: null, opts: null, notes: {}, jobs: {}, queue: [], running: false,
-    sending: false, sendMsg: '', sendBad: false, editing: '', open: false, lastFocus: null
+    sending: false, sendMsg: '', sendBad: false, editing: '', open: false, lastFocus: null, account: ''
   };
   function doc() { return global.document; }
   function node(tag, cls, text) {
@@ -668,6 +669,13 @@
     S.sendMsg = ''; S.sendBad = false; S.editing = '';
     S.lastFocus = doc().activeElement;
     var back = ensureHost();
+    var account = String(S.opts.account || '');
+    if (account !== S.account) {
+      // Another person on this device: nothing typed or shown for the last one stays.
+      S.account = account; S.showText = '';
+      back.querySelector('#lsBody').replaceChildren();
+    }
+    try { global.localStorage.removeItem(TO_KEY); } catch (e) {}   // the one key everybody shared, before v1.107
     back.classList.add('open');
     S.open = true;
     paint();
@@ -704,7 +712,7 @@
     (ids || []).forEach(function (id) {
       var k = jobKey(id);
       if (S.jobs[k] && (S.jobs[k].state === 'waiting' || S.jobs[k].state === 'working')) return;
-      S.jobs[k] = { id: id, docId: S.opts.docId, state: 'waiting', words: 'Waiting its turn…', error: '' };
+      S.jobs[k] = { id: id, docId: S.opts.docId, state: 'waiting', words: 'Waiting its turn…', error: '', at: Date.now() };
       S.queue.push(k);
     });
     paint();
@@ -757,7 +765,7 @@
   }
   function stopJob(id) {
     var job = jobOf(id);
-    if (!job) return;
+    if (!job || Date.now() - job.at < STOP_AFTER_MS) return;
     if (job.state === 'waiting') { job.state = 'error'; job.error = 'Stopped.'; }
     if (job.ctrl) { try { job.ctrl.abort(); } catch (e) {} }
     paint();

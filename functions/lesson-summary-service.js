@@ -255,13 +255,21 @@ function createSummaryRepository(db) {
       const data = sheet.data() || {};
       // Somebody else's worksheet reads exactly like a missing one.
       if (!teacher && data.ownerUid !== user.uid) throw new SummaryError(404, 'not_found', 'That worksheet was not found.');
+      /* A PUPIL'S EMAIL IS WRITTEN BY THE TEACHER OR IT IS NOT SENT. A pupil can
+         write anything into their own worksheet, its name, `videos` and
+         `videoNotes` included, and this email goes out in the teacher's name to
+         whatever address they type. So for a pupil every word comes from the
+         class paper the worksheet is a copy of, which only the teacher writes. */
+      if (!teacher && !(typeof data.assignmentId === 'string' && data.assignmentId)) {
+        throw new SummaryError(403, 'not_set_paper', 'Only a worksheet that Mr Chung has set can be emailed as a summary.');
+      }
       let source = data, linkWs = body.worksheetId;
       if (typeof data.assignmentId === 'string' && data.assignmentId) {
         if (!ID_RE.test(data.assignmentId)) throw new SummaryError(404, 'not_found', 'That worksheet was not found.');
         const set = await tx.get(docAt(ASSIGNMENTS + '/' + data.assignmentId));
         const a = set.exists ? (set.data() || {}) : null;
         // A paper taken off the class list has no videos (the shelf's rule).
-        source = a && a.active !== false ? a : {};
+        source = a && (teacher ? a.active !== false : a.active === true) ? a : {};
         linkWs = data.assignmentId;
       }
       const videos = cleanVideos(source.videos);
@@ -279,7 +287,9 @@ function createSummaryRepository(db) {
       if (count >= (teacher ? TEACHER_DAILY_MAX : STUDENT_DAILY_MAX)) {
         throw new SummaryError(429, 'daily_limit', 'Today’s summary emails are used up. ✉️ Mail app still works.');
       }
-      const built = buildSummaryMail({ name: source.name || data.name, level: data.level || source.level, subject: data.subject || source.subject },
+      const built = buildSummaryMail(teacher
+        ? { name: source.name || data.name, level: data.level || source.level, subject: data.subject || source.subject }
+        : { name: source.name, level: source.level, subject: source.subject },
         rows, { to: body.to, message: teacher ? body.message : '' });
       tx.set(mailRef, { to: built.to, replyTo: built.replyTo, message: built.message, kind: 'summary',
         worksheetId: body.worksheetId, senderUid: user.uid, createdAt: time });

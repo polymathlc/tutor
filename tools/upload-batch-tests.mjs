@@ -75,6 +75,7 @@ function makeCtx() {
     JSON, Math, String, Array, Object, Promise, Boolean, Number, RegExp, Error,
     upGrade: 'method',
     upKeyFile: null,
+    openSeq: 0,
     currentUser: { uid: 'u1', email: 'chungzhikai@gmail.com' },
     ADMIN_EMAIL: 'chungzhikai@gmail.com',
     isAdmin(u) { return !!u && u.email === 'chungzhikai@gmail.com'; },
@@ -321,7 +322,7 @@ ok('every paper is caught on its own',
    /failed\.push\(pdfBaseName\(pdfs\[n\]\)\);/.test(loopBody.slice(loopBody.indexOf('} catch (e) {'))),
    'one failure that escapes the loop loses every paper after it');
 ok('a batch goes back to the shelf',
-   /if \(solo\) return;[\s\S]{0,120}await loadWorksheets\(\);\n\s*showView\('home'\);/.test(html));
+   /if \(solo\) return;[\s\S]{0,800}await loadWorksheets\(\);\n\s*showView\('home'\);/.test(html));
 ok('…and a single upload returns before any of that',
    source.indexOf('if (solo) return;') < source.indexOf("showView('home');"),
    'scoped to the upload block: showView(\'home\') appears elsewhere in the file');

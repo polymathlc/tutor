@@ -1,7 +1,8 @@
 'use strict';
 const { isSupportedStudent, isCentrePractice, matchesCentreStudent } = require('./centre-auth');
 const learnerGuidance = require('./learner-guidance');
-const { openTo, isWarm } = require('./cors');
+const { allowedOrigin, openTo, isWarm } = require('./cors');
+const { within, occasionally } = require('./bounded');
 
 /* ⏱ THE RATIONS ARE OFF, AND `0` IS HOW THAT IS WRITTEN.
    ------------------------------------------------------------------
@@ -55,16 +56,18 @@ function liveDuration(policy) {
 }
 const APP_ID = '1:165654161198:web:16c8bd60eb3a2aa7edbcbf';
 const MAX_SDP_BYTES = 64000;
+/* A new lesson waits this long for the account's old voice session to confirm
+   that it has closed. It normally takes well under a second. */
+const TAKEOVER_MS = 4000;
+const TIDY_LIMIT = 5;            // stale sessions one start may close…
+const TIDY_EVERY_MS = 10000;     // …at most this often in one instance
+const TIDY_WAIT_MS = 1000;       // …and how long its reply may wait for them
 // The ONE place the voice model is named. The Live lesson and the public sample
 // worksheets both take it from sessionConfig, so they can never be on two models.
 const LIVE_MODEL = 'gpt-live-1';
 
 class LiveError extends Error {
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }
-}
-
-function allowedOrigin(origin) {
-  return origin === 'https://polymathlc.github.io' || /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(origin || '');
 }
 
 function sessionConfig(teachingContext = {}) {
@@ -149,24 +152,73 @@ function createLiveService({ auth, appCheck, repository, provider, now = Date.no
     return user;
   }
 
+  /* Closes one voice session and gives its lock back. False when the voice
+     service did not confirm: the LOCK is given back all the same, because it is
+     what a pupil waits behind, and the session's record is kept, due at once,
+     so that it is closed again until it is confirmed. */
   async function closeLease(lease) {
-    if (lease.sessionId) await provider.close(lease.sessionId);
+    if (lease.sessionId) {
+      try { await provider.close(lease.sessionId); }
+      catch {
+        report('live_close_retry_needed');
+        await repository.retire(lease, now());
+        return false;
+      }
+    }
     await repository.release(lease);
+    return true;
   }
+
+  async function closeAll(leases) {
+    let failures = 0;
+    // Bounded parallelism keeps expired calls closing promptly without a burst
+    // of sideband connections for the entire school.
+    for (let i = 0; i < leases.length; i += 5) {
+      const results = await Promise.allSettled(leases.slice(i, i + 5).map(closeLease));
+      failures += results.filter(result => result.status === 'rejected' || result.value === false).length;
+    }
+    return failures;
+  }
+
+  /* 🧹 THE CLEAN-UP THAT RIDES ON OTHER REQUESTS. `sweep` below is what the
+     scheduled function runs, and that function is not deployed. So a few stale
+     sessions, anybody's, are closed beside each start and each stop. */
+  const tidy = occasionally(async skip => {
+    const leases = await repository.expired(now(), TIDY_LIMIT);
+    await closeAll(leases.filter(lease => lease.id !== skip));
+  }, TIDY_EVERY_MS, now);
 
   async function start(uid, body, abandoned) {
     if (abandoned()) throw new Error('Live request disconnected.');
     const lease = await repository.reserve(uid, body.worksheetId, now(), LIMITS, body.studentIndex);
+    /* 🔁 THE NEWEST START WINS. `reserve` has already given this account's lock
+       to the new lesson; whatever it held before is closed first, so that one
+       account does not pay for two voices. A stop that never reached us (the
+       Wi-Fi dropped, the tab was killed, the sign-in had run out) used to leave
+       the pupil refused for an hour by a lesson they could not see. */
+    const replaced = lease.replaced;
+    // Asked twice, since one lost answer is common. Never two paid voices on one
+    // account: if the old one is still not confirmed closed, this start is
+    // refused. Its lock is free already, so the next press is not.
+    const closing = replaced ? closeLease(replaced).then(done => done || closeLease(replaced))
+      .catch(() => { report('live_release_retry_needed'); return false; }) : null;
+    const tidying = tidy(replaced?.id);
     let session;
     try {
+      if (closing && await within(closing, TAKEOVER_MS) !== true) {
+        throw new LiveError(409, 'lesson_closing', 'Your last live lesson is still closing. Press Start again in a moment.');
+      }
+      if (abandoned()) throw new Error('Live request disconnected.');
       session = await provider.create(body.sdp, sessionConfig(lease.teachingContext));
       await repository.activate(lease, session.sessionId);
+      await within(Promise.all([closing, tidying]), TIDY_WAIT_MS);
       if (abandoned()) throw new Error('Live request disconnected.');
       return { sessionId: session.sessionId, sdp: session.sdp, expiresAt: lease.expiresAt, maxDurationSeconds: liveDuration(LIMITS) };
     } catch (error) {
       if (!session && error.sessionId) session = { sessionId: error.sessionId };
-      // If creation succeeded but the database write failed, close the paid call
-      // before freeing its slot. A failed close stays recorded for the sweeper.
+      // If creation succeeded but the database write failed, or a newer start
+      // took over meanwhile, close the paid call before freeing its slot. A
+      // failed close stays recorded and is tried again.
       if (session?.sessionId) {
         lease.sessionId = session.sessionId;
         try { await repository.recover(lease); } catch { report('live_recovery_failed'); }
@@ -200,10 +252,15 @@ function createLiveService({ auth, appCheck, repository, provider, now = Date.no
         await repository.checkCentreStudent(user, now());
       }
       if (body.action === 'start') return res.status(200).json(await start(uid, body, abandoned));
-      const lease = await repository.find(uid, body.sessionId);
+      const [lease, moved] = await Promise.all([repository.find(uid, body.sessionId), repository.movedOn(uid, body.sessionId)]);
+      const tidying = tidy(lease?.id);
       // Idempotent for this user, without revealing another user's session.
-      if (lease) await closeLease(lease);
-      return res.status(200).json({ stopped: true });
+      const closed = lease ? await closeLease(lease) : true;
+      await within(tidying, TIDY_WAIT_MS);
+      /* `stopped: false` = the lesson is over and another may start, but the voice
+         service has not confirmed: the page asks again later. `moved` = this
+         account already has a newer lesson, so the page can say where it went. */
+      return res.status(200).json({ stopped: closed, ...(moved ? { moved: true } : null) });
     } catch (error) {
       if (abandoned()) return;
       if (error instanceof LiveError) return res.status(error.status).json({ error: { code: error.code, message: error.message } });
@@ -213,14 +270,7 @@ function createLiveService({ auth, appCheck, repository, provider, now = Date.no
   }
 
   async function sweep() {
-    const leases = await repository.expired(now());
-    let failures = 0;
-    // Bounded parallelism keeps expired calls closing promptly without a burst
-    // of sideband connections for the entire school.
-    for (let i = 0; i < leases.length; i += 5) {
-      const results = await Promise.allSettled(leases.slice(i, i + 5).map(closeLease));
-      failures += results.filter(result => result.status === 'rejected').length;
-    }
+    const failures = await closeAll(await repository.expired(now()));
     if (failures) { report('live_cleanup_retry_needed'); throw new Error('Some live sessions could not be closed.'); }
   }
 

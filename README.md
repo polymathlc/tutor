@@ -17,6 +17,58 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.108.0 — A hundred faults found and put right
+
+Ten testers went through every part of Study Buddy in a safe copy of the whole app. This is what they found, fixed.
+
+**Writing is never lost or mixed up.** Anything written while a save is on its way is saved too, and the button says
+“Saved” only when everything on the page is on the server. A save that fails stays with its own worksheet and is tried
+again by itself. The same worksheet can be open on two devices and what is written on both is joined; in doubt the
+writing stays. ←, the logo, 📂, signing out and opening another paper all save first. If saving is stuck the button says
+“⚠ Not saved” within seconds, and it says work is kept on the device only when it is. Offline, the shelf stays on
+screen and refreshes itself later.
+
+**Papers open where they should.** Tap two quickly and the last one opens. Uploads finish behind whatever is open, one
+after another. A paper no longer vanishes from the shelf when it is left straight after writing. When somebody signs
+out, nothing they started can land on the next person's screen.
+
+**A live lesson can always be started again**, even after a dropped connection or a closed tab. Starting on another
+device moves the lesson there. The tutor answers even if the child writes, types or scrolls while it is thinking,
+finishes what it has started to say, and says so within 15 seconds if it cannot answer. Study Buddy works from
+polymathlc.com.sg/tutor as well as the GitHub address.
+
+**Marking keeps what it has read.** If the page is closed half-way, the pages already marked are kept, the rest are
+listed, and ▶ Carry on marking finishes them. 🔁 Remark all keeps the old marks of a page it cannot read. One “slow
+down” from ChatGPT is waited for, instead of switching it off for ten minutes. “Treat blanks as wrong” is remembered.
+
+**With no AI, the worksheet still opens.** Only pages that may be the answer key stay hidden; the page says which, and
+checks again by itself. On a student's own paper, **Show my pages** shows them.
+
+**Hints, Ask and the maths pad keep to their own worksheet and question.** What is typed in Ask stays until it is sent.
+The microphone turns off when you leave. A lower help level stops older hints, and a higher one adds **Get more help on
+this question**. When the AI is down students read a plain sentence.
+
+**Set papers follow the teacher.** Hiding an answer page, changing the key or locking a help level reaches every
+student's copy, at once if it is open. ✎ Rename also sets a paper's level and subject. A paper whose every page looks
+like an answer key cannot be set until the teacher says which pages are.
+
+**Signing in.** A family that has answered the first questions is never asked again because of a slow line, and nobody
+on an account can be dropped by answering them. The first questions say which Google account is signed in. A class link
+asks before replacing whoever is signed in. With two or more children, a phone shows who is working, with **Change**.
+
+**Consult.** It can be asked for again after the teacher has written on the page, “Not now” calls nobody, and **Join**
+comes back within seconds if the teacher's tab reloads.
+
+**Tidier on every screen.** The header is one row everywhere; what does not fit is under **More**. A phone's tools are
+one row to swipe. The page keeps its place when it saves or the iPad is turned. What is typed stays above the keyboard,
+and floating boxes, messages and rewards no longer cover each other. Every window works from the keyboard. Tap a typed
+answer with the text tool to correct it. Chinese and long words wrap the same on screen, in print and in marking.
+
+**Practice, whiteboards and the adventure.** A practice mark always lands on the question it was asked about. A typed
+answer is checked by the number after the last “=”; an answer in words is compared with the key by the student, never
+ticked for one matching word. Whiteboards can be open on two devices, are kept on the device when offline, and are never
+lost from the list. Changing the adventure subject no longer loses rewards.
+
 ## v1.107.0 — Every mistake cleaned up, with a switch to the original
 
 **Every question a student gets wrong is cut out of the paper and tidied by itself.** The marking saves it and moves on.

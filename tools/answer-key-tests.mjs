@@ -23,16 +23,18 @@ function harness(count = 10, kinds = {}, options = {}) {
   dom.set('keyChip', node());
   dom.set('viewerArea', { ...node(), insertBefore(n) { dom.set(n.id, n); } });
   const c = vm.createContext({ console, studyUpdated: () => true, AbortController, Promise, Set, Number, JSON, Error,
-    setTimeout: (fn, ms) => setTimeout(fn, ms === 150 ? 0 : ms), clearTimeout,
+    // The half-minute retry (keyRetryLater) is not waited for: a test that wants it calls keyRetryNow.
+    setTimeout: (fn, ms) => ms >= 30000 && ms !== 90000 ? 0 : setTimeout(fn, ms === 150 ? 0 : ms), clearTimeout,
     window: {}, document: { hidden: false, addEventListener() {}, createElement(kind) {
       if (kind !== 'canvas') return node();
       return { width: 600, height: 800, getContext: () => ({}), toDataURL: () => 'data:image/jpeg;base64,c3ludGhldGlj' };
     } }, $: id => dom.get(id), view: 'ws', currentUser: { uid: 'fixture-user' }, wsEpoch: 1,
-    annotations: [], hints: [], marking: { items: [] }, chat: [], wsMeta: {}, pages: [],
+    annotations: [], hints: [], marking: { items: [] }, chat: [], wsMeta: {}, pages: [], goneNow: () => [],
     pdfDoc: { async getPage(n) { return {
       getViewport: ({ scale }) => ({ width: 600 * scale, height: 800 * scale }),
       render() { renders.push(n); return { promise: options.render ? options.render(n) : Promise.resolve(), cancel() {} }; }
     }; } },
+    aiEngineName: () => 'Chung GPT', setterName: () => 'Mr Chung',
     aiAvailable: () => true, _parseAIJson: JSON.parse, toast() {}, scheduleRaster() {}, tutorFocusSync() {},
     releasePageCanvas(p) { p.canvas.width = 0; }, renderAllOverlays() {}, renderKeyModal() {},
     setDirty() { saved.push(plain(c.wsKey)); }
@@ -81,9 +83,9 @@ test('unknown tail is hidden from DOM, live page selection and export until clas
   assert.equal(h.c.pages[2].wrap.style.display, 'none');
 });
 
-test('uncertain, low-confidence question and provider failures get only two tries and keep tail held', async () => {
-  for (const answer of ['uncertain', { kind: 'question', confidence: 0.5 }, 'failure']) {
-    const h = harness(4, {}, { classify: () => { if (answer === 'failure') throw Error('fixture offline'); return answer; } });
+test('uncertain and low-confidence question pages get only two tries and keep the tail held', async () => {
+  for (const answer of ['uncertain', { kind: 'question', confidence: 0.5 }]) {
+    const h = harness(4, {}, { classify: () => answer });
     await h.c.keyAutoScan(true);
     assert.equal(h.calls.length, 2);
     assert.equal(h.c.wsKey.scanned, false);
@@ -142,12 +144,198 @@ test('old scanned saves repair once; current complete saves avoid duplicate mode
   const n = h.calls.length; await h.c.keyAutoScan(true); assert.equal(h.calls.length, n);
 });
 
-test('all-key model predictions pause for review instead of committing every page as key', async () => {
-  const h = harness(70, {}, { classify: () => 'key' });
+// It used to pause for good with every page hidden, which left a one-page sheet read wrongly unusable for ever.
+test('all-key predictions on the pupil’s own paper finish with every page shown, and are remembered', async () => {
+  for (const count of [1, 70]) {
+    const h = harness(count, {}, { classify: () => 'key' });
+    await h.c.keyAutoScan(true);
+    assert.deepEqual(plain(h.c.wsKey.pages), []);
+    assert.equal(h.c.wsKey.scanPending, false);
+    assert.equal(h.c.wsKey.scanned, true);
+    assert.equal(h.c.wsKey.wholeKey, true);
+    assert.equal(h.c.studentPages().length, count);
+    assert.equal(JSON.parse(h.c.worksheetBody()).key.wholeKey, true);
+  }
+});
+
+/* ---- No AI could be reached: that is not the same as an uncertain page. ---- */
+const down = () => { throw Error('fixture offline'); };
+const text = str => ({ getTextContent: async () => ({ items: [{ str, transform: [1, 0, 0, 1, 0, 700] }] }) });
+const shown = h => plain(h.c.studentPages().map(p => p.num));
+const set = h => { h.c.wsKey.shared = true; h.c.setterName = () => 'Mr Chung'; h.c.aiEngineName = () => 'Chung GPT'; return h; };
+const own = h => { h.c.setterName = () => 'Mr Chung'; h.c.aiEngineName = () => 'Chung GPT'; return h; };
+
+test('with no AI the pupil’s own pages show, except the ones the text check calls a key', async () => {
+  const h = own(harness(5, {}, { classify: down }));
+  h.c.pages[4].page = text('Answer Key');
   await h.c.keyAutoScan(true);
-  assert.deepEqual(plain(h.c.wsKey.pages), []);
-  assert.equal(h.c.wsKey.scanPaused, true);
-  assert.equal(h.c.wsKey.scanned, false);
+  assert.equal(h.calls.length, 2);
+  assert.deepEqual(shown(h), [1, 2, 3, 4]);
+  assert.equal(h.c.wsKey.scanPaused && h.c.wsKey.scanPending && !h.c.wsKey.scanned, true);
+  assert.equal(h.c.wsKey.scanOffline, true);
+  // …and a text check that calls the whole of it a key still leaves something to work on.
+  const all = own(harness(2, {}, { classify: down }));
+  all.c.pages.forEach(p => { p.page = text('Answer Key'); });
+  await all.c.keyAutoScan(true);
+  assert.deepEqual(shown(all), [1, 2]);
+});
+
+test('with no AI a set paper holds the back half of the unchecked pages, known keys and text keys, and says which', async () => {
+  const h = set(harness(8, {}, { classify: down }));
+  h.c.wsKey.pages = [8]; h.c.pages[3].page = text('Marking Scheme');
+  await h.c.keyAutoScan(true);
+  assert.deepEqual(shown(h), [1, 2, 3]);
+  assert.match(h.c.keyStatusText(h.c.keyHeldPages()), /Pages 4, 5, 6, 7 are/);
+});
+
+test('a set paper with no AI never comes out blank, unless its only words say it is the key', async () => {
+  for (const [count, want] of [[1, [1]], [2, [1]], [3, [1]], [4, [1, 2]]]) {
+    const h = set(harness(count, {}, { classify: down })); await h.c.keyAutoScan(true);
+    assert.deepEqual(shown(h), want, count + ' pages');
+  }
+  const key = set(harness(1, {}, { classify: down })); key.c.pages[0].page = text('Answer Key');
+  await key.c.keyAutoScan(true);
+  assert.deepEqual(shown(key), []);
+  assert.match(key.c.keyStatusText([1]), /ask Mr Chung/);
+});
+
+test('nothing of a set paper shows before the text check has run', async () => {
+  const gate = deferred(), h = set(harness(4, {}, { classify: down }));
+  h.c.pages[3].page = { getTextContent: () => gate.promise };
+  const scan = h.c.keyAutoScan(true); await flush();
+  assert.deepEqual(shown(h), []);
+  assert.equal(h.c.wsKey.scanOpen, false);
+  gate.resolve({ items: [] }); await scan;
+  assert.deepEqual(shown(h), [1, 2]);
+});
+
+test('the quiet retry keeps the pages on screen, and hides the key once it can be found', async () => {
+  let up = false; const gate = deferred();
+  const h = set(harness(8, {}, { classify: async n => { if (!up) down(); if (n === 8) await gate.promise; return n >= 5 ? 'key' : 'question'; } }));
+  await h.c.keyAutoScan(true); up = true;
+  assert.deepEqual(shown(h), [1, 2, 3, 4]);
+  const scan = h.c.keyAutoScan(true, null, true); await flush();
+  assert.deepEqual(shown(h), [1, 2, 3, 4], 'a retry in the air takes nothing away');
+  gate.resolve(); await scan;
+  assert.deepEqual(shown(h), [1, 2, 3, 4]);
+  assert.deepEqual(plain(h.c.wsKey.pages), [5, 6, 7, 8]);
+  assert.equal(h.c.wsKey.scanPending || h.c.wsKey.scanOpen || h.c.wsKey.scanOffline, false);
+});
+
+test('reopened while the AI is still down, the same pages show at once and the same ones stay back', async () => {
+  const h = set(harness(6, {}, { classify: down }));
+  h.c.pages[1].page = text('Suggested Answers');
+  await h.c.keyAutoScan(true);
+  assert.deepEqual(shown(h), [1, 3]);
+  const again = set(harness(6, {}, { classify: down }));
+  again.c.pages[1].page = text('Suggested Answers');
+  again.c.applyWorksheetBody(JSON.parse(h.c.worksheetBody()), { sharedPdf: true });
+  assert.deepEqual(shown(again), [1, 3]);
+  await again.c.keyAutoScan(false);
+  assert.deepEqual(shown(again), [1, 3]);
+});
+
+test('an uncertain page of a set paper is held by itself: the pages up to the last question page show', async () => {
+  const h = set(harness(9, { 9: 'key', 8: 'uncertain', 7: 'key', 6: 'question' }));
+  await h.c.keyAutoScan(true);
+  assert.deepEqual(shown(h), [1, 2, 3, 4, 5, 6]);
+  assert.equal(h.c.wsKey.scanPending, true);
+  assert.equal(h.c.wsKey.scanCursor, 8, 'a retry starts at the page in doubt');
+  const none = set(harness(3, {}, { classify: () => 'uncertain' }));
+  await none.c.keyAutoScan(true);
+  assert.deepEqual(shown(none), [1]);
+  // The AI goes away half way through: what it was unsure of, and the back half of the rest, stay back.
+  const half = set(harness(9, {}, { classify: n => { if (n <= 6) down(); return n === 9 ? 'uncertain' : 'blank'; } }));
+  await half.c.keyAutoScan(true);
+  assert.deepEqual(shown(half), [1, 2, 3, 7, 8]);
+});
+
+test('a set paper’s page in doubt never shows for a moment while a later try is still walking', async () => {
+  let up = false; const seen = [], gate = deferred();
+  const h = set(harness(6, {}, { classify: async n => { if (!up) down(); if (n === 3) await gate.promise; return n === 6 ? 'uncertain' : n === 1 ? 'question' : 'key'; } }));
+  await h.c.keyAutoScan(true); up = true;
+  const scan = h.c.keyAutoScan(true, null, true);
+  for (let i = 0; i < 20 && h.calls.at(-1).n !== 3; i++) { await flush(); seen.push(...shown(h)); }
+  assert.equal(h.calls.at(-1).n, 3); assert.ok(!seen.includes(6) && !seen.includes(5));
+  gate.resolve(); await scan;
+  assert.deepEqual(shown(h), [1]);
+});
+
+test('put to sleep after a page in doubt, a set paper picks the walk up and still holds that page', async () => {
+  const h = set(harness(6, {}, { classify: n => { if (n === 5 && !h.c.woke) h.c.document.hidden = true; return n === 6 ? 'uncertain' : n === 5 ? 'key' : 'question'; } }));
+  h.c.currentDocId = 'fixture';
+  await h.c.keyAutoScan(true);
+  assert.equal(h.c.wsKey.scanPaused, false); assert.deepEqual(shown(h), []);
+  h.c.document.hidden = false; h.c.woke = true; h.c.keyRetryNow(); await h.c.keyScanJob.promise;
+  assert.deepEqual(shown(h), [1, 2, 3, 4]);
+  assert.equal(h.c.wsKey.scanPending, true); assert.equal(h.c.wsKey.scanCursor, 6);
+});
+
+test('a set paper called all key gives back page 1 only, and nothing where its own words and a look agree', async () => {
+  const h = set(harness(3, {}, { classify: () => 'key' }));
+  await h.c.keyAutoScan(true);
+  assert.deepEqual(shown(h), [1]); assert.equal(h.c.wsKey.scanPending, false);
+  const key = set(harness(2, {}, { classify: () => 'key' })); key.c.pages.forEach(p => { p.page = text('Answer Key'); });
+  await key.c.keyAutoScan(true);
+  assert.deepEqual(shown(key), []); assert.equal(key.c.wsKey.scanned, false);
+  const sheet = set(harness(2, {}, { classify: () => 'question' })); sheet.c.pages.forEach(p => { p.page = text('Answer Sheet'); });
+  await sheet.c.keyAutoScan(true);
+  assert.deepEqual(shown(sheet), [1]); assert.equal(sheet.c.wsKey.scanned, true);
+});
+
+test('“Show my pages” is the pupil’s own paper only, and never puts a known key page back', async () => {
+  const h = own(harness(4, {}, { classify: () => 'uncertain' })); h.dom.set('keyModal', { classList: { contains: () => false } });
+  h.c.pages[3].page = text('Answer Key');
+  await h.c.keyAutoScan(true);
+  assert.deepEqual(shown(h), []);
+  await h.c.keyShowMyPages(); await flush();
+  assert.deepEqual(shown(h), [1, 2, 3]);
+  assert.equal(h.c.wsKey.scanPending, false);
+  const locked = set(harness(4, {}, { classify: () => 'uncertain' }));
+  await locked.c.keyAutoScan(true); const before = shown(locked);
+  await locked.c.keyShowMyPages();
+  assert.deepEqual(shown(locked), before);
+});
+
+test('un-ticking one page while others are held never brings back a page the text check called a key', async () => {
+  const h = own(harness(4, {}, { classify: down })); h.c.keyRefreshRows = async () => {};
+  h.c.pages[3].page = text('Answer Key'); h.c.pages[1].page = text('Answer Key');
+  await h.c.keyAutoScan(true);
+  assert.deepEqual(shown(h), [1, 3]);
+  h.c.toggleKeyPage(2, false);
+  assert.deepEqual(shown(h), [1, 2, 3]);
+});
+
+test('coming back to the app, or online, resumes a check that never got an answer, but not an uncertain one', async () => {
+  for (const [answer, resumes] of [['down', true], ['uncertain', false]]) {
+    let up = false;
+    const h = own(harness(3, {}, { classify: () => { if (up) return 'question'; if (answer === 'down') down(); return answer; } }));
+    h.c.currentDocId = 'fixture';
+    await h.c.keyAutoScan(true); up = true; const calls = h.calls.length;
+    h.c.keyRetryNow(); if (h.c.keyScanJob) await h.c.keyScanJob.promise;
+    assert.equal(h.calls.length > calls, resumes, answer);
+    assert.equal(h.c.wsKey.scanPending, !resumes);
+  }
+});
+
+test('a pupil asking for help sends the check out again; getting ready in the background does not', async () => {
+  const h = own(harness(3, {}, { classify: down })); await h.c.keyAutoScan(true); const n = h.calls.length;
+  await assert.rejects(h.c.keyEnsureReady(null, true), e => e.code === 'ANSWER_KEY_NOT_READY'); assert.equal(h.calls.length, n);
+  await assert.rejects(h.c.keyEnsureReady(), e => /cannot be reached/.test(e.message)); assert.equal(h.calls.length, n + 2);
+});
+
+test('a class cannot be given a paper whose every page looks like a key until the teacher has said which are', async () => {
+  const h = harness(); let writes = 0;
+  const pushStart = html.indexOf('async function pushWorksheet(');
+  Object.assign(h.c, {
+    worksheets: [{ id: 'fixture', storagePath: 'synthetic.pdf' }], isAdmin: () => true, HINT_DEFAULT: 'nudge',
+    currentDocId: null, COLLECTION: 'worksheet', ASSIGN_COLLECTION: 'assignment', ASSIGN_ROWS_MAX: 200,
+    db: { collection: () => ({ doc: () => ({ get: async () => ({ exists: true, data: () => ({ storagePath: 'synthetic.pdf' }) }), set: async () => { writes++; } }) }) },
+    readBody: async () => ({ key: { pages: [], rows: [], scanVersion: 2, scanned: true, wholeKey: true } })
+  });
+  vm.runInContext(html.slice(pushStart, html.indexOf('\n}\n', pushStart) + 3), h.c);
+  const result = await h.c.pushWorksheet('fixture');
+  assert.equal(result.ok, false); assert.match(result.reason, /every page looks like/); assert.equal(writes, 0);
 });
 
 test('manual shown pages and student handwriting survive automatic classification', async () => {

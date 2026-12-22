@@ -65,6 +65,7 @@
   var TEXT_MAX = 4000;
   var QTEXT_MAX = 2000;
   var TITLE_MAX = 80;
+  var GONE_MAX = 4000;               // ids of rubbed-out things a board remembers
   var SIMPLIFY_TOL = 0.6;            // board units; a stroke loses no visible shape
   var NOTE_W = 220, NOTE_H = 150;
   var Q_W = 440, Q_H = 340;
@@ -208,7 +209,7 @@
     if (qs) base.src = qs;
     var tried = cleanText(it.tried, 500);
     if (tried) base.tried = tried;
-    if (it.verdict === 'right' || it.verdict === 'wrong') base.verdict = it.verdict;
+    if (it.verdict === 'right' || it.verdict === 'wrong' || it.verdict === 'compare') base.verdict = it.verdict;
     base.done = !!it.done;
     base.shown = !!it.shown;
     // A question card with no words AND no picture asks nothing.
@@ -249,7 +250,21 @@
       var c = cleanStroke(s);
       if (c) b.strokes.push(fresh(c, 's'));
     });
+    /* What was rubbed out or taken off, by id (see `merge`). Boards saved by
+       an older Study Buddy have no such list, and that is a board too. */
+    if (Array.isArray(raw.gone)) b.gone = cleanGone(raw.gone, seen);
     return b;
+  }
+  /* Ids only, once each, never one that is on the board; the newest are kept. */
+  function cleanGone(list, onBoard) {
+    var had = {}, out = [];
+    for (var i = (list || []).length - 1; i >= 0 && out.length < GONE_MAX; i--) {
+      var id = cleanId(list[i]);
+      if (!id || had[id] || (onBoard && onBoard[id])) continue;
+      had[id] = 1;
+      out.push(id);
+    }
+    return out.reverse();
   }
 
   function newBoard(title, opts) {
@@ -272,6 +287,153 @@
       return c;
     }).filter(function (it) { return it.t !== 'img' || it.path || it.src; });
     return b;
+  }
+
+  /* ---- TWO DEVICES, ONE BOARD ----
+     The iPad at the centre and the laptop at home may both have a board
+     open, and each saves the WHOLE board. So a save first looks at what is
+     in the cloud, and if somebody else has written there the two are put
+     together, thing by thing. Nothing here has a clock in it: two devices'
+     clocks disagree.
+
+     `baseOf(board)` is what a device remembers of the cloud's copy it last
+     saw: every id with a short sum of what it was. From that, `merge` can
+     tell "they drew this" from "I rubbed this out".
+
+     THE RULE FOR A THING THAT IS MISSING. It is taken off only when the
+     other side SAYS it was taken off (its `gone` list). A thing that is
+     simply not there was overwritten — by an older Study Buddy, or by two
+     saves in the same second — and it is put back. Bringing back a stroke
+     that was rubbed out costs a child one rub; losing one costs them their
+     work. */
+  function sumOf(x) {
+    var o = {};
+    // A card's height is measured off the screen it is on, and where its
+    // picture is kept is not something the student did.
+    Object.keys(x).sort().forEach(function (k) {
+      if (k === 'id' || k === 'src' || k === 'path' || (k === 'h' && x.t && x.t !== 'img')) return;
+      o[k] = x[k];
+    });
+    var s = JSON.stringify(o), a = 0x811c9dc5, b = 0x1b873593;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      a = Math.imul(a ^ c, 0x01000193);
+      b = Math.imul(b ^ c, 0x5bd1e995); b ^= b >>> 15;
+    }
+    return (a >>> 0).toString(36) + (b >>> 0).toString(36);
+  }
+  function baseOf(board) {
+    var b = cleanBoard(board, { allowBlob: true });
+    var pair = function (x) { return [x.id, sumOf(x)]; };
+    return { t: b.title, i: b.items.map(pair), s: b.strokes.map(pair), gone: b.gone || [] };
+  }
+  /* mine: the board on this device. theirs: the board in the cloud.
+     base: `baseOf` the cloud's board this device last saw, or null when that
+     is not known (a draft an older Study Buddy left). opts.newer: with no
+     base, whether mine is the later of the two. opts.busy: ids being typed
+     in or dragged this moment, which count as changed here.
+     Returns { patch, took, extra, gone }: `patch` is what to do to MINE
+     (`applyPatch`), `took` whether it does anything, `extra` whether mine
+     then holds something the cloud does not, `gone` what is off the board. */
+  function merge(mine, theirs, base, opts) {
+    opts = opts || {};
+    var busy = opts.busy || {};
+    var M = cleanBoard(mine, { allowBlob: true }), T = cleanBoard(theirs);
+    var B = base && typeof base === 'object' ? base : null;
+    var theirGone = {}, baseGone = (B && B.gone) || [];
+    (T.gone || []).forEach(function (id) { theirGone[id] = 1; });
+    var patch = { items: null, strokes: null, title: null };
+    var took = false, extra = false, off = {};
+    function side(name, letter) {
+      var ours = M[name], other = T[name], was = null;
+      if (B) { was = {}; (B[letter] || []).forEach(function (p) { if (p) was[p[0]] = p[1]; }); }
+      var oursBy = {}, otherBy = {};
+      ours.forEach(function (x) { oursBy[x.id] = x; });
+      other.forEach(function (x) { otherBy[x.id] = x; });
+      var add = [], drop = {}, put = {}, dropped = 0, placed = 0, touched = false;
+      ours.forEach(function (x) {
+        var id = x.id, y = otherBy[id], sum = sumOf(x);
+        var knew = was && Object.prototype.hasOwnProperty.call(was, id);
+        var changed = !!busy[id] || (was ? !knew || was[id] !== sum : !!opts.newer);
+        if (changed) touched = true;
+        if (!y) {
+          // Taken off over there — unless it was changed (or brought back) here since.
+          if (theirGone[id] && !changed) { drop[id] = 1; dropped++; }
+          else extra = true;
+          return;
+        }
+        var theirSum = sumOf(y);
+        if (theirSum === sum) {
+          if (y.path && !x.path) { put[id] = Object.assign({}, x, { path: y.path }); placed++; }
+          else if (x.path && !y.path) extra = true;
+          return;
+        }
+        // (With no base nobody can say who typed last, so two texts are both kept.)
+        if (!changed && (was || x.t !== 'note' || x.text === y.text)) { put[id] = keepSrc(x, y); placed++; return; }
+        // Changed here. Changed there as well?
+        extra = true;
+        if (knew && was[id] === theirSum) return;
+        if (!was && opts.newer && x.t !== 'note') return;
+        if (x.t === 'note' && y.text.trim() && x.text !== y.text && x.text.indexOf(y.text.trim()) < 0) {
+          // Two people's words in one note: mine stays, theirs goes beside it.
+          if (!busy[id] && y.text.indexOf(x.text.trim()) >= 0) { put[id] = Object.assign({}, x, { text: y.text }); placed++; }
+          else add.push(Object.assign({}, y, { id: newId('note'), x: r1(y.x + y.w + 24) }));
+        } else if (x.t === 'q' && y.tried && !x.tried) {
+          put[id] = Object.assign({}, x, { tried: y.tried, verdict: y.verdict }); placed++;
+        }
+      });
+      other.forEach(function (y) {
+        if (oursBy[y.id]) return;
+        var knew = was && Object.prototype.hasOwnProperty.call(was, y.id);
+        if (knew && was[y.id] === sumOf(y)) { off[y.id] = 1; extra = true; touched = true; return; }   // I took it off
+        add.push(y);
+      });
+      var p = { add: add, drop: drop, put: put };
+      // Nothing touched here: their order (what is in front of what) holds.
+      var ids = function (list) { return list.map(function (z) { return z.id; }); };
+      if (was && !touched && ids(ours).join() !== ids(other).join()) p.order = ids(other);
+      return add.length || dropped || placed || p.order ? p : null;
+    }
+    patch.items = side('items', 'i');
+    patch.strokes = side('strokes', 's');
+    var myTitle = B ? M.title !== B.t : !!opts.newer;
+    if (M.title !== T.title) { if (myTitle) extra = true; else patch.title = T.title; }
+    took = !!(patch.items || patch.strokes || patch.title);
+    // A thing put beside another (two people's words) is not in the cloud yet.
+    if (patch.items && patch.items.add.some(function (x) { return !T.items.some(function (y) { return y.id === x.id; }); })) extra = true;
+    return { patch: patch, took: took, extra: extra, gone: baseGone.concat(T.gone || [], M.gone || [], Object.keys(off)) };
+  }
+  // Their version of a picture, still showing the copy this device has of it.
+  function keepSrc(x, y) { return x.src && !y.src ? Object.assign({}, y, { src: x.src }) : y; }
+  /* Do a patch to anything with `items` and `strokes`: a board, or one of the
+     undo steps — a step that did not know what arrived would take it off the
+     board again the moment the student pressed undo. */
+  function applyPatch(o, patch) {
+    ['items', 'strokes'].forEach(function (name) {
+      var p = patch && patch[name];
+      if (!p) return;
+      var have = {};
+      var out = (o[name] || []).filter(function (x) { return !p.drop[x.id]; })
+        .map(function (x) { have[x.id] = 1; return p.put[x.id] || x; });
+      p.add.forEach(function (x) { if (!have[x.id]) out.push(x); });
+      if (p.order) {
+        var at = {};
+        p.order.forEach(function (id, i) { at[id] = i; });
+        out = out.map(function (x, i) { return { x: x, k: at[x.id] == null ? p.order.length + i : at[x.id] }; })
+          .sort(function (a, b) { return a.k - b.k; }).map(function (r) { return r.x; });
+      }
+      o[name] = out;
+    });
+    if (patch && patch.title && 'title' in o) o.title = patch.title;
+    return o;
+  }
+  /* The board as it goes up, with what is off it since `base` written down. */
+  function withGone(board, base, more) {
+    var on = {};
+    (board.items || []).concat(board.strokes || []).forEach(function (x) { on[x.id] = 1; });
+    var list = (more || []).concat((base && base.gone) || []);
+    if (base) (base.i || []).concat(base.s || []).forEach(function (p) { if (!on[p[0]]) list.push(p[0]); });
+    return Object.assign({}, board, { gone: cleanGone(list, on) });
   }
 
   /* The few numbers the board list shows, from the board alone. */
@@ -619,6 +781,7 @@
     newId: newId, cleanId: cleanId, cleanPath: cleanPath, cleanSrc: cleanSrc, cleanText: cleanText,
     cleanView: cleanView, cleanStroke: cleanStroke, cleanItem: cleanItem, cleanBoard: cleanBoard,
     newBoard: newBoard, forSave: forSave, summary: summary, byteSize: byteSize,
+    baseOf: baseOf, merge: merge, applyPatch: applyPatch, withGone: withGone, GONE_MAX: GONE_MAX,
     simplify: simplify, strokePath: strokePath, strokeBounds: strokeBounds, itemBounds: itemBounds,
     boardBounds: boardBounds, unionBounds: unionBounds, rectsMeet: rectsMeet,
     hitStroke: hitStroke, hitStrokeAlong: hitStrokeAlong, strokeInRect: strokeInRect, moveStroke: moveStroke,
@@ -687,6 +850,7 @@
     var clean = false;
     var sel = { items: {}, strokes: {} };
     var editing = null;         // id of the note being typed in
+    var editFrom = '';          // …and what it said when the typing began
     var urlCache = {};          // storage path → URL
     var nodes = {};             // item id → DOM node
     var paths = {};             // stroke id → <path>
@@ -1028,13 +1192,15 @@
         var verdict = h('span', 'wbQVerdict');
         if (it.verdict === 'right') { verdict.textContent = '✅ Right!'; verdict.className = 'wbQVerdict right'; }
         else if (it.verdict === 'wrong') { verdict.textContent = '✗ Not yet — try again'; verdict.className = 'wbQVerdict wrong'; }
+        // An answer in words is never called right or wrong by a rule.
+        else if (it.verdict === 'compare') { verdict.textContent = 'Compare yours with 👁 Answer'; verdict.className = 'wbQVerdict'; }
         function check() {
           var v = inp.value.trim();
           if (!v) { inp.focus(); return; }
           var ok = opts.checkAnswer(it, v);
-          if (ok == null) { toast('There is no answer to check this one against — use 👁 Answer.'); return; }
-          updateItem(it.id, { tried: v, verdict: ok ? 'right' : 'wrong' }, 'check');
-          if (typeof opts.onAction === 'function') opts.onAction('checked', Object.assign({}, it, { tried: v, verdict: ok ? 'right' : 'wrong' }));
+          var says = ok == null ? 'compare' : ok ? 'right' : 'wrong';
+          updateItem(it.id, { tried: v, verdict: says }, 'check');
+          if (typeof opts.onAction === 'function') opts.onAction('checked', Object.assign({}, it, { tried: v, verdict: says }));
         }
         chk.addEventListener('click', check);
         inp.addEventListener('keydown', function (e) {
@@ -1272,6 +1438,7 @@
       if (i < 0 || board.items[i].t !== 'note') return;
       if (editing && editing !== id) finishEdit();
       editing = id;
+      editFrom = board.items[i].text;
       var n = nodes[id];
       if (!n) return;
       var tx = n.querySelector('.wbNoteText');
@@ -1292,7 +1459,14 @@
         e.stopPropagation();
         if (e.key === 'Escape') { e.preventDefault(); tx.blur(); }
       };
-      tx.oninput = function () { measureHeights(); renderSelection(); };
+      /* Every letter is a change. A note only told anyone when the typing
+         ENDED, so all that was typed after the first save was on this screen
+         and nowhere else while the board said Saved. */
+      tx.oninput = function () {
+        measureHeights(); renderSelection();
+        dirty = true;
+        if (typeof opts.onChange === 'function') opts.onChange('typing');
+      };
     }
     function finishEdit() {
       var id = editing;
@@ -1313,8 +1487,13 @@
         changed('note');
         return;
       }
-      if (text !== it.text) updateItem(id, { text: text }, 'note');
-      else renderItems();
+      if (text !== editFrom) {
+        // `getBoard` may have read the words already, for a save made while
+        // typing; undo still goes back to what the note said before.
+        board.items = board.items.slice();
+        board.items[i] = Object.assign({}, it, { text: editFrom });
+        updateItem(id, { text: text }, 'note');
+      } else renderItems();
     }
 
     /* ---- Selection ---- */
@@ -1757,14 +1936,14 @@
         im.src = src;
       });
     }
-    function srcFor(it) {
+    function srcFor(it, from) {
       if (it.src) return Promise.resolve(it.src);
       if (it.path && urlCache[it.path]) return Promise.resolve(urlCache[it.path]);
       if (it.path && typeof opts.imageUrl === 'function') {
         return Promise.resolve(opts.imageUrl(it.path)).then(function (u) { if (u) urlCache[it.path] = u; return u || ''; }).catch(function () { return ''; });
       }
       // A question the host drew: its first picture, if it has one.
-      var n = nodes[it.id], im = n && n.querySelector('.wbQBody img');
+      var n = (from || nodes)[it.id], im = n && n.querySelector('.wbQBody img');
       return Promise.resolve(im && im.currentSrc ? im.currentSrc : '');
     }
     function roundRect(ctx, x, y, w, hh, r) {
@@ -1776,9 +1955,9 @@
       ctx.arcTo(x, y, x + w, y, r);
       ctx.closePath();
     }
-    async function drawItem(ctx, it) {
+    async function drawItem(ctx, it, from) {
       if (it.t === 'img') {
-        var im = await loadImg(await srcFor(it));
+        var im = await loadImg(await srcFor(it, from));
         if (im) ctx.drawImage(im, it.x, it.y, it.w, it.h);
         else { ctx.fillStyle = '#eeeeee'; ctx.fillRect(it.x, it.y, it.w, it.h); }
         if (it.cap) { ctx.fillStyle = '#555'; ctx.font = '14px sans-serif'; ctx.fillText(it.cap, it.x, it.y + it.h + 18); }
@@ -1807,7 +1986,7 @@
       var head = (it.done ? '✅ Got it' : '❓ Try again') + (it.num ? ' · Q' + it.num : '') + (it.doc ? ' · ' + it.doc : '');
       ctx.fillText(head.slice(0, 70), it.x + 14, it.y + 26);
       var y = it.y + 40;
-      var im2 = await loadImg(await srcFor(it));
+      var im2 = await loadImg(await srcFor(it, from));
       if (im2) {
         var sz = fitImageSize(im2.naturalWidth, im2.naturalHeight, it.w - 28);
         var maxH = Math.max(60, it.h * 0.55);
@@ -1824,8 +2003,11 @@
     }
     async function exportPng(o) {
       o = o || {};
+      // The board as it is NOW: pictures load while this waits, and the
+      // student may have gone back to the list (another board) by then.
+      var shown = getBoard(), from = nodes;
       var b = o.selection ? selectionBounds() : null;
-      if (!b) b = boardBounds(board, { noInk: !(o.ink == null ? inkOn : o.ink) });
+      if (!b) b = boardBounds(shown, { noInk: !(o.ink == null ? inkOn : o.ink) });
       if (!b) return null;
       var pad = o.pad == null ? 24 : o.pad;
       var bw = b.x1 - b.x0 + pad * 2, bh = b.y1 - b.y0 + pad * 2;
@@ -1840,13 +2022,13 @@
         ctx.fillRect(0, 0, c.width, c.height);
         ctx.setTransform(k, 0, 0, k, (pad - b.x0) * k, (pad - b.y0) * k);
         var only = o.selection && selCount();
-        for (var i = 0; i < board.items.length; i++) {
-          var it = board.items[i];
+        for (var i = 0; i < shown.items.length; i++) {
+          var it = shown.items[i];
           if (only && !sel.items[it.id]) continue;
-          await drawItem(ctx, it);
+          await drawItem(ctx, it, from);
         }
         var withInk = o.ink == null ? inkOn : !!o.ink;
-        if (withInk) board.strokes.forEach(function (s) {
+        if (withInk) shown.strokes.forEach(function (s) {
           if (only && !sel.strokes[s.id]) return;
           ctx.save();
           if (s.hl) { ctx.globalAlpha = 0.38; ctx.globalCompositeOperation = 'multiply'; }
@@ -1896,8 +2078,9 @@
          the saved view shows none of the board, it opens fitted. */
       var v = raw && raw.view;
       var fresh = !v || (v.x === 0 && v.y === 0 && v.z === 1);
+      var mine = board;
       win.requestAnimationFrame(function () {
-        if (destroyed) return;
+        if (destroyed || board !== mine) return;     // another board has been put on since
         if (fresh) { fit(); return; }
         var bb = boardBounds(board);
         if (!bb) return;
@@ -1927,13 +2110,36 @@
        something the student did. */
     function setItemPath(id, path) {
       var i = findItem(id), p = cleanPath(path);
-      if (i < 0 || !p) return;
+      if (i < 0) return;
       var it = board.items[i];
-      if (it.src) urlCache[p] = it.src;
+      if (it.src && p) urlCache[p] = it.src;
       board.items = board.items.slice();
       board.items[i] = Object.assign({}, it, { path: p });
+      if (!p) delete board.items[i].path;          // '' — that file is gone, so it goes up again
       // The node keeps showing what it shows; only the item object moved on.
       if (nodes[id]) nodes[id]._item = board.items[i];
+    }
+    /* What came from the student's other device, put on this board AND into
+       every undo step. Not a change of theirs, so nobody is told. */
+    function absorb(patch) {
+      board.items = board.items.slice();
+      applyPatch(board, patch);
+      hist.undos.concat(hist.redos).forEach(function (snap) { applyPatch(snap, patch); });
+      Object.keys(sel.items).forEach(function (id) { if (findItem(id) < 0) delete sel.items[id]; });
+      if (patch.strokes) Object.keys(patch.strokes.drop).forEach(function (id) { delete sel.strokes[id]; });
+      renderAll();
+    }
+    /* What the student has hold of this moment: a note being typed in, or
+       whatever is being dragged. */
+    function busyIds() {
+      var out = {};
+      if (editing) out[editing] = 1;
+      var at = doc.activeElement, card = at && at.closest && at.closest('.wbItem');
+      if (card && host.contains(card)) out[card.getAttribute('data-id')] = 1;   // an answer being typed on a card
+      if (g && (g.kind === 'move' || g.kind === 'resize')) {
+        Object.keys(sel.items).concat(Object.keys(sel.strokes)).forEach(function (id) { out[id] = 1; });
+      }
+      return out;
     }
     function setTitle(t) {
       board.title = cleanText(t, TITLE_MAX).replace(/\s+/g, ' ').trim() || 'My whiteboard';
@@ -1941,7 +2147,11 @@
     }
     function refresh() {
       // Re-draw every question card (the mistake book arrived, say).
-      board.items.forEach(function (it) { if (it.t === 'q' && nodes[it.id]) nodes[it.id]._item = null; });
+      // …and any picture that had no link while there was no network.
+      board.items.forEach(function (it) {
+        var n = nodes[it.id], im = n && it.t === 'img' && n.querySelector('img.wbPic');
+        if (n && !busyIds()[it.id] && (it.t === 'q' || (im && !im.getAttribute('src')))) n._item = null;
+      });
       renderAll();
     }
     function destroy() {
@@ -1964,6 +2174,7 @@
       undo: undo, redo: redo, fit: fit, zoomBy: zoomBy, view: function () { return Object.assign({}, board.view); },
       exportPng: exportPng, downloadPicture: downloadPicture,
       thumb: function () { return exportPng({ maxPx: 360, type: 'image/jpeg', quality: 0.72, pad: 16, ink: true }); },
+      absorb: absorb, busyIds: busyIds, finishTyping: function () { if (editing) finishEdit(); },
       setItemPath: setItemPath, setTitle: setTitle, refresh: refresh, destroy: destroy,
       select: function (ids) { sel = { items: {}, strokes: {} }; (ids || []).forEach(function (id) { sel.items[id] = 1; }); renderSelection(); },
       selection: function () { return { items: Object.keys(sel.items), strokes: Object.keys(sel.strokes) }; },

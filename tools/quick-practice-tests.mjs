@@ -132,7 +132,10 @@ test('a device that refuses storage still picks', () => {
 });
 
 test('every practice answer stamps, and the session is the book’s own', () => {
-  assert.equal((html.match(/prac\.done\+\+;\n\s*qpStamp\(m\.id\);/g) || []).length, 3, 'the three places an answer is counted');
+  // Written answers and MCQs are stamped in pracFile, by the id they were asked under; "show me" on an MCQ stamps itself.
+  assert.match(html, /function pracFile\([^)]*\) \{\n[^\n]*\n\s*qpStamp\(m\.id\);/);
+  assert.equal((html.match(/^\s*pracFile\(m, /gm) || []).length, 2, 'the written retry and the MCQ');
+  assert.equal((html.match(/prac\.done\+\+;\n\s*qpStamp\(m\.id\);/g) || []).length, 1, 'the MCQ whose answer was shown');
   assert.match(src, /pracStart\(picked\.ids, \{ quick:/, 'quick practice goes through pracStart');
   assert.match(html, /id="quickPracBtn"/, 'the home button');
   assert.match(html, /quickpractice: \{ label:/, 'the usage panel can name the event');

@@ -20,6 +20,9 @@
       From then on it is an ordinary Firebase session, remembered by the
       browser like any sign-in, and Sign out ends it.
 
+   Somebody already signed in is asked first, and stays signed in until the
+   server has said yes to the link (`whoIsHere`).
+
    Nothing here decides who the child is: the code and the PIN are only ever
    checked by the server. A link is taken off the address bar the moment it is
    read, so a reload or a shared screenshot of the address carries nothing.
@@ -30,6 +33,7 @@
   var ENDPOINT = 'https://us-central1-mathgen--app.cloudfunctions.net/ansKeyLiveClass';
   var WAIT_LIBS_MS = 12000;
   var CALL_MS = 20000;
+  var WAIT_AUTH_MS = 10000;
   var CODE_RE = /^[A-Za-z0-9-]{1,60}_[A-Za-z0-9-]{1,60}\.\d{1,6}\.[A-Za-z0-9_-]{8,64}$/;
 
   /* ---------------- pure ---------------- */
@@ -70,7 +74,7 @@
   }
   // A refusal from the server, in the words a child can act on.
   function errorWords(code, message) {
-    var m = str(message);
+    var m = str(message).trim();
     if (m) return m;
     switch (code) {
       case 'pass_unknown': return 'That link is not working any more. Ask your teacher for a new one.';
@@ -78,10 +82,22 @@
       case 'pin_wait': return 'Too many wrong PINs. Wait an hour, or open your personal link instead.';
       case 'not_on_roster': return 'Your name is not on the class list this month. Ask your teacher.';
       case 'app_check_required': return 'Refresh the page and try again.';
+      case 'offline': return 'No connection. Check the wifi and try again.';
+      case 'slow': return 'That took too long. Check the wifi and try again.';
       default: return 'Could not sign you in just now. Try again in a moment.';
     }
   }
-  var pure = { cleanCode: cleanCode, cleanPin: cleanPin, pinReady: pinReady, passFromSearch: passFromSearch,
+  // Whose link it is, as the account id the server makes from it.
+  function codeUid(code) {
+    var who = str(code).split('.')[0].split('_');
+    return who.length === 2 ? 'office-' + who[0] + '-' + who[1] : '';
+  }
+  /* A refusal of the server's that says the link or the PIN itself is no good
+     (or that it could not be asked) — as opposed to one about who is asking. */
+  function finalRefusal(code) {
+    return ['pass_unknown', 'pin_unknown', 'pin_wait', 'not_on_roster', 'offline', 'slow'].indexOf(str(code)) >= 0;
+  }
+  var pure = { codeUid: codeUid, finalRefusal: finalRefusal, cleanCode: cleanCode, cleanPin: cleanPin, pinReady: pinReady, passFromSearch: passFromSearch,
     stripPass: stripPass, errorWords: errorWords, ENDPOINT: ENDPOINT };
 
   /* ---------------- the sign-in ---------------- */
@@ -97,28 +113,52 @@
     }
     return !!authOf() && typeof global.liveAppCheckToken === 'function';
   }
+  /* Whoever was signed in last time is only known once Firebase has read it
+     back: until its first answer `currentUser` is null for everybody. */
+  var firstAnswer = null;
+  function whoIsHere() {
+    var auth = authOf();
+    if (!firstAnswer && auth && typeof auth.onAuthStateChanged === 'function') {
+      firstAnswer = new Promise(function (res) {
+        var off = auth.onAuthStateChanged(function () { res(); setTimeout(function () { if (typeof off === 'function') off(); }, 0); }, function () { res(); });
+      });
+    }
+    return Promise.race([firstAnswer || Promise.resolve(), sleep(WAIT_AUTH_MS)]).then(function () { return auth && auth.currentUser; });
+  }
+  // Only words of ours reach a child: a browser's or Firebase's own message is for the console.
+  function refusal(code, message) {
+    var e = new Error(errorWords(code, message));
+    e.code = code; e.ours = true;
+    return e;
+  }
+  function wordsOf(e) {
+    if (e && e.ours) return e.message;
+    console.warn('class sign-in', e);
+    return errorWords(/network|offline/i.test(str(e && e.code)) || global.navigator && global.navigator.onLine === false ? 'offline' : '');
+  }
   function say(text, bad) {
     S.status = str(text); S.bad = !!bad;
     paint();
   }
   async function postStudy(user, payload) {
-    var tokens = await Promise.all([user.getIdToken(), global.liveAppCheckToken()]);
+    var tokens = await Promise.all([user.getIdToken(), global.liveAppCheckToken().catch(function (e) {
+      console.warn('class sign-in: app check', e); throw refusal('app_check_required');
+    })]);
     var ctl = typeof AbortController === 'function' ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { ctl.abort(); }, CALL_MS) : null;
     try {
-      var res = await fetch(ENDPOINT, {
+      var res;
+      try { res = await fetch(ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tokens[0], 'X-Firebase-AppCheck': tokens[1] },
         body: JSON.stringify(payload),
         signal: ctl ? ctl.signal : undefined
-      });
+      }); } catch (e) { throw refusal(e && e.name === 'AbortError' ? 'slow' : 'offline'); }
       var data = null;
       try { data = await res.json(); } catch (e) { data = null; }
       if (!res.ok || !data || !data.token) {
         var err = data && data.error || {};
-        var e2 = new Error(errorWords(err.code, err.message));
-        e2.code = err.code || 'failed';
-        throw e2;
+        throw refusal(err.code || 'failed', err.message);
       }
       return data;
     } finally { if (timer) clearTimeout(timer); }
@@ -130,28 +170,45 @@
     var code = what && what.code ? cleanCode(what.code) : '';
     var pin = what && what.pin != null ? cleanPin(what.pin) : '';
     if (!code && !pinReady(pin)) { say(what && what.code ? errorWords('pass_unknown') : 'Type the four numbers of your PIN.', true); return false; }
-    var auth = authOf();
-    var current = auth && auth.currentUser;
-    if (current && !current.isAnonymous) {
-      var who = current.displayName || current.email || 'the student signed in now';
-      if (!global.confirm('Sign out ' + who + ' and sign in with this ' + (code ? 'link' : 'PIN') + '?')) return false;
-    }
+    var payload = code ? { action: 'study', code: code } : { action: 'study', pin: pin };
     S.busy = true;
     var seq = ++S.seq;
     say(code ? 'Opening your Study Buddy…' : 'Checking your PIN…', false);
     var anon = null;
+    function tell(words) {
+      say(words, true);
+      // The card with the message on it is not on screen while somebody is signed in.
+      if (current && typeof global.toast === 'function') global.toast(words, 6000);
+    }
+    var current = null;
     try {
-      if (!(await libsReady())) throw new Error('Study Buddy is still loading. Refresh the page and try again.');
-      auth = authOf();
-      if (auth.currentUser && !auth.currentUser.isAnonymous) await auth.signOut();
-      var cred = auth.currentUser && auth.currentUser.isAnonymous ? { user: auth.currentUser } : await auth.signInAnonymously();
-      anon = cred && cred.user;
-      if (!anon) throw new Error('Could not sign you in just now. Try again in a moment.');
-      var data = await postStudy(anon, code ? { action: 'study', code: code } : { action: 'study', pin: pin });
-      if (seq !== S.seq) return false;
-      // The anonymous account was only ever a way to ask; it is not kept.
-      try { await anon.delete(); } catch (e) { /* signing in below replaces it anyway */ }
-      anon = null;
+      if (!(await libsReady())) throw refusal('failed', 'Study Buddy is still loading. Refresh the page and try again.');
+      var auth = authOf(), data = null;
+      current = await whoIsHere();
+      if (current && current.isAnonymous) current = null;
+      if (current) {
+        if (code && current.uid === codeUid(code)) { say('', false); return true; }   // their own link again
+        var who = current.displayName || current.email || 'the student signed in now';
+        if (!global.confirm('Sign out ' + who + ' and sign in with this ' + (code ? 'link' : 'PIN') + '?')) { say('', false); return false; }
+        // Checked before anybody is signed out: a dead link must not cost them their place.
+        try { data = await postStudy(current, payload); }
+        catch (e) { if (finalRefusal(e.code)) throw e; data = null; }
+        if (seq !== S.seq || !auth.currentUser || auth.currentUser.uid !== current.uid) return false;
+        if (!data) await auth.signOut();
+      }
+      if (!data) {
+        var cred = auth.currentUser && auth.currentUser.isAnonymous ? { user: auth.currentUser } : await auth.signInAnonymously();
+        anon = cred && cred.user;
+        if (!anon) throw refusal('failed');
+        data = await postStudy(anon, payload);
+        if (seq !== S.seq) return false;
+        // Somebody signed in with Google while this was being checked: the device is
+        // theirs now. (Deleting the anonymous account would sign THEM out, so it is left.)
+        if (auth.currentUser && auth.currentUser.uid !== anon.uid) { say('', false); return false; }
+        // The anonymous account was only ever a way to ask; it is not kept.
+        try { await anon.delete(); } catch (e) { /* signing in below replaces it anyway */ }
+        anon = null;
+      }
       await auth.signInWithCustomToken(data.token);
       S.pin = '';
       var me = data.me || {};
@@ -159,10 +216,11 @@
       if (typeof global.toast === 'function') global.toast('Welcome, ' + (me.name || 'there') + '! You are signed in.', 4000);
       return true;
     } catch (e) {
-      if (anon) { try { await anon.delete(); } catch (x) { try { await authOf().signOut(); } catch (y) {} } }
-      if (seq === S.seq) say((e && e.message) || errorWords(''), true);
+      if (seq === S.seq) tell(wordsOf(e));
       return false;
     } finally {
+      var left = anon && authOf().currentUser;
+      if (left && left.uid === anon.uid) { try { await anon.delete(); } catch (x) { try { await authOf().signOut(); } catch (y) {} } }
       if (seq === S.seq) S.busy = false;
       paint();
     }

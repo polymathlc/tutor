@@ -292,3 +292,34 @@ test('a saved mistake diagram accompanies its correction when the learner stays 
   assert.equal(body.kind, 'correction'); assert.match(body.questionImage, /^data:image\/jpeg;base64,/);
   assert.equal(body.answer, 'It gains heat.');
 });
+
+test('looking at the other subject keeps the rewards still being checked', async () => {
+  const h = harness(); await h.ready(); const first = deferred(); let sent = 0;
+  h.handler = body => {
+    if (body.action !== 'attempt') return h.snapshot(0, body.subject);
+    const reply = { ...h.snapshot(0, body.subject, { xp: 10 }), award: { xp: 10, kind: 'practice' } };
+    return ++sent === 1 ? first.promise.then(() => reply) : reply;
+  };
+  h.api.marked([1, 2, 3].map(n => ({ ...task, question: 'Why does ice number ' + n + ' melt in a warm room?' })), h.api.capture('math'));
+  await until(() => sent === 1);
+  const select = h.nodes.get('adventureSubject'); select.value = 'science'; select.listeners.change();
+  assert.match(h.nodes.get('adventureRewardStatus').textContent, /3 practice rewards waiting/);
+  first.resolve(); await until(() => h.celebrations.length === 3);
+  assert.deepEqual(h.calls.filter(c => c.body.action === 'attempt').map(c => c.body.subject), ['math', 'math', 'math']);
+  await until(() => !h.last().loading); assert.equal(h.last().leaderboard.groupLabel, 'P5 · Science');
+});
+
+test('an answer drawn on the picture is checked with the ink, and never on a placeholder alone', async () => {
+  const h = harness(); await h.ready(); canvasMock(h);
+  h.context.Image = class { set src(v) { this.width = 400; this.height = 300; this.label = v; setTimeout(() => this.onload(), 0); } };
+  await h.api.practice(task, '', h.api.capture(), [{ mimeType: 'image/jpeg', data: 'SU5L', withPicture: true }]);
+  await until(() => h.calls.some(c => c.body.action === 'attempt'));
+  const body = h.calls.find(c => c.body.action === 'attempt').body;
+  assert.match(body.answer, /drawn on the attached picture/); assert.match(body.questionImage, /^data:image\/jpeg;base64,/);
+  const provider = readFileSync(new URL('../functions/gamification-provider.js', import.meta.url), 'utf8');
+  assert.match(provider, /drawn on the attached picture, the coloured pen strokes/, 'the check knows those words');
+  h.context.Image = class { set src(v) { setTimeout(() => this.onerror(), 0); } };
+  await h.api.practice({ ...task, question: 'Which way does the heat flow here?' }, '', h.api.capture(), [{ mimeType: 'image/jpeg', data: 'SU5L', withPicture: true }]);
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(h.calls.filter(c => c.body.action === 'attempt').length, 1, 'no picture and no words: nothing to check');
+});

@@ -203,7 +203,7 @@ const keyed = await page.evaluate(() => ({ worksheet: tool, board: document.quer
 ok('a letter pressed while drawing picks the board\'s tool, not the worksheet\'s', keyed.worksheet === toolBefore && keyed.board === 'select', JSON.stringify(keyed));
 await page.waitForTimeout(700);
 ok('the scratch board is remembered on the device', await page.evaluate(() => {
-  const v = JSON.parse(localStorage.getItem('polymath.msBoard') || 'null');
+  const v = JSON.parse(localStorage.getItem('polymath.msBoard:student-1') || 'null');
   return !!(v && v.el && v.el.some(e => e.type === 'bar'));
 }));
 await shot('drawn');

@@ -3,18 +3,21 @@
   const ENDPOINT = 'https://us-central1-mathgen--app.cloudfunctions.net/studyBuddySample';
   const $ = id => document.getElementById(id);
   const subject = new URLSearchParams(location.search).get('subject') === 'science' ? 'science' : 'math';
-  const state = { token: '', pdf: null, page: 1, ink: new Map(), history: [], asking: false, rendering: false, generation: 0, pc: null, stream: null, channel: null, audio: null, sessionId: '', phase: 'idle', muted: false, transcript: '', timer: null, controller: null, delegated: new Set(), startup: null };
+  const state = { token: '', pdf: null, page: 1, ink: new Map(), history: [], asking: false, rendering: false, generation: 0, pc: null, stream: null, channel: null, audio: null, sessionId: '', phase: 'idle', voiceUsed: false, muted: false, transcript: '', timer: null, controller: null, delegated: new Set(), startup: null };
   const canvas = $('pdfCanvas'), ink = $('inkCanvas');
   let stroke = null;
   function status(text) { $('liveStatus').textContent = text; }
   function bubble(text, kind = 'buddy') { const node = document.createElement('div'); node.className = 'message ' + kind; node.textContent = text; $('conversation').appendChild(node); while ($('conversation').children.length > 30) $('conversation').firstChild.remove(); node.scrollIntoView({ block: 'nearest' }); return node; }
   async function request(body, signal, keepalive = false) {
-    const response = await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': keepalive ? 'text/plain;charset=UTF-8' : 'application/json' }, body: JSON.stringify({ ...body, token: state.token, subject }), signal: signal || AbortSignal.timeout(100000), keepalive });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error?.message || 'The sample tutor is unavailable just now.');
+    // Words of ours only: a browser's own "Failed to fetch" means nothing to a visitor.
+    let response;
+    try { response = await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': keepalive ? 'text/plain;charset=UTF-8' : 'application/json' }, body: JSON.stringify({ ...body, token: state.token, subject }), signal: signal || AbortSignal.timeout(100000), keepalive }); }
+    catch (error) { if (signal?.aborted) throw error; throw new Error(error.name === 'TimeoutError' ? 'That took too long. Please try again.' : 'No connection. Check the wifi and try again.'); }
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) { if (result.error?.code === 'voice_trial_used') state.voiceUsed = true; throw new Error(result.error?.message || 'The sample tutor is unavailable just now.'); }
     return result;
   }
-  function controls() { const active = state.phase !== 'idle'; $('start').hidden = active; $('start').disabled = !state.pdf || !$('liveEnabled').checked; $('stop').hidden = !active; $('mute').hidden = state.phase !== 'live'; $('mute').textContent = state.muted ? 'Unmute microphone' : 'Mute microphone'; }
+  function controls() { const active = state.phase !== 'idle'; $('start').hidden = active || state.voiceUsed; $('start').disabled = !state.pdf || !$('liveEnabled').checked; $('liveEnabled').parentNode.hidden = !active && state.voiceUsed; $('stop').hidden = !active; $('mute').hidden = state.phase !== 'live'; $('mute').textContent = state.muted ? 'Unmute microphone' : 'Mute microphone'; }
   function paintInk() {
     const ctx = ink.getContext('2d'); ctx.clearRect(0, 0, ink.width, ink.height);
     for (const line of state.ink.get(state.page) || []) {
@@ -52,6 +55,8 @@
   $('check').onclick = () => ask('Check my visible working and tell me one thing to improve. Ask me which question if it is unclear.');
   function send(event) { if (state.channel?.readyState === 'open') state.channel.send(JSON.stringify(event)); }
   function endLive(text = 'Your microphone is off. You can continue with the text tutor.') {
+    // One voice trial to a visit, so what is over is not offered again.
+    if (state.voiceUsed) text = 'Your voice trial has ended and your microphone is off. You can continue with the text tutor below.';
     state.generation++; clearTimeout(state.timer); clearTimeout(state.startup); state.controller?.abort(); state.controller = null;
     const sessionId = state.sessionId; state.sessionId = ''; state.phase = 'idle'; state.delegated.clear();
     send({ type: 'session.close' }); if (state.channel) { state.channel.onclose = null; state.channel.close(); } if (state.pc) { state.pc.onconnectionstatechange = null; state.pc.close(); } state.stream?.getTracks().forEach(track => track.stop()); state.audio?.remove(); state.pc = state.stream = state.channel = state.audio = null; $('play').hidden = true;
@@ -67,7 +72,7 @@
   }
   async function playAudio() { try { await state.audio?.play(); $('play').hidden = true; } catch { $('play').hidden = false; status('Tap Enable tutor audio to hear your tutor.'); } }
   async function startLive() {
-    if (state.phase !== 'idle' || !state.pdf || !$('liveEnabled').checked) return;
+    if (state.phase !== 'idle' || state.voiceUsed || !state.pdf || !$('liveEnabled').checked) return;
     if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) { status('Use the text tutor below, or open this page in a browser with microphone support.'); return; }
     const generation = ++state.generation; state.phase = 'connecting'; state.muted = false; state.transcript = ''; controls(); status('Allow your microphone to start the conversation…');
     state.startup = setTimeout(() => { if (generation === state.generation) endLive('The connection timed out. Tap Start live tutor to retry.'); }, 60000);
@@ -93,7 +98,7 @@
       if (generation !== state.generation) return;
       const answer = await request({ action: 'start', sdp: pc.localDescription.sdp });
       if (generation !== state.generation) { request({ action: 'stop', sessionId: answer.sessionId }, undefined, true).catch(() => {}); return; }
-      state.sessionId = answer.sessionId; state.timer = setTimeout(() => endLive('Your voice trial has ended. Continue with the text tutor below.'), Math.max(0, answer.expiresAt - Date.now())); await pc.setRemoteDescription({ type: 'answer', sdp: answer.sdp });
+      state.voiceUsed = true; state.sessionId = answer.sessionId; state.timer = setTimeout(() => endLive('Your voice trial has ended. Continue with the text tutor below.'), Math.max(0, answer.expiresAt - Date.now())); await pc.setRemoteDescription({ type: 'answer', sdp: answer.sdp });
     } catch (error) { if (generation === state.generation) endLive(error.name === 'NotAllowedError' ? 'Microphone permission is needed for live tutoring. Tap Start live tutor when you are ready, or type below.' : error.message || 'Live tutoring could not start. Try the text tutor below.'); }
   }
   $('start').onclick = startLive; $('stop').onclick = () => endLive(); $('play').onclick = playAudio;
@@ -105,7 +110,7 @@
     try {
       const result = await request({ action: 'initialize' }); state.token = result.token; $('title').textContent = result.worksheet.title;
       if (!window.pdfjsLib) throw new Error('The PDF reader could not load. Refresh this page to try again.'); pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-      state.pdf = await pdfjsLib.getDocument({ url: result.worksheet.pdfUrl, withCredentials: false, isEvalSupported: false }).promise; if (state.pdf.numPages > 30) throw new Error('Choose a sample worksheet with at most 30 pages.');
+      state.pdf = await pdfjsLib.getDocument({ url: result.worksheet.pdfUrl, withCredentials: false, isEvalSupported: false }).promise.catch(error => { console.warn(error); throw new Error('The sample worksheet could not be loaded. Check the connection and refresh this page.'); }); if (state.pdf.numPages > 30) throw new Error('Choose a sample worksheet with at most 30 pages.');
       $('workspace').hidden = false; await render(); $('notice').textContent = 'Write on the worksheet, ask for a hint, or talk with your tutor.'; bubble('Choose a question and have a go. I can help you with one step at a time.'); controls(); startLive();
     } catch (error) { $('notice').textContent = error.message; status('The sample worksheet is not ready yet.'); }
   }

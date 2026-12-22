@@ -99,7 +99,7 @@ try {
   assert.equal(first.printedOpts, 0, 'the options are not printed under the question as well');
   assert.ok(first.check && first.hint, '💡 Hint and ✓ Check answer under the options');
   assert.equal(first.badges, 0, 'no ⓘ before marking — it would point at the answer');
-  assert.deepEqual(first.foot, ['Show me the answer']);
+  assert.deepEqual(first.foot, ['Show me the answer', 'Stop']);
 
   await page.click('#pracBody .cmq-opt:nth-child(3)');
   const picked = await page.evaluate(() => ({
@@ -129,7 +129,7 @@ try {
   assert.deepEqual(marked.badgesOn, [true, false, true, true], 'an ⓘ on every option but the right one');
   assert.match(marked.why, /36 ÷ 2 = 18/, 'the book’s own Why follows');
   assert.equal(marked.done, 1); assert.equal(marked.right, 0); assert.equal(marked.revealed, true);
-  assert.deepEqual(marked.foot, ['Next question']);
+  assert.deepEqual(marked.foot, ['Next question', 'Stop']);
   assert.deepEqual(marked.cleared, [], 'a wrong retry stays in the book');
 
   // The one why-not call: grounded, a vision-shaped JSON ask, the whole list.

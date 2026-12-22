@@ -151,7 +151,11 @@ body.adventure-enabled #app > header .brandTitle {
 #app > header .btn.btnPrimary:hover:not(:disabled) { background: var(--ui-accent-hover); color: #fff; }
 #app > header .btn.adventureNav { background: var(--ui-accent-wash); color: var(--ui-accent); }
 #app > header .btn.adventureNav:hover:not(:disabled) { background: #E6E0F6; color: var(--ui-accent-hover); }
-.appsPanel {
+#app > header .morePanel .btn { font-weight: 500; }
+#app > header .morePanel .btn.adventureNav { background: transparent; color: var(--ui-ink); }
+#app > header .morePanel .btn:hover:not(:disabled) { background: var(--ui-sunken); }
+#moreBtn[aria-expanded="true"] { background: var(--ui-sunken); }
+.appsPanel, .morePanel {
   border-color: var(--ui-line); border-radius: 16px; box-shadow: var(--ui-shadow-3); padding: 8px;
 }
 .appsTitle { text-transform: none; letter-spacing: 0; font-weight: 550; font-size: 12px; color: var(--ui-ink-3); }
@@ -522,9 +526,11 @@ body.adventure-enabled #homeView .wsCard.booklet::before, body.adventure-enabled
 .bubble.buddy, .speech { background: var(--ui-canvas); border-color: transparent; color: var(--ui-ink); }
 .speech::before, .speech::after { display: none; }
 .bubble.pending { font-style: normal; color: var(--ui-ink-3); }
-/* While the reply is still being written, a small caret follows the words. */
+/* While the reply is still being written, a small caret follows the words.
+   `position: static`: ::after is also the old speech bubble's tail, which is
+   pinned to the bubble's top left corner. */
 .bubble.writing::after {
-  content: ''; display: inline-block; width: 7px; height: 1em; margin-left: 3px; vertical-align: -2px;
+  content: ''; position: static; border: 0; display: inline-block; width: 7px; height: 1em; margin-left: 3px; vertical-align: -2px;
   border-radius: 2px; background: var(--ui-accent); animation: uiCaret 1s steps(2, jump-none) infinite;
 }
 @keyframes uiCaret { from { opacity: 1; } to { opacity: .15; } }
@@ -542,6 +548,9 @@ body.adventure-enabled #homeView .wsCard.booklet::before, body.adventure-enabled
 #pane-live .liveCard > .liveControls { margin-top: 14px; }
 #pane-live .liveCard > .liveControls .btn { flex: 1 1 140px; }
 #pane-live .liveCard > .liveControls #liveStartBtn { flex-basis: 100%; min-height: 48px; font-size: 15px; }
+#pane-live .liveControls .btn { order: 3; }
+#pane-live .liveControls :is(#liveStartBtn, #liveMuteBtn) { order: 1; }
+#pane-live .liveControls #liveEndBtn { order: 2; color: var(--ui-bad); }
 #pane-live .liveCard > .liveOrb { --u: 1px; }
 #pane-live .liveCard > h3 { font-size: 20px; font-weight: 650; letter-spacing: -.022em; }
 #pane-live .liveCard > p { font-size: 15px; line-height: 1.55; color: var(--ui-ink-2); }
@@ -587,6 +596,20 @@ body.adventure-enabled #homeView .wsCard.booklet::before, body.adventure-enabled
 #toast {
   background: var(--ui-ink); color: #fff; border-radius: 12px; font-size: 14px; font-weight: 500; box-shadow: var(--ui-shadow-3);
 }
+/* A window's buttons are at its foot, so over a window a message stands at the top. */
+body:has(.modalBack.open, .lpBack.open) #toast { bottom: auto; top: calc(14px + env(safe-area-inset-top, 0px)); }
+
+/* The chosen filter in Consults: the wash with white words on it could not be read. */
+.caChip.btn.on { background: var(--ui-accent); border-color: var(--ui-accent); color: #fff; }
+
+/* ---------- The last of the navy ---------- */
+.progChip.on, .qpChip.on, .lmChip.on, .lpPvTab.on, .filesPill:not(.filesPillStart) { background: var(--ui-accent); border-color: var(--ui-accent); color: #fff; }
+.filesPill.filesPillStart { background: var(--ui-accent-wash); color: var(--ui-accent); }
+.qpOwn input.on { border-color: var(--ui-accent); box-shadow: 0 0 0 3px var(--ui-accent-wash); }
+.lmCode, .lpKey > summary, .lpSumObj b, .lpWords > summary, .lpTryWrap > summary { color: var(--ui-accent); }
+.lpTryOpt:hover, .lpTryOpt.on { border-color: var(--ui-accent); }
+.lpTryOpt.on { background: var(--ui-accent-wash); }
+.lmCell:focus { outline-color: var(--ui-accent); }
 
 /* ---------- Bringing in a paper ---------- */
 .upFind { background: var(--ui-canvas); border-color: var(--ui-line); border-radius: 16px; }
@@ -693,6 +716,16 @@ body.adventure-enabled #homeView .wsCard.booklet::before, body.adventure-enabled
 @media (max-width: 1499px) {
   #wsTop .zoomTip { display: none; }
 }
+@media (min-width: 641px) and (max-width: 1300px) {
+  #wsTop { gap: 3px 2px; padding: 5px 10px; }
+  #wsTop .toolGroup { gap: 1px; padding: 0 3px; }
+  #wsTop > .btn { padding-left: 7px; padding-right: 7px; }
+}
+/* The narrowest iPad: Save stands where there is room for it, not on a row of its own. */
+@media (min-width: 641px) and (max-width: 800px) {
+  #wsTop > #nudgeTools ~ * { order: 1; }
+  #wsTop > #saveBtn { order: 0; }
+}
 @media (max-width: 1100px) {
   #installAppBtn .uiIcon { vertical-align: -4px; }
   #app > header .btn { padding-left: 10px; padding-right: 10px; }
@@ -719,13 +752,27 @@ body.adventure-enabled #homeView .wsCard.booklet::before, body.adventure-enabled
   #app > header:has(#signOutBtn:not(.hidden)) .pwaInstallWord,
   #app > header:has(#signOutBtn:not(.hidden)) :is(#mistakesBtn, #appsBtn) > svg { display: none; }
   #app > header:has(#signOutBtn:not(.hidden)) #installAppBtn .uiIcon { margin: 0; }
+  #moreBtn .moreWord { display: none; }
+  #moreBtn .moreDots { display: inline-block; margin: 0; }
+  #app > header .morePanel .btn { font-size: 15px; padding: 8px 12px; }
 }
 @media (max-width: 900px), (max-height: 800px) {
   #pane-live .liveCard > .liveOrb { --u: .74px; }
 }
 @media (min-width: 641px) and (max-width: 1100px) and (orientation: portrait) {
-  #pane-live .liveCard > .liveOrb { --u: .5px; margin-top: 2px; }
-  #pane-live .liveCard > p { margin: 6px 0 0; }
+  /* An iPad standing up gives Live a third of the screen: the orb stands
+     beside the words, so Start, Mute and End are on it without scrolling. */
+  #pane-live section.liveCard:not(:has(.liveStage)) { display: grid; grid-template-columns: 60px minmax(0, 1fr); column-gap: 18px; align-items: start; }
+  #pane-live .liveCard > * { grid-column: 1 / -1; }
+  #pane-live .liveCard > .liveOrb { --u: .56px; grid-column: 1; grid-row: 1 / span 3; margin: 2px 0 0; }
+  #pane-live .liveCard > :is(h3, #liveStatus, p:not(.hint)) { grid-column: 2; margin: 0; }
+  #pane-live .liveCard > h3 { font-size: 18px; }
+  #pane-live .liveCard > p:not(.hint) { font-size: 14px; line-height: 1.45; }
+  #pane-live .liveCard > #liveStatus { text-align: left; margin-top: 4px; }
+  #pane-live .liveCard > p.hint { margin: 6px 0 0; }
+  #pane-live .liveCard > :is(.liveMeta, #livePreparation, .liveControls) { order: 1; }
+  #pane-live .liveCard > .liveMeta { margin-top: 6px; }
+  #pane-live .liveCard > .liveControls { margin-top: 10px; }
   #pane-live .liveCard > .liveControls #liveStartBtn { flex-basis: 220px; }
 }
 @media (max-width: 640px) {
@@ -757,7 +804,28 @@ body.adventure-enabled #homeView .wsCard.booklet::before, body.adventure-enabled
   .modalBack { align-items: flex-end; padding: 0; }
   .modalBack:not(.msFloat) > .modalCard { border-radius: 20px 20px 0 0; width: 100%; max-width: none; padding-bottom: env(safe-area-inset-bottom, 0px); }
 }
+/* The page's own number sits on the desk's side of a small page, not on its heading. */
+@media (max-width: 640px) {
+  .mthKey { flex: 1 1 32px; min-width: 0; }
+  .pageNumTag { left: auto; right: 4px; top: 4px; padding: 0 6px; font-size: 10px; background: rgba(255, 255, 255, .7); border-color: transparent; }
+}
+.chatRow textarea { padding-left: 12px; padding-right: 10px; }
+.chatRow textarea::placeholder { white-space: nowrap; font-size: 14.5px; letter-spacing: -.01em; }
+@media (max-height: 500px) {
+  #pane-live .liveCard > .liveOrb { --u: .36px; margin-top: 0; }
+  #pane-live .liveCard > .liveMeta { margin-top: 0; }
+}
 @media (pointer: coarse) {
+  /* A finger's worth of button, everywhere a finger goes. */
+  .toolBtn { width: 40px; height: 40px; }
+  .sizeStep { width: 32px; }
+  .swatch { position: relative; margin: 0 3px; }
+  .swatch::after { content: ''; position: absolute; inset: -9px -5px; }
+  #wsTop > .btn, .btnSm, .progChip, .qpChip, .lmChip, .shelfYearChip { min-height: 40px; }
+  .kwqClose, .mthClose, .tutorFocusCard .focusClose, .snipChip button, #buddyClose { min-width: 44px; min-height: 44px; }
+  .tutorFocusCard .focusShow { min-height: 40px; }
+  .mthKey { min-height: 40px; }
+  @media (min-width: 641px) { .mthKey { min-width: 40px; } }
   #homeView .wsCardFoot .btn { min-height: 44px; }
   #homeSignedIn .shelfHead :is(.shelfBtn, .shelfTool) { width: 44px; height: 44px; }
 }
