@@ -33,11 +33,11 @@ function sheets(list) {
   return LM.sheetsOf(map);
 }
 
-test('the catalogue is the MOE Primary Mathematics syllabus, P1 to P6, 240 objectives with unique ids', () => {
+test('the catalogue is the MOE Primary Mathematics syllabus, P1 to P6, 255 objectives with unique ids', () => {
   const c = LM.catalogue();
-  assert.equal(c.list.length, 240);
+  assert.equal(c.list.length, 255);
   assert.deepEqual(c.levels, ['P1', 'P2', 'P3', 'P4', 'P5', 'P6']);
-  assert.equal(new Set(c.list.map(e => e.id)).size, 240);
+  assert.equal(new Set(c.list.map(e => e.id)).size, 255);
   for (const e of c.list) assert.match(e.id, /^P[1-6]\.[A-Z]+\.\d+\.\d+$/, e.id);
   assert.equal(LM.objective('P5.FR.2.6').text, 'solving word problems involving addition, subtraction and multiplication');
   assert.equal(LM.objective('p5.fr.2.6').id, 'P5.FR.2.6', 'an id is matched whatever its case');

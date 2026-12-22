@@ -16893,7 +16893,7 @@ async function mbRedo(ids) {
    Syllabus 2023, 18 headings and 79 objectives, each heading tagged with
    the portal's own rapid-add topic (`bank`) — and `SYLLABUS.math` is the
    Maths app's `MOE_SYLLABUS`, the content column of the MOE Primary
-   Mathematics Syllabus 2021 for P1 to P6, 240 objectives. THE IDS ARE
+   Mathematics Syllabus 2021 for P1 to P6, 255 objectives. THE IDS ARE
    THEIRS, byte for byte (`heat-flow`, `P5.FR.2.6`): a diagnostic filed here
    names the same objective a question in those banks is filed under, which
    is what lets a weak objective on this report be matched to practice
@@ -17442,6 +17442,34 @@ var SYLLABUS = {
     { level: 'P6', group: 'Statistics', code: 'P6.DRI', sub: 'Data Representation and Interpretation', topic: 'Pie Charts', los: [
       ['1.1', 'reading and interpreting data from pie charts'],
       ['1.2', 'solving 1-step problems using data from tables/graphs'],
+    ] },
+    /* What the maths app has since moved between years: nets and pie charts to
+       P4, ratio and average to P6. `unasked` keeps them out of the list the
+       marking is GIVEN (`diagChoices`), so its prompt is letter for letter what
+       it was. They are here to be NAMED, in the reports and the book. Take the
+       word off a row to have the marking file under it. */
+    { unasked: true, level: 'P4', group: 'Measurement and Geometry', code: 'P4.GEO', sub: 'Geometry', topic: 'Nets', los: [
+      ['4.1', 'identifying 2D representations of'],
+      ['4.2', 'drawing 2D representations of cube and cuboid'],
+      ['4.3', 'identifying the nets of 3D solids'],
+      ['4.4', 'identifying the solid which can be formed by a given net'],
+    ] },
+    { unasked: true, level: 'P4', group: 'Statistics', code: 'P4.DRI', sub: 'Data Representation and Interpretation', topic: 'Pie Charts', los: [
+      ['1.4', 'reading and interpreting data from pie charts'],
+      ['1.5', 'solving 1-step problems using data from pie charts'],
+    ] },
+    { unasked: true, level: 'P6', group: 'Number and Algebra', code: 'P6.RAT', sub: 'Ratio', topic: 'Ratio', los: [
+      ['1.3', 'notation, representations and interpretation of a : b and a : b : c, excluding ratios involving fractions and decimals'],
+      ['1.4', 'equivalent ratios'],
+      ['1.5', 'dividing a quantity in a given ratio'],
+      ['1.6', 'expressing a ratio in its simplest form'],
+      ['1.7', 'finding the ratio of two or three given quantities'],
+      ['1.8', 'finding the missing term in a pair of equivalent ratios'],
+      ['1.9', 'solving word problems involving ratio'],
+    ] },
+    { unasked: true, level: 'P6', group: 'Statistics', code: 'P6.DA', sub: 'Data Analysis', topic: 'Average of a Set of Data', los: [
+      ['1.1', 'average as ‘total value ÷ number of data’'],
+      ['1.2', 'relationship between average, total value and number of data'],
     ] },  ]
 };
 
@@ -17475,6 +17503,7 @@ function syllabusEntries(subject) {
         tkey: maths ? (t.code + ' ' + topic) : topic,
         title: l[1],
         obj: maths ? l[1] : l[2],
+        unasked: !!t.unasked,
         order: ti * 1000 + li
       });
     });
@@ -17500,7 +17529,7 @@ function syllabusTopic(subject, tkey) {
    `level` in the answer says which of the two was offered, so the prompt
    and the harness can say so too. */
 function diagChoices(subject, level) {
-  var all = syllabusEntries(subject);
+  var all = syllabusEntries(subject).filter(function (e) { return !e.unasked; });
   if (!all.length) return { entries: [], level: '', earlier: [] };
   var lv = String(level || '');
   var inLevel = lv ? all.filter(function (e) { return e.level === lv; }) : [];

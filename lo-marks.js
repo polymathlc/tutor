@@ -29,7 +29,7 @@
 
    - THE IDS ARE THE MATHS APP'S (`P5.FR.2.6`), from `MOE_SYLLABUS` in
      polymathlc/math — the content column of the MOE Primary Mathematics
-     Syllabus 2021, P1 to P6, 240 objectives. An id is for ever: the tree
+     Syllabus 2021, P1 to P6, 255 objectives. An id is for ever: the tree
      below is APPENDED to, never renumbered, exactly as that app's is.
    - A BLANK IS NOT A WRONG ANSWER. A cell is got over ATTEMPTED marks (the
      rule the headline score follows), and a question left blank shows as a
@@ -366,12 +366,22 @@
           ['3.2', 'determining whether a straight line is a line of symmetry of a symmetric figure'],
           ['3.3', 'completing a symmetric figure with respect to a given line of symmetry on square grid'],
         ]],
+        ['Nets', [
+          ['4.1', 'identifying 2D representations of'],
+          ['4.2', 'drawing 2D representations of cube and cuboid'],
+          ['4.3', 'identifying the nets of 3D solids'],
+          ['4.4', 'identifying the solid which can be formed by a given net'],
+        ]],
       ]],
       ['DRI', 'Data Representation and Interpretation', 'Statistics', [
         ['Tables and Line Graphs', [
           ['1.1', 'completing a table from given data'],
           ['1.2', 'reading and interpreting data from tables/line graphs'],
           ['1.3', 'solve 1-step problems using data from tables/graphs'],
+        ]],
+        ['Pie Charts', [
+          ['1.4', 'reading and interpreting data from pie charts'],
+          ['1.5', 'solving 1-step problems using data from pie charts'],
         ]],
       ]],
     ]],
@@ -493,6 +503,13 @@
         ['Ratio', [
           ['1.1', 'relationship between fraction and ratio'],
           ['1.2', 'solving word problems involving ratio including changing ratios'],
+          ['1.3', 'notation, representations and interpretation of a : b and a : b : c, excluding ratios involving fractions and decimals'],
+          ['1.4', 'equivalent ratios'],
+          ['1.5', 'dividing a quantity in a given ratio'],
+          ['1.6', 'expressing a ratio in its simplest form'],
+          ['1.7', 'finding the ratio of two or three given quantities'],
+          ['1.8', 'finding the missing term in a pair of equivalent ratios'],
+          ['1.9', 'solving word problems involving ratio'],
         ]],
       ]],
       ['RS', 'Rate and Speed', 'Number and Algebra', [
@@ -540,6 +557,12 @@
         ['Pie Charts', [
           ['1.1', 'reading and interpreting data from pie charts'],
           ['1.2', 'solving 1-step problems using data from tables/graphs'],
+        ]],
+      ]],
+      ['DA', 'Data Analysis', 'Statistics', [
+        ['Average of a Set of Data', [
+          ['1.1', 'average as ‘total value ÷ number of data’'],
+          ['1.2', 'relationship between average, total value and number of data'],
         ]],
       ]],
     ]],  ];

@@ -2892,12 +2892,18 @@ const sci = S.syllabusEntries('science');
 const mth = S.syllabusEntries('math');
 eq('science carries every one of the portal\'s 79 objectives', sci.length, 79);
 eq('…under its 18 syllabus headings', S.SYLLABUS.science.length, 18);
-eq('maths carries the 240 P1–P6 objectives of the maths app', mth.length, 240);
+eq('maths carries the 255 P1–P6 objectives of the maths app', mth.length, 255);
+{ // The 📐 table's own copy names the same objectives, word for word, under the same topic keys.
+  const LM = (await import('node:module')).createRequire(import.meta.url)('../lo-marks.js'), say = l => l.map(e => e.id + '|' + e.tkey + '|' + (e.obj || e.text)).sort();
+  eq('…and so does the copy the objective table reads', say(LM.catalogue().list), say(mth)); }
+/* The objectives the maths app moved between years are for naming, not for asking: the marking's own list is what it was. */
+for (const lv of ['P4', 'P5', 'P6', '']) { const b = S.markSyllabusBlock('math', lv); ok('the marking is not offered the new ones' + (lv ? ' on a ' + lv + ' paper' : ''), b.length > 500 && !/P4\.GEO\.4|P4\.DRI\.1\.[45]|P6\.RAT\.1\.[3-9]|P6\.DA/.test(b)); }
+eq('a P6 paper\'s topic by name lands in P6', S.diagPlace('math', 'P6', 'Average of a Set of Data', '').sylTopic, 'P6.DA Data Analysis: Average of a Set of Data');
 ok('a science id is cer\'s own', !!S.syllabusLo('science', 'heat-flow'));
 ok('a maths id is the maths app\'s own', !!S.syllabusLo('math', 'P5.FR.2.6'));
 eq('…and reads level.sub-strand.number', S.syllabusLo('math', 'P5.FR.2.6').level, 'P5');
 ok('every id is unique within its subject',
-   new Set(sci.map(e => e.id)).size === 79 && new Set(mth.map(e => e.id)).size === 240);
+   new Set(sci.map(e => e.id)).size === 79 && new Set(mth.map(e => e.id)).size === 255);
 /* The TOPIC a student reads is the portal's rapid-add topic, not the
    syllabus's own heading: "Heat", not "Energy Forms and Uses (Heat)". */
 eq('a science topic is the rapid-add name', S.syllabusLo('science', 'heat-flow').topic, 'Heat');
