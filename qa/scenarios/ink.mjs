@@ -3,7 +3,7 @@ import { pen } from '../look-kit.mjs';
 import { mistake, openBook } from '../practice-help.mjs';
 const KEYED = { scanVersion: 2, scanned: true, pages: [], rows: [] }, body = a => ({ annotations: a, hints: [], marking: { items: [] }, chat: [], key: KEYED });
 /* One page of the worksheet is one sheet of paper, whatever its shape and however the printer is set. */
-async function onePageOneSheet(lab) {
+export async function onePageOneSheet(lab) {
   const kid = await lab.student(), page = await lab.page({ user: kid, size: 'laptop' }); await printing(page);
   const shapes = { 'A4': [{ w: 595, h: 842 }, { w: 595, h: 842 }], 'a phone scan (1:2.15)': [{ w: 400, h: 860 }, { w: 400, h: 860 }], 'legal paper': [{ w: 612, h: 1008 }, { w: 612, h: 1008 }], 'all landscape': [{ w: 842, h: 595 }, { w: 842, h: 595 }], 'a 16:9 photo scan': [{ w: 450, h: 800 }, { w: 450, h: 800 }] };
   for (const [k, p] of Object.entries(shapes)) {
@@ -18,7 +18,7 @@ async function paperShot(lab, page, buf, name) {
   await lab.shot(page, 'paper-' + name); await page.evaluate(() => document.getElementById('paperShow').remove());
 }
 /* Print pressed again because nothing seems to happen. */
-export async function printPressedTwice(lab) {
+async function printPressedTwice(lab) {
   const kid = await lab.student(), id = await lab.worksheet(kid, { name: 'Long', pageCount: 12, body: body([]) }), page = await lab.page({ user: kid, size: 'laptop' }); await lab.openWs(page, id); await page.evaluate(() => { window.__counts = []; window.print = () => window.__counts.push([...document.querySelectorAll('#printSheet img')].map(i => i.alt.replace('Page ', '')).join()); });
   await page.click('#printBtn'); await page.click('#printPlain'); await lab.wait(350); await page.click('#printBtn'); await page.click('#printPlain'); await lab.until(page, () => window.__counts.length >= 2, null, 40000); const r = await page.evaluate(() => window.__counts); lab.ok('each print has every page once, in order', r.every(x => x === '1,2,3,4,5,6,7,8,9,10,11,12'), r); quiet(lab, page);
 }
@@ -32,7 +32,7 @@ async function oneWidePageInside(lab) {
   }
 }
 /* A photo pasted onto pages that lie on their side or are turned: where it is on the screen is where the marking and the paper have it. */
-export async function aPhotoOnATurnedPage(lab) {
+async function aPhotoOnATurnedPage(lab) {
   const kid = await lab.student(), id = await lab.worksheet(kid, { name: 'Kinds', pdf: kindsPdf(), pageCount: 9, body: body([]) }), page = await lab.page({ user: kid }); await lab.openWs(page, id); await hear(page);
   const pic = await lab.browser.newPage({ viewport: { width: 600, height: 300 } }); await pic.setContent('<body style="margin:0;background:#ff0000">'); const png = (await pic.screenshot()).toString('base64'); await pic.close();
   for (const n of [2, 4, 6, 8, 9]) {
@@ -45,18 +45,18 @@ export async function aPhotoOnATurnedPage(lab) {
 }
 
 /* A practice sheet with everything on it a real book has: what comes out of the printer? */
-export async function thePracticeSheetOnPaper(lab) {
+async function thePracticeSheetOnPaper(lab) {
   const kid = await lab.student(); await mistake(lab, kid.uid, { id: 'a', number: '1' }); await mistake(lab, kid.uid, { id: 'b', number: '2', subject: 'science', question: '小明每天早上七点起床，然后去学校上课。为什么？', answer: '因为他要上学。', ago: 1 });
   await mistake(lab, kid.uid, { id: 'c', number: '3', pic: '<b>3.</b> The figure shows a rectangle.<div style="width:300px;height:900px;border:2px solid #000"></div>', ago: 2 }); await mistake(lab, kid.uid, { id: 'd', number: '4', type: 'mcq', question: 'Which is the largest number?', options: [{ label: '1', text: '12' }, { label: '2', text: '21' }], option: '2', answer: '(2) 21', ago: 3 }); await mistake(lab, kid.uid, { id: 'e', number: '5', question: ('A very long question with many words in it that goes on and on. ').repeat(60), ago: 4 });
   const page = await lab.page({ user: kid, size: 'laptop' }); await openBook(lab, page, 5); await page.evaluate(() => { window.print = () => { window.__printed = 1; }; }); await page.check('#mwsKey'); await page.locator('#mistTools button', { hasText: 'Worksheet from all' }).click(); lab.ok('it prints', await lab.until(page, () => window.__printed)); const s = await sheets(page); lab.note('sheets', s.n); await paperShot(lab, page, s.buf, 'practice'); quiet(lab, page);
 }
 /* The report of a marked paper, on paper. */
-export async function theReportOnPaper(lab) {
+async function theReportOnPaper(lab) {
   const kid = await lab.student(), id = await lab.worksheet(kid, { name: 'Marked', pageCount: 5, body: body([1, 2, 3, 4, 5].map(n => pen(n, 80, 200))) }), page = await lab.page({ user: kid, size: 'laptop' }); await lab.openWs(page, id); await page.evaluate(() => { openBuddy('marking'); runMarking(); }); await lab.until(page, () => !marking.running && marking.items.length === 20, null, 40000);
   await page.evaluate(() => { window.print = () => { window.__printed = 1; }; openReport(); }); await lab.wait(400); await page.click('#repPrint'); const s = await sheets(page); lab.note('sheets', s.n); await paperShot(lab, page, s.buf, 'report'); quiet(lab, page);
 }
 /* The same ink test in Safari's engine, on four kinds of page. */
-export async function safariInk(lab) {
+async function safariInk(lab) {
   const { strike } = await import('../files-help.mjs'); const kid = await lab.student(), id = await lab.worksheet(kid, { name: 'Kinds', pdf: kindsPdf(), pageCount: 9, body: body([]) }), page = await lab.page({ user: kid, engine: 'webkit' }); await lab.openWs(page, id);
   for (const n of [2, 4, 8, 9]) { await strike(lab, page, n); const pics = await page.evaluate(async n => { const p = pages[n - 1]; await ensurePageRaster(p); return { mark: (await markPagePicture(p)).data, print: await printPageData(p), whole: compositeJpeg(p, 1400) }; }, n); for (const [k, v] of Object.entries(pics)) { const r = await see(page, v); lab.ok('Safari, ' + KINDS[n - 1][0] + ', ' + k, sits(r), r); } }
   quiet(lab, page);
