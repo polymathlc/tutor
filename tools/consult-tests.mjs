@@ -283,7 +283,7 @@ test('index.html wires the button, the files, the account hook and the usage row
   const hook = HTML.indexOf('TutorConsult.authChanged(currentUser)');
   assert.ok(hook > 0, 'the auth handler tells consult.js who is signed in');
   const handler = HTML.lastIndexOf('auth.onAuthStateChanged', hook);
-  assert.ok(handler > 0 && hook - handler < 3000, 'inside the auth handler');
+  assert.ok(handler > 0 && hook - handler < 3800, 'inside the auth handler');
   assert.ok(HTML.lastIndexOf('currentUser = user || null;', hook) > handler, 'after currentUser is set');
   assert.match(HTML.slice(hook - 200, hook), /typeof TutorConsult !== 'undefined'/, 'guarded for a blocked file');
   // The script loads after the main app, whose globals it reads.

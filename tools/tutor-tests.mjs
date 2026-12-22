@@ -6033,9 +6033,12 @@ section('The bookshelf');
   ok('…and it can never come back as a worksheet set for a class',
      /active: false,/.test(html) && /if \(d\.id === SHELF_DOC_ID\) return;/.test(html));
   ok('a denied read leaves the bookcase the one this app had before shelves existed, never an error',
-     /console\.warn\('shelves: the catalogue could not be read', e\);\n\s*shelves = \[\];/.test(html));
+     // (It keeps the list it had. Emptied, the next new shelf was once written over all the others.)
+     /console\.warn\('shelves: the catalogue could not be read', e\);\n\s*shelvesLoaded = false;/.test(html));
   ok('every write to the bookcase goes through the ONE writer',
-     (html.match(/db\.collection\(ASSIGN_COLLECTION\)\.doc\(SHELF_DOC_ID\)\.set\(/g) || []).length === 1);
+     // …which is a transaction: the change is put on the list the server has at that moment (`shelfJoin`).
+     !/db\.collection\(ASSIGN_COLLECTION\)\.doc\(SHELF_DOC_ID\)\.(set|update)\(/.test(html) &&
+     (html.match(/tx\.set\(ref, \{\s*kind: 'tutorShelves'/g) || []).length === 1);
   /* THE ASSIGNMENT IS WRITTEN FIRST, because it is the record the whole
      class reads: it is what makes “the same papers on the same shelves”
      true, and a teacher's own row that moved while the class's did not is
@@ -7852,6 +7855,7 @@ section('🖼 The picture the marking reads');
   const pc = {
     console: { warn() {} }, Promise, Math, String, Object, Date, Error, setTimeout, clearTimeout,
     MARK_PAGE_PX: 1600, MARK_PAGE_PX_SMALL: 1100, MARK_PIC_MIN: 600, MARK_PIC_MS: 20000,
+    _pdfDraws: 0, pageTidy: () => {},          // what gives a page's decoded pictures back (needs pdf.js)
     annotations: [{ page: 1, type: 'pen' }],
     syncActiveTextEditValue: () => {},
     drawAnnsOnCtx: (ctx, kx, ky, anns, num) => drawn.push({ kx, ky, num }),
