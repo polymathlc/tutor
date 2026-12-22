@@ -2,6 +2,6 @@ corners
 adventure2:everyPointCounted
 adventure2:oldBadgesAreNotNew
 adventure2:twoChildrenTwoSubjects
-links:theAllowanceIsGone
-links:theInstalledApp
+links:theSamplePage
+server:theDailyLimits
 server:aGuestSpendsNothing
