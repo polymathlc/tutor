@@ -2158,7 +2158,7 @@ const startA = html.slice(html.indexOf('async function startAssignmentNow'),
                           html.indexOf('async function pushWorksheet'));
 ok('Start it checks the PDF exists before a copy is written',
    /getDownloadURL\(\)/.test(startA) &&
-   startA.indexOf('getDownloadURL()') < startA.indexOf('db.collection(COLLECTION).doc(docId).set('),
+   startA.indexOf('getDownloadURL()') < startA.indexOf('paperCreate(db.collection(COLLECTION).doc(docId)'),
    'the check has to come before the write');
 ok('…and a missing file is said in words, naming the teacher',
    /pdfMissingError\(e\)[\s\S]{0,400}setterName\(\)[\s\S]{0,200}return;/.test(startA));
@@ -4664,15 +4664,38 @@ S.currentUser = { email: 'kid@example.com' };
 S.myStudents = [{ name: 'Ana', level: 'P5', subject: 'science' }];
 S.setActiveIdx(0);
 ok('a P5 Science worksheet is theirs', S.canSeeWorksheet({ level: 'P5', subject: 'science' }));
-ok('a P4 Science worksheet is not', !S.canSeeWorksheet({ level: 'P4', subject: 'science' }));
-ok('a P5 Maths worksheet is not', !S.canSeeWorksheet({ level: 'P5', subject: 'math' }));
+/* One child on the sign-in sees every paper it owns (round 3): by level alone, a
+   child moved up in January lost sight of everything they had ever written. */
+ok('with one child on the sign-in, last year\'s paper is still theirs', S.canSeeWorksheet({ level: 'P4', subject: 'science' }));
+ok('…and so is one of a subject they have stopped', S.canSeeWorksheet({ level: 'P5', subject: 'math' }));
+const TWO_KIDS = [{ name: 'Ana', level: 'P5', subject: 'science' }, { name: 'Ben', level: 'P4', subject: 'both' }];
+S.myStudents = TWO_KIDS;
+ok('with two, a P4 Science worksheet is the brother\'s', !S.canSeeWorksheet({ level: 'P4', subject: 'science' }));
 S.myStudents = [{ name: 'Ana', level: 'P5', subject: 'both' }];
 ok('a "both" student gets the maths one', S.canSeeWorksheet({ level: 'P5', subject: 'math' }));
 ok('…and the science one', S.canSeeWorksheet({ level: 'P5', subject: 'science' }));
 S.myStudents = [{ name: 'Ken', level: 'P3', subject: 'both' }];
-ok('a P3 student stored as "both" does NOT get the maths worksheet',
-   !S.canSeeWorksheet({ level: 'P3', subject: 'math' }),
+ok('a P3 student stored as "both" does NOT get the maths worksheet the class was set',
+   !S.canSeeAssignment({ level: 'P3', subject: 'math' }),
    'the centre teaches no P3 maths — reading the stored word raw is what hands it over');
+{
+  /* 👧👦 `child` says whose it is; the level is only for papers from before it. */
+  const kids = [{ name: 'Mei', level: 'P6', subject: 'math' }, { name: 'Jun', level: 'P5', subject: 'math' }], [mei, jun] = kids;
+  const whose = w => kids.filter(k => S.paperIsFor(w, k, kids)).map(k => k.name).join();
+  eq('a paper with a name goes with the name, whatever its level', whose({ child: 'Mei', level: 'P5', subject: 'math' }), 'Mei');
+  eq('one without goes by level', whose({ level: 'P5', subject: 'math' }), 'Jun');
+  eq('a level nobody is in: everybody\'s, never nobody\'s', whose({ level: 'P3', subject: 'science' }), 'Mei,Jun');
+  eq('a name nobody has any more: everybody\'s', whose({ child: 'Mei Ling', level: 'P5', subject: 'math' }), 'Mei,Jun');
+  eq('a subject nobody in that level takes stays with the level', whose({ level: 'P5', subject: 'science' }), 'Jun');
+  ok('with one child everything is theirs', S.paperIsFor({ child: 'Somebody else', level: 'P1' }, mei, [mei]));
+  const now = Date.UTC(2026, 11, 22), at = Date.UTC(2026, 8, 1), p = (id, level, o) => ({ id, level, createdAt: at, ...o });
+  const named = (papers, k = kids, t = now) => S.papersToName(papers, k, t).map(x => x.id + ':' + x.child);
+  eq('old papers are named after the one child in their level', named([p('a', 'P6'), p('b', 'P5'), p('c', 'P5', { child: 'Mei' })]), ['a:Mei', 'b:Jun']);
+  eq('…never when two are in it', named([p('a', 'P5')], [{ ...mei, level: 'P5' }, jun]), []);
+  eq('…never when a paper shows that somebody has already been moved up', named([p('a', 'P5'), p('b', 'P4')]), []);
+  eq('…never a paper of another school year', named([p('a', 'P5')], kids, Date.UTC(2027, 0, 5)), []);
+  eq('…and not with one child', named([p('a', 'P5')], [jun]), []);
+}
 /* Hiding somebody's own work with no explanation is worse than showing it,
    and every new upload is tagged, so this case dies out. */
 S.myStudents = [{ name: 'Ana', level: 'P5', subject: 'science' }];
@@ -5159,9 +5182,11 @@ ok('…and a non-admin still gets nothing, before any of it',
    asgRender.indexOf("$('assignCount')"));
 const startGate = html.slice(html.indexOf('async function startAssignmentNow'),
                              html.indexOf('async function startAssignmentNow') + 900);
+// A copy already begun opens first (round 3): it is theirs, whatever class it was for. Nothing NEW is started without the rule.
 ok('Start it asks the strict rule again in the handler, before anything is written',
    /if \(!canSeeAssignment\(a\)\) \{ toast\(assignmentNotMineText\(a\), 8000\); return; \}/.test(startGate) &&
-   startGate.indexOf('canSeeAssignment(a)') < startGate.indexOf('myCopyOf(a)'),
+   startGate.indexOf('myCopyOf(a)') < startGate.indexOf('canSeeAssignment(a)') &&
+   startGate.indexOf('canSeeAssignment(a)') < startGate.indexOf('++openSeq'),
    'a hidden card is never the lock');
 ok('openWorksheet says so when the id is not in the list, instead of returning in silence',
    /var w = worksheets\.find\(function \(x\) \{ return x\.id === id; \}\);[\s\S]{0,300}if \(!w\) \{ toast\('That worksheet is not in your list\.'/.test(html));
@@ -5183,6 +5208,8 @@ ok('…nor a worksheet of the student\'s own', !S.blankStarterCopy(c('x', { assi
 /* newest first, as loadWorksheets sorts them */
 eq('of three blank copies of one assignment the two newer ones go and the oldest stays',
    S.duplicateBlankCopies([c('n3'), c('n2'), c('n1')]).map(w => w.id), ['n2', 'n3']);
+eq('a brother\'s blank copy is not a duplicate of his sister\'s',
+   S.duplicateBlankCopies([c('n2', { child: 'Jun' }), c('n1', { child: 'Mei' })]), []);
 eq('a sole blank copy is never dropped', S.duplicateBlankCopies([c('n1')]), []);
 eq('a newer copy WITH work on it stays, whatever came before it',
    S.duplicateBlankCopies([c('n2', { body: inkedBody }), c('n1')]), []);
@@ -9176,6 +9203,9 @@ section('🔑 Key-first marking and 🎯 concept tags');
   eq('…their mistakes: from their papers, or a gone paper at their level', ids(p.book), ['m1', 'm3']);
   p = ctx.freshPick(sheets, book, { level: 'P5', subject: 'math' }, ['math'], true, 'u1');
   eq('…a subject they do not take stays', ids(p.sheets), ['a']);
+  p = ctx.freshPick([{ id: 'old', ownerUid: 'u1', level: 'P4', subject: 'math', child: 'Ann' }, { id: 'his', ownerUid: 'u1', level: 'P5', subject: 'math', child: 'Ben' }, { id: 'left', ownerUid: 'u1', level: 'P5', subject: 'math', child: 'Cat' }], [],
+    { name: 'Ann', level: 'P5', subject: 'math' }, ['math'], true, 'u1', ['Ann', 'Ben']);
+  eq('two in one level: only what is hers goes, never a brother\'s, nor a paper of a child who has left', [ids(p.sheets), p.left], [['old'], 2]);
   eq('nothing in, nothing out', JSON.parse(JSON.stringify(ctx.freshPick(null, null, null, null, false, 'u1'))), { sheets: [], book: [], left: 0 });
 
   const del = () => '<del>', stamp = () => '<now>';
