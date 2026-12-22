@@ -1,1 +1,0 @@
-look-crawl:outside look-more:aStoppedPageStaysStopped look-ink:pinchKeepsThePaperUnderTheFingers
