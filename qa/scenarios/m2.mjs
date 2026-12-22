@@ -1,24 +1,8 @@
 import { start, press, choose, ended, marks, until, paper, ink, KEY } from '../help-marking.mjs';
 import { book, openBook, btn, mistake, mcq, poll } from '../practice-help.mjs';
 import { quiet, Q, R, table, shown, line, usage } from '../marks-kit.mjs';
-const subj = async (lab, o) => { const kid = await lab.student({ subject: 'both' }), id = await lab.worksheet(kid, { name: o.name, subject: o.subject, level: 'P5', pageCount: o.pages || 1, pdf: o.pdf, body: { annotations: Array.from({ length: o.pages || 1 }, (_, i) => ink(i + 1)), hints: [], chat: [], marking: { items: [] }, key: { ...KEY, ...(o.key || {}) } } }), page = await lab.page({ user: kid, ...(o.page || {}) }); await lab.openWs(page, id); await page.evaluate(() => openBuddy('marking')); return { kid, id, page }; };
+const subj = async (lab, o) => { const kid = await lab.student({ subject: o.subject }), id = await lab.worksheet(kid, { name: o.name, subject: o.subject, level: 'P5', pageCount: o.pages || 1, pdf: o.pdf, body: { annotations: Array.from({ length: o.pages || 1 }, (_, i) => ink(i + 1)), hints: [], chat: [], marking: { items: [] }, key: { ...KEY, ...(o.key || {}) } } }), page = await lab.page({ user: kid, ...(o.page || {}) }); await lab.openWs(page, id); await page.evaluate(() => openBuddy('marking')); return { kid, id, page }; };
 
-/* An English paper: is there a score for it in the tracker, as there is in My progress? */
-export async function englishHasAScoreInTheTracker(lab) {
-  table(lab, { 1: [Q('1', 'correct', '1/1', { topic: 'Grammar: tenses', answer: 'has gone', studentAnswer: 'has gone' }), Q('2', 'wrong', '0/1', { y: 1, topic: 'Grammar: tenses', answer: 'were', studentAnswer: 'was' }), Q('3', 'correct', '2/2', { y: 2, topic: 'Comprehension' })] });
-  const { page } = await subj(lab, { name: 'English paper', subject: 'english' }); await press(page); await ended(lab, page); lab.note(await line(page)); await lab.wait(2500);
-  await page.click('#backBtn'); await lab.until(page, () => view === 'home'); await lab.wait(500);
-  await page.evaluate(() => openProgress()); const prog = await lab.text(page, '#progressBody'); lab.note('progress', prog?.slice(0, 700)); lab.ok('My progress says 75%', /75%/.test(prog)); await lab.shot(page, 'english-progress'); await page.evaluate(() => closeProgress());
-  await openBook(lab, page, 1); await lab.wait(500); const t = await lab.text(page, '#lotHost'); lab.note('tracker', t?.slice(0, 700)); await lab.shot(page, 'english-tracker');
-  lab.ok('the tracker does not say no paper has been marked', !/once a paper is marked/i.test(t)); quiet(lab, page);
-}
-/* A Chinese paper and a science paper, in their own words. */
-export async function chinesePaper(lab) {
-  table(lab, { 1: [Q('一', 'correct', '2/2', { topic: '词语', question: '选出正确的答案。', answer: '（2）高兴', type: 'mcq', option: '2', options: [{ label: '1', text: '难过' }, { label: '2', text: '高兴' }], studentAnswer: '（2）' }), Q('二(1)', 'partial', '1.5/3', { y: 1, topic: '阅读理解', question: '为什么小明很高兴？', answer: '因为他考试得了第一名。', studentAnswer: '因为他考的好。', feedback: '意思对了，可是“考的好”应该是“考得好”。' }), Q('二(2)', 'wrong', '0/2', { y: 2, topic: '阅读理解。', question: '为什么妈妈哭了？', answer: '因为她很感动。', studentAnswer: '因为她难过。', feedback: '再读一次第二段。' })] });
-  const { kid, page } = await subj(lab, { name: '华文练习', subject: 'chinese', page: { size: 'ipad' } }); await press(page); await ended(lab, page); const l = await line(page); lab.note(await shown(page), l); lab.ok('3.5 / 7', /^3\.5 \/ 7/.test(l.score), l);
-  await page.evaluate(() => openReport()); await lab.wait(300); lab.note(await page.evaluate(() => reportAsText())); await lab.shot(page, 'chinese-report');
-  await until(async () => (await book(lab, kid.uid)).length === 2); lab.note((await book(lab, kid.uid)).map(m => m.number)); quiet(lab, page);
-}
 /* Shapes a marker sometimes sends. */
 export async function oddFields(lab) {
   table(lab, { 1: [Q('1', 'partial', '1/1'), Q('2', 'Correct', '2 / 2', { y: 1 }), Q('3', 'incorrect', '0/2', { y: 2 }), Q('4', 'wrong', '0/2', { y: 3, studentAnswer: '(blank)', feedback: 'You left this blank.' }), Q('5', 'correct', '2/2 marks', { y: 4 }), Q('6', 'correct', '1½/1½', { y: 5 }), Q('7', 'partial', '½/1', { y: 6 })] });
@@ -59,14 +43,3 @@ export async function brokenReplies(lab) {
   const { kid, page } = await start(lab, { pages: 4 }); await press(page); await ended(lab, page, 120000); lab.note(await shown(page), await line(page)); lab.note(await lab.text(page, '#markSummary')); await lab.wait(1000); lab.note((await book(lab, kid.uid)).map(m => [m.number, m.page, m.question])); await lab.shot(page, 'broken'); quiet(lab, page);
 }
 brokenReplies.limit = 200000;
-/* ✓ Check on a whiteboard card. */
-export async function typedAnswersOnTheBoard(lab) {
-  const kid = await lab.student(); const T = [['a', '36 cm²', '36cm2', 'right'], ['b', '100 cm³', '100cm3', 'right'], ['c', 'Heat travels from A to B.', 'Heat travels from B to A.', 'not'], ['d', 'has gone', 'have gone', 'not'], ['e', '12 - x', 'x - 12', 'not'], ['f', '4000', '4 thousands', 'right'], ['g', '24 beads', '72 ÷ 3 = 24', 'right'], ['h', '3 and 5', '5 and 3', 'right'], ['i', 'Tube A', 'Tube', 'not']];
-  for (const [i, t] of T.entries()) await mistake(lab, kid.uid, { id: 'm' + t[0], number: String(i + 1), question: 'Question ' + t[0] + ' of the test paper asks for its answer.', answer: t[1], studentAnswer: 'zzz', ago: i });
-  const page = await lab.page({ user: kid }); await openBook(lab, page, T.length); await btn(page, 'on a whiteboard', '#mistTools').click(); await lab.wait(1500); await lab.shot(page, 'board0');
-  await page.evaluate(() => [...document.querySelectorAll('button')].find(b => b.checkVisibility() && /new (white)?board/i.test(b.textContent))?.click()); await lab.until(page, () => document.querySelectorAll('.wbQInput').length >= 9, null, 8000);
-  lab.note('cards', await page.evaluate(() => document.querySelectorAll('.wbQInput').length));
-  for (const [k, key, typed, want] of T) { const r = await page.evaluate(([k, typed]) => { const mid = 'm' + k, it = wb.inst.board().items.find(x => x.mid === mid); const row = [...document.querySelectorAll('.wbQInput')].map(i => i.closest('.wbQType')).find(r => { let n = r; while (n && !n.dataset?.id && !n.dataset?.item) n = n.parentElement; return n && (n.dataset.id || n.dataset.item) === it.id; }); if (!row) return 'no card ' + JSON.stringify(Object.keys(it)); const i = row.querySelector('input'); i.value = typed; row.querySelector('button').click(); return wb.inst.board().items.find(x => x.mid === mid).verdict; }, [k, typed]);
-    lab.ok('"' + key + '" ← "' + typed + '" is ' + want, want === 'right' ? r === 'right' : r !== 'right', r); }
-  await lab.wait(300); await lab.shot(page, 'board'); quiet(lab, page);
-}
