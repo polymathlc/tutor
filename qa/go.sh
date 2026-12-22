@@ -23,6 +23,9 @@ for line in open(out+'/raw.txt',encoding='utf-8-sig',errors='replace'):
     elif line.startswith('@@END') and name: open(os.path.join(out,name),'wb').write(base64.b64decode(''.join(buf))); txt.append('[picture] '+out+'/'+name); name=None
     else: txt.append(line)
 body='\n'.join(txt); open(out+'/log.txt','w').write(body)
-i=body.find('######## '); print(body[i:] if i>=0 else body[-6000:])
+i=body.find('######## '); 
+j=body.find('######## TOTAL'); k=body.find('\n',j)
+print((body[i:k] if j>=0 else body[i:]) if i>=0 else body[-6000:])
+print('\n'.join(t for t in txt if t.startswith('[picture]')))
 P
 rm -f "$out/raw.txt"

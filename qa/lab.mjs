@@ -208,14 +208,19 @@ export async function startLab() {
   /* ---------------- people ----------------
      lab.student({ name, level, subject, uid }) makes a Google account whose first-sign-in questions are answered.
      onboarded:false leaves them to be asked. */
-  const providers = u => [{ providerId: 'google.com', uid: 'g-' + u.uid, email: u.email, displayName: u.name }];
-  async function account(u) { await auth.importUsers([{ uid: u.uid, email: u.email, emailVerified: true, displayName: u.name, providerData: providers(u) }]); return u; }
-  lab.student = async ({ uid = 'kid' + Math.random().toString(36).slice(2, 7), name = 'Caius Tan', level = 'P5', subject = 'both', students, onboarded = true } = {}) => {
-    const u = await account({ uid, name: name + ' Parent', email: uid + '@example.com' }); u.students = students || [{ name, level, subject }];
-    if (onboarded) await db.collection('studentProfiles').doc(uid).set({ email: u.email, name, level, subject, tutorOnboard: { v: 2, parent: 'Parent Tan', enrolled: true, payingFee: true, fee: '100', at: new Date().toISOString(), students: u.students } });
+  // The emulator chooses the uid, exactly as the real service does.
+  async function account(u) {
+    u.sub = 'g-' + (u.sub || u.uid || u.email);
+    const idToken = JSON.stringify({ sub: u.sub, email: u.email, email_verified: true, name: u.name });
+    const r = await fetch('http://' + process.env.FIREBASE_AUTH_EMULATOR_HOST + '/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=x', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ postBody: 'id_token=' + encodeURIComponent(idToken) + '&providerId=google.com', requestUri: 'http://localhost', returnSecureToken: true, returnIdpCredential: true }) });
+    const out = await r.json(); if (!out.localId) throw new Error('no account: ' + JSON.stringify(out)); u.uid = out.localId; return u;
+  }
+  lab.student = async ({ email = 'kid' + Math.random().toString(36).slice(2, 7) + '@example.com', name = 'Caius Tan', level = 'P5', subject = 'both', students, onboarded = true } = {}) => {
+    const u = await account({ name: name + ' Parent', email }); u.students = students || [{ name, level, subject }];
+    if (onboarded) await db.collection('studentProfiles').doc(u.uid).set({ email: u.email, name, level, subject, tutorOnboard: { v: 2, parent: 'Parent Tan', enrolled: true, payingFee: true, fee: '100', at: new Date().toISOString(), students: u.students } });
     return u;
   };
-  lab.teacher = async () => { await account(TEACHER); await auth.setCustomUserClaims(TEACHER.uid, { admin: true }).catch(() => {}); await db.collection('config').doc('admin').set({ uid: TEACHER.uid }, { merge: true }); return TEACHER; };
+  lab.teacher = async () => { TEACHER.sub = 'teacher'; await account(TEACHER); await auth.setCustomUserClaims(TEACHER.uid, { admin: true }).catch(() => {}); await db.collection('config').doc('admin').set({ uid: TEACHER.uid }, { merge: true }); return TEACHER; };
 
   /* ---------------- opening the app ----------------
      const page = await lab.page({ size: 'ipad', user, path: '/index.html' })   → signed in and on the home screen.
@@ -227,7 +232,7 @@ export async function startLab() {
       const a = firebase.auth(); a.useEmulator('http://127.0.0.1:9099', { disableWarnings: true });
       firebase.firestore().useEmulator('127.0.0.1', 8080, { merge: true }); firebase.storage().useEmulator('127.0.0.1', 9199); firebase.functions().useEmulator('127.0.0.1', ${apiPort});
       const go = () => { const u = window.__qaUser; if (!u) return Promise.reject(Object.assign(new Error('closed'), { code: 'auth/popup-closed-by-user' }));
-        return a.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(JSON.stringify({ sub: 'g-' + u.uid, email: u.email, email_verified: true, name: u.name }))); };
+        return a.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(JSON.stringify({ sub: u.sub, email: u.email, email_verified: true, name: u.name }))); };
       a.signInWithPopup = go; a.signInWithRedirect = go; return app; };
   })();`;
   const stubs = {
@@ -273,7 +278,7 @@ export async function startLab() {
         }
         return real(input, init);
       };
-    }, [lab.api, lab.release, user && { uid: user.uid, email: user.email, name: user.name }, lab.appCheck, TEACHER.email]);
+    }, [lab.api, lab.release, user && { sub: user.sub, uid: user.uid, email: user.email, name: user.name }, lab.appCheck, TEACHER.email]);
     if (init) await page.addInitScript(init);
     await page.goto(site + at, { waitUntil: 'load' });
     if (user && signIn) await lab.signIn(page);
