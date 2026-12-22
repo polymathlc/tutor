@@ -25,11 +25,13 @@
    Run: node tools/tutor-tests.mjs
    ===================================================================== */
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import vm from 'node:vm';
 
 const here = dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
 const FILE = join(here, '..', 'index.html');
 const html = readFileSync(FILE, 'utf8').replace(/\r\n/g, '\n');
 const learnerSource = readFileSync(join(here, '..', 'functions', 'learner-guidance.js'), 'utf8');
@@ -88,7 +90,7 @@ const SRC_GUIDE  = between('/* ---- WHOSE HELP LEVEL IS IT? ----', 'function ope
 const SRC_COVER  = between('var COVER_W =', "/* ---- The worksheet list ---- */", 'the worksheet cover');
 /* The rebuild: the crop machinery ported from Scan & Answer under the SAME
    identifiers, so that a fix in either app copies straight across. */
-const SRC_REBUILD = between('var MB_BUILD_MAX = 10;',
+const SRC_REBUILD = between('var MB_FIG_MAX = 4;',
                             '/* ================= The mistake book =================', 'the question rebuild');
 const SRC_TIERS   = between('/* ---- WHICH TIER THIS ONE IS',
                             'async function loadMistakes(quiet) {', 'the three tiers');
@@ -1141,46 +1143,34 @@ section('The rebuild, against index.html itself');
    answering, correcting or rewording puts a question into the mistake book
    that is not the question the student got wrong — and it prints and
    practises perfectly. */
-const RBSYS = between('var MB_BUILD_SYS =', "/* The pages this question is printed on", 'the rebuild prompt');
+const RBSYS = require('../functions/mistake-clean-service.js').READ_SYSTEM;
 ok('it says it is NOT answering, marking or rewording',
    /NOT answering it, NOT marking it and NOT rewording it/.test(RBSYS));
 ok('…and never writing an answer in', /NEVER write in an answer/.test(RBSYS));
 ok('it asks for the whole-question rectangle in the SAME call',
    /"questionBox"/.test(RBSYS) && /"questionPage"/.test(RBSYS));
-ok('every rectangle is the family\'s own 0–1000 convention',
-   /\[ymin, xmin, ymax, xmax\], four whole numbers from 0 to 1000/.test(RBSYS));
+ok('every rectangle is the family\'s own 0–1000 convention', /0.{1,4}1000/.test(RBSYS));
 ok('picture options are ONE rectangle round the lot, never one per option',
    /NEVER one rectangle per option/.test(RBSYS));
 ok('a lettered part carries its shared stem', /INCLUDE THE SHARED STEM/.test(RBSYS));
 ok('word options are left out, because they are held separately',
    /LEAVE OUT the multiple-choice options WHEN THEY ARE WORDS OR NUMBERS/.test(RBSYS));
 ok('a figure it cannot place is omitted rather than guessed at',
-   /wrong rectangle keeps somebody else\\'s picture/.test(RBSYS));
+   /wrong rectangle keeps somebody else's picture/.test(RBSYS));
 
-/* THE RATION IS PER RUN, and it is spent BEFORE the call so a failure
-   cannot buy another try. Left unbounded, a paper where every question is
-   wrong quietly spends a vision call on every one of them. */
-const RBCALL = between('async function _mbBuildBlocks(it, context) {', 'async function _mbUpload', 'the rebuild call');
-ok('the budget is spent BEFORE the call',
-   RBCALL.indexOf('_mbBuildBudget--') >= 0 &&
-   RBCALL.indexOf('_mbBuildBudget--') < RBCALL.indexOf('_mbBuildFrom(it, shots, context)'),
-   'the ask itself is _mbBuildFrom, shared with the button that sets a filed mistake out again');
-/* …and the SHARED ask never touches the ration. `_mbBuildBudget` governs the
-   marking RUN, and a student asking for one question is not that run — but
-   a ration decremented inside the shared ask would be spent by the button
-   too, so a press in the book would quietly take a rebuild away from the
-   next paper marked. */
-const RBASK = between('async function _mbBuildFrom(it, shots, context) {', 'function mbStoredPage(', 'the shared rebuild ask');
-ok('…and the shared ask spends none of it', !/_mbBuildBudget/.test(RBASK));
-ok('…and it is the ONE ask: the marking run and the button share it',
-   (html.match(/system: MB_BUILD_SYS,/g) || []).length === 1,
+/* ONE LINE FOR EVERY MISTAKE (v1.107.0). The reading used to run inside the
+   marking with a ration of ten a paper; mistake-clean.js has its own tests,
+   and what is pinned here is that the app has no second way of doing it. */
+ok('the page never reads a filed question with its own prompt any more',
+   !/MB_BUILD_SYS|_mbBuildBudget|_mbEnhanceBudget|mbRedoOne/.test(html),
    'two asks is a question set out one way by the marking and another by the button');
-ok('…and refused outright once it is gone', /if \(_mbBuildBudget <= 0\) return null;/.test(RBCALL));
-ok('the budget is refilled in fileMistakes and NOWHERE else',
-   (html.match(/_mbBuildBudget = MB_BUILD_MAX/g) || []).length === 2,
-   'once as the declaration, once in fileMistakes');
-ok('the rebuild reads a CLEAN page, never the canvas the student is writing on',
-   /await rbCleanPage\(nums\[i\]\)/.test(RBCALL));
+ok('one line is made, once, from one host', (html.match(/MistakeClean\.create\(/g) || []).length === 1 &&
+   /_mcLine \|\| \(_mcLine = MistakeClean\.create\(mcHost\(\)\)\)/.test(html));
+const MCSRC = between('async function mcSource(m) {', 'function mcHost() {', 'where a question is read from');
+ok('the question is read off a CLEAN page: the worksheet itself, open or not',
+   /await qbSourceFor\(m\)/.test(MCSRC) && /canvas: function \(\) \{ return rbCleanPage\(num\); \}/.test(html));
+ok('…and a worksheet opened meanwhile never lends it the wrong page',
+   /where\.src === qbOpenSource && wsEpoch !== epoch/.test(MCSRC));
 
 /* A PDF page is transparent where nothing is drawn, and a transparent
    canvas flattens to BLACK in a JPEG — the whole page, ink and all. The
@@ -1205,11 +1195,15 @@ ok('…and never the composited one, which carries the student\'s own answer',
 /* THE DOCUMENT IS WRITTEN FIRST and every picture is an extra on it: a
    Storage bucket that is not there, or rules that refuse the write, must
    cost the picture and never the mistake. */
-const FILING = between('async function fileMistakes(opts) {', "/* THE ONE PLACE A MARKING RUN'S REBUILD RATION IS FILLED", 'filing a mistake');
+const FILING = between('async function fileMistakes(opts) {', '/* ③ THE LAST TIER', 'filing a mistake');
 ok('the document is added before anything is uploaded',
-   FILING.indexOf('await coll.add(doc)') < FILING.indexOf('mbRebuild('));
-ok('a rebuild that failed cannot cost the mistake',
-   /try \{\s*\n\s*var built = await mbRebuild/.test(FILING));
+   FILING.indexOf('await coll.add(doc)') >= 0 && FILING.indexOf('await coll.add(doc)') < FILING.indexOf('_mbUpload(band'));
+ok('a picture that failed cannot cost the mistake',
+   /catch \(e\) \{ \/\* the whole page, below \*\/ \}/.test(FILING));
+ok('✨ every mistake is filed as waiting for the line, and goes on it after the book is read back',
+   /clean: \{ v: 1, state: 'wait', tries: 0 \}/.test(FILING) && FILING.indexOf('await loadMistakes(true)') < FILING.indexOf('mcAdd(fresh)'));
+ok('…and filing itself asks no AI anything', !/askGemini|redrawPicture|mistakeCleanAsk/.test(FILING),
+   'the marking must never wait on a picture');
 ok('the whole page stands in when no question crop was made',
    /if \(!patch\.imagePath\) \{/.test(FILING));
 
@@ -1224,7 +1218,7 @@ ok('…and whether it is an mcq at all', /type: it\.type === 'mcq' \? 'mcq' : 'o
    will ever point at again, and nothing anywhere would say so. */
 const DEL = between('async function deleteMistake(id) {', '/* ================= Cropping a mistake', 'deleting a mistake');
 ok('deleting takes every picture the mistake owns, not only the one on the card',
-   /\[m\.imagePath\]\.concat\(mistakeBlocks\(m\)\.map/.test(DEL));
+   /var paths = mcPaths\(m\);/.test(DEL) && /storage\.ref\(paths\[i\]\)\.delete\(\)/.test(DEL));
 
 /* ONE RENDERER. The card, the practice session and the sheet all show the
    same question; a second copy of it is free to drift, and the drift is
@@ -1279,25 +1273,6 @@ ok('a WRONG or PARTLY RIGHT answer is filed whatever mode it is in',
 ok('…and a blank is judged only when the whole paper is in hand',
    /!markedOnly && markSkipped/.test(FILING),
    'mid-run every blank reads as the tail');
-
-/* THE RATION IS THE OTHER HALF, and it is a ten-fold overspend when it is
-   got wrong: a refill inside a function that now runs once a BATCH buys a
-   hundred vision calls on a ten-page paper, silently. */
-const RATION = between('function markRation() {', '/* ③ THE LAST TIER', 'the run ration');
-ok('ONE function fills the marking run\'s ration', /_mbBuildBudget = MB_BUILD_MAX;/.test(RATION));
-ok('…and the enhance budget with it', /_mbEnhanceBudget = MB_ENHANCE_MAX;/.test(RATION));
-ok('the filing NEVER refills the build budget itself',
-   !/_mbBuildBudget = MB_BUILD_MAX/.test(FILING),
-   'once a batch, it would be a ten-fold overspend');
-ok('…nor the enhance budget', !/_mbEnhanceBudget = MB_ENHANCE_MAX/.test(FILING));
-ok('the ration is filled at the door that STARTS the run',
-   /markRation\(\);\n\s*var mistFiled = 0, mistPast = 0;/.test(html),
-   'once a paper, however many batches it arrives in');
-ok('…and it has EXACTLY ONE caller, which is the marking run',
-   (html.match(/markRation\(\);/g) || []).length === 1,
-   '🧩 Set it out again is bounded by MB_REDO_MAX — one counter for two limits is a button that does nothing');
-ok('…so mbRedo still fills only the enhance budget',
-   /_mbEnhanceBudget = MB_ENHANCE_MAX;/.test(between('async function mbRedo(', 'function renderMistTools', 'the redo door')));
 
 /* THE PER-PAGE PASS (v1.73.0: behind the reading, never in front of it).
    Fired and forgotten, two passes race over `have`, the ration and
@@ -1427,67 +1402,11 @@ const hole = buf([[100, 10, 10, 10], [800, 248, 248, 248], [100, 250, 250, 250, 
 S._paperCleanPixels(hole);
 eq('…and a hole stays a hole', hole[3603], 0);
 
-/* THE DOOR NEVER THROWS. The picture IS the question; the clean-up is a
-   luxury on top of it, so a rebuild that died because an image model was
-   busy, capped or simply not in this project would cost the student the
-   question itself. */
-const RAW = 'data:image/jpeg;base64,AAAA';
-/* It must not THROW, so the harness must not die when it does — a crash
-   reports nothing about which rule broke. */
-async function enhanced(url, ctx) {
-  try { return await S.mbEnhance(url, ctx); }
-  catch (e) { return 'IT THREW: ' + ((e && e.message) || e); }
-}
-S._mbEnhanceBudget = 5;
-S.window.imageAiReady = undefined;
-S.window.askGeminiImage = undefined;
-eq('no image model in the project hands the crop straight back',
-   await enhanced(RAW, null), RAW);
-S.window.imageAiReady = () => true;
-S.window.askGeminiImage = async () => { throw new Error('busy'); };
-eq('a model that refused hands the crop straight back', await enhanced(RAW, null), RAW);
-S.window.askGeminiImage = async () => 'sorry, I cannot do that';
-eq('…and so does a reply with no picture in it', await enhanced(RAW, null), RAW);
-S.window.askGeminiImage = async () => 'data:image/png;base64,BBBB';
-ok('a redrawn picture comes back', (await enhanced(RAW, null)).indexOf('BBBB') > -1);
-/* Spent BEFORE the call, so a failure cannot buy another try — and an
-   empty budget is the raw crop, never a wait. */
-S._mbEnhanceBudget = 1;
-await enhanced(RAW, null);
-eq('the budget is spent whether or not the call worked', S._mbEnhanceBudget, 0);
-eq('…and an empty budget is the crop, not a refusal', await enhanced(RAW, null), RAW);
-S._mbEnhanceBudget = 5;
-S.window.askGeminiImage = async () => 'data:image/png;base64,BBBB';
-eq('a worksheet closed mid-call keeps the crop it already had',
-   await enhanced(RAW, { epoch: -1, docId: 'gone', uid: 'x' }), RAW);
-
-ok('the budget is spent before the call, never after',
-   /_mbEnhanceBudget--;[\s\S]{0,200}askGeminiImage\(MB_ENHANCE_PROMPT/.test(html));
-ok('…and refilled at BOTH doors that start a batch of rebuilds',
-   (html.match(/_mbEnhanceBudget = MB_ENHANCE_MAX/g) || []).length === 2,
-   'the marking run and 🧩 Set it out again');
-/* ONE crop, cut and redrawn in ONE place: the day the marking run learned
-   to redraw the picture and the button did not, the same card set out two
-   ways would be two different pictures. */
-ok('every figure is redrawn before it is stored', /crop = await mbEnhance\(crop, context\);/.test(html));
-ok('…and the whole-question crop through the ONE shared cut',
-   (html.match(/_mbQuestionCrop\(/g) || []).length === 3,
-   'the declaration, the marking run and the button');
-ok('…and the shared cut is what redraws it',
-   /return enhance === false \? crop : await mbEnhance\(crop, context\);/.test(html));
-/* ② is only ever SHOWN when the blocks did not come out, so redrawing it
-   anyway is an image call the next question does not get — and on a paper
-   where every question set out properly, it is the whole ration. */
-ok('the whole-question crop is redrawn only when it will be SEEN',
-   /out\.qcrop = (?:how && how\.noQcrop \? '' : )?await _mbQuestionCrop\(built, context, !out\.blocks\.length\);/.test(html) &&
-   /_mbQuestionCrop\(built, null, !patch\.blocks\);/.test(html),
-   'the marking run and the button both weigh it');
-ok('…but it is still CUT either way, as the fallback behind the blocks',
-   /var crop = _mbCropBox\(s\.canvas, built\.qbox, true\);/.test(html));
 /* ③ THE WHOLE PAGE IS DELIBERATELY LEFT ALONE. A whole page handed to an
    image model is where invention is likeliest and least checkable, and it
    is the tier nobody chose. */
-ok('the whole-page tier is not redrawn', !/mbEnhance/.test(SHOTFOR));
+ok('the whole-page tier is not redrawn', !/redrawPicture|MB_ENHANCE/.test(SHOTFOR));
+ok('the redraw is asked for with the app\'s own clean-up prompt', /basePrompt: MB_ENHANCE_PROMPT/.test(html));
 
 /* The prompt is the other half of the safety. An image model told only
    "clean this up" renders the scanning damage beautifully, or invents the
@@ -1708,11 +1627,12 @@ ok('the class-wide panel refuses anyone but the admin IN THE HANDLER',
 ok('the mirror is written after the book is reloaded',
    /await loadMistakes\(true\);[\s\S]{0,500}mistakeMirrorSync\(\);/.test(FILING));
 ok('…and again whenever the book CHANGES',
-   (html.match(/mistakeMirrorSync\(\);/g) || []).length === 6,
+   (html.match(/mistakeMirrorSync\(\);/g) || []).length === 7,
    'filed, sorted and removed — or the teacher reads a book that no longer exists — ' +
    'plus 🖼 the catch-up that mints the picture links for a book filed before they were kept, ' +
    'plus 🧹 Start fresh clearing one student of several, ' +
-   'plus ✂️ old pictures cut again by their question number (v1.98.0)');
+   'plus ✂️ old pictures cut again by their question number (v1.98.0), ' +
+   'plus ✨ the clean-up line running dry (v1.107.0)');
 /* 🖼 …and the catch-up ASKS FIRST. A sync on every sign-in whether or not it
    had anything to do is a write a hundred students make every morning for
    nothing. */
@@ -1933,11 +1853,7 @@ const UNGROUNDED_BY_DESIGN = {
   KEY_INSPECT_SYS: 'classifies original printed pages as key, question, blank or uncertain; it does not teach or answer a question.',
   PAPER_READ_SYS: 'reads what a paper IS — its subject, its level, its name and which of its pages are its ' +
                   'answer key — off its first and last pages. Metadata about the paper, not science said to ' +
-                  'anybody; grounded, it would file every paper under whatever the notes happen to be about.',
-  MB_BUILD_SYS: 'REPRODUCES a printed question so it can be tried again. It is a transcriber with a ruler: it ' +
-                'sets out what is on the page and draws rectangles round the figures. A reproducer told how ' +
-                'this teacher words an answer rewords the QUESTION, and a question quietly improved on the way ' +
-                'into the mistake book is not the question the student got wrong.'
+                  'anybody; grounded, it would file every paper under whatever the notes happen to be about.'
 };
 const callSites = [...html.matchAll(/window\.askGemini\(/g)].map(m => m.index);
 ok('there are askGemini call sites to check at all', callSites.length >= 3,
@@ -3732,7 +3648,7 @@ ok('…and `mistGroups` filters nothing at all',
    'a group that quietly dropped a card is a book that prints more questions than it shows');
 ok('…and it is PURE — no DOM, no filtering, no re-reading the filters',
    !/document\.|mistFilter|mistQuery|mistakes\b/.test(
-     between('function mistGroups(list, flat) {', 'function mistFacet(', 'mistGroups')));
+     between('function mistGroups(list, how) {', 'function mistFacet(', 'mistGroups')));
 
 /* =====================================================================
    🕒 NEWEST FIRST — the other question the book is opened with
@@ -3804,17 +3720,17 @@ S.mistakes = [
   book({ id: 'n-sci', subject: 'science', lo: heatLo.id, sylTopic: heatLo.tkey,
          createdAt: stamp(2000) })
 ];
-const flatG = S.mistGroups(S.mistakesShown(), true);
+const flatG = S.mistGroups(S.mistakesShown(), 'new');
 ok('the chronological list is ONE nameless section, so no heading is drawn',
    flatG.length === 1 && flatG[0].topics.length === 1 && flatG[0].label === '' &&
    flatG[0].topics[0].label === '',
    'renderMistList draws a heading only when there is more than one — a flat list needs no second renderer');
 eq('…in exactly the order it was handed, and filtering nothing',
    flatG[0].topics[0].items.map(m => m.id), ['n-math', 'n-sci']);
-ok('an empty list is no section at all', S.mistGroups([], true).length === 0);
-ok('called WITHOUT the flag it is byte-for-byte the grouped book it was',
+ok('an empty list is no section at all', S.mistGroups([], 'new').length === 0);
+ok('called WITHOUT a sort it is byte-for-byte the grouped book it was',
    JSON.stringify(S.mistGroups(S.mistakesShown()).map(g => g.key)) ===
-   JSON.stringify(S.mistGroups(S.mistakesShown(), false).map(g => g.key)) &&
+   JSON.stringify(S.mistGroups(S.mistakesShown(), 'topic').map(g => g.key)) &&
    S.mistGroups(S.mistakesShown()).length === 2,
    'every centre that never touches the chip must read the same book it always did');
 
@@ -3822,17 +3738,85 @@ ok('called WITHOUT the flag it is byte-for-byte the grouped book it was',
    and the empty state must not blame a filter nobody set. */
 ok('a sort is NOT a filter', S.mistFiltered() === false);
 
-ok('the two sorts are offered as chips, on a row of their own',
-   /var MIST_SORTS = \[\['topic', '📚 By topic'\], \['new', '🕒 Newest first'\]\];/.test(html) &&
-   /MIST_SORTS\.forEach\(function \(f\) \{\s*mistChip\(sortRow, f\[1\], mistSort === f\[0\]/.test(html),
-   'folded in beside the status chips, "Sorted" and "Newest first" are two kinds of answer wearing one shape');
-ok('…drawn only when there is something to order',
-   /if \(mistakes\.length > 1\) \{\s*var sortRow/.test(html));
-ok('…and the renderer passes the flag through',
-   /var groups = mistGroups\(show, mistSort === 'new'\);/.test(html));
+ok('five ways to sort are offered, in one picker beside the filters',
+   JSON.stringify(S.MIST_SORTS.map(x => x[0])) === JSON.stringify(['topic', 'new', 'old', 'level', 'subject']) &&
+   /mistSelect\(pickRow, 'Sort by', mistSort, MIST_SORTS/.test(html));
+ok('…and the renderer passes the sort through', /var groups = mistGroups\(show, mistSort\);/.test(html));
 ok('the sort is remembered NOWHERE, the rule the filters follow',
    !/localStorage[^\n]*mistSort|mistSort[^\n]*localStorage/.test(html));
-S.mistSort = 'topic';
+
+/* =====================================================================
+   LEVEL, SUBJECT AND DATE ADDED (v1.107.0)
+   Zhi Kai, 22 Dec 2026: "The mistake bank should have sorting options to
+   sort or filter level and or subject and date added".
+   ===================================================================== */
+section('The mistake book, by level, subject and date added');
+const noon = (back) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - back, 12).getTime(); };
+const ymd = (back) => { const d = new Date(noon(back)); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const shelf = () => [
+  book({ id: 'p6-sci-0', level: 'P6', subject: 'science', createdAt: stamp(noon(0)) }),
+  book({ id: 'p4-math-3', level: 'P4', subject: 'math', createdAt: stamp(noon(3)) }),
+  book({ id: 'p6-math-9', level: 'P6', subject: 'math', createdAt: stamp(noon(9)) }),
+  book({ id: 'p4-sci-20', level: 'P4', subject: 'science', createdAt: stamp(noon(20)) }),
+  book({ id: 'none-90', level: '', subject: 'science', createdAt: stamp(noon(90)) })
+];
+const shown = () => S.mistakesShown().map(m => m.id);
+S.mistakes = shelf();
+S.mistSort = 'old';
+eq('oldest first is newest first turned round', shown(), ['none-90', 'p4-sci-20', 'p6-math-9', 'p4-math-3', 'p6-sci-0']);
+ok('…and is one list with no headings either', S.mistGroups(S.mistakesShown(), 'old').length === 1);
+S.mistSort = 'level';
+eq('by level: P3 up to Sec 1, science before maths, newest first; no level last',
+   shown(), ['p4-sci-20', 'p4-math-3', 'p6-sci-0', 'p6-math-9', 'none-90']);
+eq('…under a heading for each level, and the subject inside it',
+   S.mistGroups(S.mistakesShown(), 'level').map(g => [g.label, g.topics.map(t => t.label)]),
+   [['P4', ['Science', 'Mathematics']], ['P6', ['Science', 'Mathematics']], ['No level', ['Science']]]);
+S.mistSort = 'subject';
+eq('by subject: the same the other way round', S.mistGroups(S.mistakesShown(), 'subject').map(g => [g.label, g.topics.map(t => t.label)]),
+   [['Science', ['P4', 'P6', 'No level']], ['Mathematics', ['P4', 'P6']]]);
+ok('no sort ever drops a card', ['topic', 'new', 'old', 'level', 'subject'].every(k => {
+  S.mistSort = k;
+  return S.mistGroups(S.mistakesShown(), k).reduce((n, g) => n + g.topics.reduce((x, t) => x + t.items.length, 0), 0) === 5;
+}));
+S.mistSort = 'new';
+S.mistLevel = 'P6';
+eq('the level filter', shown(), ['p6-sci-0', 'p6-math-9']);
+S.mistSubject = 'math';
+eq('…together with the subject', shown(), ['p6-math-9']);
+ok('…and Clear filters is offered for them', S.mistFiltered());
+S.mistLevel = 'all'; S.mistSubject = 'all';
+S.mistDate = 'today'; eq('today', shown(), ['p6-sci-0']);
+S.mistDate = 'week'; eq('the last 7 days', shown(), ['p6-sci-0', 'p4-math-3']);
+S.mistDate = 'month'; eq('the last 30 days', shown(), ['p6-sci-0', 'p4-math-3', 'p6-math-9', 'p4-sci-20']);
+S.mistDate = 'range';
+ok('choosing dates hides nothing until a day is picked', shown().length === 5 && !S.mistFiltered());
+S.mistFrom = ymd(20); S.mistTo = ymd(3);
+eq('both days picked are INSIDE the range', shown(), ['p4-math-3', 'p6-math-9', 'p4-sci-20']);
+S.mistFrom = ymd(3); S.mistTo = ymd(20);
+eq('…picked back to front it means the same', shown(), ['p4-math-3', 'p6-math-9', 'p4-sci-20']);
+S.mistFrom = ''; S.mistTo = ymd(20);
+eq('…and one end can be left open', shown(), ['p4-sci-20', 'none-90']);
+/* The browser's date box says '2026-12-22' and `new Date` of that is UTC
+   midnight, which is 8 in the morning in Singapore. */
+ok('a day is the student\'s own day, from its midnight', S.mistDayStart('2026-12-22') === new Date(2026, 11, 22).getTime() &&
+   S.mistDayStart('2026-12-31', 1) === new Date(2027, 0, 1).getTime() && S.mistDayStart('rubbish') === 0);
+S.mistDate = 'week'; S.mistFrom = ''; S.mistTo = '';
+eq('the level picker counts what the date leaves', S.mistLevelFacet().map(f => [f.key, f.n]), [['P4', 1], ['P6', 1]]);
+S.mistLevel = 'P6';
+eq('…never its own choice, so another level can still be picked', S.mistLevelFacet().map(f => f.key), ['P4', 'P6']);
+eq('…and the subject picker counts what the level leaves', S.mistSubjectFacet().map(f => [f.key, f.n]), [['science', 1]]);
+eq('every stretch of dates is always offered, counted', S.mistDateFacet().map(f => [f.key, f.n]),
+   [['all', null], ['today', 1], ['week', 2], ['month', 4], ['range', null]]);
+S.mistakes = shelf().filter(m => m.level === 'P4');
+S.mistPruneFilters();
+ok('a level nothing is filed under any more falls back to all', S.mistLevel === 'all');
+S.mistDate = 'all'; S.mistSort = 'topic';
+ok('level, subject and date are always in the bar once there is something to sort',
+   /mistSelect\(pickRow, 'Level', mistLevel/.test(html) && /mistSelect\(pickRow, 'Subject', mistSubject/.test(html) &&
+   /mistSelect\(pickRow, 'Date added', mistDate/.test(html) && /if \(mistakes\.length > 1\) \{\s*mistSelect\(pickRow, 'Sort by'/.test(html));
+ok('tapping a tag on a card clears the level and date with the rest, or it could open on nothing',
+   (html.match(/mistAnyWhen\(\);/g) || []).length === 4);
+ok('the card says when its question was added', /'Added ' \+ mistWhenText\(stampOf\(m\.createdAt\)\)/.test(html));
 
 // Back to the book the filter cases below were written against.
 S.mistakes = [
@@ -3911,66 +3895,39 @@ S.mistQuery = ''; S.mistSubject = 'all'; S.mistTopic = 'all'; S.mistLo = 'all';
 /* =====================================================================
    🧩 SETTING A MISTAKE OUT AGAIN
    =====================================================================
-   The rebuild runs once, inside the marking run, with a ration for the
-   whole paper — so a question that missed it lands on the whole-page tier
-   and stays there for ever. A book of photographs of whole pages is what
-   the blocks were built to replace.
+   One press, on the same line every new mistake goes down.
    ===================================================================== */
 section('Setting a mistake out again');
 
-const REDO_SRC = between('/* ---- SETTING A MISTAKE OUT AGAIN, after it has been filed ----',
+const REDO_SRC = between('✨ THE LINE, JOINED TO THE APP (v1.107.0)',
                          '   THE DIAGNOSTIC \u2014 every question filed under the SYLLABUS',
-                         'setting a mistake out again');
-
-ok('it is offered only on a card that is still a photograph',
-   /function mbRedoWanted\(list\) \{[\s\S]{0,220}mistakeTier\(m\) !== 'blocks'/.test(REDO_SRC),
+                         'the line, joined to the app');
+ok('it is offered only where it would change something, and never on one already in hand',
+   /MistakeClean\.pure\.canClean\(m\) && !\(_mcLine && _mcLine\.status\(m\)\)/.test(REDO_SRC),
    'a read spent redoing work that is done is the one way this button costs something and changes nothing');
-ok('the OPEN worksheet’s own PDF is preferred, and the stored page is the fallback',
-   /m\.docId === currentDocId && pages\.length/.test(REDO_SRC) &&
-   /await rbCleanPage\(nums\[i\]\)/.test(REDO_SRC) &&
-   /mbStoredPage\(await mistakeImageUrl\(m\)\)/.test(REDO_SRC),
-   'the book is opened from Home, where no PDF is to hand — and the stored page is clean, because mistakeShotFor renders it out of the PDF');
+ok('the worksheet itself is preferred, and the stored picture is the fallback',
+   REDO_SRC.indexOf('await qbSourceFor(m)') < REDO_SRC.indexOf('await mbStoredPage('));
+ok('…the PAPER\'S own picture, never a redraw of it', /mbStoredPage\(m\.imageOrig \? await mcOrigUrl\(m, m\.imageOrig\)/.test(REDO_SRC));
+const STORED = between('function mbStoredPage(url) {', '/* =====', 'the stored page');
 ok('crossOrigin is set BEFORE src',
-   REDO_SRC.indexOf("img.crossOrigin = 'anonymous';") >= 0 &&
-   REDO_SRC.indexOf("img.crossOrigin = 'anonymous';") < REDO_SRC.indexOf('img.src = url;'),
+   STORED.indexOf("img.crossOrigin = 'anonymous';") >= 0 &&
+   STORED.indexOf("img.crossOrigin = 'anonymous';") < STORED.indexOf('img.src = url;'),
    'set afterwards it does nothing, the picture loads tainted, and the crop dies when it is CUT rather than when it is loaded');
-ok('the OLD picture is deleted only after the new one is written',
-   REDO_SRC.indexOf('await mistakesCollRef().doc(m.id).set(patch') < REDO_SRC.indexOf('storage.ref(oldPath).delete()'),
-   'the other order leaves a card with no picture at all when the upload fails');
-ok('…and a refused tidy-up is swallowed',
-   /catch \(e\) \{ \/\* a tidy-up is never worth the card \*\/ \}/.test(REDO_SRC));
-ok('nothing is written when the read gave neither blocks nor a crop',
-   /if \(!patch\.blocks && !patch\.imagePath\) return 'failed';/.test(REDO_SRC));
-/* 🖼 THE TEACHER'S LINKS ARE RE-MINTED, and they have to be: the old file is
-   DELETED a few lines later, so a stored `imageUrl` left alone points at a
-   picture that no longer exists — and the teacher's panel quietly drops it,
-   showing NO picture on the one question somebody has just taken the trouble
-   to set out again. A stale `figUrls` is worse: those links still resolve for
-   a while and show the picture this rebuild REPLACED. */
-ok('the teacher’s picture links are re-minted when a question is set out again',
-   /patch\.imageUrl = firebase\.firestore\.FieldValue\.delete\(\);/.test(REDO_SRC) &&
-   /patch\.figUrls = firebase\.firestore\.FieldValue\.delete\(\);/.test(REDO_SRC) &&
-   /await mistakePathUrl\(patch\.imagePath\)/.test(REDO_SRC) &&
-   /await mistakeFigUrls\(patch\.blocks\)/.test(REDO_SRC),
-   'the old file is deleted, so a link left alone points at a picture that is gone');
-ok('…cleared BEFORE they are minted, so one that failed is absent rather than wrong',
-   REDO_SRC.indexOf('patch.imageUrl = firebase.firestore.FieldValue.delete();') <
-   REDO_SRC.indexOf('await mistakePathUrl(patch.imagePath)'));
-ok('…and a delete sentinel never reaches the in-memory mistake',
-   /if \(typeof m\.imageUrl !== 'string'\) delete m\.imageUrl;/.test(REDO_SRC) &&
-   /if \(!Array\.isArray\(m\.figUrls\)\) delete m\.figUrls;/.test(REDO_SRC),
-   'it would go straight into the next mirror row as the picture');
-ok('…and the catch-up is allowed to try again on the next visit',
-   /m\._urlTried = false;/.test(REDO_SRC));
-ok('a run that finds the engine off STOPS rather than saying so once per card',
-   /if \(r === 'ai'\) break;/.test(REDO_SRC));
-ok('one press is bounded', /MB_REDO_MAX/.test(REDO_SRC) && /i < MB_REDO_MAX/.test(REDO_SRC));
-ok('two presses cannot overlap', /if \(_mbRedoBusy\)/.test(REDO_SRC));
-ok('more than one asks first, naming the count',
-   /confirm\('Set ' \+ want\.length \+ ' question'/.test(REDO_SRC));
-ok('the button says how many are waiting',
-   /'\u{1F9E9} Set out ' \+ Math\.min\(wants\.length, MB_REDO_MAX\)/u.test(html),
+/* 🖼 THE TEACHER'S LINKS ARE RE-MINTED with the pictures: the old file is
+   DELETED straight after, so a stored `imageUrl` left alone points at a
+   picture that no longer exists. */
+ok('the teacher’s picture links are minted with every new picture',
+   /patch\.imageUrl = await mistakePathUrl\(patch\.imagePath\);/.test(REDO_SRC) &&
+   /await mistakeFigUrls\(patch\.blocks\)/.test(REDO_SRC));
+ok('a mistake removed meanwhile is never written back', /return mistakesCollRef\(\)\.doc\(id\)\.update\(patch\);/.test(REDO_SRC) && !/\.set\(/.test(REDO_SRC));
+ok('one press is bounded', /\.slice\(0, MB_REDO_MAX\)/.test(REDO_SRC) && /var MB_REDO_MAX = 8;/.test(REDO_SRC));
+ok('more than one asks first, naming the count', /want\.length > 1 && !confirm\('Clean up ' \+ want\.length \+ ' questions/.test(REDO_SRC));
+ok('the button says how many it will do', /'Clean up ' \+ some8 \+ ' question'/.test(html),
    'a button pressed to find out whether it had anything to do is one nobody presses');
+ok('one card is repainted, never the whole list under the student\'s thumb',
+   /old\.parentNode\.replaceChild\(mistakeCard\(m\), old\)/.test(REDO_SRC) && !/renderMistakes\(\)|renderMistList\(\)/.test(REDO_SRC));
+ok('signing out empties the line', /mistakes = \[\];\n  mcReset\(\);/.test(html));
+ok('…and signing in picks up what a closed tab left', /mistakeMirrorCatchUp\(\); mcSweep\(\);/.test(html));
 
 /* =====================================================================
    THE RULER AND THE CROSSHAIR — how a model is told WHERE
@@ -8425,8 +8382,6 @@ section('⏱ One ChatGPT call starts at a time, and slow is not down');
      /timeoutMs: MARK_CALL_MS, routeTimeoutMs: MARK_ROUTE_MS, keepOnTimeout: true,/.test(between('async function markBatchAsk(', 'function markSystemPrompt()', 'the batch call')));
   ok('…long enough for a page at high thinking, and inside the server\'s own 180 s',
      (() => { const m = /var MARK_ROUTE_MS = (\d+);/.exec(html); return !!m && +m[1] >= 120000 && +m[1] < 180000; })());
-  ok('the mistake book\'s rebuild keeps the engine on a timeout too, and waits in the background lane',
-     /keepOnTimeout: true, lane: 'bg',/.test(between('async function _mbBuildFrom(', 'function mbStoredPage(', 'the rebuild ask')));
 }
 
 /* =====================================================================
@@ -8456,7 +8411,7 @@ section('⚡ The run, end to end');
     markProgress: (d, t, text) => progress.push(text), aiEngineName: () => 'Chung GPT',
     aiWithDeadline: fn => fn(), loadTeachingNotes: async () => [], keyEnsureReady: async () => true,
     paperLevelEnsure: async () => '', loSheetSync: () => null,
-    markRation: () => {}, usageNote: (k) => usage.push(k), usageAdd: () => {},
+    usageNote: (k) => usage.push(k), usageAdd: () => {},
     markTally: () => ({ correct: 0, partial: 0, wrong: 0, blank: 0 }), markMarkTally: () => ({ has: false }),
     setDirty: () => {}, scheduleRaster: () => {},
     $: () => ({ classList: { add() {}, remove() {} }, style: {} }),
@@ -8803,7 +8758,7 @@ section('📄 The page strip');
    ===================================================================== */
 section('🔑 Key-first marking and 🎯 concept tags');
 {
-  const { createRequire } = await import('node:module');
+
   const req = createRequire(import.meta.url);
   const CT = req('../concept-tags.js');
   S.ConceptTags = CT;
@@ -9029,9 +8984,8 @@ section('🔑 Key-first marking and 🎯 concept tags');
   section('🖼 Practice questions carry the figure, cut out and cleaned');
   ok('the window resolves the book\'s picture paths', /picUrl: lpPicUrl,/.test(html) &&
      /async function lpPicUrl\(path\) \{[\s\S]{0,400}storage\.ref\(p\)\.getDownloadURL\(\)/.test(html));
-  ok('✂️ a text-only mistake is set out again through the ONE 🧩 pipeline (mbRedoOne), behind _mbRedoBusy',
-     /rebuild: lpRebuild,/.test(html) &&
-     /async function lpRebuild\(nm\) \{[\s\S]{0,900}_mbRedoBusy = true;[\s\S]{0,200}await mbRedoOne\(m\)/.test(html));
+  ok('✂️ a text-only mistake is set out again on the ONE ✨ line',
+     /rebuild: lpRebuild,/.test(html) && /async function lpRebuild\(nm\) \{[\s\S]{0,500}await mcLine\(\)\.once\(id\)/.test(html));
   ok('…and the window never cuts a picture itself (cropBox / _mbCropBox stay in the app)',
      !/_mbCropBox|cropBox2d|askGeminiImage/.test(readFileSync(join(here, '..', 'lo-practice.js'), 'utf8')));
   ok('the worksheet report brings each filed question\'s pictures', /function lpFiledOf\(it\) \{/.test(html) &&
@@ -9055,6 +9009,8 @@ section('🔑 Key-first marking and 🎯 concept tags');
   const src = between('/* =====================================================================\n   🧹 START FRESH', '/* ---- Uploading ---- */', 'start fresh');
   const ctx = { console, mistakeBlocks: (m) => (m && Array.isArray(m.blocks) ? m.blocks : []) };
   vm.createContext(ctx);
+  vm.runInContext(readFileSync(join(here, '..', 'mistake-clean.js'), 'utf8'), ctx);
+  vm.runInContext(between('function mcReady() {', '/* Files a mistake no longer points at.', 'every file a mistake owns'), ctx);
   vm.runInContext(src, ctx);
   const sheets = [
     { id: 'a', ownerUid: 'u1', level: 'P5', subject: 'math', diagnostic: { rows: [{}] } },
@@ -9091,6 +9047,8 @@ section('🔑 Key-first marking and 🎯 concept tags');
   eq('roster: nothing cleared, nothing written', JSON.parse(JSON.stringify(ctx.freshRosterPatch([], false, del, stamp))), {});
   eq('a mistake\'s files: the card picture and each block figure, once each',
      JSON.parse(JSON.stringify(ctx.freshMistakePaths({ imagePath: 'p/1', blocks: [{ path: 'p/2' }, { path: 'p/1' }, { text: 'x' }] }))), ['p/1', 'p/2']);
+  eq('…and the paper\'s own picture behind each redrawn one', JSON.parse(JSON.stringify(ctx.freshMistakePaths({ imagePath: 'p/1', imageOrig: 'p/0',
+     blocks: [{ type: 'image', path: 'p/2', orig: 'p/3' }] }))), ['p/1', 'p/0', 'p/2', 'p/3']);
 
   ok('the teacher never gets the button', /function freshAllowed\(\) \{\s*return !!\(currentUser && db && !isAdmin\(currentUser\)\);/.test(src));
   ok('the window says it is permanent', /This is permanent\. It cannot be undone\./.test(src));

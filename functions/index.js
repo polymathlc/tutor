@@ -27,6 +27,7 @@ const { createConsultService, createConsultRepository } = require('./consult-ser
 const { createPaperService } = require('./paper-fetch-service');
 const { createAskService, createAskRepository, createAskProvider } = require('./ask-service');
 const { createSummaryService, createSummaryRepository } = require('./lesson-summary-service');
+const { createCleanService, createCleanRepository, createCleanProvider } = require('./mistake-clean-service');
 
 initializeApp();
 const openaiKey = defineSecret('OPENAI_API_KEY');
@@ -84,6 +85,19 @@ exports.studyBuddyAsk = onRequest({
   region: 'us-central1', secrets: [openaiKey], timeoutSeconds: 240,
   maxInstances: 5, concurrency: 40, memory: '512MiB', invoker: 'public'
 }, askService.handler);
+
+// ✨ Every mistake through Rapid add Plus's steps: the page read on GPT-6.3 Astra
+// (Gemini, then Kimi, behind it), the crop looked at again, the redraw checked
+// against the paper. The prompts, the models and the allowance are the server's.
+const cleanService = createCleanService({
+  auth: getAuth(), appCheck: getAppCheck(), repository: createCleanRepository(getFirestore()),
+  run: createCleanProvider({ openaiKey: () => openaiKey.value(), geminiKey: () => geminiKey.value(), kimiKey: () => kimiKey.value(), report: code => logger.warn(code) }),
+  report: code => logger.warn(code)
+});
+exports.studyBuddyMistake = onRequest({
+  region: 'us-central1', secrets: [openaiKey, geminiKey, kimiKey], timeoutSeconds: 240,
+  maxInstances: 5, concurrency: 20, memory: '512MiB', invoker: 'public'
+}, cleanService.handler);
 
 const centreService = createCentreService({
   auth: getAuth(), appCheck: getAppCheck(), repository: createCentreRepository(getFirestore(), getAuth()),

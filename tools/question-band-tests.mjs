@@ -158,12 +158,11 @@ test('the ink box finds the drawing and ignores a speck', () => {
 test('the app uses it: filing, setting out again, and the old pictures', () => {
   assert.ok(html.includes('<script src="question-band.js?v=' + html.match(/var APP_VERSION = 'v([0-9.]+)';/)[1] + '"></script>'));
   assert.match(html, /band = await qbandCrop\(qbOpenSource, it\)/, 'filing cuts by the number first');
-  assert.match(html, /mbRebuild\(it, ref\.id, context, \{ noQcrop: !!band \}\)/, 'and then asks no model to cut or redraw it');
+  assert.match(html, /band = await qbandCrop\(where\.src, m\)/, 'and the clean-up line cuts the same way');
   assert.match(html, /var patch = \{ cropV: QB_V \};/, 'a new mistake is never cut again');
-  assert.match(html, /if \(where && where\.src\) crop = await qbandCrop\(where\.src, m\);/, '🧩 set out again uses it too');
   assert.match(html, /if \(typeof qbQueue === 'function'\) qbQueue\(ids, true\);/, 'a practice session queues its own questions first');
   assert.match(html, /if \(view === 'mistake' && typeof qbSweep === 'function'\) qbSweep\(\);/, 'the book cuts a few old ones');
-  assert.match(html, /if \(\(Number\(m\.cropV\) \|\| 0\) >= QB_V\) return false;/);
+  assert.match(html, /if \(\(Number\(m\.cropV\) \|\| 0\) >= QB_V \|\| m\.imageOrig \|\| \(mcReady\(\) && MistakeClean\.pure\.wants\(m\)\)\) return false;/, 'never under the clean-up line');
   assert.match(html, /if \(tier !== 'question' && tier !== 'page'\) return false;/, 'blocks are left alone');
   // The old picture goes only after the new one is written.
   const recrop = html.slice(html.indexOf('async function qbRecrop('), html.indexOf('var _qbShowTimer'));
@@ -177,6 +176,7 @@ test('no model, network or Firestore inside question-band.js', () => {
 });
 
 test('the build prompt tells the model where a question starts and stops', () => {
-  assert.match(html, /never takes in the end of the previous ' \+\s*\n\s*'question/);
-  assert.match(html, /Questions 10 to 14 ' \+\s*\n\s*'carry 2 marks each/);
+  const { READ_SYSTEM } = require('../functions/mistake-clean-service.js');
+  assert.match(READ_SYSTEM, /never takes in the end of the previous question/);
+  assert.match(READ_SYSTEM, /Questions 10 to 14 carry 2 marks each/);
 });
