@@ -47,3 +47,20 @@ test('which copy of a set paper is opened', () => {
   assert.equal(k.copyToOpen([blank('late', 9), blank('first', 5)]).id, 'first', 'both devices choose the one made first');
   assert.equal(k.copyToOpen([blank('b', 1), worked('w', 5), worked('w2', 8)]).id, 'w2', 'work before a blank, the newest of it');
 });
+
+test('what this device saved is joined to an older version\u2019s body only when that one had not seen it', () => {
+  let now = 1e9; const kept = new Map(), store = { get length() { return kept.size; }, key: i => [...kept.keys()][i] ?? null, getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: k => kept.delete(k) };
+  const k = vm.createContext({ JSON, Math, Object, Array, Number, String, parseInt, Date: class extends Date { static now() { return now; } }, localStorage: store, currentUser: { uid: 'u' }, worksheets: [{ id: 'w', createdAt: 5 }] });
+  vm.runInContext(between('function bodyParse(', 'async function readBody(') + between('function textHash(', 'function syncMake(') + between('function syncHashes(', 'function syncSeen(') + between('function stampOf(', '/* THE CLASS READS THIS FILE') + between("var LANDED_PRE =", '/* ---- Papers left before'), k);
+  const body = (...a) => ({ annotations: a.map(x => typeof x === 'string' ? { id: x } : x), hints: [] }), save = (was, is) => k.landedKeep({ id: 'w', uid: 'u', payload: {}, opened: 100, base: { json: JSON.stringify(body(...was)) }, body: JSON.stringify(body(...is)) });
+  const join = (theirs, opened) => !!k.landedToJoin('w', body(...theirs), { body: 'x', createdAt: 5, lastOpenedAt: opened });
+  save(['old'], ['old', 'a', 'b']);
+  assert.equal(join(['old', 'pad'], 100), true, 'open over there since before: ours is missing, not rubbed out');
+  assert.equal(join(['old', 'a'], 100), true, 'it saw the first stroke and not the second');
+  assert.equal(join(['old', 'a', 'pad'], 9e6), false, 'opened after our save: b was rubbed out there');
+  assert.equal(join(['old', 'a', 'pad'], 100), false, 'and that is settled');
+  save(['old'], ['old', 'a', 'b']);
+  assert.equal(join(['old', 'pad'], 9e6), true, 'opened later by a third device, and this body holds nothing of ours');
+  k.landedReopened('w', k.landedRead('w')); assert.equal(join(['old', 'a'], now + 900), true, 'the later opening was our own');
+  assert.equal(join(['old', 'a'], now + 9e5), false, '\u2026and this one was not');
+});

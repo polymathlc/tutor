@@ -5,7 +5,8 @@ Guidance for Claude when working in this repo.
 ## 🧪 WHAT THE SECOND ROUND OF TESTING CHANGED (v1.109.0)
 
 - **Saving**: every request has its own timer and abort, set above the Firebase scripts (Safari ignores `xhr.timeout`).
-  The bookcase changes in a transaction (`shelfJoin`). `landedKeep` joins back work a device still on v1.107 wrote over;
+  The bookcase changes in a transaction (`shelfJoin`). `landedKeep` joins back work a device still on v1.107 wrote over
+  (not when that device had opened the paper after our last save: what is missing then was rubbed out);
   remove it once nobody is on v1.107. `navSync` makes the browser's Back do what ← does. `pageTidy` and `pdfRetire` give
   memory back. Records are deleted before their files.
 - **PDFs are opened with `pdfOpen`** (it gives pdf.js its character maps, or Chinese PDFs show nothing) and checked with
