@@ -3348,17 +3348,19 @@ ok('asking for a new hint takes it off BEFORE the new one is built',
    html.indexOf('hints.push(h);', html.indexOf('async function askHintAt')),
    'a finger on the last question while "Thinking…" is up points at the wrong thing');
 ok('and a new spoken question takes it off too',
-   /liveStatus\('Thinking…'\);[\s\S]{0,400}?tutorMarksClear\(\);/.test(html));
+   (html.match(/liveStatus\('Thinking…'\);[\s\S]{0,500}?liveMarksTurn\((?:question|askedQuestion)\);/g) || []).length === 2 &&
+   /function liveMarksTurn\(question\) \{[\s\S]{0,900}?tutorMarksClear\(keep\);\n\}/.test(html),
+   'the working alone may stay, while the child is asking about that very question');
 /* ONE clear for BOTH marks, and every one of those five call sites reaches it.
    Two clear functions with five call sites each is ten chances to forget one,
    and what is forgotten is silent. */
 ok('…and that ONE clear takes the finger, working and verified focus down',
-   /function tutorMarksClear\(\) \{\n\s*tutorMarksFrom = '';\n\s*tutorPointClear\(\);\n\s*tutorWorkClear\(\);\n\s*tutorFocusClear\(\);\n\}/.test(html),
+   /function tutorMarksClear\(keepWork\) \{\n\s*if \(!keepWork\) tutorMarksFrom = '';\n\s*tutorPointClear\(\);\n\s*if \(!keepWork\) tutorWorkClear\(\);[^\n]*\n\s*tutorFocusClear\(\);\n\}/.test(html),
    'a note about a step, left standing beside a question nobody is on any more');
-ok('…and nothing but that one function calls either half',
+ok('…and nothing but that one function calls either half, bar the ✕ on the working',
    (html.match(/tutorPointClear\(\)/g) || []).length === 2 &&
-   (html.match(/tutorWorkClear\(\)/g) || []).length === 2,
-   'one declaration and exactly one caller each — the shared clear');
+   (html.match(/tutorWorkClear\(\)/g) || []).length === 3 && /mthPad\.waiting = null; tutorWorkClear\(\); \}/.test(html),
+   'one declaration and one caller each — the shared clear — and the button that puts the note away');
 
 /* THE TWO PRODUCERS. A hint carries its gesture in the JSON it already asks
    for; the live tutor opens its spoken reply with a marker. Both are told
@@ -4143,7 +4145,7 @@ ok('…while the top rung may finish the sum',
 ok('an empty block is nothing at all', wkJoin([], true) === '' && wkJoin(null, true) === '');
 ok('blank rows are dropped rather than drawn',
    wkJoin(['3 units = 12', '   ', '1 unit = ?'], false) === '3 units = 12 | 1 unit = ?');
-ok('a line longer than the cap is cut to it',
+ok('a line longer than the cap, with nowhere to break it, is cut to it',
    S.tutorWorkLines(['x'.repeat(200) + ' ?'], true)[0].length === S.WORK_CHARS_MAX);
 const wkMany = S.tutorWorkLines(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h ?'], false);
 ok('past the line cap the FIRST rows and the LAST one are kept',
@@ -4201,19 +4203,39 @@ section('The tutor\'s working, one step at a time');
 ok('the note is drawn smaller than it was',
    S.WORK_SIZE < 0.032 && S.WORK_LEAD < 1.5 && S.WORK_PAD < 0.7,
    'the text height, the line step and the padding all came down');
-ok('…and holds fewer, shorter lines',
-   S.WORK_LINES_MAX < 6 && S.WORK_CHARS_MAX < 44,
+ok('…and holds fewer lines, none of them a sentence',
+   S.WORK_LINES_MAX < 6 && S.WORK_CHARS_MAX <= 44,       // 34 cut "125 + 125 + 125 + 125 + 1250" through its last number
    'four short steps is a margin note; six long ones is the whole solution');
 ok('…and can never run across the page',
    S.WORK_MAX_W <= 0.6 && /Math\.min\(W \* WORK_MAX_W,/.test(WORK_SRC),
    'a generous character width and a long line between them drew a note nearly the width of the paper');
-/* THE CAP IS A GUARD, NOT A SQUEEZE: a full-length line at the shipped size
-   has to come out INSIDE it, or every note in the app is clipped. */
-const wkWidest = S.tutorWorkGeom(
-  S.tutorWorkMake({ at: [100, 20], lines: ['x'.repeat(S.WORK_CHARS_MAX - 2) + ' ?'] }, 1, true), 1000, 1400);
-ok('…and a full-length line still fits inside that cap',
-   wkWidest.w < 1000 * S.WORK_MAX_W - 0.001,
-   'the cap must bite only on a page narrower than these worksheets, or every note clips: ' + wkWidest.w);
+/* THE CAP IS A GUARD, NOT A SQUEEZE: a line as long as the tutor is asked for
+   (34) comes out INSIDE it at the full size. A longer one is written smaller, so
+   that it fits its box: nothing is ever clipped. */
+const wkWide = n => S.tutorWorkGeom(S.tutorWorkMake({ at: [100, 20], lines: ['x'.repeat(n - 2) + ' ?'] }, 1, true), 1000, 1400);
+const wkWidest = wkWide(34), wkLongest = wkWide(S.WORK_CHARS_MAX);
+ok('…and a line of the length that is asked for fits inside that cap at the full size',
+   wkWidest.w < 1000 * S.WORK_MAX_W - 0.001 && wkWidest.size === 1000 * S.WORK_SIZE, wkWidest.w);
+ok('…and a longer one is written smaller, never out of its box',
+   wkLongest.w <= 1000 * S.WORK_MAX_W + 0.001 && wkLongest.size < wkWidest.size && wkLongest.size > wkWidest.size * 0.75 &&
+   S.WORK_CHARS_MAX * wkLongest.size * S.WORK_CHAR_W + wkLongest.pad * 2 <= wkLongest.w + 0.001, JSON.stringify(wkLongest));
+ok('a line that must be cut is cut between numbers, and says so',
+   S.tutorWorkFit('Total = 125 + 125 + 125 + 125 + 1250') === 'Total = 125 + 125 + 125 + 125 + 1250' &&
+   S.tutorWorkFit('Total cost of the pens = 1250 + 1250 + 12500 + 125') === 'Total cost of the pens = 1250 + 1250 +…' &&
+   S.tutorWorkFit('Total cost of all pens = 1250 + 1250 + 1250 + 12') === 'Total cost of all pens = 1250 + 1250 + 1250…',
+   [S.tutorWorkFit('Total cost of the pens = 1250 + 1250 + 12500 + 125'), S.tutorWorkFit('Total cost of all pens = 1250 + 1250 + 1250 + 12')].join(' | '));
+
+/* THE NOTE IS KEPT OFF THE PRINT AND THE INK, and beside its own question. */
+const wkNote = { at: { x: 100, y: 200 }, lines: ['3 units = 12', '1 unit = 12 ÷ 3', '5 units = ?'] };
+const wkWas = S.tutorWorkGeom(wkNote, 600, 850), wkHits = (g, b) => b.x2 > g.x && b.x < g.x + g.w && b.y2 > g.y && b.y < g.y + g.h;
+const wkLine = { x: 40, y: wkWas.y + 10, x2: 560, y2: wkWas.y + 24 };
+ok('a note with nothing under it stays where it was asked for', S.tutorWorkSpot(wkNote, 600, 850, [{ x: 40, y: 10, x2: 560, y2: 30 }]) === null);
+const wkMoved = S.tutorWorkGeom({ ...wkNote, spot: S.tutorWorkSpot(wkNote, 600, 850, [wkLine]) }, 600, 850);
+ok('a note over a printed line slides just clear of it', !wkHits(wkMoved, wkLine) && Math.hypot(wkMoved.x - wkWas.x, wkMoved.y - wkWas.y) <= 120, JSON.stringify(wkMoved));
+ok('…and it is the WHOLE note that is clear, not only the lines showing yet',
+   !wkHits(S.tutorWorkGeom({ ...wkNote, step: 3, spot: S.tutorWorkSpot(wkNote, 600, 850, [{ x: 40, y: wkWas.y + wkWas.h - 6, x2: 560, y2: wkWas.y + wkWas.h + 6 }]) }, 600, 850),
+     { x: 40, y: wkWas.y + wkWas.h - 6, x2: 560, y2: wkWas.y + wkWas.h + 6 }));
+ok('a page with no clear place keeps it where it was asked for', S.tutorWorkSpot(wkNote, 600, 850, [{ x: 0, y: 0, x2: 600, y2: 850 }]) === null);
 /* AND IT REALLY IS SMALLER ON THE PAGE, measured rather than asserted. */
 const wkNow = S.tutorWorkGeom(
   S.tutorWorkMake({ at: [100, 100], lines: ['3 units = 12', '1 unit = 12 ÷ 3', '5 units = ?'] }, 1, true), 1000, 1400);

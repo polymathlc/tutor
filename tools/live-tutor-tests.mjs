@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import { createRequire } from 'node:module';
 import test from 'node:test';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -1500,7 +1501,8 @@ test('a working marker raises a note, and not one character of it is spoken', as
   const notes = h.calls.works.filter(Boolean);
   assert.equal(notes.length, 1, 'one marker is one note');
   assert.equal(JSON.stringify({ page: notes[0].page, at: notes[0].at, lines: notes[0].lines }),
-    JSON.stringify({ page: 2, at: [560, 120], lines: ['3 units = 12', '1 unit = ?'] }));
+    JSON.stringify({ page: 1, at: [560, 120], lines: ['3 units = 12', '1 unit = ?'] }),
+    'only page 1 was sent, so page 1 is what it measured, whatever number it read off the paper');
   await s.end('[[work p2 560,120 | 3 units = 12 | 1 unit = ? ]] Look at what three units is worth. What do you get?');
   await job;
   assert.equal(comments(channel).map(e => e.content).join(' '),
@@ -3163,4 +3165,85 @@ test('a question finished after the tutor was asked is still answered', async ()
   assert.equal(rescue().length, 0);
   h.c.stopLiveTutor(); await flush();
   assert.equal(h.calls.timers.size, 0);
+});
+
+/* 📺 The question that is waiting, in a room where other people are talking. */
+async function noisy() {
+  const jobs = [], h = await connected({ ai: () => { const d = deferred(); jobs.push(d); return d.promise; } }), t = h.c.liveTutor, ch = t.channel;
+  let clock = Date.now(); h.c.Date = class extends Date { constructor(...a) { super(...(a.length ? a : [clock])); } static now() { return clock; } };
+  const fire = () => { const [id, r] = [...h.calls.timers].find(([id]) => id === t.rescue) || []; assert.ok(r, 'a second look is on its way'); h.calls.timers.delete(id); clock += r.ms; r.fn(); };
+  return { h, t, ch, jobs, fire, later: ms => { clock += ms; }, asked: () => h.calls.ai.at(-1).prompt };
+}
+test('one stray sentence never takes the place of the question', async () => {
+  const r = await noisy();
+  say(r.ch, 'How do I start question one', 10, 900); delegate(r.ch, 'q'); await flush();
+  r.later(1500); say(r.ch, ' dinner is nearly ready', 2600, 3300); await flush();
+  assert.equal(r.h.calls.ai[0].config.signal.aborted, true, 'they may have been putting themselves right');
+  r.fire(); await flush();
+  assert.match(r.asked(), /THE REQUEST TO ANSWER: How do I start question one$/m);
+  assert.match(r.asked(), /perhaps said by somebody else[^\n]*dinner is nearly ready/);
+  r.h.c.stopLiveTutor(); await flush();
+});
+test('a correction after a pause is still the question', async () => {
+  const r = await noisy(); r.h.c.window.FastTutorIntents = createRequire(import.meta.url)('../functions/fast-tutor-intents.js');
+  say(r.ch, 'How do I start question one', 10, 900); delegate(r.ch, 'q'); await flush();
+  r.later(1500); for (const [i, w] of [' no', ' I', ' mean', ' question', ' three'].entries()) say(r.ch, w, 2600 + i * 200, 2700 + i * 200);
+  assert.match(r.t.ask.text, /^ no I mean question three$/); r.fire(); await flush();
+  assert.doesNotMatch(r.asked(), /THE REQUEST TO ANSWER/); r.h.c.stopLiveTutor(); await flush();
+});
+test('with a television on, the question is answered after a few seconds, whole, and the card says why it waits', async () => {
+  const r = await noisy(); let at = 1000;
+  say(r.ch, 'Is my working right', 10, 900); delegate(r.ch, 'q'); await flush();
+  for (let i = 0; i < 4; i++) { r.later(1300); at += 1300; say(r.ch, ' and now the weather ' + i, at, at + 400); await flush(); }
+  assert.match(r.h.element('liveStatus').textContent, /other voices/);
+  assert.equal(r.h.calls.ai.length, 1, 'nothing is paid for again while they go on talking'); r.fire(); await flush();
+  assert.equal(r.h.calls.ai.length, 2);
+  r.later(500); say(r.ch, ' in the east', at + 1300, at + 1700); await flush();
+  assert.equal(r.h.calls.ai[1].config.signal.aborted, false, 'the room no longer stops it');
+  assert.match(r.asked(), /THE REQUEST TO ANSWER: Is my working right/);
+  r.jobs[1].resolve('Look at the second line again.'); await flush();
+  assert.deepEqual(comments(r.ch).map(c => c.content), ['Look at the second line again.']);
+  assert.equal(r.t.ask, null); r.h.c.stopLiveTutor(); await flush();
+});
+test('…but a new request always takes its place at once', async () => {
+  const r = await noisy();
+  say(r.ch, 'Is my working right', 10, 900); delegate(r.ch, 'a'); await flush(); r.later(7000);
+  say(r.ch, ' what about question four', 9000, 9800); delegate(r.ch, 'b'); await flush();
+  assert.equal(r.h.calls.ai[0].config.signal.aborted, true); assert.match(r.asked(), /question four/);
+  r.jobs[1].resolve('Read question four again.'); await flush(); assert.equal(comments(r.ch).at(-1).delegation_id, 'b');
+  r.h.c.stopLiveTutor(); await flush();
+});
+
+/* 👀 What is on the screen beside the page. */
+test('the tutor is told what is in the boxes and in its own note, and never a missing word', async () => {
+  const h = harness(), c = h.c, boxes = o => Object.assign(c.mthPad, { open: false, epoch: 1 }, o);
+  assert.equal(c.liveScreenNow(), ''); assert.equal(c.liveScreenTyped(), '');
+  boxes({ open: true, mode: 'work', ask: 'What is 72 ÷ 3?', steps: [{ text: '72 ÷ 3 = 23', verdict: 'close' }], typed: '3 × 24' });
+  assert.match(c.liveScreenNow(), /asks the student: "What is 72 ÷ 3\?"[\s\S]*1\. "72 ÷ 3 = 23" \(close\)[\s\S]*not checked yet: "3 × 24"/);
+  const typed = c.liveScreenTyped(); c.mthPad.ask = 'Another reply'; assert.equal(c.liveScreenTyped(), typed, 'the tutor\'s own words do not make it a new page');
+  assert.equal(c.liveAsksOfScreen('Is what I typed in the box right'), true); assert.equal(c.liveAsksOfScreen('Give me another hint'), false);
+  boxes({}); Object.assign(c.kwQuiz, { open: true, epoch: 1, solved: false, revealed: false, typed: { 1: 'melts' }, marks: { 1: 'wrong' },
+    quiz: { concept: 'x', sentence: 'The puddle dries because water [1] into vapour.', blanks: [{ n: 1, answer: 'evaporates', alt: ['evaporate'], clue: 'It gains heat.' }] } });
+  for (const how of ['open', 'revealed', 'solved']) { if (how !== 'open') c.kwQuiz[how] = true; assert.match(c.liveScreenNow(), /water ____ \(blank 1\) into vapour[\s\S]*blank 1 "melts" \(wrong\)/); assert.doesNotMatch(c.liveScreenNow(), /evaporate/, how); }
+});
+test('the steps of one question are never shown or judged under another', async () => {
+  const h = maths({ ai: async () => 'What would you do with the beads?' }); h.c.window.FastTutorIntents = { questionNumber: t => (/question (\d+)/.exec(t) || [])[1] || '' };
+  await h.c.startLiveTutor(); const ch = h.c.liveTutor.channel; ch.open(); ch.receive({ type: 'session.started' });
+  say(ch, 'How do I start question 1', 10, 500); await h.c.runLiveDelegation('a', h.c.liveTutor.generation);
+  h.c.mthPad.steps = [{ text: '72 ÷ 3', verdict: 'right' }];
+  say(ch, ' and then for question 1', 3000, 3500); h.c.mthPad.lastLiveAt = 0; await h.c.runLiveDelegation('b', h.c.liveTutor.generation); assert.equal(h.c.mthPad.steps.length, 1);
+  h.c.mthPad.typed = '96 ÷'; say(ch, ' now help me with question 2', 6000, 6500); await h.c.runLiveDelegation('c', h.c.liveTutor.generation);
+  assert.equal(h.c.mthPad.steps.length, 0, 'and it does not wait for the gap between two boxes'); assert.equal(h.c.mthPad.about, '2'); assert.equal(h.c.mthPad.typed, '96 ÷', 'a line they have begun is theirs');
+  h.c.stopLiveTutor();
+});
+
+/* 🪑 Nobody there. */
+test('a lesson nobody is in asks, then ends and says why; a child who touches the page is never cut off', async () => {
+  const h = await connected(), t = h.c.liveTutor, tick = h.calls.timers.get(t.tick).fn, min = 60000, ago = m => { t.activeAt = Date.now() - m * min; };
+  ago(7.9); tick(); assert.equal(comments(t.channel).length, 0);
+  ago(8.1); tick(); tick(); assert.equal(comments(t.channel).length, 1); assert.match(comments(t.channel)[0].content, /still there/); assert.equal(h.element('liveIdle').hidden, false);
+  h.c.liveSeen(); assert.equal(h.element('liveIdle').hidden, true); t.idleAt = 0; tick(); assert.equal(t.phase, 'live');
+  ago(8.1); tick(); say(t.channel, 'yes', 10, 90); assert.equal(t.idleAt, 0, 'a word is enough');
+  ago(8.1); tick(); t.idleAt -= 2.1 * min; tick(); assert.notEqual(t.phase, 'live'); await flush(); t.channel?.receive({ type: 'session.closed' }); await flush();
+  assert.match(t.message, /quiet for ten minutes/); assert.equal(h.element('liveIdle').hidden, true);
 });
