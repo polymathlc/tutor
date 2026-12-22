@@ -12,15 +12,15 @@
 <link rel="stylesheet" href="consult.css?v=1.65.0">
 <link rel="stylesheet" href="office-pass.css?v=1.96.0">
 <link rel="stylesheet" href="consult-answer.css?v=1.69.0">
-<link rel="stylesheet" href="lo-marks.css?v=1.106.1">
-<link rel="stylesheet" href="lo-practice.css?v=1.106.1">
-<link rel="stylesheet" href="cer-mcq.css?v=1.106.1">
-<link rel="stylesheet" href="model-studio.css?v=1.106.1">
-<link rel="stylesheet" href="lo-tracker.css?v=1.106.1">
-<link rel="stylesheet" href="practice-draw.css?v=1.106.1">
-<link rel="stylesheet" href="practice-size.css?v=1.106.1">
-<link rel="stylesheet" href="lesson-summary.css?v=1.106.1">
-<link rel="stylesheet" href="whiteboard.css?v=1.106.1">
+<link rel="stylesheet" href="lo-marks.css?v=1.106.2">
+<link rel="stylesheet" href="lo-practice.css?v=1.106.2">
+<link rel="stylesheet" href="cer-mcq.css?v=1.106.2">
+<link rel="stylesheet" href="model-studio.css?v=1.106.2">
+<link rel="stylesheet" href="lo-tracker.css?v=1.106.2">
+<link rel="stylesheet" href="practice-draw.css?v=1.106.2">
+<link rel="stylesheet" href="practice-size.css?v=1.106.2">
+<link rel="stylesheet" href="lesson-summary.css?v=1.106.2">
+<link rel="stylesheet" href="whiteboard.css?v=1.106.2">
 <!-- 📲 Installable app (Polymath install kit v2.0.0): manifest + icons make "Install" / "Add to Home Screen"
      work on PC, Android and iPhone/iPad. pwa-install.js registers sw.js and drives every [data-pwa-install] control.
      The tab and home-screen icons are local files in assets/app-icons/ (since v1.71.0), not the Dropbox
@@ -893,11 +893,14 @@
     border: 2px solid currentColor; background: #fff;
   }
   .markPin b { font-size: 1.15em; line-height: 1; }
-  .markPin span { font-size: 0.78em; font-weight: 700; opacity: .95; }
+  /* NOTHING IN HERE MAY HAVE ITS OWN LAYER (opacity, filter, transform): Safari
+     paints one inside an SVG foreignObject somewhere else on the page, so the
+     score stood beside another question. */
+  .markPin span { font-size: 0.78em; font-weight: 700; }
   .markPin.ok   { color: var(--v-ok);   background: var(--v-ok-bg); }
   .markPin.half { color: var(--v-half); background: var(--v-half-bg); }
   .markPin.no   { color: var(--v-no);   background: var(--v-no-bg); }
-  .markPin:hover { filter: brightness(0.97); }
+  .markPin:hover { box-shadow: 0 1px 6px rgba(0,0,0,.34); }
 
   /* ---------- 👉 The tutor's finger ----------
      What the tutor is pointing at while it teaches. `pointer-events: none`
@@ -2763,7 +2766,7 @@
 <link rel="stylesheet" href="adventure.css?v=1.54.0">
 <link rel="stylesheet" href="adventure-shell.css?v=1.54.0">
 <!-- The quiet look (v1.106.0). Always the LAST stylesheet: the owner's preview puts its own in just before it. -->
-<link rel="stylesheet" id="premiumStyle" href="premium.css?v=1.106.1">
+<link rel="stylesheet" id="premiumStyle" href="premium.css?v=1.106.2">
 </head>
 <body class="adventure-enabled">
 
@@ -3994,18 +3997,18 @@
 <script src="centre-admin.js?v=1.58.0"></script>
 <script src="office-pass.js?v=1.96.0"></script>
 <script src="functions/learner-guidance.js?v=1.59.0"></script>
-<script src="concept-tags.js?v=1.106.1"></script>
-<script src="teacher-voice.js?v=1.106.1"></script>
-<script src="lo-marks.js?v=1.106.1"></script>
-<script src="lo-practice.js?v=1.106.1"></script>
-<script src="cer-mcq.js?v=1.106.1"></script>
-<script src="model-studio.js?v=1.106.1"></script>
-<script src="lo-tracker.js?v=1.106.1"></script>
-<script src="question-band.js?v=1.106.1"></script>
-<script src="practice-draw.js?v=1.106.1"></script>
-<script src="practice-size.js?v=1.106.1"></script>
-<script src="lesson-summary.js?v=1.106.1"></script>
-<script src="whiteboard.js?v=1.106.1"></script>
+<script src="concept-tags.js?v=1.106.2"></script>
+<script src="teacher-voice.js?v=1.106.2"></script>
+<script src="lo-marks.js?v=1.106.2"></script>
+<script src="lo-practice.js?v=1.106.2"></script>
+<script src="cer-mcq.js?v=1.106.2"></script>
+<script src="model-studio.js?v=1.106.2"></script>
+<script src="lo-tracker.js?v=1.106.2"></script>
+<script src="question-band.js?v=1.106.2"></script>
+<script src="practice-draw.js?v=1.106.2"></script>
+<script src="practice-size.js?v=1.106.2"></script>
+<script src="lesson-summary.js?v=1.106.2"></script>
+<script src="whiteboard.js?v=1.106.2"></script>
 <script>
 'use strict';
 
@@ -4102,7 +4105,7 @@ function tutorMethodRule() {
 }
 /* ================= End AI request deadlines ================= */
 
-var APP_VERSION = 'v1.106.1';
+var APP_VERSION = 'v1.106.2';
 // A missing or unavailable release keeps the current version. The preview
 // and the eventual public version use precisely the same controls and code.
 let studyMounted = false;
@@ -4110,7 +4113,7 @@ const studyUpdated = () => studyMounted && interfaceRelease.enabled();
 function studyResource(file, css) {
   return new Promise((resolve, reject) => {
     const el = document.createElement(css ? 'link' : 'script');
-    const src = file + '?v=1.106.1';
+    const src = file + '?v=1.106.2';
     if (css) { el.rel = 'stylesheet'; el.media = 'not all'; el.href = src; }
     else el.src = src;
     const fail = () => { clearTimeout(timer); el.remove(); reject(Error('Study interface unavailable.')); };
@@ -31345,7 +31348,6 @@ async function openWorksheet(id) {
     console.error(e);
     toast(openFailureText(e, w), 8000);
   }
-  return 'Could not open it: ' + msg;
 }
 
 /* "Object 'tutor-worksheets/…pdf' does not exist" is true and no use to a
@@ -39610,7 +39612,7 @@ function classicHandleLiveEvent(event, generation) {
     liveTutor.tick = setInterval(function () {
       if (!liveCurrent(generation)) { stopLiveTutor(); return; }
       if (wsMeta.guidance !== liveTutor.guidance) { stopLiveTutor('The help level changed. Start again to use the new level.'); return; }
-      if (Date.now() - liveTutor.startedAt >= LIVE_MAX_MS) { stopLiveTutor('Your 10-minute session has ended. Take a break or start another.'); return; }
+      if (Date.now() - liveTutor.startedAt >= liveMaxSeconds() * 1000) { stopLiveTutor('Your live session has ended. Take a break or start another.'); return; }
       liveShareWorksheetContext();
       renderLiveTutor();
     }, 1000);
@@ -41386,7 +41388,8 @@ async function _aiStreamAsk(prompt, opts, extra) {
     return full.trim();
   } catch (e) {
     aiThrowIfAborted(opts.signal);
-    if (e && (e.askRoute || e.code)) throw e;
+    // (a string: the DOMException our own silence timer raises has a NUMBER in `code`)
+    if (e && (e.askRoute || (typeof e.code === "string" && e.code))) throw e;
     // The line went dead. Before the first word it is this route's fault and it
     // rests; after it, the connection dropped once and may well be back.
     throw _askRouteFault("the streamed answer was lost: " + String((e && e.message) || e), !started);
@@ -41680,12 +41683,12 @@ async function askGeminiDirect(prompt, { maxOutputTokens = 512, temperature = 0.
 
 <script src="tutor-focus.js?v=1.57.0"></script>
 <script src="functions/fast-tutor-intents.js?v=1.57.0"></script>
-<script src="fast-tutor.js?v=1.106.1"></script>
+<script src="fast-tutor.js?v=1.106.2"></script>
 <script src="consult-answer.js?v=1.69.0"></script>
 <script src="consult.js?v=1.65.0"></script>
 <script src="adventure-ui.js?v=1.54.0"></script>
 <script src="adventure.js?v=1.54.0"></script>
-<script src="premium.js?v=1.106.1"></script>
+<script src="premium.js?v=1.106.2"></script>
 <!-- 📲 The Polymath install kit (v2.0.0): byte for byte the file every Polymath app carries. Its ?v= is
      the KIT's version, not APP_VERSION, so a kit update reaches phones at once. Classic + defer, never a module. -->
 <script defer src="pwa-install.js?v=2.0.0" data-app-name="Polymath Study Buddy" data-app-key="tutor" data-app-icon="assets/app-icons/icon-192.png" data-accent="#5E35B1" data-sw="sw.js" data-floating="auto"></script>
