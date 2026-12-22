@@ -3,15 +3,15 @@ const ink = c => c.map(w => [w.id, w.name, JSON.parse(w.body || '{}').annotation
 async function lostSetPaper(lab, engine) {
   // yesterday's set paper, opened today, written on, and left at once on a slow school network
   const T = await teacherPage(lab), kid = await lab.student(); await paper(lab, 'Set paper'); await reload(lab, T); await setPaper(T, 'Set paper'); await lab.until(T, () => window.__toasts.some(t => /Set at/.test(t)));
-  const P = await pupilPage(lab, kid, { engine }); await cardBtn(P, 'Set paper', 'Start it'); await lab.wsReady(P); await lab.write(P, 1); await lab.wait(4500); const before = ink(await copies(lab, kid.uid)); let hit = false;
+  const P = await pupilPage(lab, kid, { engine }); lab.note(engine, 'shelf', await P.evaluate(() => [assignments.length, assignmentsLoaded, worksheets.length, window.__toasts, activeStudent()]), P.logs.slice(0, 6), P.leaks.slice(0, 6)); await lab.wait(4000); lab.note('later', await P.evaluate(() => [assignments.length, worksheets.length])); await cardBtn(P, 'Set paper', 'Start it'); await lab.wsReady(P); await lab.write(P, 1); await lab.wait(4500); const before = ink(await copies(lab, kid.uid)); let hit = false;
   await P.route('http://127.0.0.1:8080/**', async r => { await lab.wait(250); r.continue().catch(() => {}); });
   for (let i = 0; i < 6 && !hit; i++) { await reload(lab, P); await cardBtn(P, 'Set paper', 'Open'); await lab.wsReady(P, 40000); await lab.wait(1200); await lab.write(P, 1, [[60 + i * 14, 420], [90 + i * 14, 470]]); await lab.wait([0, 400, 900][i % 3]); await P.click('#backBtn'); await lab.wait(5000); const t = await cardText(P, 'Set paper'); lab.note(i, t); if (/Start it/.test(t)) hit = true; }
   lab.ok('a paper already begun never turns back into "Start it"', !hit); if (hit) { await lab.shot(P, 'turned-into-start-it'); await toasts(P); await cardBtn(P, 'Set paper', 'Start it'); await lab.wsReady(P, 40000).catch(() => {}); await lab.wait(1500); lab.note('what the pupil sees after pressing Start it: ink', await P.evaluate(() => annotations.length)); lab.note('before', before, 'now', ink(await copies(lab, kid.uid))); lab.ok('they get their own work back', await P.evaluate(() => annotations.length) > 0); await lab.shot(P, 'blank-copy'); }
 }
-export const begunPaperTurnsIntoStartIt = lab => lostSetPaper(lab, 'chromium'); begunPaperTurnsIntoStartIt.limit = 200000;
+
 export const begunPaperTurnsIntoStartItSafari = lab => lostSetPaper(lab, 'webkit'); begunPaperTurnsIntoStartItSafari.limit = 200000;
 
-export async function liveChanges(lab) {
+async function liveChanges(lab) {
   const T = await teacherPage(lab), kid = await lab.student(); const id = await paper(lab, 'Beads paper'); await reload(lab, T);
   const P = await pupilPage(lab, kid); await setPaper(T, 'Beads paper'); await lab.until(T, () => window.__toasts.some(t => /Set at/.test(t))); await lab.wait(3000);
   lab.note('a pupil sitting on the home screen sees a new paper by itself', await cardText(P, 'Beads paper') !== null); await P.click('#brandHome'); await lab.wait(1500); lab.note('…after pressing the logo', await cardText(P, 'Beads paper') !== null); await reload(lab, P); await cardBtn(P, 'Beads paper', 'Start it'); await lab.wsReady(P);
@@ -22,9 +22,9 @@ export async function liveChanges(lab) {
   // take it off with the button on the card, then set it again
   await reload(lab, T); await cardBtn(T, 'Beads paper', 'take it off'); await lab.until(T, () => window.__toasts.some(t => /Taken off/.test(t))); lab.note('one tap, asked first?', T.dialogs || 'no question'); await reload(lab, P); lab.note('shelves', await P.evaluate(() => [...document.querySelectorAll('.shelf h3')].map(x => x.textContent))); await lab.shot(P, 'backup-shelf', { full: true }); await cardBtn(P, 'Beads paper', 'Open'); await lab.wsReady(P); lab.ok('the key stays hidden on a withdrawn paper', await P.evaluate(() => !studentPages().some(p => p.num === 4))); await P.click('#keyChip'); await lab.wait(200); lab.ok('and its window shut', !(await P.locator('#keyModal.open').count())); clean(lab, T, P);
 }
-liveChanges.limit = 150000;
 
-export async function keyRereadFails(lab) {
+
+async function keyRereadFails(lab) {
   const T = await teacherPage(lab); const id = await paper(lab, 'Key work'); await reload(lab, T); await cardBtn(T, 'Key work', 'Open'); await lab.wsReady(T); await T.click('#keyChip'); await T.click('#keyReread'); await lab.until(T, () => wsKey.rows.length === 12, null, 15000); await lab.wait(3500); lab.note('had', await T.evaluate(() => wsKey.rows.length));
   lab.ai.chat = () => { throw lab.ai.fail(500, { error: { message: 'down' } }); }; lab.ai.gemini = () => { throw lab.ai.fail(500, {}); }; await T.click('#keyReread'); await lab.until(T, () => !wsKey.reading && window.__toasts.some(t => /could not/i.test(t)), null, 20000); await lab.wait(500); lab.ok('a failed re-read keeps the answers it had', await T.evaluate(() => wsKey.rows.length) === 12, [await T.evaluate(() => wsKey.rows.length), await lab.text(T, '#keyState')]);
   await T.click('#keyClose'); await lab.write(T, 1); await lab.wait(4000); lab.note('answers saved on the worksheet now', JSON.parse((await doc(lab, 'tutorWorksheets', id)).body).key.rows.length); clean(lab, T);

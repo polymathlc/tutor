@@ -13,6 +13,7 @@ export async function shelvesOnTwoScreens(lab) {
   lab.note('card buttons after Set all', await cardText(T, 'Paper A'));
   await newShelf(T, 'WA1', 'P5', 'math', '2026'); await newShelf(T, 'WA1', 'P5', 'math', '2025'); await newShelf(T, 'WA1', 'P5', 'math', '2025'); lab.note('duplicate said', await T.evaluate(() => document.getElementById('toast').textContent));
   await newShelf(T, 'Prelims with a really long name that goes on and on', 'P5', 'math', ''); await newShelf(T, 'P6 only', 'P6', 'math', '');
+  await T.locator('#shelfBar select').nth(0).selectOption('P5'); await lab.wait(300); await T.locator('#shelfBar select').nth(1).selectOption('math'); await lab.wait(500);
   lab.note('teacher shelves', await shelves(T)); await lab.shot(T, 'shelves-teacher', { full: true });
   const P = await pupilPage(lab, kid); lab.note('pupil shelves', await shelves(P)); lab.ok('the P6 shelf is not on a P5 bookcase', !(await shelves(P)).some(s => /P6 only/.test(s)));
   lab.ok('a pupil has no shelf tools', !(await P.locator('.shelfTool, .shelfGrip').count()) && !(await P.locator('#shelfBar button').count()));
