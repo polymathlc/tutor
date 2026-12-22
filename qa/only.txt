@@ -1,0 +1,3 @@
+teach-proofs
+teach-sunday:theLaptopBesideThePhone
+teach-sunday:setAllOnTheOtherScreen
