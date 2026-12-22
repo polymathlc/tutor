@@ -50,12 +50,25 @@ export async function startLab() {
       times: { chatFirst: 500, chatToken: 2, respFirst: 300, respToken: 4, decide: 80, gemini: 400 },
       row: (page, q) => ({ continuation: false, number: String((page - 1) * 4 + q), page: 1, type: 'open', question: 'Question ' + ((page - 1) * 4 + q) + ' as printed.', options: [], option: '', answer: '24 beads', explanation: 'There are 72 beads shared among 3 groups. 72 divided by 3 is 24.', studentAnswer: '72 / 3 = 23', verdict: q % 3 ? 'correct' : 'wrong', marks: (q % 3 ? 2 : 1) + '/2', at: [500, 120 + q * 180], feedback: 'Look again at the last line of the division.', tag: '', tagWhy: '', keyed: false, topic: 'Division', lo: '', objective: 'Divide a total into equal groups' }),
       /* ChatGPT chat/completions: studyBuddyAsk and the askOpenAi / askKimi callables all land here. */
-      chat: body => {
-        const said = JSON.stringify(body.messages); const page = Number(/picture is page (\d+)/.exec(said)?.[1] || 0);
+      chat: (body, engine) => {
+        const sys = String(body.messages.find(m => m.role === 'system')?.content || ''), user = body.messages.find(m => m.role === 'user')?.content;
+        const said = typeof user === 'string' ? user : (user || []).map(x => x.text || '').join('\n'), is = t => sys.includes(t);
+        const page = Number(/picture is page (\d+)/.exec(said)?.[1] || 0);
+        if (is('Classify ONE original printed PDF page')) return JSON.stringify(lab.ai.keyPage(Number(/original page (\d+)/.exec(said)?.[1]), Number(/ of (\d+)/.exec(said)?.[1])));
+        if (is('FIRST few and the LAST few pages')) return JSON.stringify(lab.ai.paper);
+        if (is('which of them are the ANSWER KEY')) return '{"keyPages":[]}';
+        if (is('transcribing the ANSWER KEY')) return JSON.stringify({ rows: Array.from({ length: 12 }, (_, i) => ({ number: String(i + 1), answer: '24 beads', working: '72 / 3 = 24', marks: '2' })) });
         if (page) return JSON.stringify({ questions: [1, 2, 3, 4].map(q => lab.ai.row(page, q)) });
-        if (body.response_format) return '{}';
+        if (is('who is stuck on ONE')) return JSON.stringify({ question: '3 equal groups contain 72 beads. How many beads are in each group?', number: '1', rungs: ['nudge', 'concepts', 'method', 'answer'].map(key => ({ key, text: 'The ' + key + ' rung: think about sharing the beads equally.', keywords: key === 'concepts' ? ['equal groups', 'division'] : [] })), point: [{ at: [120, 100], to: [120, 600], shape: 'underline' }], work: { at: [200, 120], lines: ['3 groups = 72', '1 group = 72 \u00f7 3'] } });
+        if (is('ONE short fill-in-the-blank reminder')) return JSON.stringify({ concept: 'Sharing equally is division.', sentence: 'To share a total into equal groups we use [1].', blanks: [{ n: 1, answer: 'division', alt: ['dividing', 'divide'], clue: 'The opposite of multiplying' }], praise: 'Well done!' });
+        if (is('reproducing ONE question from the attached page')) return JSON.stringify({ blocks: [{ type: 'text', text: '3 equal groups contain 72 beads. How many beads are in each group?' }], questionBox: [60, 40, 240, 960], questionPage: 1 });
+        if (is('marking one question a student has come back to')) return JSON.stringify({ verdict: 'correct', feedback: 'Yes, 24 beads in each group.' });
+        if (body.response_format) { console.log('  (AI: no stand-in for this JSON request: ' + sys.slice(0, 160).replace(/\s+/g, ' ') + ')'); return '{}'; }
         return 'Look at how many beads there are altogether. What could you do to share them equally?';
       },
+      // one page of the "is this an answer-key page?" look, and what the paper says it is
+      keyPage: (n, of) => ({ kind: 'question', confidence: 0.98 }),
+      paper: { subject: 'math', level: 'P5', title: 'P5 Division Practice', school: '', exam: false, topic: 'Division', keyPages: [] },
       /* OpenAI responses API: the live tutor's teaching (studyBuddyTeach) and the game. */
       responses: body => {
         const fmt = body.text?.format?.name;
@@ -315,7 +328,7 @@ export async function startLab() {
     return id;
   };
   lab.openWs = async (page, id) => { await page.evaluate(i => openWorksheet(i), id); await lab.wsReady(page); };
-  lab.wsReady = async (page, timeout = 25000) => { await page.waitForFunction(() => view === 'ws' && currentDocId && pages.length && pages[0].canvas && pages[0].canvas.width > 50, null, { timeout }); await wait(500); };
+  lab.wsReady = async (page, timeout = 25000) => { await page.waitForFunction(() => view === 'ws' && currentDocId && pages.length && !wsKey.scanPending && pages[0].canvas && pages[0].canvas.width > 50, null, { timeout }); await wait(500); };
   /* A pen line on page n, in page units (A4 is about 595 x 842), drawn with the mouse on the real page. */
   lab.write = async (page, n, points = [[60, 140], [200, 150], [320, 145]], tool = 'pen') => {
     await page.evaluate(([t, i]) => { if (typeof setTool === 'function') setTool(t); pages[i - 1].wrap.scrollIntoView({ block: 'center' }); }, [tool, n]); await wait(150);

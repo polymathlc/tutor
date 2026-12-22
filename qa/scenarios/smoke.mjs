@@ -4,7 +4,8 @@ export async function studentDay(lab) {
   await lab.shot(page, 'home');
   await lab.upload(page);
   lab.ok('the upload opens the worksheet', await lab.until(page, () => view === 'ws' && pages.length === 3, null, 25000));
-  await lab.wait(1500);
+  lab.ok('the answer-key look finishes and the page shows', await lab.until(page, () => !wsKey.scanPending && pages[0].canvas.width > 50, null, 20000));
+  await lab.wait(800); await lab.shot(page, 'worksheet');
   await lab.write(page, 1); await lab.write(page, 1, [[60, 300], [240, 310]]);
   lab.ok('ink is on the page', await page.evaluate(() => annotations.length) >= 2, await page.evaluate(() => annotations.length));
   await page.evaluate(() => openBuddy('marking')); await lab.wait(300);

@@ -35,4 +35,4 @@ jobs:
         env:
           PW: ${{ runner.temp }}/t/node_modules/playwright/index.mjs
         run: |
-          cd qa && $RUNNER_TEMP/t/node_modules/.bin/firebase emulators:exec --project demo-tutor --only auth,firestore,storage "node run.mjs"
+          cd qa && $RUNNER_TEMP/t/node_modules/.bin/firebase emulators:exec --project mathgen--app --only auth,firestore,storage "node run.mjs"
