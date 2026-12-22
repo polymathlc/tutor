@@ -331,7 +331,7 @@ export async function startLab() {
   lab.wsReady = async (page, timeout = 25000) => { await page.waitForFunction(() => view === 'ws' && currentDocId && pages.length && !wsKey.scanPending && pages[0].canvas && pages[0].canvas.width > 50, null, { timeout }); await wait(500); };
   /* A pen line on page n, in page units (A4 is about 595 x 842), drawn with the mouse on the real page. */
   lab.write = async (page, n, points = [[60, 140], [200, 150], [320, 145]], tool = 'pen') => {
-    await page.evaluate(([t, i]) => { if (typeof setTool === 'function') setTool(t); pages[i - 1].wrap.scrollIntoView({ block: 'center' }); }, [tool, n]); await wait(150);
+    await page.evaluate(([t, i, x, y]) => { if (typeof setTool === 'function') setTool(t); const area = document.getElementById('viewerArea'), r = pages[i - 1].svg.getBoundingClientRect(), a = area.getBoundingClientRect(); area.scrollTop += r.top + y * r.height / pages[i - 1].baseH - a.top - a.height / 3; area.scrollLeft += r.left + x * r.width / pages[i - 1].baseW - a.left - a.width / 3; }, [tool, n, ...points[0]]); await wait(150);
     const box = await page.evaluate(i => { const r = pages[i - 1].svg.getBoundingClientRect(); return { x: r.left, y: r.top, k: r.width / pages[i - 1].baseW }; }, n);
     const at = ([x, y]) => [box.x + x * box.k, box.y + y * box.k];
     await page.mouse.move(...at(points[0])); await page.mouse.down(); for (const p of points.slice(1)) await page.mouse.move(...at(p), { steps: 6 }); await page.mouse.up(); await wait(120);
