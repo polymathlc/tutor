@@ -327,7 +327,7 @@ export async function startLab() {
     await db.collection('tutorWorksheets').doc(id).set({ name, level, subject, guidance, ownerUid: owner.uid, ownerEmail: owner.email, storagePath, pageCount, createdAt: now, updatedAt: now, lastOpenedAt: now, body: body ? JSON.stringify(body) : '', ...extra });
     return id;
   };
-  lab.openWs = async (page, id) => { await page.evaluate(i => openWorksheet(i).catch(e => { window.__openThrew = String(e); }), id); await lab.wsReady(page); };
+  lab.openWs = async (page, id) => { if (!await lab.until(page, i => worksheets.some(w => w.id === i), id, 15000)) console.log('  (openWs: ' + id + ' is not on this shelf: ' + JSON.stringify(await page.evaluate(() => worksheets.map(w => [w.id, w.level, w.subject]))) + ')'); await page.evaluate(i => openWorksheet(i).catch(e => { window.__openThrew = String(e); }), id); try { await lab.wsReady(page); } catch (e) { console.log('  (openWs: not ready ' + JSON.stringify(await page.evaluate(() => ({ view, doc: currentDocId, n: pages.length, pend: wsKey.scanPending, cw: pages[0] && pages[0].canvas.width, threw: window.__openThrew }))) + ' ' + page.logs.slice(-5).join(' | ') + ')'); throw e; } };
   lab.wsReady = async (page, timeout = 25000) => { await page.waitForFunction(() => view === 'ws' && currentDocId && pages.length && !wsKey.scanPending && pages[0].canvas && pages[0].canvas.width > 50, null, { timeout }); await wait(500); };
   /* A pen line on page n, in page units (A4 is about 595 x 842), drawn with the mouse on the real page. */
   lab.write = async (page, n, points = [[60, 140], [200, 150], [320, 145]], tool = 'pen') => {
