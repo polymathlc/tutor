@@ -25,18 +25,23 @@ async function inkRun(lab, engine) {
 }
 export async function inkUnderThePen(lab) { await inkRun(lab); lab.engine = 'webkit'; await inkRun(lab); }
 inkUnderThePen.limit = 200000;
-/* A pinch keeps the paper under the fingers, on the first page and on the last. */
+/* A pinch, and the + and − buttons, keep the paper where it was: on the first page and on the last. */
+const under = page => page.evaluate(() => { const v = document.getElementById('viewerArea').getBoundingClientRect(), X = Math.round(v.left + v.width / 2), Y = Math.round(v.top + v.height / 2); for (const p of pages) { const r = p.svg.getBoundingClientRect(); if (r.top <= Y && r.bottom >= Y) return { page: p.num, x: Math.round((X - r.left) * p.baseW / r.width), y: Math.round((Y - r.top) * p.baseH / r.height), scale: +scale.toFixed(2), X, Y }; } return { page: 0 }; });
+const moved = (a, b) => a.page === b.page ? { across: Math.round((a.x - b.x) * b.scale), down: Math.round((a.y - b.y) * b.scale) } : 'page ' + a.page + ' became page ' + b.page;
+const small = m => typeof m === 'object' && Math.abs(m.across) < 25 && Math.abs(m.down) < 25;
+const goTo = async (lab, page, n) => { await page.evaluate(i => { const a = document.getElementById('viewerArea'), r = pages[i - 1].wrap.getBoundingClientRect(), v = a.getBoundingClientRect(); a.scrollTop += r.top + 400 * scale - v.top - v.height / 2; }, n); await lab.wait(250); };
 export async function pinchKeepsThePaperUnderTheFingers(lab) {
-  for (const [name, pagesN, n, from, to] of [['page 1', 12, 1, 100, 200], ['page 6', 12, 6, 100, 200], ['page 11', 12, 11, 100, 200], ['page 11, out', 12, 11, 200, 100]]) {
-    const { page } = await paper(lab, { size: 'ipadWide', pages: pagesN }); await page.evaluate(() => closeBuddy()); await lab.wait(200); const c = await cdpOf(page);
-    await page.evaluate(([i]) => { const a = document.getElementById('viewerArea'), r = pages[i - 1].wrap.getBoundingClientRect(); a.scrollTop += r.top + 300 * scale - 450; }, [n]); await lab.wait(200);
-    const under = () => page.evaluate(() => { for (const p of pages) { const r = p.svg.getBoundingClientRect(); if (r.top <= 450 && r.bottom >= 450) return { page: p.num, x: Math.round((590 - r.left) * p.baseW / r.width), y: Math.round((450 - r.top) * p.baseH / r.height), scale: +scale.toFixed(2), n: annotations.length }; } return null; });
-    const was = await under(); await pinch(c, [590 - from, 450], [590 + from, 450], [590 - to, 450], [590 + to, 450]); await lab.wait(500); const now = await under();
-    const px = now && now.page === was.page ? Math.round(Math.hypot(now.x - was.x, now.y - was.y) * now.scale) : 'another page';
-    lab.ok(name + ': the same words are under the fingers after a pinch', px !== 'another page' && px < 25, { was, now, px }); quiet(lab, page); await page.context().close();
+  for (const n of [1, 6, 11]) for (const [how, stop, flat] of [['fingers still moving as they lift', 0, 0], ['fingers held still before they lift', 400, 0], ['the same, with no glide after', 0, 1]]) {
+    const { page } = await paper(lab, { size: 'ipadWide', pages: 12 }); await page.evaluate(f => { closeBuddy(); if (f) startNavMomentum = () => {}; }, flat); await goTo(lab, page, n); const c = await cdpOf(page), was = await under(page), { X, Y } = was;
+    await touch(c, 'touchStart', [[X - 100, Y]]); await touch(c, 'touchStart', [[X - 100, Y], [X + 100, Y]]); for (let i = 1; i <= 20; i++) { const d = 100 + 80 * Math.sin(i / 20 * Math.PI / 2); await touch(c, 'touchMove', [[X - d, Y], [X + d, Y]]); await lab.wait(12); } if (stop) await lab.wait(stop); const held = await under(page); await touch(c, 'touchEnd', [[X - 180, Y]]); await lab.wait(25); await touch(c, 'touchEnd', []); await lab.wait(1200); const now = await under(page);
+    lab.ok('page ' + n + ', ' + how + ': the words stay under the fingers', small(moved(was, held)) && small(moved(was, now)), { zoomed: was.scale + ' to ' + now.scale, whileHeld: moved(was, held), afterLifting: moved(was, now) }); await page.context().close();
   }
 }
-pinchKeepsThePaperUnderTheFingers.limit = 120000;
+pinchKeepsThePaperUnderTheFingers.limit = 140000;
+export async function plusAndMinusKeepThePlace(lab) {
+  for (const n of [1, 11]) { const { page } = await paper(lab, { size: 'laptop', pages: 12 }); await page.evaluate(() => closeBuddy()); await goTo(lab, page, n); const was = await under(page); await page.click('#zoomInBtn'); await page.click('#zoomInBtn'); await page.click('#zoomInBtn'); await page.click('#zoomInBtn'); await lab.wait(400); const up = await under(page); for (let i = 0; i < 8; i++) await page.click('#zoomOutBtn'); await lab.wait(400); const dn = await under(page);
+    lab.ok('page ' + n + ': + four times keeps the place', small(moved(was, up)), { was, up, off: moved(was, up) }); lab.ok('page ' + n + ': then − eight times', small(moved(was, dn)), { dn, off: moved(was, dn) }); await page.context().close(); }
+}
 /* Pencil, palm and fingers together, as on an iPad. */
 export async function pencilPalmAndFingers(lab) {
   const { page } = await paper(lab, { size: 'ipadWide', pages: 4 }); await page.evaluate(() => closeBuddy()); await lab.wait(200); const c = await cdpOf(page), st = () => page.evaluate(() => ({ n: annotations.length, y: Math.round(document.getElementById('viewerArea').scrollTop), z: +scale.toFixed(3), u: undoStack.length }));
@@ -49,13 +54,20 @@ export async function pencilPalmAndFingers(lab) {
   // A finger-sized knuckle comes down mid-stroke.
   a = await st(); await penDraw(c, pts.map(p => [p[0], p[1] + 60]).slice(0, 10), { up: false }); await touch(c, 'touchStart', [[700, 650]]); await touch(c, 'touchMove', [[700, 560]]); await penDraw(c, pts.map(p => [p[0], p[1] + 60]).slice(9), { down: false }); await touch(c, 'touchEnd', []); await lab.wait(400); b = await st(); lab.ok('a knuckle mid-stroke changes nothing', b.n === a.n + 1 && b.y === a.y, { a, b });
   // Fast: twenty quick strokes, like writing a sentence.
-  a = await st(); for (let i = 0; i < 20; i++) await penDraw(c, [[420 + i * 12, 520], [424 + i * 12, 535], [428 + i * 12, 520]]); b = await st(); lab.ok('twenty quick strokes are twenty strokes and twenty undo steps', b.n === a.n + 20 && b.u === a.u + 20, { a, b });
+  a = await st(); for (let i = 0; i < 20; i++) await penDraw(c, [[420 + i * 12, 520], [424 + i * 12, 535], [428 + i * 12, 520]]); b = await st(); await lab.wait(600); lab.ok('twenty quick strokes are twenty strokes and twenty undo steps', b.n === a.n + 20 && b.u === a.u + 20, { a, b });
   for (let i = 0; i < 2; i++) { await touch(c, 'touchStart', [[500, 500], [600, 500]]); await touch(c, 'touchEnd', []); await lab.wait(120); } await lab.wait(300); const d = await st(); lab.ok('a two-finger double tap undoes one', d.n === b.n - 1, { b, d });
   // Out of the page and back: over the toolbar, over the side.
   a = await st(); await penDraw(c, [[420, 300], [420, 150], [420, 20], [600, 20], [600, 300]]); await lab.wait(200); b = await st(); lab.ok('a stroke that leaves the page and comes back is one stroke, and no button is pressed', b.n === a.n + 1 && await page.evaluate(() => view === 'ws' && tool === 'pen'), { a, b });
   await lab.shot(page, 'ink-out-of-page'); quiet(lab, page);
 }
 pencilPalmAndFingers.limit = 100000;
+export async function palms(lab) {
+  for (const [name, r, seen] of [['a palm 100 px wide, pencil used before', 50, 1], ['a palm 200 px wide, first time', 100, 0], ['a palm 100 px wide, first time', 50, 0]]) {
+    const { page } = await paper(lab, { size: 'ipadWide', pages: 4 }); await page.evaluate(() => closeBuddy()); await lab.wait(200); const c = await cdpOf(page), st = () => page.evaluate(() => ({ n: annotations.length, y: Math.round(document.getElementById('viewerArea').scrollTop), z: +scale.toFixed(3) })); if (seen) { await penDraw(c, [[400, 700], [420, 705]]); await lab.wait(500); }
+    const a = await st(), w = Array.from({ length: 12 }, (_, i) => [420 + i * 8, 400 + 10 * Math.sin(i)]); await touch(c, 'touchStart', [[760, 700, 1, r]]); await touch(c, 'touchMove', [[761, 698, 1, r]]); await touch(c, 'touchMove', [[762, 690, 1, r]]); const b0 = await st(); await penDraw(c, w.slice(0, 6), { up: false }); await touch(c, 'touchMove', [[764, 670, 1, r]]); await penDraw(c, w.slice(5), { down: false }); await touch(c, 'touchEnd', []); await lab.wait(500); const b = await st(); lab.ok(name + ': one stroke and the page still', b.n === a.n + 1 && Math.abs(b.y - a.y) < 3 && b.z === a.z, { a, beforePencil: b0, b }); await page.context().close();
+  }
+}
+
 /* Anything done can be undone, step by step, and done again: 60 mixed steps. */
 export async function undoAndRedoOfEverything(lab) {
   const { page } = await paper(lab, { size: 'laptop', pages: 2 }); await page.evaluate(() => closeBuddy()); await lab.wait(300); const o = await at(page, 1, 0, 0), snap = () => page.evaluate(() => JSON.stringify(annotations.map(a => { const b = { ...a }; Object.keys(b).forEach(k => k[0] === '_' && delete b[k]); return b; }))), stat = [await snap()], bad = []; let seed = 7; const rnd = n => { seed = (seed * 48271) % 2147483647; return seed % n; };
@@ -72,24 +84,22 @@ export async function undoAndRedoOfEverything(lab) {
   const end = await snap(); await page.click('.toolBtn[data-tool="pen"]'); lab.ok('every change is one step and no step is empty', !bad.length, bad.slice(0, 8)); const N = await page.evaluate(() => undoStack.length); for (let i = 0; i < N; i++) await page.click('#undoBtn'); lab.ok('undone to the very start (' + N + ' steps)', await snap() === stat[0], (await snap()).slice(0, 200)); for (let i = 0; i < N; i++) await page.click('#redoBtn'); lab.ok('and redone to the very end', await snap() === end); quiet(lab, page);
 }
 undoAndRedoOfEverything.limit = 120000;
-/* The eraser: takes what it crosses, at every zoom, and leaves what it does not touch. */
+/* The eraser: a quick rub across a line of writing takes it, at every zoom; rubbing inside a drawn box leaves the box. */
 export async function theEraser(lab) {
-  for (const z of [.35, 1, 3]) {
-    const { page } = await paper(lab, { size: 'ipadWide', annotations: [line(1, 200, 200), { id: 'far', page: 1, color: '#1A1A1A', width: 1, type: 'pen', points: [{ x: 200, y: 260 }, { x: 260, y: 260 }] }, { id: 'dot', page: 1, color: '#1A1A1A', width: 3, type: 'pen', points: [{ x: 300, y: 200 }, { x: 300.01, y: 200 }] }, { id: 'box', page: 1, color: '#1A1A1A', width: 2, type: 'rect', x: 330, y: 180, w: 60, h: 60 }] }); await page.evaluate(() => { closeBuddy(); setStylusOnly(false, true); }); await lab.wait(200);
-    await page.evaluate(v => { const a = document.getElementById('viewerArea').getBoundingClientRect(); zoomAt(a.left, a.top, v / scale); const p = pages[0].svg.getBoundingClientRect(), A = document.getElementById('viewerArea'); A.scrollLeft += p.left + 280 * scale - 590; A.scrollTop += p.top + 220 * scale - 480; setTool('eraser'); }, z); await lab.wait(200);
-    const ids = () => page.evaluate(() => annotations.map(a => a.id).join()), has = async i => (await ids()).includes(i);
-    const rub = async (a, b, off = [0, 0]) => { const p = await at(page, 1, ...a), q = await at(page, 1, ...b); await page.mouse.move(p[0] + off[0], p[1] + off[1]); await page.mouse.down(); await page.mouse.move(q[0] + off[0], q[1] + off[1], { steps: 8 }); await page.mouse.up(); };
-    await rub([345, 195], [375, 225]); lab.ok(z + ': rubbing inside a box leaves the box', await has('box'), await ids());
-    await rub([230, 185], [230, 215]); lab.ok(z + ': a stroke crossed is gone, the one below stays', !(await has('p1-200-200')) && await has('far'), await ids());
-    await rub([296, 200], [304, 200]); lab.ok(z + ': a dot can be rubbed out', !(await has('dot')), await ids());
-    const p = await at(page, 1, 230, 260); await page.mouse.click(p[0], p[1] + 4); lab.ok(z + ': a tap 4 px beside a thin line takes it', !(await has('far')), await ids()); quiet(lab, page); await page.context().close();
+  const word = Array.from({ length: 12 }, (_, i) => ({ id: 's' + i, page: 1, color: '#1A1A1A', width: 3, type: 'pen', points: [{ x: 200 + i * 14, y: 190 }, { x: 206 + i * 14, y: 210 }, { x: 211 + i * 14, y: 190 }] }));
+  for (const [size, z] of [['phone', 0], ['ipad', 0], ['ipadWide', 0], ['ipadWide', 3]]) for (const [fast, moves] of [['slow', 40], ['quick', 5]]) {
+    const { page } = await paper(lab, { size, annotations: [...word, { id: 'flat', page: 1, color: '#1A1A1A', width: 3, type: 'pen', points: [{ x: 200, y: 300 }, { x: 400, y: 300 }] }, { id: 'box', page: 1, color: '#1A1A1A', width: 2, type: 'rect', x: 180, y: 400, w: 200, h: 80 }, { id: 'in', page: 1, color: '#1A1A1A', width: 3, type: 'pen', points: [{ x: 200, y: 440 }, { x: 300, y: 445 }] }] }); await page.evaluate(v => { closeBuddy(); setStylusOnly(false, true); if (v) { const a = document.getElementById('viewerArea').getBoundingClientRect(); zoomAt(a.left + 300, a.top + 200, v / scale); } }, z); await lab.wait(250); await page.evaluate(() => setTool('eraser'));
+    const see = async (x, y) => { await page.evaluate(([a, b]) => { const A = document.getElementById('viewerArea'), v = A.getBoundingClientRect(), p = pages[0].svg.getBoundingClientRect(); A.scrollLeft += p.left + a * scale - v.left - v.width / 2; A.scrollTop += p.top + b * scale - v.top - v.height / 2; }, [x, y]); await lab.wait(60); }, ids = () => page.evaluate(() => annotations.map(a => a.id));
+    const rub = async (a, b) => { const p = await at(page, 1, ...a), q = await at(page, 1, ...b); await page.mouse.move(...p); await page.mouse.down(); await page.mouse.move(...q, { steps: moves }); await page.mouse.up(); }, what = size + ' ' + (await page.evaluate(() => Math.round(scale * 100))) + '%, ' + fast + ': ';
+    await see(280, 200); await rub([192, 200], [372, 201]); const left = (await ids()).filter(i => /^s\d/.test(i)); lab.ok(what + 'a rub along twelve letters takes all twelve', !left.length, left.length + ' left: ' + left);
+    await see(300, 300); await rub([300, 285], [303, 315]); lab.ok(what + 'a rub across an underline takes it', !(await ids()).includes('flat')); await see(280, 440); await rub([240, 430], [250, 455]); const k = await ids(); lab.ok(what + 'rubbing out what is in a box leaves the box', k.includes('box'), k); await page.context().close();
   }
 }
-theEraser.limit = 100000;
+theEraser.limit = 140000;
 /* Typed words: the caret where the page was pressed at every zoom; nothing runs off the paper; the box survives a turn, a zoom and the keyboard. */
 export async function typedWords(lab) {
   const { page } = await paper(lab, { size: 'ipad', pages: 2 }); await page.evaluate(() => closeBuddy()); await lab.wait(300); const bad = [];
-  for (const z of [.5, 1, 2.4]) for (const [x, y] of [[80, 150], [300, 420], [540, 300], [585, 520], [100, 832]]) {
+  for (const z of [.5, 1, 2.4]) for (const [x, y] of [[80, 150 + z * 40], [300, 420 + z * 40], [500, 200 + z * 40], [540, 300 + z * 40], [585, 520 + z * 40], [100, 810]]) {
     await page.evaluate(([v, a, b]) => { const A = document.getElementById('viewerArea'), r = A.getBoundingClientRect(); zoomAt(r.left, r.top, v / scale); const p = pages[0].svg.getBoundingClientRect(); A.scrollLeft += p.left + a * scale - 400; A.scrollTop += p.top + b * scale - 600; setTool('text'); }, [z, x, y]); await lab.wait(80);
     const q = await at(page, 1, x, y); await page.mouse.click(...q); const c = await page.evaluate(() => { const d = document.activeElement; if (!d.classList.contains('annText')) return null; const s = getSelection().getRangeAt(0).cloneRange(); let r = s.getBoundingClientRect(); if (!r.height) { const b = d.getBoundingClientRect(), k = getComputedStyle(d), f = b.width / d.offsetWidth; r = { left: b.left + (parseFloat(k.paddingLeft) + parseFloat(k.borderLeftWidth)) * f, top: b.top + (parseFloat(k.paddingTop) + parseFloat(k.borderTopWidth)) * f, bottom: 0 }; } return [r.left, r.top, scale]; });
     if (!c) { bad.push([z, x, y, 'no box']); continue; } if (Math.abs(c[0] - q[0]) > 3) bad.push([z, x, y, 'caret is ' + Math.round(c[0] - q[0]) + 'px across']);

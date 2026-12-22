@@ -1,11 +1,11 @@
-import { crawl, auditInit, SIZES8 } from '../look-audit.mjs';
-import { LONG, KEYED, pen } from '../look-kit.mjs';
-import { mistake, mcq } from '../practice-help.mjs';
-import * as M from '../help-marking.mjs';
+import { crawl, auditInit, SIZES8 } from './look-audit.mjs';
+import { LONG, KEYED, pen } from './look-kit.mjs';
+import { mistake, mcq } from './practice-help.mjs';
+import * as M from './help-marking.mjs';
 const ZH = '小明每天早上六点起床，先帮妈妈浇花，然后才吃早餐。因为他觉得帮助别人是一件快乐的事，所以他从来不觉得辛苦。';
-const js = f => page => page.evaluate(f);
-const click = (sel, w = 300) => async page => { await page.locator(sel).first().click({ timeout: 5000 }); await page.waitForTimeout(w); };
-const esc = async page => { await page.keyboard.press('Escape'); };
+export const js = f => page => page.evaluate(f);
+export const click = (sel, w = 300) => async page => { await page.locator(sel).first().click({ timeout: 5000 }); await page.waitForTimeout(w); };
+export const esc = async page => { await page.keyboard.press('Escape'); };
 const shut = id => js(`document.getElementById('${id}').classList.remove('open')`);
 export async function seedPupil(lab, name = LONG) {
   const kid = await lab.student({ name, students: [{ name, level: 'P5', subject: 'both' }, { name: '陈小明', level: 'P3', subject: 'science' }] }), pdf = await lab.pdf(2);
@@ -16,7 +16,7 @@ export async function seedPupil(lab, name = LONG) {
   await mcq(lab, kid.uid, 3); await mcq(lab, kid.uid, 4); await mistake(lab, kid.uid, { id: 'm5', ago: 9000, subject: 'science', topic: 'Heat', question: 'Why does the metal spoon feel colder than the wooden spoon?', answer: 'Metal is a better conductor of heat than wood, so it conducts heat away from the hand faster.', studentAnswer: 'It is cold.', cleared: true });
   return { kid, ids };
 }
-const HOME = [
+export const HOME = [
   ['home', async () => {}, null],
   ['home end', js(() => { const v = document.getElementById('homeView'); v.scrollTop = v.scrollHeight; const m = v.querySelector('main'); m.scrollTop = m.scrollHeight; }), js(() => { document.getElementById('homeView').scrollTop = 0; })],
   ['apps', click('#appsBtn'), esc],
@@ -25,7 +25,7 @@ const HOME = [
   ['upload', click('#uploadBtn'), esc], ['upload advanced', async p => { await p.click('#uploadBtn'); await p.evaluate(() => { document.querySelectorAll('#uploadModal details').forEach(d => { d.open = true; }); }); }, esc],
   ['find paper', click('#findPaperBtn', 600), esc],
   ['progress', click('#progressBtn', 800), esc],
-  ['who switch', js(() => switchStudent()), async p => { await p.keyboard.press('Escape'); await p.evaluate(() => document.querySelectorAll('.modalBack.open').forEach(m => m.classList.remove('open'))); }],
+  ['who switch LAST', js(() => switchStudent()), async p => { await p.keyboard.press('Escape'); await p.evaluate(() => document.querySelectorAll('.modalBack.open').forEach(m => m.classList.remove('open'))); }],
   ['quick practice', click('#quickPracBtn', 700), click('#qpClose')],
   ['card menu', async p => { await p.locator('#wsList .wsCard button').last().scrollIntoViewIfNeeded(); }, null],
   ['delete asks', async p => { await p.locator('#wsList .wsCard button', { hasText: /Delete|🗑/ }).first().click({ timeout: 3000 }); }, click('#delNo')],
@@ -33,18 +33,20 @@ const HOME = [
   ['start fresh', js(() => freshOpen()), esc],
   ['install', js(() => document.getElementById('installAppBtn')?.click()), async p => { await p.keyboard.press('Escape'); }],
 ];
-const BOOK = [
+export const BOOK = [
   ['mistakes', async p => { await p.evaluate(() => { showView('mistake'); loadMistakes(); }); await p.waitForTimeout(1200); }, null, { stays: true }],
   ['mistakes list', js(() => document.getElementById('mistBookHead').scrollIntoView()), null], ['mistakes last', js(() => { const c = document.querySelectorAll('#mistList .mistCard'); c[c.length - 1]?.scrollIntoView(); }), null],
   ['objective', async p => { await p.locator('#lotHost [role=button]').first().click({ timeout: 3000 }); }, esc],
-  ['practise open', async p => { await p.locator('#mistList button', { hasText: /Practise/ }).first().click({ timeout: 4000 }); await p.waitForTimeout(700); }, js(() => pracClose())],
-  ['practise mcq', async p => { await p.evaluate(() => practiseMistake ? practiseMistake('q3') : 0).catch(() => {}); await p.waitForTimeout(700); }, async p => { await p.evaluate(() => { try { pracClose(); } catch {} }); await p.keyboard.press('Escape'); }],
+  ['practise open', async p => { await p.evaluate(() => pracStart(['m1', 'm2'])); await p.waitForTimeout(900); }, null, { stays: true }],
+  ['practise checked', async p => { await p.locator('#pracModal textarea, #pracModal input[type=text]').first().fill('72 / 3 = 24'); await p.locator('#pracModal button', { hasText: /Check|Mark/ }).first().click({ timeout: 3000 }); await p.waitForTimeout(1500); }, js(() => pracClose())],
+  ['practise mcq', async p => { await p.evaluate(() => pracStart(['q3', 'q4'])); await p.waitForTimeout(900); }, js(() => pracClose())],
+  ['crop', async p => { await p.evaluate(() => openCrop('m1')); await p.waitForTimeout(900); }, esc],
   ['boards none', async p => { await p.evaluate(() => wbShowList()); await p.waitForTimeout(900); }, null],
   ['board', async p => { await p.click('.wbListNew'); await p.waitForFunction(() => wb.rec && document.getElementById('wbEditor').classList.contains('open'), null, { timeout: 6000 }); }, click('#wbCloseBtn', 900)],
   ['boards one', async p => { await p.evaluate(() => wbShowList()); await p.waitForTimeout(900); }, js(() => showView('home'))],
 ];
-const opts = lab => ({ sizes: SIZES8, touch: true });
-async function pupil(lab, o = {}) { const { kid, ids } = await seedPupil(lab); const page = await lab.page({ user: kid, size: [1180, 820], init: auditInit, ...o }); await lab.until(page, () => worksheets.length >= 6); await lab.wait(1200); return { page, kid, ids }; }
+const opts = lab => ({ sizes: SIZES8, touch: true, ...(lab.crawl || {}) });
+export async function pupil(lab, o = {}) { const { kid, ids } = await seedPupil(lab); const page = await lab.page({ user: kid, size: [1180, 820], init: auditInit, ...o }); await lab.until(page, () => worksheets.length >= 6); await lab.wait(1200); return { page, kid, ids }; }
 export async function pupilHome(lab) { const { page } = await pupil(lab); lab.note('jumps while home opened', await page.evaluate(() => __shift)); await crawl(lab, page, HOME, { ...opts(lab), tag: 'P-home ' }); lab.ok('no script errors', !page.errors.length, page.errors); }
 export async function pupilBook(lab) { const { page } = await pupil(lab); await crawl(lab, page, BOOK, { ...opts(lab), tag: 'P-book ' }); lab.ok('no script errors', !page.errors.length, page.errors); }
 export async function pupilPage(lab) {

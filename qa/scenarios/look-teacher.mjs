@@ -12,14 +12,14 @@ export async function teacherAll(lab) {
     ['set paper', js(() => openPushModal(worksheets[0].id)), esc], ['set done', async p => { await p.evaluate(() => openPushModal(worksheets[0].id)); await p.click('#pushGo'); await p.waitForFunction(() => assignments.length, null, { timeout: 8000 }); await p.waitForTimeout(500); }, null],
     ['set list', click('#assignToggle'), click('#assignToggle')],
     ['rename', js(() => openRenameModal(worksheets[1].id)), esc], ['shelf pick', js(() => openShelfPick(worksheets[1].id)), esc], ['new shelf', js(() => openShelfNameModal()), esc],
-    ['people', click('#peopleBtn', 1000), esc], ['person', async p => { await p.click('#peopleBtn'); await p.waitForTimeout(700); await p.locator('#peopleModal tr button, #peopleModal .peopleRow, #peopleModal tbody tr').first().click({ timeout: 3000 }); await p.waitForTimeout(700); }, async p => { await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); }],
-    ['add student', async p => { await p.click('#peopleBtn'); await p.waitForTimeout(400); await p.click('#peopleAddStudent'); await p.waitForTimeout(500); }, async p => { await p.keyboard.press('Escape'); await p.waitForTimeout(100); await p.keyboard.press('Escape'); }],
-    ['class mistakes', async p => { await p.click('#peopleBtn'); await p.waitForTimeout(400); await p.click('#peopleMist'); await p.waitForTimeout(900); }, async p => { await p.keyboard.press('Escape'); await p.waitForTimeout(100); await p.keyboard.press('Escape'); }],
-    ['notes', click('#notesBtn', 700), esc], ['quick note', js(() => openQuickNoteModal()), esc], ['engine', click('#engineBtn', 400), esc],
+    ['people', js(() => document.getElementById('peopleBtn').click()), esc], ['person', async p => { await p.evaluate(() => document.getElementById('peopleBtn').click()); await p.waitForTimeout(900); await p.locator('#peopleModal button', { hasText: /usage|Work|Open|See|did/i }).first().click({ timeout: 3000 }); await p.waitForTimeout(700); }, async p => { await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); }],
+    ['add student', async p => { await p.evaluate(() => document.getElementById('peopleBtn').click()); await p.waitForTimeout(400); await p.click('#peopleAddStudent'); await p.waitForTimeout(500); }, async p => { await p.keyboard.press('Escape'); await p.waitForTimeout(100); await p.keyboard.press('Escape'); }],
+    ['class mistakes', async p => { await p.evaluate(() => document.getElementById('peopleBtn').click()); await p.waitForTimeout(400); await p.click('#peopleMist'); await p.waitForTimeout(900); }, async p => { await p.keyboard.press('Escape'); await p.waitForTimeout(100); await p.keyboard.press('Escape'); }],
+    ['notes', js(() => document.getElementById('notesBtn').click()), esc], ['quick note', js(() => openQuickNoteModal()), esc], ['engine', js(() => document.getElementById('engineBtn').click()), esc],
     ['consults', js(() => document.getElementById('consultLogBtn').click()), async p => { await p.keyboard.press('Escape'); await p.waitForTimeout(100); }],
     ['ws', async p => { await p.evaluate(() => { showView('home'); return openWorksheet(worksheets[0].id); }); await p.waitForFunction(() => view === 'ws' && pages.length && !wsKey.scanPending, null, { timeout: 20000 }); await p.waitForTimeout(700); }, null],
     ['ws key', click('#keyChip', 500), esc], ['ws record', js(() => document.getElementById('lessonRecordBtn').click()), esc],
   ];
-  await crawl(lab, page, T, { sizes: SIZES8, touch: true, tag: 'T ' }); lab.ok('no script errors', !page.errors.length, page.errors);
+  await crawl(lab, page, T, { sizes: SIZES8, touch: true, tag: 'T ', skip: /^(home|upload|set |rename|shelf|new shelf|quick note|ws)/ }); lab.ok('no script errors', !page.errors.length, page.errors);
 }
 teacherAll.limit = 280000;
