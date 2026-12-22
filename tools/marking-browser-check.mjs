@@ -323,7 +323,7 @@ ok('✅ Mark it again on a marked paper ASKS first, and marks nothing yet', card
 ok('…offering Mark remaining questions first, then Remark all questions',
    card.titles.join('|') === 'Mark remaining questions|Remark all questions', card.titles.join('|'));
 ok('…each saying what it does, in numbers', /Keeps your 4 marked questions/.test(card.subs[0]) && /4 questions not marked yet/.test(card.subs[0]) &&
-   /Throws away the 4 marks/.test(card.subs[1]) && /all 4 pages/.test(card.subs[1]), card.subs.join(' | '));
+   /replaces the 4 marks/.test(card.subs[1]) && /all 4 pages/.test(card.subs[1]), card.subs.join(' | '));
 ok('…with the safe choice focused', card.focused === 'Mark remaining questions', card.focused);
 ok('…inside the foot', card.fits);
 if (SHOTS) await page.locator('#buddyFoot').screenshot({ path: path.join(SHOTS, 'ipad-mark-again-choice.png') });
