@@ -107,18 +107,19 @@ function classifyLink(raw) {
   if (!u) return null;
   const host = u.hostname.toLowerCase();
   const path = u.pathname;
+  // Somebody signed in to two Google accounts copies `/u/1/` in the middle of the address: which account, not which file.
   if (host === 'drive.google.com' || host === 'drive.usercontent.google.com') {
     let id = '';
-    const m = /^\/file\/d\/([^/]+)/.exec(path);
+    const m = /^\/file\/(?:u\/\d+\/)?d\/([^/]+)/.exec(path);
     if (m) id = m[1];
     else id = u.searchParams.get('id') || '';
-    if (/^\/drive\/folders\//.test(path)) return { kind: 'folder' };
+    if (/^\/drive\/(?:u\/\d+\/)?folders\//.test(path)) return { kind: 'folder' };
     return DRIVE_ID.test(id) ? { kind: 'drive', id } : null;
   }
   if (host === 'docs.google.com') {
-    const m = /^\/(document|presentation|spreadsheets)\/d\/([^/]+)/.exec(path);
+    const m = /^\/(document|presentation|spreadsheets)\/(?:u\/\d+\/)?d\/([^/]+)/.exec(path);
     if (m && DRIVE_ID.test(m[2])) return { kind: 'gdoc', type: m[1], id: m[2] };
-    const f = /^\/file\/d\/([^/]+)/.exec(path);
+    const f = /^\/file\/(?:u\/\d+\/)?d\/([^/]+)/.exec(path);
     if (f && DRIVE_ID.test(f[1])) return { kind: 'drive', id: f[1] };
     const id = u.searchParams.get('id') || '';
     return DRIVE_ID.test(id) ? { kind: 'drive', id } : null;

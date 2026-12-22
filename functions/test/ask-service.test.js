@@ -115,3 +115,19 @@ test('ChatGPT being too busy costs the pupil nothing of the day, and a real answ
   await repo.reserve('child', 120, now); await repo.refund('child', now); assert.equal(stats.openAiCount, 7);
   await repo.refund('child', now + 86400000); assert.equal(stats.openAiCount, 7, 'yesterday is left alone');
 });
+test('a guest account spends nothing: the page makes one only to ask about a class PIN', async () => {
+  const s = setup({ user: { uid: 'guest', firebase: { sign_in_provider: 'anonymous' } } }), x = io(ASK); await s.service.handler(x.req, x.res);
+  assert.equal(x.res.statusCode, 403); assert.equal(s.calls.reserve.length + s.calls.fetch.length, 0);
+  for (const sign_in_provider of ['google.com', 'custom', 'password']) { const ok = setup({ user: { uid: 'child', firebase: { sign_in_provider } } }), y = io(ASK); await ok.service.handler(y.req, y.res); assert.equal(text(y.res), '{"questions":[]}', sign_in_provider); }
+});
+test('no words, no charge: any failure of ChatGPT\'s gives the question back, a reply that began does not, nor a page that left', async () => {
+  const run = async (reply, leave) => {
+    let back = 0; const service = A.createAskService({ bundleMs: 1, auth: { verifyIdToken: async () => ({ uid: 'child' }) }, appCheck: { verifyToken: async () => ({ appId: APP_ID }) },
+      repository: { reserve: async () => {}, refund: async () => { back++; } }, provider: A.createAskProvider({ apiKey: () => 'k', fetchImpl: async (_url, init) => reply(init) }) });
+    const x = io(ASK), job = service.handler(x.req, x.res); if (leave) { await new Promise(r => setTimeout(r, 20)); x.res.emit('close'); } await job; return back;
+  };
+  assert.equal(await run(() => new Response('{}', { status: 500 })), 1); assert.equal(await run(() => new Response('{}', { status: 429 })), 1); assert.equal(await run(() => { throw new Error('down'); }), 1);
+  assert.equal(await run(() => sse([{ choices: [{ delta: { content: 'Half of' } }] }])), 0, 'cut off after its first words');
+  assert.equal(await run(init => new Promise((_, no) => init.signal.addEventListener('abort', () => no(init.signal.reason))), true), 0, 'the page went away');
+  assert.equal(await run(() => sse(words('{}'))), 0);
+});
