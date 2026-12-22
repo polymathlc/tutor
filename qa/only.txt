@@ -1,2 +1,0 @@
-class-more:theTeacherOnTwoScreens
-class-more:theRoomOnAPhone
