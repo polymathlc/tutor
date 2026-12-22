@@ -11,3 +11,5 @@ package-lock.json
 tools/_*.mjs
 firebase-debug.log
 firebase-debug.*.log
+
+qa/out/
