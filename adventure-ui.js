@@ -18,6 +18,13 @@
     three_days: ['Finding your rhythm', 'Studied on three different days', 'flame'],
     seven_days: ['Steady explorer', 'Studied on seven different days', 'flame'],
     ten_practices: ['Practice pioneer', 'Ten practice sessions completed', 'flag'],
+    // The names the server uses (functions/gamification-core.js).
+    'first-step': ['First steps', 'Your first completed practice', 'footsteps'],
+    'steady-three': ['Three-day spark', 'Studied three days in a row', 'flame'],
+    'ten-questions': ['Curious explorer', 'Ten questions practised', 'flag'],
+    'level-three': ['Adventure unlocked', 'Reached level three', 'flag'],
+    'level-five': ['Star scholar', 'Reached level five', 'star'],
+    'ten-comebacks': ['Resilience star', 'Ten mistakes turned into progress', 'spark'],
     level_3: ['Trailblazer', 'Reached level three', 'flag'],
     level_5: ['Star explorer', 'Reached level five', 'star']
   };
@@ -231,7 +238,7 @@
   function rhythm() {
     const section = node('section', 'adv-panel adv-rhythm');
     section.append(heading('Find your rhythm', 'SHOWING UP COUNTS', icon('flame', 'adv-panel-symbol')));
-    const count = node('div', 'adv-rhythm-count'); count.append(node('strong', '', format(profile().studyDays)), node('span', '', 'days of discovery'));
+    const count = node('div', 'adv-rhythm-count'); count.append(node('strong', '', format(profile().studyDays)), node('span', '', number(profile().studyDays) === 1 ? 'day of discovery' : 'days of discovery'));
     section.append(count, node('p', 'adv-panel-description', 'A few questions today. A little more confidence tomorrow. Every study day counts.'));
     const week = node('div', 'adv-week');
     const dates = Array.isArray(state.activeDays) ? state.activeDays : Array.isArray(profile().activeDays) ? profile().activeDays : [];
