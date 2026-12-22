@@ -13,7 +13,9 @@ export const spyToasts = page => page.evaluate(() => { window.__toasts = []; con
 export const toasts = page => page.evaluate(() => window.__toasts || []);
 export function dialogs(page, answer = false) { page.dialogs = []; page.answer = answer; page.on('dialog', d => { page.dialogs.push(d.type() + ': ' + d.message()); (page.answer ? d.accept() : d.dismiss()).catch(() => {}); }); }
 // Everything a person can read on the screen now.
-export const seen = page => page.evaluate(() => document.body.innerText.replace(/\s+/g, ' '));
+export const seen = page => page.evaluate(() => { const t = document.getElementById('toast'), shown = t && t.classList.contains('show') ? '' : (t ? t.textContent : ''); let s = document.body.innerText; if (shown) s = s.replace(shown, ''); return s.replace(/\s+/g, ' '); });
+// The runner has no Apple fonts and falls back to a wide one. Arial is about as wide as the iPad's own.
+export const appleWidth = page => page.addStyleTag({ content: ':root{--font:"Liberation Sans",Arial,sans-serif!important} body,button,input,select{font-family:"Liberation Sans",Arial,sans-serif!important}' });
 // The other repository's half: polymathlc/anskey functions/live-class.js, action `study`.
 export async function classPass(lab, { fam = 'fam1', kid = 'kid1', name = 'Aisha Rahman', level = 'P5', subject = 'math', pin = '4821', code = 'fam1_kid1.1.abcdefghij', delay = 300, claims } = {}) {
   const uid = 'office-' + fam + '-' + kid; const log = []; lab.passes = lab.passes || new Map(); lab.passes.set(pin, { uid, fam, kid, name, level, subject, code }); 

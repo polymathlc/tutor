@@ -4,7 +4,9 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { startLab } from './lab.mjs';
 const dir = path.resolve('scenarios');
-const only = (process.env.ONLY || '').split(',').filter(Boolean);
+// qa/only.txt: "file" or "file:scenario" per line, to run just those.
+const wanted = fs.existsSync('only.txt') ? fs.readFileSync('only.txt', 'utf8').split(/\s+/).filter(Boolean) : [];
+const only = [...(process.env.ONLY || '').split(',').filter(Boolean), ...wanted.map(w => w.split(':')[0])];
 const files = fs.readdirSync(dir).filter(f => f.endsWith('.mjs') && (!only.length || only.includes(f.replace('.mjs', '')))).sort();
 const lab = await startLab();
 let bad = 0;
@@ -13,6 +15,7 @@ for (const f of files) {
   const mod = await import(pathToFileURL(path.join(dir, f)).href);
   for (const [name, fn] of Object.entries(mod)) {
     if (typeof fn !== 'function') continue;
+    if (wanted.length && !wanted.includes(f.replace('.mjs', '')) && !wanted.includes(f.replace('.mjs', '') + ':' + name)) continue;
     console.log('\n=== ' + f + ' :: ' + name);
     const t = Date.now();
     await lab.reset();
