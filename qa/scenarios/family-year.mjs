@@ -6,7 +6,7 @@ async function look(lab, page, tag, shots) {
   lab.note(tag, out); return out;
 }
 /* Three children, October to February, with records from before v1.109: no child on papers or mistakes, some of papers since deleted. */
-export async function januaryForThree(lab) {
+async function januaryForThree(lab) {
   const t = await lab.teacher(); for (const [id, level, subject] of [['a5', 'P5', 'math'], ['a6', 'P6', 'math'], ['a4', 'P4', 'science'], ['as', 'S1', 'math']]) await setPaper(lab, id, { name: 'Set ' + level, level, subject });
   const fam = await lab.student({ name: CAT, students: THREE }); const W = (name, level, subject, x) => lab.worksheet(fam, { name, level, subject, pageCount: 1, body: KEYED, extra: diag(level, x, 1, 2, subject) });
   const c = await W('CatOld', 'P3', 'science', 'Magnets'), a = await W('AnnOld', 'P5', 'math', 'Ratio'), b = await W('BenOld', 'P6', 'math', 'Circles');
@@ -21,7 +21,7 @@ export async function januaryForThree(lab) {
 }
 januaryForThree.limit = 240000;
 /* One child on the sign-in goes up from P5; then a brother joins the sign-in in P5. */
-export async function aBrotherJoins(lab) {
+async function aBrotherJoins(lab) {
   const t = await lab.teacher(), one = await lab.student({ name: 'Dan Lee', students: [{ name: 'Dan Lee', level: 'P5', subject: 'math' }] }), ref = lab.db.collection('studentProfiles').doc(one.uid);
   const a = await lab.worksheet(one, { name: 'DanOld', level: 'P5', pageCount: 1, body: KEYED, extra: diag('P5', 'Ratio', 1, 2) }); await mistake(lab, one.uid, { id: 'danOne', docId: a, level: 'P5' });
   const page = await lab.page({ user: one, size: 'ipad' }); await home(lab, page); const T = await lab.page({ user: t, size: 'laptop' }); await moveTo(lab, T, 'Dan Lee', 0, 'P6'); await page.reload(); await home(lab, page); lab.ok('(Dan in P6 has his P5 paper)', /DanOld/.test(await shelf(page)));
