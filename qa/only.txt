@@ -1,3 +1,0 @@
-i-more:safariOpenAfterReload
-i-more:safariWork
-i-more:safariSignedOut

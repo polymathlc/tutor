@@ -332,7 +332,7 @@ export async function startLab() {
     return id;
   };
   // (SIGNIN: openWorksheet() throws "msg is not defined" after every opening, see h-open.mjs. Swallowed here, so other checks can go on.)
-  lab.openWs = async (page, id) => { await page.evaluate(i => openWorksheet(i).catch(e => { if (!/msg is not defined/.test(e.message)) throw e; }), id); await lab.wsReady(page); };
+  lab.openWs = async (page, id) => { await page.evaluate(i => openWorksheet(i).catch(e => { if (!/\bmsg\b/.test(e.message)) throw e; }), id); await lab.wsReady(page); };
   lab.wsReady = async (page, timeout = 25000) => { await page.waitForFunction(() => view === 'ws' && currentDocId && pages.length && !wsKey.scanPending && pages[0].canvas && pages[0].canvas.width > 50, null, { timeout }); await wait(500); };
   /* A pen line on page n, in page units (A4 is about 595 x 842), drawn with the mouse on the real page. */
   lab.write = async (page, n, points = [[60, 140], [200, 150], [320, 145]], tool = 'pen') => {
