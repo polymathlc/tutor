@@ -68,7 +68,16 @@ export async function waysToEnd(lab) {
   await page.evaluate(() => { wsMeta.guidance = 'nudge'; }); await lab.until(page, () => liveTutor.phase === 'idle', null, 6000); lab.note('help level', await status(page)); await clean(lab, page, 'help level changed'); await page.evaluate(() => { wsMeta.guidance = 'method'; }); await again('after the help level');
   await lab.openWs(page, id2); await page.evaluate(() => openBuddy('live')); await clean(lab, page, 'another worksheet opened'); lab.note('status on the new paper', await status(page)); await again('on the second paper');
   await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); }); await clean(lab, page, 'tab hidden'); await page.evaluate(() => { delete document.hidden; }); lab.note('after hiding', await status(page)); await again('after hiding');
-  await page.locator('#wsBackBtn, #backBtn').first().click().catch(e => lab.note(e.message)); await clean(lab, page, 'worksheet closed'); lab.note('view', await page.evaluate(() => view)); await lab.openWs(page, id); await page.evaluate(() => openBuddy('live')); await lab.wait(200); await again('after closing the paper');
+  await page.locator('#backBtn').first().click().catch(e => lab.note(e.message)); await clean(lab, page, 'worksheet closed'); lab.note('view', await page.evaluate(() => view)); await lab.openWs(page, id); await page.evaluate(() => openBuddy('live')); await lab.wait(200); await again('after closing the paper');
   await page.evaluate(() => auth.signOut()); await clean(lab, page, 'signed out'); await lab.shot(page, 'signed-out'); noErrors(lab, page);
 }
 waysToEnd.limit = 200000;
+/* Outside my area: every open of a worksheet ends in a ReferenceError, and "Start it" on a class paper says it failed. */
+export async function startAClassPaper(lab) {
+  const t = await lab.teacher(), tid = await lab.worksheet(t, { name: 'Class paper' }), src = (await lab.db.collection('tutorWorksheets').doc(tid).get()).data();
+  await lab.db.collection('tutorAssignments').doc('as1').set({ name: 'Class paper', level: 'P5', subject: 'math', guidance: 'method', active: true, storagePath: src.storagePath, pageCount: 3, createdAt: lab.Timestamp.now(), updatedAt: lab.Timestamp.now(), worksheetId: tid });
+  const kid = await lab.student(), page = await lab.page({ user: kid }); await lab.wait(1500);
+  await page.evaluate(() => { window.__t = []; const real = toast; toast = function (m) { window.__t.push(String(m)); return real.apply(this, arguments); }; });
+  await page.evaluate(() => startAssignment('as1')); await lab.wait(2500); lab.note('toasts', await page.evaluate(() => window.__t));
+  lab.ok('a class paper that opened does not say it could not be started', !(await page.evaluate(() => window.__t)).some(m => /could not be started/.test(m)), await page.evaluate(() => window.__t)); await lab.shot(page, 'start-class-paper');
+}
