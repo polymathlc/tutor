@@ -32,3 +32,5 @@ export const covered = (page, sel) => page.evaluate(s => { const n = typeof s ==
 export const again = async (lab, page) => { await page.reload({ waitUntil: 'load' }); await page.waitForFunction(() => currentUser && !document.getElementById('homeSignedIn').classList.contains('hidden'), null, { timeout: 20000 }); await lab.wait(1200); };
 // The next pupil on the same device.
 export const swapUser = async (lab, page, u) => { await page.evaluate(() => showView('home')); await page.locator('button', { hasText: 'Sign out' }).first().click(); await page.waitForFunction(() => !currentUser); await lab.wait(500); await page.evaluate(x => { window.__qaUser = x; }, { sub: u.sub, uid: u.uid, email: u.email, name: u.name }); await lab.signIn(page); await lab.wait(800); };
+// openWorksheet ends by throwing (index.html, "return 'Could not open it: ' + msg"), so its promise is not trusted here.
+export const openWs = async (lab, page, id) => { await page.evaluate(i => { openWorksheet(i).catch(() => {}); }, id); await lab.wsReady(page); };

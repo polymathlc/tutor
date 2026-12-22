@@ -1,0 +1,14 @@
+import { errs, mistake, openBook, book, btn, swapUser, again, openWs } from '../mist-help.mjs';
+const list = page => page.evaluate(() => [...document.querySelectorAll('#mistList .mistCard')].map(c => c.dataset.mid));
+const seedMany = async (lab, uid, n, make) => { let b = lab.db.batch(); for (let i = 0; i < n; i++) { const d = { key: 'wsold|' + i, docId: 'wsold' + (i % 20), docName: 'Paper ' + (i % 20), level: 'P5', subject: i % 2 ? 'science' : 'math', page: 1, number: String(i % 30 + 1), question: 'Old question ' + i + ' about sharing things.', type: 'open', options: [], option: '', studentAnswer: 'x', answer: 'y', explanation: 'z', feedback: 'f', verdict: 'wrong', skipped: false, marks: '0/2', topic: ['Heat', 'Division', 'Fractions', 'Ratio'][i % 4], lo: '', sylTopic: '', tag: '', tagWhy: '', keyed: false, blocks: [], imagePath: '', shot: '', cropV: 2, cleared: false, createdAt: lab.Timestamp.fromMillis(Date.now() - (n - i) * 60000), ...(make ? make(i) : {}) }; b.set(lab.db.collection('users').doc(uid).collection('mistakes').doc('b' + i), d); if (i % 400 === 399) { await b.commit(); b = lab.db.batch(); } } await b.commit(); };
+// A year of mistakes. The oldest belong to a worksheet that is marked again.
+export async function threeHundred(lab) {
+  const kid = await lab.student(); const ws = await lab.worksheet(kid, { id: 'wsagain' }); const wrong = [3, 6, 9, 12];
+  await seedMany(lab, kid.uid, 320, i => i < 4 ? { key: 'wsagain|' + Math.ceil(wrong[i] / 4) + '|' + wrong[i], docId: 'wsagain', docName: 'Division practice', page: Math.ceil(wrong[i] / 4), number: String(wrong[i]) } : {});
+  const page = await lab.page({ user: kid, size: 'ipad' }); await openBook(lab, page, 300); const t = await page.evaluate(() => { const a = performance.now(); renderMistakes(); return Math.round(performance.now() - a); }); lab.note('one repaint of the book, ms', t); lab.note(await lab.text(page, '#lotHost .lot-kpis') || (await lab.text(page, '#lotHost')).slice(0, 260)); await lab.shot(page, 'book-320');
+  const t2 = await page.evaluate(() => { const a = performance.now(); document.querySelector('#mistList .mistPick input').click(); return Math.round(performance.now() - a); }); lab.note('one tick, ms', t2); lab.note('says', await lab.text(page, '#mistTools'));
+  lab.ok('all 320 are in the book', (await page.evaluate(() => mistakes.length)) === 320, await page.evaluate(() => mistakes.length));
+  await page.evaluate(() => showView('home')); await openWs(lab, page, ws); await lab.write(page, 1); await page.evaluate(() => { openBuddy('marking'); runMarking(); }); await lab.until(page, () => marking.items.length >= 12 && !marking.running, null, 60000); await lab.wait(2500);
+  const all = await book(lab, kid.uid), dup = all.filter(m => m.docId === 'wsagain'); lab.ok('marking an old worksheet again files no question twice', dup.length === 4, dup.map(m => m.key)); errs(lab, page);
+}
+threeHundred.limit = 200000;
