@@ -125,3 +125,7 @@ jobs:
         env:
           PW: ./node_modules/playwright/index.mjs
         run: node tools/files-panel-browser-check.mjs
+      - name: Check the quiet look fits every screen, keeps every name and never reaches print
+        env:
+          PW: ./node_modules/playwright/index.mjs
+        run: node tools/premium-browser-check.mjs

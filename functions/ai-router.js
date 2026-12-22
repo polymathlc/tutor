@@ -3,6 +3,13 @@
 // Server-only text/vision/reasoning routing. Speech and generated images have
 // separate protocols and never enter this chain.
 const MODELS = Object.freeze({ openai: 'gpt-6.1-sol', gemini: 'gemini-3.7-flash', kimi: 'kimi-k3' });
+/* "Slow down" and "there is no money left" are both a 429. Only the second is
+   worth standing aside for. The body is read to tell them apart and goes no
+   further: it can name the project. */
+async function outOfCredit(response) {
+  try { return /insufficient_quota|billing|credit|spending cap|exceeded your current quota/i.test(await response.text()); }
+  catch { return false; }
+}
 class AiRoutingError extends Error {
   constructor(configured) { super(configured ? 'AI providers unavailable.' : 'AI providers not configured.'); this.configured = configured; }
 }
@@ -41,6 +48,46 @@ function validateSchema(value, schema) {
     if (typeof value !== 'number' || !Number.isFinite(value) || (schema.minimum != null && value < schema.minimum) || (schema.maximum != null && value > schema.maximum)) throw new Error('Invalid AI number.');
   } else if (schema.type && typeof value !== schema.type) throw new Error('Invalid AI field type.');
 }
+/* A supplier that has just said "out of credit" or "that key is not valid" will
+   say it again. Asking it first on every question puts a refused round trip in
+   front of every answer a child is waiting for, so it stands aside for a
+   minute and the next supplier leads. A slow or broken reply is not that. */
+const REST_MS = 60000;
+/* How long a streamed reply may stay silent before the next supplier is asked.
+   The first words normally take one to three seconds; a supplier that has
+   hung used to hold the question for the whole of its share of the time. */
+const FIRST_WORDS_MS = 9000;
+
+async function readGeminiStream(response, onDelta) {
+  if (!response.body) throw new Error('No AI stream.');
+  const reader = response.body.getReader(), decoder = new TextDecoder();
+  let pending = '', text = '', finish = '';
+  function event(chunk) {
+    const data = chunk.split(/\r?\n/).filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart()).join('\n');
+    if (!data) return;
+    const item = JSON.parse(data), candidate = item.candidates?.[0];
+    if (item.error || item.promptFeedback?.blockReason) throw new Error('AI stream failed.');
+    const delta = (candidate?.content?.parts || []).filter(part => !part.thought).map(part => part.text || '').join('');
+    if (candidate?.finishReason) finish = candidate.finishReason;
+    if (finish && finish !== 'STOP') throw new Error('Incomplete AI stream.');
+    text += delta;
+    if (text.length > 12000) throw new Error('AI response too large.');
+    if (delta) onDelta(text);
+  }
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      pending += decoder.decode(value, { stream: true });
+      if (pending.length > 250000) throw new Error('AI event too large.');
+      const chunks = pending.split(/\r?\n\r?\n/); pending = chunks.pop();
+      for (const chunk of chunks) event(chunk);
+    }
+    pending += decoder.decode(); if (pending.trim()) event(pending);
+    if (finish !== 'STOP' || !text.trim()) throw new Error('Incomplete AI stream.');
+    return text;
+  } finally { try { await reader.cancel(); } catch {} reader.releaseLock(); }
+}
 async function readStream(response, onDelta) {
   if (!response.body) throw new Error('No AI stream.');
   const reader = response.body.getReader(), decoder = new TextDecoder();
@@ -73,7 +120,8 @@ async function readStream(response, onDelta) {
     return text;
   } finally { try { await reader.cancel(); } catch {} reader.releaseLock(); }
 }
-function createAiRouter({ apiKey, geminiApiKey = () => '', kimiApiKey = () => '', fetchImpl = fetch }) {
+function createAiRouter({ apiKey, geminiApiKey = () => '', kimiApiKey = () => '', fetchImpl = fetch, now = Date.now, firstWordsMs = FIRST_WORDS_MS }) {
+  const resting = new Map();   // supplier -> when it may lead again
   async function run(body, { timeout = 90000, signal, onDelta, refusalValue } = {}) {
     let emitted = false;
     const routes = [];
@@ -81,6 +129,9 @@ function createAiRouter({ apiKey, geminiApiKey = () => '', kimiApiKey = () => ''
       try { const key = keyFn?.(); if (key) routes.push({ provider, key }); } catch { /* Optional secret unavailable. */ }
     }
     const configured = routes.length > 0;
+    // Behind the others, never off the list: it may be all there is.
+    const rests = provider => (resting.get(provider) || 0) > now() ? 1 : 0;
+    routes.sort((a, b) => rests(a.provider) - rests(b.provider));
     const linked = signal ? AbortSignal.any([signal, AbortSignal.timeout(timeout)]) : AbortSignal.timeout(timeout);
     // Reserve time for the configured backups instead of letting one hung
     // provider consume the whole request's deadline.
@@ -88,14 +139,21 @@ function createAiRouter({ apiKey, geminiApiKey = () => '', kimiApiKey = () => ''
     const schema = body.text?.format?.schema;
     for (const { provider, key } of routes) {
       if (signal?.aborted || linked.aborted) throw new AiRoutingError(configured);
+      let silence;
       try {
-        const routeSignal = AbortSignal.any([linked, AbortSignal.timeout(routeTimeout)]);
+        // Only while another supplier is there to take over.
+        const quiet = new AbortController();
+        if (body.stream && provider !== routes[routes.length - 1].provider) {
+          silence = setTimeout(() => quiet.abort(new Error('No first words.')), firstWordsMs);
+        }
+        const heard = text => { clearTimeout(silence); emitted = true; onDelta?.(text); };
+        const routeSignal = AbortSignal.any([linked, quiet.signal, AbortSignal.timeout(routeTimeout)]);
         let url, headers = { 'Content-Type': 'application/json' }, request;
         if (provider === 'openai') {
           url = 'https://api.openai.com/v1/responses'; headers.Authorization = 'Bearer ' + key;
           request = { store: false, ...body, model: MODELS.openai };
         } else if (provider === 'gemini') {
-          url = 'https://generativelanguage.googleapis.com/v1beta/models/' + MODELS.gemini + ':generateContent'; headers['x-goog-api-key'] = key;
+          url = 'https://generativelanguage.googleapis.com/v1beta/models/' + MODELS.gemini + (body.stream && !schema ? ':streamGenerateContent?alt=sse' : ':generateContent'); headers['x-goog-api-key'] = key;
           request = { systemInstruction: { parts: [{ text: body.instructions || '' }] }, contents: [{ role: 'user', parts: parts(body, provider) }],
             generationConfig: { maxOutputTokens: body.max_output_tokens, thinkingConfig: { thinkingLevel: body.reasoning?.effort === 'medium' ? 'medium' : 'low' } } };
           if (schema) Object.assign(request.generationConfig, { responseMimeType: 'application/json', responseJsonSchema: schema });
@@ -108,10 +166,13 @@ function createAiRouter({ apiKey, geminiApiKey = () => '', kimiApiKey = () => ''
           if (schema) request.response_format = { type: 'json_object' };
         }
         const response = await fetchImpl(url, { method: 'POST', headers, signal: routeSignal, body: JSON.stringify(request) });
-        if (!response.ok) throw new Error('AI request failed.');
-        if (provider === 'openai' && body.stream) {
-          return await readStream(response, text => { emitted = true; onDelta?.(text); });
+        if (!response.ok) {
+          if ([401, 402, 403].includes(response.status) || (response.status === 429 && await outOfCredit(response))) resting.set(provider, now() + REST_MS);
+          throw new Error('AI request failed.');
         }
+        resting.delete(provider);
+        if (provider === 'openai' && body.stream) return await readStream(response, heard);
+        if (provider === 'gemini' && body.stream && !schema) return await readGeminiStream(response, heard);
         const payload = await response.json(); let result;
         if (provider === 'openai') result = openAiText(payload);
         else if (provider === 'gemini') {
@@ -138,10 +199,10 @@ function createAiRouter({ apiKey, geminiApiKey = () => '', kimiApiKey = () => ''
         // Never merge a second provider's answer into speech already delivered.
         // Cancellation also ends the chain; only failures before delivery retry.
         if (emitted || signal?.aborted || linked.aborted) throw new AiRoutingError(configured);
-      }
+      } finally { clearTimeout(silence); }
     }
     throw new AiRoutingError(configured);
   }
   return { run };
 }
-module.exports = { MODELS, AiRoutingError, createAiRouter, validateSchema };
+module.exports = { MODELS, REST_MS, FIRST_WORDS_MS, AiRoutingError, createAiRouter, validateSchema };

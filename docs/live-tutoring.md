@@ -11,6 +11,10 @@ teacher grounding, help ceiling, and answer-key rules also apply to spoken tutor
 Since v1.56.0, [prepared guidance and streamed teaching](fast-tutoring.md) add a
 faster path through `studyBuddyTeach`; the original engine remains a fallback.
 
+Since v1.106.0 the Live tab wakes the server before the first question, the sign-in and
+App Check tokens are fetched while the microphone prompt is open, and the full check starts
+beside a prepared hint that has not answered within 0.7 seconds.
+
 ## Deploy
 
 The browser remains the existing GitHub Pages site. The session broker and cleanup job run in

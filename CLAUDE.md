@@ -2,6 +2,24 @@
 
 Guidance for Claude when working in this repo.
 
+## ⚡ THE ANSWER AS IT IS WRITTEN, and THE QUIET LOOK (v1.106.0)
+
+- **Streamed ask**: `functions/ask-service.js` (`studyBuddyAsk`) is `askOpenAi` with `stream:true` — same model, effort,
+  daily counters and caps; NDJSON `started / delta / beat / done / error`. Browser: `_aiStreamAsk` inside `askOpenAiServer`.
+  `askOpenAi` stays behind it: only a fault marked `askRoute` falls through; ChatGPT's own refusal never does.
+- **Marking early**: `markRowFeed` reads WHOLE questions out of the unfinished JSON; early pages are a glimpse
+  (`early: true`), never filed, never settled, replaced by the finished reply. `markParallel()` = 6 streamed / 3 callable;
+  the first page leads by `MARK_LEAD_MS` so the shared opening is cached. Marking still thinks at `high`. Do not lower it.
+- **Live**: `fastTutorProbe` races the prepared hint against the full check after `LIVE_PROBE_HEDGE_MS`; whichever speaks
+  first is the only one heard. `liveBackchannel` = noises that must not cancel a check. `aiWarm` posts `{action:'warm'}`.
+- **Never put `cache: 'no-store'` on a call to our own functions**: it makes the browser repeat the preflight every time.
+- **`premium.css` is the last stylesheet, all inside `@media screen`**, and points the old token names (`--accent`,
+  `--line`, …) at the shared `--ui-*` ones. New screens: use the tokens and it follows. `studyResource` inserts the
+  preview's CSS BEFORE `#premiumStyle`. Never set `--paper-font` there (typed answers are measured in it).
+- **`premium.js` swaps emoji for line icons at run time** and keeps the words; the HTML keeps its emoji as the fallback.
+- Checks: `node --test tools/quick-answer-tests.mjs`, `node tools/premium-browser-check.mjs` (in CI; `SHOTS=dir`),
+  `PW=… node tools/speed-check.mjs [repo]` for before/after timings.
+
 ## 📂 MY WORKSHEETS BESIDE THE PAGE, and 🗑 EVERY DELETE ASKS (v1.104.0)
 
 Search `🗑 DELETING A WORKSHEET`, `🗑 ASK BEFORE ANYTHING IS DELETED` and `📂 MY WORKSHEETS, BESIDE THE PAGE` (all just

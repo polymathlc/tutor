@@ -25,6 +25,7 @@ const { createSampleRepository, createSampleService, BUCKET } = require('./sampl
 const { createSampleQuestionService } = require('./sample-questions');
 const { createConsultService, createConsultRepository } = require('./consult-service');
 const { createPaperService } = require('./paper-fetch-service');
+const { createAskService, createAskRepository, createAskProvider } = require('./ask-service');
 const { createSummaryService, createSummaryRepository } = require('./lesson-summary-service');
 
 initializeApp();
@@ -71,6 +72,18 @@ exports.studyBuddyTeach = onRequest({
   region: 'us-central1', secrets: [openaiKey, geminiKey, kimiKey], timeoutSeconds: 180,
   minInstances: 1, maxInstances: 5, concurrency: 20, memory: '512MiB', invoker: 'public'
 }, teachService.handler);
+
+// ⚡ The marking, hints and chat, answered as they are written. The same ChatGPT
+// call and the same daily allowance as `askOpenAi` in polymathlc/math, which is
+// still there and still answers whenever this one cannot.
+const askService = createAskService({
+  auth: getAuth(), appCheck: getAppCheck(), repository: createAskRepository(getFirestore()),
+  provider: createAskProvider({ apiKey: () => openaiKey.value() }), report: code => logger.warn(code)
+});
+exports.studyBuddyAsk = onRequest({
+  region: 'us-central1', secrets: [openaiKey], timeoutSeconds: 240,
+  maxInstances: 5, concurrency: 40, memory: '512MiB', invoker: 'public'
+}, askService.handler);
 
 const centreService = createCentreService({
   auth: getAuth(), appCheck: getAppCheck(), repository: createCentreRepository(getFirestore(), getAuth()),

@@ -17,6 +17,29 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.106.0 — Quicker answers, and a quieter look
+
+**Marking shows each question as soon as it is marked.** A page used to appear only when its last question was done,
+and three pages were read at a time. Now the marks come through while a page is still being written, and up to six
+pages are read together. The instructions, the engine and how hard it thinks are the same as before, so the marks are
+too: in a timed test with a stand-in for the AI, a six-page paper of 36 questions went from 34.7 to 17.4 seconds and
+the first mark from 15.6 to 11.5, with every mark identical.
+
+**The live tutor starts talking sooner.** Checks that used to wait for each other run side by side, the tutor is woken
+when the Live tab is opened, and a prepared hint that is not ready no longer holds a question back. In the same timed
+test a follow-up question went from 4.7 to 3.5 seconds. Saying “okay”, “um” or “thanks” no longer cancels an answer
+that is on its way. When ChatGPT is out of credit, the backup starts sooner and is
+heard as it writes.
+
+**💬 Ask** shows its reply as it is written.
+
+**The look** is plain white, thin lines and one violet accent, the same as the other student apps, with line icons on
+the main buttons. The bookcase is a simple shelf, a phone keeps its header to one row, the worksheet toolbar gives a
+row back to the page, and **Start live tutoring** is on screen without scrolling. No button was renamed or moved, and
+printing and typed answers are exactly as they were.
+
+`node tools/speed-check.mjs` repeats the timings; `node tools/premium-browser-check.mjs` checks the look.
+
 ## v1.105.0 — Live and optional page marking
 
 Until publication, only the verified owner can use the preview. Sign in
