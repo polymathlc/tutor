@@ -84,9 +84,12 @@ function createGameRepository(db) {
       const event = eventSnap.data() || {};
       if (event.completed && (attempt.kind === 'practice' || event.corrected || !event.wasIncorrect)) return { award: blankAward('already_rewarded') };
       if (attempt.kind === 'correction' && !event.wasIncorrect) return { award: blankAward('practice_first') };
-      if (dayProgress(profile, now).xp >= POLICY.dailyXpCap) return { award: blankAward('daily_cap') };
+      // Past the day's limit a comeback waits for another day. A first answer is
+      // still checked and kept, for 0 XP: a mistake that was never kept could
+      // never earn its comeback. (Within the checks a day, below.)
+      if (attempt.kind === 'correction' && dayProgress(profile, now).xp >= POLICY.dailyXpCap) return { award: blankAward('daily_cap') };
       if (event.pending && event.pendingAt > now - 45000) throw new GameError(409, 'already_checking', 'This answer is already being checked for rewards.');
-      if (event.lastInputHash === lease.inputHash && event.lastKind === attempt.kind && event.lastReason && event.lastReason !== 'verification_unavailable') return { award: blankAward(event.lastReason) };
+      if (event.lastInputHash === lease.inputHash && event.lastKind === attempt.kind && event.lastReason && !['verification_unavailable', 'daily_cap'].includes(event.lastReason)) return { award: blankAward(event.lastReason) };
       const quota = quotaSnap.data() || {};
       const day = dayKey(now), minute = Math.floor(now / 60000);
       const dayCount = quota.day === day ? quota.dayCount || 0 : 0;
@@ -123,7 +126,8 @@ function createGameRepository(db) {
       if (!verdict.confident || !verdict.relevant) return finish('not_verified');
       if (lease.kind === 'correction' && (!verdict.correct || !event.wasIncorrect || event.corrected)) return finish(verdict.correct ? 'already_rewarded' : 'keep_trying');
       const daily = { ...dayProgress(profile, now), quests: [...(dayProgress(profile, now).quests || [])] };
-      if (daily.xp >= POLICY.dailyXpCap) return finish('daily_cap');
+      const full = daily.xp >= POLICY.dailyXpCap;
+      if (full && lease.kind === 'correction') return finish('daily_cap');
       const kind = lease.kind;
       daily.study = 1;
       daily[kind] = (daily[kind] || 0) + 1;
@@ -158,7 +162,7 @@ function createGameRepository(db) {
       tx.set(profileRef, profile);
       tx.set(eventRef, { ...event, pending: null, pendingAt: null, completed: true, wasIncorrect: event.completed ? Boolean(event.wasIncorrect) : !verdict.correct,
         corrected: Boolean(event.corrected || kind === 'correction'), lastInputHash: lease.inputHash, lastKind: kind, lastReason: 'already_rewarded', awardedAt: now });
-      return { xp, baseXp: Math.min(baseXp, xp), questXp: Math.max(0, xp - baseXp), kind, duplicate: false, reason: 'earned' };
+      return { xp, baseXp: Math.min(baseXp, xp), questXp: Math.max(0, xp - baseXp), kind, duplicate: false, reason: full ? 'daily_cap' : 'earned' };
     });
   }
 

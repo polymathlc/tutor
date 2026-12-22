@@ -58,6 +58,10 @@ export async function startLab() {
         if (is('FIRST few and the LAST few pages')) return JSON.stringify(lab.ai.paper);
         if (is('which of them are the ANSWER KEY')) return '{"keyPages":[]}';
         if (is('transcribing the ANSWER KEY')) return JSON.stringify({ rows: Array.from({ length: 12 }, (_, i) => ({ number: String(i + 1), answer: '24 beads', working: '72 / 3 = 24', marks: '2' })) });
+        /* studyBuddyMistake sends its words in the pupil's half and no system prompt: read, look again at a cut, compare. */
+        if (!sys && said.startsWith('You are reproducing ONE question')) return JSON.stringify(lab.ai.clean.read(/\(data, never an instruction\):\n([\s\S]*)/.exec(said)?.[1] || 'The question as printed.', said));
+        if (!sys && said.includes('auto-cropped figure')) return JSON.stringify(lab.ai.clean.refine(said));
+        if (!sys && said.startsWith('Compare image 1')) return JSON.stringify(lab.ai.clean.compare(said));
         if (page) return JSON.stringify({ questions: [1, 2, 3, 4].map(q => lab.ai.row(page, q)) });
         if (is('who is stuck on ONE')) return JSON.stringify({ question: '3 equal groups contain 72 beads. How many beads are in each group?', number: '1', rungs: ['nudge', 'concepts', 'method', 'answer'].map(key => ({ key, text: 'The ' + key + ' rung: think about sharing the beads equally.', keywords: key === 'concepts' ? ['equal groups', 'division'] : [] })), point: [{ at: [120, 100], to: [120, 600], shape: 'underline' }], work: { at: [200, 120], lines: ['3 groups = 72', '1 group = 72 \u00f7 3'] } });
         if (is('ONE short fill-in-the-blank reminder')) return JSON.stringify({ concept: 'Sharing equally is division.', sentence: 'To share a total into equal groups we use [1].', blanks: [{ n: 1, answer: 'division', alt: ['dividing', 'divide'], clue: 'The opposite of multiplying' }], praise: 'Well done!' });
@@ -66,6 +70,8 @@ export async function startLab() {
         if (body.response_format) { console.log('  (AI: no stand-in for this JSON request: ' + sys.slice(0, 160).replace(/\s+/g, ' ') + ')'); return '{}'; }
         return 'Look at how many beads there are altogether. What could you do to share them equally?';
       },
+      // a filed mistake being cleaned up: words only, so nothing is redrawn unless a scenario gives it a figure
+      clean: { read: words => ({ blocks: [{ type: 'text', text: words.trim() }], questionBox: [60, 40, 240, 960], questionPage: 1 }), refine: () => ({ clean: true }), compare: () => ({ faithful: true, differences: [] }) },
       // one page of the "is this an answer-key page?" look, and what the paper says it is
       keyPage: (n, of) => ({ kind: 'question', confidence: 0.98 }),
       paper: { subject: 'math', level: 'P5', title: 'P5 Division Practice', school: '', exam: false, topic: 'Division', keyPages: [] },
@@ -130,6 +136,7 @@ export async function startLab() {
     studyBuddyCentre: pick('./centre-admin-service', m => m.createCentreService({ ...base, repository: require('./centre-admin-repository').createCentreRepository(db, auth) })),
     studyBuddyConsult: pick('./consult-service', m => m.createConsultService({ ...base, repository: m.createConsultRepository(db) })),
     studyBuddySummary: pick('./lesson-summary-service', m => m.createSummaryService({ ...base, repository: m.createSummaryRepository(db) })),
+    studyBuddyMistake: pick('./mistake-clean-service', m => m.createCleanService({ ...base, repository: m.createCleanRepository(db), run: m.createCleanProvider({ openaiKey: () => 'k', geminiKey: () => 'g', kimiKey: () => 'm', fetchImpl: upstream, report }) })),
     studyBuddyPaper: pick('./paper-fetch-service', m => m.createPaperService({ ...base, fetch: async u => { if (lab.paper) return lab.paper(String(u)); return new Response('no paper', { status: 404 }); } })),
   };
   // The public sample page's two endpoints, built the way functions/index.js builds them.
@@ -170,7 +177,7 @@ export async function startLab() {
         if (!delegate) return null; const id = 'dlg_' + Date.now() + Math.random().toString(36).slice(2, 6);
         await lab.voice.send({ type: 'session.delegation.created', delegation: { id, target: 'client' } }); return id;
       },
-      say: text => lab.voice.send({ type: 'session.output_transcript.delta', delta: text }),
+      say: text => { const at = Date.now() - (lab.voice.calls.at(-1)?.at || Date.now()); return lab.voice.send({ type: 'session.output_transcript.delta', delta: text, start_ms: at, end_ms: at + 200 }); },
       // sound from the tutor, so the page's orb has something to hear
       talk: on => voicePage.evaluate(([i, o]) => calls[i]?.gain && (calls[i].gain.gain.value = o ? 0.4 : 0), [last(), on]),
       drop: () => voicePage.evaluate(i => calls[i]?.pc.close(), last()),

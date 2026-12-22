@@ -44,6 +44,10 @@ function isOfficePass(user) {
   const [family, child] = String(user.officeId).split('_');
   return user.uid === 'office-' + family + '-' + child;
 }
+/* A guest account is what the page makes for a moment, to ask who a class PIN
+   belongs to. Anybody can make any number of them, each with an allowance of its
+   own, so no service that spends AI credit answers one. */
+function isGuest(user) { return user?.firebase?.sign_in_provider === 'anonymous'; }
 function isSupportedStudent(user, nowMs = Date.now()) {
   return !!user?.uid && (user.firebase?.sign_in_provider === 'google.com' || isCentrePractice(user, nowMs) || isOfficePass(user));
 }
@@ -54,4 +58,4 @@ function matchesCentreStudent(user, index, student, nowMs = Date.now()) {
     (student === undefined || user.centreStudentKey === centreStudentKey(student));
 }
 module.exports = { ADMIN_EMAIL, PROTECTED_EMAILS, PRACTICE_SECONDS, UID, CentreError, hasAdminRole, protectedIdentity,
-  centreStudentKey, isCentrePractice, isOfficePass, isSupportedStudent, matchesCentreStudent };
+  centreStudentKey, isCentrePractice, isOfficePass, isGuest, isSupportedStudent, matchesCentreStudent };

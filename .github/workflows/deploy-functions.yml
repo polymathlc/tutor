@@ -115,10 +115,28 @@ jobs:
           # the functions this repo owns, and leaving `--force` off means
           # a run that wants to DELETE anything stops and says so rather than
           # quietly taking another app's function off the project.
-          npx --yes firebase-tools@14 deploy \
-            --only 'functions:study-buddy-live' \
-            --project mathgen--app \
-            --non-interactive
+          #
+          # ASKED UP TO THREE TIMES, BUT ONLY WHILE NOTHING HAS BEEN DEPLOYED.
+          # Google sometimes answers "Failed to list functions" and the whole
+          # deploy was lost to it, with the page already live against the old
+          # functions. Once any function has gone up, a failure is about the
+          # others and needs reading, so it is not tried again.
+          log="$RUNNER_TEMP/deploy.log"
+          for try in 1 2 3; do
+            if npx --yes firebase-tools@14 deploy \
+              --only 'functions:study-buddy-live' \
+              --project mathgen--app \
+              --non-interactive 2>&1 | tee "$log"; then exit 0; fi
+            if grep -qiE 'successful (create|update|delete) operation' "$log"; then
+              echo '::error title=Deployed in part::Some functions were deployed and some were not. See the lines above.'
+              exit 1
+            fi
+            if [ "$try" -lt 3 ]; then
+              echo "::warning title=Deploy tried again::Try $try deployed nothing. Trying again in $((try * 30)) seconds."
+              sleep $((try * 30))
+            fi
+          done
+          exit 1
 
       - name: Shred the key
         if: always()

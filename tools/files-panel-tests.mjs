@@ -264,7 +264,7 @@ test('the side bar sits in the worksheet screen, beside ←, and is wired once',
   assert.ok(bar.indexOf('id="backBtn"') < bar.indexOf('id="filesBtn"'), '📂 stands beside ←');
   assert.match(bar, /id="filesBtn" type="button" aria-controls="filesPanel" aria-expanded="false"/);
   const main = html.slice(html.indexOf('<div id="wsMain">'), html.indexOf('<!-- ============ MISTAKE BOOK'));
-  assert.match(main, /<aside class="filesPanel" id="filesPanel" aria-labelledby="filesTitle" hidden>/);
+  assert.match(main, /<aside class="filesPanel" id="filesPanel" role="dialog" aria-labelledby="filesTitle" hidden>/);
   assert.match(html, /\naskDeleteBind\(\);\nfilesBind\(\);\n/);
 });
 

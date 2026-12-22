@@ -151,7 +151,12 @@ body.adventure-enabled #app > header .brandTitle {
 #app > header .btn.btnPrimary:hover:not(:disabled) { background: var(--ui-accent-hover); color: #fff; }
 #app > header .btn.adventureNav { background: var(--ui-accent-wash); color: var(--ui-accent); }
 #app > header .btn.adventureNav:hover:not(:disabled) { background: #E6E0F6; color: var(--ui-accent-hover); }
-#app > header .morePanel .btn { font-weight: 500; }
+:is(#app > header, #wsTop) .morePanel .btn { font-weight: 500; }
+#wsTop .morePanel .btn { border-color: transparent; box-shadow: none; color: var(--ui-ink); }
+#wsTop .morePanel .btn:hover:not(:disabled) { background: var(--ui-sunken); }
+#wsTop .morePanel .btn .uiIcon { width: 18px; height: 18px; margin-right: 10px; flex: none; }
+#wsTop .morePanel .btn[aria-pressed="true"] { background: var(--ui-accent-wash); color: var(--ui-accent); }
+#wsTop .morePanel #inkToggleBtn::after { display: none; }
 #app > header .morePanel .btn.adventureNav { background: transparent; color: var(--ui-ink); }
 #app > header .morePanel .btn:hover:not(:disabled) { background: var(--ui-sunken); }
 #moreBtn[aria-expanded="true"] { background: var(--ui-sunken); }
@@ -356,9 +361,11 @@ body.adventure-enabled #signedOutCard .btnPrimary:hover { background: var(--ui-a
 }
 #homeSignedIn .shelfRow { padding: 8px 0 4px; scroll-padding-left: 0; gap: 16px; perspective: none; scroll-snap-type: x proximity; }
 #homeSignedIn .shelfItem {
-  flex: 0 0 clamp(248px, calc((100% - 48px) / 4), 280px); width: auto; scroll-snap-align: start;
+  flex: 0 0 clamp(248px, calc((100% - 48px) / 4), 280px); width: auto; min-width: 0; scroll-snap-align: start;
   transform: none !important; opacity: 1 !important;
 }
+/* A scanner's file name has no space in it: it breaks inside its card, never stretches it. */
+#homeSignedIn .wsCard h3 { overflow-wrap: anywhere; }
 #homeSignedIn .shelfItem.shelfDragging { opacity: .45 !important; }
 #homeSignedIn .shelf.shelfDrop, #homeSignedIn .shelf.shelfOrderBefore, #homeSignedIn .shelf.shelfOrderAfter { outline-color: var(--ui-accent); }
 #homeSignedIn .shelfEmpty {
@@ -429,7 +436,7 @@ body.adventure-enabled #homeView .wsCard.booklet::before, body.adventure-enabled
 .toolBtn:hover { background: var(--ui-sunken); color: var(--ui-ink); }
 .toolBtn.active, .nudgeBtn.nudgeHeld { background: var(--ui-accent-wash); border-color: transparent; color: var(--ui-accent); }
 #stylusBtn.active { color: var(--ui-accent); }
-#wsTop .sizeInput { border-color: var(--ui-line-strong); font-weight: 550; }
+#wsTop .sizeInput { border-color: var(--ui-line-strong); font-weight: 550; font-size: 16px; }   /* 16px: under it an iPhone zooms the whole app */
 #wsTop .sizeLabel, #wsTop #zoomLabel, #wsTop .zoomTip { font-size: 12px; color: var(--ui-ink-3); }
 .swatch { border-radius: 50%; }
 #wsTop > .btn { border-color: transparent; background: transparent; color: var(--ui-ink-2); font-size: 13px; min-height: 38px; }
@@ -584,6 +591,7 @@ body.adventure-enabled #homeView .wsCard.booklet::before, body.adventure-enabled
 .filesGroup, .delListHead { text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 13px; color: var(--ui-ink-3); }
 .filesTools input, .filesTools select { border-color: var(--ui-line-strong); min-height: 44px; font-size: 16px; }
 .filesRow.filesNow { background: var(--ui-accent-wash); box-shadow: none; }
+.filesRow.filesNow .filesMeta { color: var(--ui-ink-2); }
 .filesGo:focus-visible, .filesDel:focus-visible { outline-color: var(--ui-accent); }
 
 /* ---------- Dialogs ---------- */
@@ -696,6 +704,16 @@ body:has(.modalBack.open, .lpBack.open) #toast { bottom: auto; top: calc(14px + 
 .lpCard { border-radius: 20px; box-shadow: var(--ui-shadow-3); }
 .lpTitle { font-weight: 650; letter-spacing: -.02em; font-size: 18px; }
 .lpSelect { min-height: 40px; border-color: var(--ui-line-strong); border-radius: 10px; }
+/* ✓ Check answer is the window's main button: the app's own colour (5.9:1, the
+   green was 3.3:1), and a finger's height. */
+.cmq-btn { min-height: 44px; padding: 8px 16px; font-size: 14px; border-radius: 10px; }
+.cmq-btn-check { background: var(--ui-accent); box-shadow: none; }
+.cmq-btn-check:hover { background: var(--ui-accent-hover); box-shadow: none; transform: none; }
+.cmq-btn-check:disabled { background: var(--ui-accent); opacity: .45; }
+/* ⚡ Quick practice is one more button, not a yellow one. */
+.qpHomeBtn, .qpBookBtn { border-color: var(--ui-line-strong); background: var(--ui-surface); font-weight: 550; }
+.qpChip.on { background: var(--ui-accent); border-color: var(--ui-accent); }
+.qpOwn input.on { border-color: var(--ui-accent); box-shadow: 0 0 0 3px var(--ui-accent-wash); }
 .lpPrintBtn, .lpMake, .lpDone, .lpMini { min-height: 40px; border-color: var(--ui-line-strong); background: var(--ui-surface); color: var(--ui-ink); font-weight: 550; }
 .lpDone { background: var(--ui-accent); border-color: var(--ui-accent); color: #fff; }
 .lpMake { background: var(--ui-accent-wash); border-color: transparent; color: var(--ui-accent); }
@@ -707,7 +725,7 @@ body:has(.modalBack.open, .lpBack.open) #toast { bottom: auto; top: calc(14px + 
 .wbBtn { border-color: transparent; background: transparent; }
 .wbBtn:hover { background: var(--ui-sunken); }
 .wbBtn.on, .wbTool.on, .wbInkBtn.on { border-color: transparent; background: var(--ui-accent-wash); color: var(--ui-accent); }
-.wbSwatch, .wbSwatch:hover, .wbSwatch.on { background: var(--sw); }
+.wbSwatch, .wbSwatch:hover, .wbSwatch.on { background: transparent; }
 .wbStage { background-color: var(--ui-surface); }
 .lsText { border-left: 3px solid var(--ui-accent); border-radius: 0 10px 10px 0; }
 .lsBusy { color: var(--ui-accent); }
@@ -721,6 +739,14 @@ body:has(.modalBack.open, .lpBack.open) #toast { bottom: auto; top: calc(14px + 
   #wsTop .toolGroup { gap: 1px; padding: 0 3px; }
   #wsTop > .btn { padding-left: 7px; padding-right: 7px; }
 }
+/* ⋯ folded as far as it goes (an iPad standing up): the marks in hand stand on the
+   first row, everything about them on the second. */
+#wsTop[data-fold="4"] #wsTitle { max-width: 76px; }
+#wsTop[data-fold="4"] > #saveBtn { padding-left: 4px; padding-right: 4px; }
+#wsTop[data-fold="4"] #zoomLabel { display: none; }
+#wsTop[data-fold="4"] > :is(#snipBtn, #consultBtn, #keyChip):has(> .uiIcon) { font-size: 0; min-width: 40px; }
+#wsTop[data-fold="4"] > :is(#snipBtn, #consultBtn, #keyChip):has(> .uiIcon) > .uiIcon { width: 19px; height: 19px; margin: 0; vertical-align: middle; }
+#wsTop[data-fold="4"] > :is(#colorGroup, #sizeGroup, #undoTools, #nudgeTools, #nudgeTools ~ *:not(#saveBtn)) { order: 1; }
 /* The narrowest iPad: Save stands where there is room for it, not on a row of its own. */
 @media (min-width: 641px) and (max-width: 800px) {
   #wsTop > #nudgeTools ~ * { order: 1; }
@@ -796,6 +822,9 @@ body:has(.modalBack.open, .lpBack.open) #toast { bottom: auto; top: calc(14px + 
   .adv-title { font-size: 28px; }
   .adv-hero-visual { min-height: 0; padding: 0 20px 20px; margin-top: 16px; display: block; max-width: none; }
   .adv-hero-character { display: none; }
+  /* The teacher's has nothing else in it: 300 px of empty card. */
+  .adv-teacher-hero .adv-hero-visual { display: none; }
+  .adv-teacher-hero .adv-hero-copy { padding-bottom: 20px; }
   .adv-level-card { position: static; transform: none; width: 100%; }
   .adv-metrics { padding: 14px 12px; }
   .adv-metric { gap: 0; }
@@ -819,8 +848,8 @@ body:has(.modalBack.open, .lpBack.open) #toast { bottom: auto; top: calc(14px + 
   /* A finger's worth of button, everywhere a finger goes. */
   .toolBtn { width: 40px; height: 40px; }
   .sizeStep { width: 32px; }
-  .swatch { position: relative; margin: 0 3px; }
-  .swatch::after { content: ''; position: absolute; inset: -9px -5px; }
+  .swatch { position: relative; width: 32px; height: 32px; margin: 0 2px; }
+  .swatch::after { content: ''; position: absolute; inset: -6px -4px; }
   #wsTop > .btn, .btnSm, .progChip, .qpChip, .lmChip, .shelfYearChip { min-height: 40px; }
   .kwqClose, .mthClose, .tutorFocusCard .focusClose, .snipChip button, #buddyClose { min-width: 44px; min-height: 44px; }
   .tutorFocusCard .focusShow { min-height: 40px; }

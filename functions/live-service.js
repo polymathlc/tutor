@@ -61,7 +61,7 @@ const MAX_SDP_BYTES = 64000;
 const TAKEOVER_MS = 4000;
 const TIDY_LIMIT = 5;            // stale sessions one start may close…
 const TIDY_EVERY_MS = 10000;     // …at most this often in one instance
-const TIDY_WAIT_MS = 1000;       // …and how long its reply may wait for them
+const TIDY_WAIT_MS = 1000;       // …and how long a STOP may wait for them (a start never does)
 // The ONE place the voice model is named. The Live lesson and the public sample
 // worksheets both take it from sessionConfig, so they can never be on two models.
 const LIVE_MODEL = 'gpt-live-1';
@@ -202,7 +202,7 @@ function createLiveService({ auth, appCheck, repository, provider, now = Date.no
     // refused. Its lock is free already, so the next press is not.
     const closing = replaced ? closeLease(replaced).then(done => done || closeLease(replaced))
       .catch(() => { report('live_release_retry_needed'); return false; }) : null;
-    const tidying = tidy(replaced?.id);
+    tidy(replaced?.id);              // beside the start, and never waited for: see below
     let session;
     try {
       if (closing && await within(closing, TAKEOVER_MS) !== true) {
@@ -211,7 +211,10 @@ function createLiveService({ auth, appCheck, repository, provider, now = Date.no
       if (abandoned()) throw new Error('Live request disconnected.');
       session = await provider.create(body.sdp, sessionConfig(lease.teachingContext));
       await repository.activate(lease, session.sessionId);
-      await within(Promise.all([closing, tidying]), TIDY_WAIT_MS);
+      /* The call is paid for from here, so a pupil waits for nobody else's: a
+         stranger's old call that hangs held this reply back by a second. That work
+         has had the whole of `create` beside it, and what is not finished stays
+         recorded and due, for the next start or stop in this instance. */
       if (abandoned()) throw new Error('Live request disconnected.');
       return { sessionId: session.sessionId, sdp: session.sdp, expiresAt: lease.expiresAt, maxDurationSeconds: liveDuration(LIMITS) };
     } catch (error) {

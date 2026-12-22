@@ -162,8 +162,8 @@
   }
   function keyOfRow(r) {
     if (r.lo) return 'lo:' + r.lo;
-    if (r.sylTopic) return 't:' + r.sylTopic;
-    return '';
+    if (r.topicKey || r.sylTopic) return 't:' + (r.topicKey || r.sylTopic);
+    return UNFILED;           // marks with no topic: with the mistakes that have none, so the totals add up
   }
   function emptyCard(key) {
     return {
@@ -181,13 +181,13 @@
     (Array.isArray(rows) ? rows : []).forEach(function (r) {
       if (!r || typeof r !== 'object') return;
       var k = keyOfRow(r);
-      if (!k) return;
       var c = card(k);
+      if (k === UNFILED) { r = { awarded: r.awarded, attempted: r.attempted, total: r.total, papers: r.papers, history: r.history, objective: 'Not filed under an objective yet' }; }
       c.lo = c.lo || str(r.lo);
       c.title = c.title || sentence(r.objective || (r.lo ? '' : r.topic));
       c.short = c.short || str(r.objective);
       c.topic = c.topic || str(r.topic);
-      c.topicKey = c.topicKey || str(r.sylTopic);
+      c.topicKey = c.topicKey || str(r.topicKey || r.sylTopic);
       c.level = c.level || str(r.level);
       if (isFinite(num(r.order)) && r.order != null) c.order = Math.min(c.order, num(r.order));
       c.got += num(r.awarded);
@@ -881,7 +881,27 @@
     return out;
   }
 
-  function draw() {
+  /* The keyboard's focus stays on the tab or the picker that was pressed: the
+     whole host is built again under it. */
+  function focusName(n) {
+    var card = n.closest && n.closest('[data-lot]');
+    return n.tagName + '|' + String(n.getAttribute('aria-label') || (n.tagName === 'SELECT' ? '' : n.textContent) || '').replace(/[\d(),]+/g, '').trim() +
+      '|' + (n.getAttribute('data-view') || '') + '|' + (card ? card.getAttribute('data-lot') : '');
+  }
+  function keepFocus(box, paint) {
+    var doc = box && box.ownerDocument, at = doc && doc.activeElement;
+    var name = at && at !== box && box.contains(at) ? focusName(at) : '';
+    paint();
+    if (!name || box.contains(doc.activeElement)) return;
+    var all = box.querySelectorAll('button, select, input, [tabindex]');
+    for (var i = 0; i < all.length; i++) {
+      if (focusName(all[i]) !== name) continue;
+      try { all[i].focus({ preventScroll: true }); } catch (e) { all[i].focus(); }
+      return;
+    }
+  }
+  function draw() { if (state.env && state.host) keepFocus(state.host, drawNow); }
+  function drawNow() {
     var env = state.env, host = state.host;
     if (!env || !host) return;
     var doc = host.ownerDocument || root.document;
@@ -1063,7 +1083,8 @@
     return box;
   }
 
-  function drawFocus() {
+  function drawFocus() { keepFocus(focusRoot().querySelector('.lot-sheet'), drawFocusNow); }
+  function drawFocusNow() {
     var env = state.env;
     var c = findCard(state.focusKey);
     var back = focusRoot();

@@ -26,6 +26,7 @@
 
 const { APP_ID, allowedOrigin } = require('./live-service');
 const { openTo, isWarm } = require('./cors');
+const { isGuest } = require('./centre-auth');
 
 const CHAT_URL = 'https://api.openai.com/v1/chat/completions';
 const MODEL = 'gpt-6.1-sol';
@@ -75,8 +76,9 @@ function createAskRepository(db) {
         updatedAt: new Date(now).toISOString() }, { merge: true });
     });
   }
-  /* ChatGPT was too busy to answer, so nothing was spent. The page asks again,
-     and a class marking together must not use up the day on refusals. */
+  /* ChatGPT gave no words at all (busy, down, out of credit), so nothing was
+     received. The page asks again, and a class marking together must not use up the
+     day on refusals. */
   async function refund(uid, now) {
     await db.runTransaction(async tx => {
       const stats = (await tx.get(ref(uid))).data() || {};
@@ -198,13 +200,14 @@ function createAskService({ auth, appCheck, repository, provider, now = Date.now
     const [user, app] = await Promise.all([auth.verifyIdToken(match[1]).catch(() => null), appCheck.verifyToken(appToken).catch(() => null)]);
     if (!user?.uid) throw new AskError(401, 'sign_in_required', 'Sign in to continue.');
     if (app?.appId !== APP_ID) throw new AskError(403, 'app_check_required', 'Refresh Study Buddy to verify the app.');
+    if (isGuest(user)) throw new AskError(403, 'sign_in_required', 'Sign in to continue.');
     return user;
   }
 
   async function handler(req, res) {
     const controller = new AbortController();
     res.on?.('close', () => { if (!res.writableFinished) controller.abort(new Error('The page went away.')); });
-    let open = false, held = '', timer = null, beat = null;
+    let open = false, held = '', timer = null, beat = null, words = false, reserved = false;
     const send = event => { if (!controller.signal.aborted && !res.destroyed) { res.write(JSON.stringify(event) + '\n'); res.flush?.(); } };
     const flush = () => { clearTimeout(timer); timer = null; if (held) { const text = held; held = ''; send({ type: 'delta', delta: text }); } };
     const stop = () => { clearTimeout(timer); clearInterval(beat); };
@@ -220,19 +223,20 @@ function createAskService({ auth, appCheck, repository, provider, now = Date.now
       const warming = isWarm(req.body), ask = warming ? null : validate(req.body);
       user = await identify(req);
       if (warming) { await repository.warm(user.uid); return res.status(204).send(''); }
-      await repository.reserve(user.uid, dailyCap(user), now());
+      await repository.reserve(user.uid, dailyCap(user), now()); reserved = true;
       if (controller.signal.aborted) return;
       res.status(200); res.set('Content-Type', 'application/x-ndjson; charset=utf-8'); res.flushHeaders?.(); open = true;
       // The page knows its question has been taken long before the first word.
       send({ type: 'started', model: ask.model });
       beat = setInterval(() => send({ type: 'beat' }), beatMs); beat.unref?.();
-      await provider.stream(ask, text => { held += text; if (!timer) timer = setTimeout(flush, bundleMs); }, controller.signal);
+      await provider.stream(ask, text => { words = true; held += text; if (!timer) timer = setTimeout(flush, bundleMs); }, controller.signal);
       flush(); stop();
       send({ type: 'done', model: ask.model });
       return res.end();
     } catch (error) {
       stop();
-      if (user && error instanceof AskError && error.code === 'upstream_busy') { try { await repository.refund(user.uid, now()); } catch { /* the count stands */ } }
+      // Not when the page itself went away: that question was paid for, and may be asked for ever.
+      if (reserved && !words && !controller.signal.aborted) { try { await repository.refund(user.uid, now()); } catch { /* the count stands */ } }
       if (controller.signal.aborted || res.destroyed) return;
       const known = error instanceof AskError;
       if (!known || error.status >= 500 || error.code.startsWith('upstream')) report('ask_' + (known ? error.code : 'request_failed'));

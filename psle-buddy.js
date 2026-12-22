@@ -8,6 +8,8 @@
   const ENDPOINT = 'https://us-central1-mathgen--app.cloudfunctions.net/pslePortal';
   const PORTAL = 'https://polymathlc.com.sg/psle/';
   const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  // Chinese in a PDF often names a character map it does not carry: pdf.js is told where its own are.
+  const PDFJS_FILES = { cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/', cMapPacked: true, standardFontDataUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/' };
   const STORE = 'psle-buddy:';
   const SHEET_ID = /^[A-Za-z0-9_-]{22}$/;
   const KEY_RE = /^[A-Za-z0-9_-]{43}$/;
@@ -503,7 +505,7 @@
     $('title').textContent = r.sheet.title;
     if (!(await waitFor(() => window.pdfjsLib, 15000))) { $('notice').textContent = 'The PDF reader could not load. Refresh this page to try again.'; return; }
     pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
-    try { state.pdf = await pdfjsLib.getDocument({ data: base64ToBytes(r.pdf), isEvalSupported: false }).promise; }
+    try { state.pdf = await pdfjsLib.getDocument({ data: base64ToBytes(r.pdf), isEvalSupported: false, ...PDFJS_FILES }).promise; }
     catch (e) { $('notice').textContent = 'This sheet could not be opened. Export it again from your PSLE portal.'; return; }
     const keyPages = new Set(r.sheet.keyPages || []);
     // The answer-key pages stay in the file (they print) but never show here.

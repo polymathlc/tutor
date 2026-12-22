@@ -465,10 +465,10 @@ test('an attached key uses its private PDF, cleans up on success and failure and
   let destroyed = 0, fail = false;
   const canvases = [], create = c.document.createElement;
   c.document.createElement = tag => { const result = create(tag); canvases.push(result); return result; };
-  c.pdfjsLib = { getDocument: () => ({ promise: Promise.resolve({ numPages: 2, getPage: async () => ({
+  c.pdfOpen = () => ({ promise: Promise.resolve({ numPages: 2, getPage: async () => ({
     getViewport: ({ scale }) => ({ width: 500 * scale, height: 700 * scale }),
     render: () => ({ promise: fail ? Promise.reject(new Error('PDF failure')) : Promise.resolve(), cancel() {} })
-  }) }), destroy() { destroyed++; } }) };
+  }) }), destroy() { destroyed++; } });
   assert.equal((await c.keyRenderPdfImages(new Uint8Array())).length, 2);
   fail = true;
   await assert.rejects(c.keyRenderPdfImages(new Uint8Array()), /PDF failure/);
@@ -476,4 +476,18 @@ test('an attached key uses its private PDF, cleans up on success and failure and
   assert.equal(renders.length, 0);
   assert.equal(c.pages.length, 3);
   assert.ok(canvases.every(canvas => canvas.width === 0 && canvas.height === 0));
+});
+
+test('a line that only talks about an answer sheet or a key is never read as the key’s own heading', () => {
+  const says = text => vm.runInContext('keyPageSays', harness(1).c)(text);
+  for (const t of ['Make your choice (1, 2, 3 or 4). Shade your answer on the Optical Answer Sheet.\n1. Which', 'Shade the correct oval on the Optical\nAnswer Sheet.\n1. Which', '(1, 2, 3 or 4) on the\nAnswer Sheet. (10 marks)\n1. Which', 'Write your answers in the answer sheet provided.', '一 语文应用\n选出正确的答案，把答案的号码写在括号里。', '从所提供的四个选项中选出最适当的答案']) assert.equal(says(t), '', t);
+  for (const t of ['The answer key is on page 12', 'compare it with the\nmodel answer below']) assert.equal(says(t), 'maybe', t);
+  for (const t of ['ANSWER KEY\n1 (3)', 'P6 science\nAnswer Key', 'Answer Sheet\n1. 3', 'Primary 5 Science Answer Sheet', 'Paper 1, Marking Scheme', 'Suggested Answers for the P6 Science Prelim', 'Worked Solutions:', 'Answer Key (OAS)', '答案\n1 (3)', '小六华文预考 答案卷', '参考答案']) assert.equal(says(t), 'key', t);
+});
+
+test('a page whose words only talk about a key is looked at: questions stay, a key goes, and with no AI it is held', async () => {
+  const run = async kind => { const h = own(harness(4, {}, { classify: n => n === 2 ? kind : 'question' })); h.c.pages[1].page = text('The answer key is on page 12'); await h.c.keyAutoScan(true); return h; };
+  assert.deepEqual(shown(await run('question')), [1, 2, 3, 4]);
+  assert.deepEqual(shown(await run('key')), [1, 3, 4]);
+  assert.deepEqual(shown(await run('uncertain')), [1, 3, 4]);
 });

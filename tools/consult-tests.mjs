@@ -154,6 +154,35 @@ test('a pop-up only for a consult that is waiting, recent and still beating', ()
   assert.equal(P.stampMs(null), 0);
 });
 
+test('a call rings by the beat this page saw change, never by two devices\' clocks alone', () => {
+  const now = 1_700_000_000_000, H = P.heardNote, stamp = ms => ({ toMillis: () => ms });
+  const slow = { status: 'waiting', at: now - 300000, seen: now - 300000 };         // a tablet five minutes slow, or a laptop five minutes fast
+  assert.equal(P.consultFresh(slow, now), false, 'the two clocks alone would hide it');
+  const came = H(undefined, slow.seen, true, now);
+  assert.equal(P.consultFresh(slow, now, came.at), true, 'it came while this page was listening');
+  const stood = H(undefined, slow.seen, false, now);
+  assert.equal(P.consultFresh(slow, now, stood.at), false, 'found standing there: not known yet');
+  const next = { ...slow, seen: slow.seen + 20000 }, beat = H(stood, next.seen, false, now + 20000);
+  assert.equal(P.consultFresh(next, now + 20000, beat.at), true, 'and it rings with the next beat');
+  assert.equal(H(beat, next.seen, true, now + 90000), beat, 'the same beat again is no news');
+  assert.equal(P.consultFresh(next, now + 20000 + P.SEEN_FRESH_MS, beat.at), false, 'a device that stopped beating stops ringing');
+  // A dead call seen by a laptop whose clock is slow rings two minutes at most.
+  const dead = { status: 'waiting', at: now + 300000, seen: now + 300000 }, d = H(undefined, dead.seen, false, now);
+  assert.equal(P.consultFresh(dead, now + P.SEEN_FRESH_MS, d.at), false);
+  // How long they have waited is read off one clock: theirs, or the server's.
+  assert.equal(P.consultFresh({ status: 'waiting', at: now - 31 * 60000, seen: now }, now, now), true, 'still there after half an hour');
+  assert.equal(P.consultFresh({ status: 'waiting', at: now - 864e5, createdAt: stamp(now - 60000), seen: stamp(now) }, now, now), true, 'a clock a day slow, on the server\'s time');
+  assert.equal(P.consultFresh({ status: 'waiting', at: now, createdAt: stamp(now - P.WAIT_FRESH_MS), seen: stamp(now) }, now, now), false);
+});
+
+test('the same pupil twice is a reconnect; a brother on the same login is not', () => {
+  const a = { studentUid: 'u1', studentName: 'Ada' };
+  assert.equal(P.samePupil(a, { ...a }), true);
+  assert.equal(P.samePupil(a, { ...a, studentName: 'Ben' }), false);
+  assert.equal(P.samePupil(a, { ...a, studentUid: 'u2' }), false);
+  assert.equal(P.samePupil({}, {}), false);
+});
+
 test('how long ago, and the line a pop-up says', () => {
   assert.equal(P.consultAgo(0), 'just now');
   assert.equal(P.consultAgo(59_000), 'just now');
@@ -273,9 +302,9 @@ test('the page goes out as a canvas mirror, not a screen share', () => {
 });
 
 test('index.html wires the button, the files, the account hook and the usage row', () => {
-  assert.match(HTML, /<link rel="stylesheet" href="consult\.css\?v=1\.65\.0">/);
+  assert.match(HTML, /<link rel="stylesheet" href="consult\.css\?v=[\d.]+">/);
   assert.match(HTML, /<link rel="stylesheet" href="consult-answer\.css\?v=1\.69\.0">/);
-  assert.match(HTML, /<script src="consult-answer\.js\?v=1\.69\.0"><\/script>\s*<script src="consult\.js\?v=[\d.]+"><\/script>/,
+  assert.match(HTML, /<script src="consult-answer\.js\?v=1\.109\.0"><\/script>\s*<script src="consult\.js\?v=[\d.]+"><\/script>/,
     'the recorder loads first, so consult.js finds window.ConsultAnswer');
   assert.match(HTML, /id="consultBtn"[^>]*hidden/, 'hidden until consult.js decides who may see it');
   assert.match(HTML, /var APP_VERSION = 'v1\.(6[3-9]|[7-9]\d|\d{3})\.\d+';/);
@@ -283,7 +312,7 @@ test('index.html wires the button, the files, the account hook and the usage row
   const hook = HTML.indexOf('TutorConsult.authChanged(currentUser)');
   assert.ok(hook > 0, 'the auth handler tells consult.js who is signed in');
   const handler = HTML.lastIndexOf('auth.onAuthStateChanged', hook);
-  assert.ok(handler > 0 && hook - handler < 3000, 'inside the auth handler');
+  assert.ok(handler > 0 && hook - handler < 3800, 'inside the auth handler');
   assert.ok(HTML.lastIndexOf('currentUser = user || null;', hook) > handler, 'after currentUser is set');
   assert.match(HTML.slice(hook - 200, hook), /typeof TutorConsult !== 'undefined'/, 'guarded for a blocked file');
   // The script loads after the main app, whose globals it reads.
@@ -680,7 +709,14 @@ test('every consult has ONE state, read off its own document', () => {
   const L = CA.pure.logState;
   assert.equal(L(base({ status: 'waiting', at: NOW - 1000, seen: NOW - 1000 }), NOW), 'ringing');
   assert.equal(L(base({ status: 'waiting', at: NOW - 1000, seen: NOW - 10 * 60000 }), NOW), 'missed', 'a call whose tab stopped beating rang out');
-  assert.equal(L(base({ status: 'waiting', at: NOW - 3600000, seen: NOW }), NOW), 'missed', 'a call left half an hour is not ringing');
+  // It was half an hour until v1.109: the pupil was still told to wait, and rang for nobody.
+  assert.equal(L(base({ status: 'waiting', at: NOW - 3600000, seen: NOW }), NOW), 'ringing', 'a pupil still there an hour later still rings');
+  assert.equal(L(base({ status: 'waiting', at: NOW - 3 * 3600000, seen: NOW }), NOW), 'missed', 'but not for ever');
+  assert.equal(L(base({ status: 'waiting', at: NOW - 400000, seen: NOW - 300000 }), NOW, NOW - 5000), 'ringing', 'a slow clock whose beat this screen has just seen change');
+  assert.equal(L(base({ status: 'live', seen: NOW - 20 * 60000, tseen: NOW - 20 * 60000 }), NOW), 'talked', 'a call both sides crashed out of is over');
+  assert.equal(L(base({ status: 'live', seen: NOW - 20 * 60000, tseen: NOW - 5000 }), NOW), 'live', 'somebody is still in it');
+  assert.equal(L(base({ status: 'later', seen: NOW - 20 * 60000 }), NOW), 'missed', '“Not now”, and a tab closed since');
+  assert.equal(L(base({ status: 'later', seen: NOW - 60000 }), NOW), 'later');
   assert.equal(L(base({ status: 'ended', joinedAt: NOW - 100 }), NOW), 'talked');
   assert.equal(L(base({ status: 'ended' }), NOW), 'missed', 'ended with nobody joining is a missed call');
   assert.equal(L(base({ status: 'answered' }), NOW), 'answered');

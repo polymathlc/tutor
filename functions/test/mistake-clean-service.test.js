@@ -161,3 +161,7 @@ test('the function is exported with its keys, and deployed with the rest', () =>
   assert.match(made, /secrets: \[openaiKey, geminiKey, kimiKey\]/);
   assert.ok(M.STEP_MS * 3 < 240000, 'three engines fit inside the function\'s own time');
 });
+test('a guest account cleans up nothing', async () => {
+  const d = door({ auth: { verifyIdToken: async () => ({ uid: 'guest', firebase: { sign_in_provider: 'anonymous' } }) } });
+  assert.equal((await d.call(READ)).status, 403); assert.deepEqual(d.log, []);
+});

@@ -257,12 +257,57 @@
     const foot = node('div', 'adv-rhythm-foot'); foot.append(icon('heart'), node('span', '', 'Miss a day? Your progress is always yours.')); section.append(foot);
     return section;
   }
+  /* THE ROOM IS KEPT WHILE THE ADVENTURE LOADS. It stands above the worksheets,
+     and on a slow line it arrived a second and a half after them and pushed them
+     870 px down, from under the finger. How tall it was last time is remembered
+     on the device, for each width of screen; the first time, the adventure of a
+     child who has just begun is laid out once, unseen, and measured. */
+  const TALL_KEY = 'polymath.tutor.advTall';
+  const wide = () => String(document.documentElement?.clientWidth || 0);
+  function tallMemory() { try { return JSON.parse(localStorage.getItem(TALL_KEY)) || {}; } catch { return {}; } }
+  function rememberTall() {
+    const tall = host ? host.offsetHeight : 0;
+    if (!tall) return;
+    const kept = tallMemory(); if (kept[wide()] === tall) return;
+    const next = Object.fromEntries(Object.entries(kept).filter(([key]) => key !== wide()).slice(-5)); next[wide()] = tall;
+    try { localStorage.setItem(TALL_KEY, JSON.stringify(next)); } catch { /* measured again next time */ }
+  }
+  function pageOf() {
+    const bottom = node('div', 'adv-bottom-grid'); bottom.append(leaguePreview(), rhythm());
+    const end = node('div', 'adv-section-divider'); end.append(icon('book'), node('span', '', 'Your next chapter starts here'));
+    return [hero(), quests(), bottom, end];
+  }
+  function roomFor() {
+    const kept = Number(tallMemory()[wide()]) || 0;
+    if (kept > 0) return kept;
+    if (!host.isConnected || !host.offsetWidth) return 0;
+    const real = state; let tall = 0;
+    try {
+      state = { profile: { alias: 'Curious Comet 0A1B', level: 1, levelTarget: 200 }, activeDays: [], quests: [['study', 'Make time to learn', 'Make space for one question today.', 1], ['practice', 'Practise three questions', 'Small questions add up to big progress.', 3], ['correction', 'Turn a mistake into progress', 'Revisit your mistake book and try again.', 1]].map(([id, title, description, target]) => ({ id, title, description, current: 0, target, xp: 15 })),
+        leaderboard: { entries: [], available: false, reason: 'Your teacher needs to approve this learner’s level and subject before you can join the weekly league.', weekEndsAt: Date.now() + 3 * 86400000 } };
+      host.replaceChildren(...pageOf()); tall = host.offsetHeight;
+    } catch { /* no room kept, as before */ }
+    state = real; return tall;
+  }
+  let watching = null;
+  function hold(children) {
+    const box = node('div', 'adv-hold'), tall = roomFor();
+    if (tall) box.style.minHeight = tall + 'px';
+    box.append(...children);
+    // The home page may still be hidden while the child is being looked up: measured as it shows.
+    if (!tall && typeof ResizeObserver === 'function' && host.isConnected) {
+      watching = new ResizeObserver(() => { if (!host || !host.offsetWidth || !box.isConnected) return; watching?.disconnect(); watching = null; render(state); });
+      watching.observe(host);
+    }
+    return box;
+  }
   function render(nextState) {
     state = nextState || {};
+    watching?.disconnect(); watching = null;
     if (!host) return;
     host.classList.add('adv-root');
     host.setAttribute('aria-busy', state.loading ? 'true' : 'false');
-    const children = [];
+    let children = [];
     if (state.error) {
       const alert = node('div', 'adv-notice'); alert.setAttribute('role', 'status');
       alert.append(node('p', '', text(state.error)), button('Try again', () => send('refresh'), 'adv-button-text', 'refresh'));
@@ -270,7 +315,7 @@
     }
     if (state.loading && !state.profile) {
       const loading = node('div', 'adv-loading'); loading.setAttribute('role', 'status');
-      loading.append(image('orbit', 'thinking', 'adv-loading-character'), node('div', '', 'Getting your adventure ready…')); children.push(loading);
+      loading.append(image('orbit', 'thinking', 'adv-loading-character'), node('div', '', 'Getting your adventure ready…')); children.push(loading); children = [hold(children)];
     } else if (state.isTeacher) {
       children.push(teacherHero());
       const divider = node('div', 'adv-section-divider'); divider.append(icon('book'), node('span', '', 'Make room for the next discovery')); children.push(divider);
@@ -278,12 +323,10 @@
       const empty = node('div', 'adv-loading');
       empty.append(image('orbit', 'encourage', 'adv-loading-character'), node('strong', '', 'Your next adventure is waiting'), node('p', '', state.error ? 'You can keep practising while we reconnect your progress.' : 'Complete your profile to start your learning adventure.'));
       empty.append(button('Keep practising', () => send('practice'), 'adv-button-primary', 'arrow')); children.push(empty);
-    } else {
-      children.push(hero(), quests());
-      const bottom = node('div', 'adv-bottom-grid'); bottom.append(leaguePreview(), rhythm()); children.push(bottom);
-      const end = node('div', 'adv-section-divider'); end.append(icon('book'), node('span', '', 'Your next chapter starts here')); children.push(end);
-    }
+      if (state.error) children = [hold(children)];          // it could not be read: the worksheets stay where they are
+    } else children.push(...pageOf());
     host.replaceChildren(...children);
+    if (state.profile && !state.isTeacher && !state.error) rememberTall();
     if (modal) refreshModal();
   }
   function badgeMeta(badge) {

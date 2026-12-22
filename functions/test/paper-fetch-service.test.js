@@ -214,3 +214,12 @@ test('the endpoint: origin, sign-in, App Check, then the PDF with its name', asy
   assert.equal(res.statusCode, 400);
   assert.equal(res.body.error.code, 'bad_link');
 });
+test('a link that names one of several Google accounts is the same file', () => {
+  for (const u of ['u/0/', 'u/12/']) {
+    assert.deepEqual(classifyLink('https://drive.google.com/file/' + u + 'd/' + DRIVE_ID + '/view'), { kind: 'drive', id: DRIVE_ID });
+    assert.deepEqual(classifyLink('https://docs.google.com/file/' + u + 'd/' + DRIVE_ID + '/edit'), { kind: 'drive', id: DRIVE_ID });
+    assert.deepEqual(classifyLink('https://docs.google.com/document/' + u + 'd/' + DRIVE_ID + '/edit'), { kind: 'gdoc', type: 'document', id: DRIVE_ID });
+    assert.deepEqual(classifyLink('https://drive.google.com/drive/' + u + 'folders/' + DRIVE_ID), { kind: 'folder' });
+  }
+  assert.equal(classifyLink('https://drive.google.com/file/u/x/d/' + DRIVE_ID), null);
+});

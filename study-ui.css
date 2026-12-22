@@ -244,6 +244,8 @@ body.adventure-enabled #wsList .wsCard:not(.booklet) { background: #fff; border-
   #pane-live .liveVisual, #pane-live #liveTitle { display: none; }
   #pane-live #liveStatus { margin-top: 3px; }
 }
+/* A phone held sideways: the ✕ stands beside the tabs, so they leave it its room. */
+@media (max-height: 500px) { #buddy .buddyHead { padding: 0; } #buddy .buddyTabs { margin-right: 60px; } }
 @media print {
   #app > header { box-shadow: none; }
 }
@@ -282,7 +284,8 @@ body.adventure-enabled #homeView > main { max-width: 1220px; }
 }
 #homeSignedIn .shelf .wsCard::before,#homeSignedIn .shelf .wsCard::after { display: none; }
 #homeSignedIn .shelf .setCard { border-color: #D9D1F1; }
-#homeSignedIn .shelf .wsCard h3 { color: var(--ink); font-size: 17px; letter-spacing: -.3px; }
+#homeSignedIn .shelfItem { min-width: 0; }
+#homeSignedIn .shelf .wsCard h3 { overflow-wrap: anywhere; color: var(--ink); font-size: 17px; letter-spacing: -.3px; }
 #homeSignedIn .shelf .wsCard .wsCover { margin: 0 0 10px; }
 #homeSignedIn .wsFace { aspect-ratio: 1.9; box-shadow: none; }
 #homeSignedIn .wsFaceNone { background: #f1f7fa; box-shadow: inset 0 -10px 32px #26789c05; }
@@ -328,5 +331,5 @@ body.adventure-enabled #homeView > main { max-width: 1220px; }
   #app > header .btn { padding: 6px 5px; font-size: 11.5px; }
 }
 @media (max-width: 640px) {
-  body:has(#wsView.on #buddy.closed) #toast { bottom: calc(83px + env(safe-area-inset-bottom, 0px)); }
+  body:has(#wsView.on #buddy.closed) #toast { bottom: calc(var(--toast-b, 83px) + env(safe-area-inset-bottom, 0px) + var(--kb, 0px)); }
 }

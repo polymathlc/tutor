@@ -28,6 +28,7 @@
 
 const { APP_ID, allowedOrigin } = require('./live-service');
 const { openTo, isWarm } = require('./cors');
+const { isGuest } = require('./centre-auth');
 
 const OPENAI_URL = 'https://api.openai.com/v1/chat/completions';
 const KIMI_URL = 'https://api.moonshot.ai/v1/chat/completions';
@@ -230,6 +231,7 @@ function createCleanService({ auth, appCheck, repository, run, now = Date.now, r
     const [user, app] = await Promise.all([auth.verifyIdToken(match[1]).catch(() => null), appCheck.verifyToken(appToken).catch(() => null)]);
     if (!user?.uid) throw new CleanError(401, 'sign_in_required', 'Sign in to continue.');
     if (app?.appId !== APP_ID) throw new CleanError(403, 'app_check_required', 'Refresh Study Buddy to verify the app.');
+    if (isGuest(user)) throw new CleanError(403, 'sign_in_required', 'Sign in to continue.');
     return user;
   }
   async function handler(req, res) {

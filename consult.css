@@ -244,6 +244,25 @@ svg.consultInk path {
   background: var(--ink);
   min-width: 3px; min-height: 3px;
 }
+/* The microphone, the camera and End: last on a wide bar, beside the name on a
+   phone, and never part of the row that scrolls. */
+.cRoomKeys { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+/* Who else is asking: a row between the bar and the page. */
+.consultAsking {
+  flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 8px 16px;
+  background: var(--bg-soft);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+  border-left: 5px solid var(--danger);
+  font-family: var(--font);
+  font-size: 0.9rem;
+}
+.consultAsking[hidden] { display: none; }
+.consultAskingWords { flex: 1 1 160px; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.consultAskingMore { font-size: 0.8rem; color: var(--ink-soft); }
 .cEnd { background: #FDEDED; border-color: #F5C2C2; color: var(--v-no); }
 .cEnd:hover:not(:disabled) { background: #FAD9D9; }
 
@@ -418,7 +437,7 @@ svg.consultInk path {
 /* A finger is not a mouse: every control in the room and the panel is a
    target a fingertip can hit first time. */
 @media (pointer: coarse) {
-  .cRoomBar .btn, .consultPanel .btn, .consultAlert .btn { min-height: 40px; min-width: 40px; }
+  .cRoomBar .btn, .consultAsking .btn, .consultPanel .btn, .consultAlert .btn { min-height: 40px; min-width: 40px; }
   .cWidth { width: 40px; height: 40px; }
   .cSwatch { width: 32px; height: 32px; }
   .cNav .cZoom { min-width: 52px; }
@@ -437,7 +456,12 @@ svg.consultInk path {
   .cSelf { width: 110px; right: 10px; bottom: 10px; }
   .consultAlerts { right: 10px; left: 10px; top: 10px; width: auto; }
   .consultPanel.consultMoved { right: auto; bottom: auto; width: min(340px, calc(100vw - 20px)); }
-  .cRoomWho { flex-basis: 100%; }
+  .cRoomWho { flex: 1 1 0; }
+  .cRoomKeys { order: 1; gap: 6px; }
+  .cRoomStatus { order: 2; }
+  .cRoomTools { order: 3; }
+  .cRoomWho { order: 0; }
+  .consultAsking { padding: 6px 10px; }
   .cStage { box-shadow: 0 3px 14px rgba(0,0,0,0.35); }
   .cRoomMain { padding: 6px; }
 }
@@ -446,10 +470,14 @@ svg.consultInk path {
    height, so it becomes ONE row that scrolls sideways and the page gets
    the rest. */
 @media (max-height: 500px) and (orientation: landscape) {
-  .cRoomBar { padding: 4px 10px; gap: 6px; flex-wrap: nowrap; overflow-x: auto; }
+  .cRoomBar { padding: 4px 10px; gap: 6px; flex-wrap: nowrap; }
   .cRoomWho { flex: 0 0 auto; max-width: 30vw; }
   .cRoomWhere { display: none; }
-  .cRoomTools { flex-wrap: nowrap; }
+  /* The tools scroll; the name, the microphone and End do not. */
+  .cRoomTools { flex: 1 1 0; min-width: 0; width: auto; flex-wrap: nowrap; overflow-x: auto; order: 0; }
+  .cRoomKeys { order: 4; }
+  .cRoomStatus { max-width: 24vw; overflow: hidden; text-overflow: ellipsis; }
+  .consultAsking { padding: 3px 10px; }
   .cGroup { flex: 0 0 auto; }
   .cRoomMain { padding: 4px; }
   .cSelf { width: 96px; right: 8px; bottom: 8px; }

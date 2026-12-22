@@ -300,6 +300,24 @@
       var k = parseInt(n, 10) - 1;
       return k >= 0 && k < list.length ? k : -1;
     };
+    var byWords = function (words) {
+      var low = function (x) { return String(x == null ? '' : x).trim().toLowerCase(); };
+      var same = list.filter(function (x) { return low(x.text) && low(x.text) === low(words); });
+      if (same.length === 1) return list.indexOf(same[0]);            // "-3" is not "3", which wordsOf cannot say
+      var bare = wordsOf(words), hits = [];
+      if (!bare) return -1;
+      list.forEach(function (x, i) { if (wordsOf(x.text) === bare) hits.push(i); });
+      if (hits.length === 1) return hits[0];
+      if (!hits.length) {
+        // Whole words only: "12 cm" is not in "112 cm".
+        list.forEach(function (x, i) {
+          var w = wordsOf(x.text);
+          if (w && ((w.length > 2 && (' ' + bare + ' ').indexOf(' ' + w + ' ') >= 0) || (' ' + w + ' ').indexOf(' ' + bare + ' ') >= 0)) hits.push(i);
+        });
+        if (hits.length === 1) return hits[0];
+      }
+      return -1;
+    };
     var o = str(option, 12);
     if (o && /^\(?\s*(?:[1-9]|[A-Ha-h])\s*\)?\.?$/.test(o)) {
       var a = byNum(o);
@@ -310,25 +328,12 @@
     var head = /^\(?\s*([1-9]|[A-Ha-h])\s*[).:]?(?:\s|$)/.exec(k);
     if (head && (/[()\.:]/.test(head[0]) || k.length <= 2 || /^\(?\s*[1-9]\s*\)/.test(k))) {
       var b = byNum(head[1]);
+      // A bare "3" may be option 3, or the option that SAYS 3. When those are two options, the key is unsure.
+      var said = /^(?:[1-9]|[A-Ha-h])\.?$/.test(k) ? byWords(k.replace('.', '')) : -1;
+      if (b >= 0 && said >= 0 && said !== b) return -1;
       if (b >= 0) return b;
     }
-    var bare = wordsOf(k.replace(/^\(?\s*(?:[1-9]|[A-Ha-h])\s*[).:]\s*/, ''));
-    if (!bare) return -1;
-    var hits = [];
-    list.forEach(function (x, i) {
-      var w = wordsOf(x.text);
-      if (!w) return;
-      if (w === bare) hits.push(i);
-    });
-    if (hits.length === 1) return hits[0];
-    if (!hits.length) {
-      list.forEach(function (x, i) {
-        var w = wordsOf(x.text);
-        if (w && w.length > 2 && (bare.indexOf(w) >= 0 || w.indexOf(bare) >= 0)) hits.push(i);
-      });
-      if (hits.length === 1) return hits[0];
-    }
-    return -1;
+    return byWords(k.replace(/^\(?\s*(?:[1-9]|[A-Ha-h])\s*[).:]\s*/, ''));
   }
   function clean(v) {
     return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, WNY_WHY_MAX);

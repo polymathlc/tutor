@@ -56,9 +56,9 @@
   var COLLECTION = 'tutorConsults';
   var ICE_DEFAULT = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
 
-  // A waiting consult older than this is not a pop-up any more: the child
-  // has very likely gone home. The email still has its link.
-  var WAIT_FRESH_MS = 30 * 60 * 1000;
+  // A pupil who is still there goes on ringing, up to this long. It was half an
+  // hour, and one who had been told to wait then waited for nobody.
+  var WAIT_FRESH_MS = 2 * 60 * 60 * 1000;
   // …and one whose device has stopped saying it is there is not either. A
   // closed tab cannot mark its own consult ended, but it stops beating.
   var SEEN_FRESH_MS = 2 * 60 * 1000;
@@ -279,15 +279,40 @@
     return isFinite(n) ? n : 0;
   }
 
-  /* Whether a consult is one the teacher should be shown a pop-up for: it
-     is waiting, it was asked for recently, and the device that asked for it
-     is still there. A stamp in the future (a fast clock) is not "fresh for
-     ever"; it is read as now. */
-  function consultFresh(data, now) {
-    if (!data || data.status !== 'waiting') return false;
-    var at = Math.min(stampMs(data.at), now), seen = Math.min(stampMs(data.seen) || at, now);
-    if (!at) return false;
-    return now - at < WAIT_FRESH_MS && now - seen < SEEN_FRESH_MS;
+  /* TWO DEVICES' CLOCKS ARE NEVER COMPARED WHEN IT CAN BE HELPED. An iPad five
+     minutes slow, or a laptop five minutes fast, hid every call for ever. What
+     is certain is that the other device's beat CHANGED, and when that was on
+     THIS page's own clock (`at`). Only a beat found already there, on the first
+     look, has to be judged by the two clocks; judged wrongly it rings with the
+     next beat, HEARTBEAT_MS later. `arrived` = it came while we were watching. */
+  function heardNote(was, beat, arrived, now) {
+    if (was && was.beat === beat) return was;
+    if (was || arrived) return { beat: beat, at: now };
+    return { beat: beat, at: beat && now - Math.min(beat, now) < SEEN_FRESH_MS ? Math.min(beat, now) : 0 };
+  }
+  /* How long a pupil has been asking, by ONE clock: their own when `seen` is
+     their number (v1.108.0 and before), the server's when it is the server's. */
+  function consultWaited(data) {
+    var seen = stampMs(data.seen);
+    var from = typeof data.seen === 'number' ? stampMs(data.at) : stampMs(data.createdAt);
+    return seen && from ? seen - from : 0;
+  }
+  /* Whether a consult is one the teacher should be shown a pop-up for: it is
+     waiting, not for longer than WAIT_FRESH_MS, and the device that asked is
+     still there. `heardAt` is when this page last saw it beat (`heardNote`);
+     without it the two clocks are all there is, and a stamp in the future (a
+     fast clock) is read as now. */
+  function consultFresh(data, now, heardAt) {
+    if (!data || data.status !== 'waiting' || !stampMs(data.at)) return false;
+    if (consultWaited(data) >= WAIT_FRESH_MS) return false;
+    var seen = typeof heardAt === 'number' ? heardAt : Math.min(stampMs(data.seen) || stampMs(data.at), now);
+    return now - seen < SEEN_FRESH_MS;
+  }
+  /* The same child on the line twice (an iPad that opened the page again and
+     asked again). A brother or sister on the same login is somebody else. */
+  function samePupil(a, b) {
+    return !!a && !!b && !!a.studentUid && a.studentUid === b.studentUid &&
+      cleanText(a.studentName, NAME_MAX) === cleanText(b.studentName, NAME_MAX);
   }
 
   function consultAgo(ms) {
@@ -581,6 +606,7 @@
       case 'later': return who + ' has been asked to leave a question instead.';
       case 'cancelled': return who + ' cancelled this consult.';
       case 'ended': return data && data.endedBy === 'student' ? who + ' ended the consult.' : 'The consult has ended.';
+      case 'moved': return 'You took this call on another screen, so it was put away here.';
       case 'live': return 'That consult is already open on another screen.';
       case 'failed': return 'Could not reach the consult just now — try again.';
       default: return 'That consult is no longer there.';
@@ -630,8 +656,10 @@
      plain `update` from any of them can undo what another just did: a
      question the student left, overwritten by `live` and an offer from a
      teacher's tab that opened a moment earlier, is a question lost.
-     Resolves to 'ok', the status it found, 'gone' or 'failed'; never throws. */
-  async function guardedUpdate(ref, allowed, patch) {
+     Resolves to 'ok', the status it found, 'gone' or 'failed'; never throws.
+     `rev`: the last offer this screen knows of. A newer one is another screen's
+     call, and nothing is written over it ('moved'). */
+  async function guardedUpdate(ref, allowed, patch, rev) {
     if (!ref) return 'gone';
     var d = db();
     try {
@@ -646,6 +674,7 @@
         var x = snap.data() || {};
         var st = typeof x.status === 'string' ? x.status : '';
         if (allowed.indexOf(st) < 0) return st || 'gone';
+        if (rev != null && (Number(x.rev) || 0) > rev) return 'moved';
         tx.update(ref, patch);
         return 'ok';
       });
@@ -712,6 +741,13 @@
     try { if (typeof global.studentPages === 'function') return global.studentPages().length; } catch (e) {}
     return Array.isArray(global.pages) ? global.pages.length : 0;
   }
+  // What each consult's pupil last beat, and when this page saw it (`heardNote`).
+  var HEARD = {};
+  function hear(id, data, arrived) {
+    if (id && data) HEARD[id] = heardNote(HEARD[id], stampMs(data.seen) || stampMs(data.at), arrived, now());
+  }
+  function heardAt(id) { return HEARD[id] ? HEARD[id].at : undefined; }
+
   function currentView() {
     var p = currentPage();
     if (!p) return cleanView(null);
@@ -796,7 +832,7 @@
     var CA = global.ConsultAnswer;
     if (!who || !CA) return;
     if (who === 'teacher') {
-      if (typeof CA.openLog === 'function') CA.openLog({ join: function (id) { openRoom(id); renderAlerts(); } });
+      if (typeof CA.openLog === 'function') CA.openLog({ join: function (id) { openRoom(id); renderAlerts(); }, heard: heardAt });
     } else if (typeof CA.openLibrary === 'function') {
       CA.openLibrary();
     }
@@ -823,6 +859,12 @@
     renderPanel();
   }
 
+  // The live tutor holds the microphone. A consult with a person replaces a
+  // conversation with the machine, which must not listen to it either.
+  function stopTheMachine() {
+    try { if (typeof global.liveActive === 'function' && global.liveActive() && typeof global.stopLiveTutor === 'function') global.stopLiveTutor(); } catch (e) {}
+  }
+
   async function startConsult() {
     if (S.busy && S.busy === S.gen) return;
     var u = user(), d = db();
@@ -834,9 +876,7 @@
     var gen = ++S.gen;
     S.busy = gen;
     try {
-      // The live tutor holds the microphone. A consult with a person
-      // replaces a conversation with the machine.
-      try { if (typeof global.liveActive === 'function' && global.liveActive() && typeof global.stopLiveTutor === 'function') global.stopLiveTutor(); } catch (e) {}
+      stopTheMachine();
       // Asked for in the same tap, so the permission prompt is an answer to
       // the button rather than a surprise. Refused is fine: the teacher can
       // still see the page and write on it.
@@ -853,13 +893,15 @@
         worksheetId: global.currentDocId || '', worksheetName: cleanText(global.docName || '', TITLE_MAX),
         level: ls.level, subject: ls.subject,
         view: view, mic: !!micTrack(), micOn: true,
-        at: t, seen: t, createdAt: serverStamp(),
+        // `seen` is the SERVER's time: a tablet with a wrong clock still rings.
+        at: t, seen: serverStamp(), createdAt: serverStamp(),
         rev: 0, offer: null, answer: null, arev: null, tc: [], sc: []
       };
       await ref.set(doc);
       if (gen !== S.gen) { try { await ref.update({ status: 'cancelled', endedAt: now() }); } catch (e) {} return; }
       S.id = ref.id; S.ref = ref; S.data = doc; S.status = 'waiting'; S.endedBy = '';
       S.view = view; S.strokes = {}; S.live = {}; S.notify = { pending: true };
+      mineRemember({ id: ref.id, uid: u.uid, at: now() });
       ensureMirror();
       startHeartbeat();
       watchOwn();
@@ -1010,7 +1052,7 @@
     stopHeartbeat();
     S.heartbeat = setInterval(function () {
       if (!S.ref || !(S.status === 'waiting' || S.status === 'live' || S.status === 'later')) return;
-      S.ref.update({ seen: now() }).catch(function () {});
+      S.ref.update({ seen: serverStamp() }).catch(function () {});
     }, HEARTBEAT_MS);
     S.supervisor = setInterval(supervise, 1000);
   }
@@ -1049,8 +1091,11 @@
 
   async function onOwn(data) {
     S.data = data;
+    // When the teacher's beat last changed, by this device's own clock.
+    S.tHeard = heardNote(S.tHeard, stampMs(data.tseen), true, now());
     var was = S.status;
     S.status = data.status || '';
+    if (S.status === 'live' && was !== 'live') stopTheMachine();
     if (S.status === 'cancelled' || S.status === 'ended') {
       stopPick();
       finishStudent(S.status, data.endedBy || '');
@@ -1162,7 +1207,7 @@
       await pc.setLocalDescription(ans);
       if (S.pc !== pc) return;
       var buf = S.buf.slice(); S.buf = [];
-      await S.ref.update({ answer: sdpOf(pc.localDescription || ans), arev: rev, sc: buf, seen: now(), mic: !!mic, micOn: !!S.micOn });
+      await S.ref.update({ answer: sdpOf(pc.localDescription || ans), arev: rev, sc: buf, seen: serverStamp(), mic: !!mic, micOn: !!S.micOn });
       S.docReady = true;
       if (S.buf.length) {
         var late = S.buf.slice(); S.buf = [];
@@ -1350,7 +1395,7 @@
     var t = now();
     if (S.status === 'live') {
       var connected = !!(S.pc && S.pc.connectionState === 'connected');
-      var tseen = stampMs(S.data && S.data.tseen);
+      var tseen = stampMs(S.data && S.data.tseen) ? (S.tHeard && S.tHeard.at) || t : 0;
       S.downSince = connected ? 0 : (S.downSince || t);
       var dropped = S.connectedAt && !connected && t - S.downSince > DROPPED_FOR_MS;
       if (!connected && tseen && t - tseen > (dropped ? DROPPED_GONE_MS : TEACHER_GONE_MS)) {
@@ -1716,7 +1761,7 @@
     if (S.status === 'waiting') {
       var waitedFor = S.data && stampMs(S.data.at) ? consultAgo(now() - stampMs(S.data.at)) : '';
       root.appendChild(el('p', 'consultText', S.data && S.data.teacherLeft
-        ? teacherName() + '’s connection dropped. Stay here — they can join again.'
+        ? (S.data.teacherLeft === 'away' ? teacherName() + ' had to step away for a moment.' : teacherName() + '’s connection dropped.') + ' Stay here — they can join again.'
         : 'Keep working — ' + teacherName() + ' will appear here as soon as they join.' + (waitedFor ? ' (asked ' + waitedFor + ')' : '')));
       var note = S.notify && S.notify.pending ? 'Sending ' + teacherName() + ' an email…' : notifyWords(S.notify);
       if (note) root.appendChild(el('p', 'consultNote', note));
@@ -1825,6 +1870,7 @@
   /* The call is over: the connection, the microphone, the mirror and the
      listeners all come down. The ink is KEPT (see the ended panel). */
   function finishStudent(status, endedBy) {
+    mineRemember(null);
     if (S.unsub) { try { S.unsub(); } catch (e) {} }
     if (S.inkUnsub) { try { S.inkUnsub(); } catch (e) {} }
     S.unsub = null; S.inkUnsub = null;
@@ -1845,6 +1891,7 @@
 
   function resetStudent(silent) {
     S.gen++;
+    mineRemember(null);
     stopPick();
     if (S.unsub) { try { S.unsub(); } catch (e) {} }
     if (S.inkUnsub) { try { S.inkUnsub(); } catch (e) {} }
@@ -1853,10 +1900,51 @@
     clearStudentInk();
     S.id = ''; S.ref = null; S.data = null; S.status = ''; S.endedBy = ''; S.asking = false;
     if (S.navNoteTimer) { clearTimeout(S.navNoteTimer); S.navNoteTimer = null; }
-    S.seenNav = {}; S.seenNavOrder = [];
+    S.seenNav = {}; S.seenNavOrder = []; S.tHeard = null;
     S.notify = null; S.minimized = false; S.panelClosed = false; S.view = null; S.panelPos = null;
     renderPanel(); syncButton();
     if (!silent) { /* nothing more to say */ }
+  }
+
+  /* THE PAGE THAT WAS IN A CONSULT AND WAS OPENED AGAIN (an iPad does that by
+     itself). Its goodbye very often never lands, and the call it left behind
+     stayed `live`: the teacher sat in a room with nobody in it, and the pupil's
+     next call rang behind it. The tab remembers its own call and ends it when it
+     comes back. A second tab made from this one carries the memory too, so the
+     other tabs are asked first whether the call is theirs. */
+  var MINE_KEY = 'tutorConsultMine', MINE_ASK_MS = 500;
+  function mineRemember(x) {
+    try { if (x) global.sessionStorage.setItem(MINE_KEY, JSON.stringify(x)); else global.sessionStorage.removeItem(MINE_KEY); } catch (e) {}
+  }
+  var mineLine = null;
+  function mineChannel() {
+    if (mineLine || typeof global.BroadcastChannel !== 'function') return mineLine;
+    try {
+      mineLine = new global.BroadcastChannel('polymath.tutor.consult');
+      mineLine.onmessage = function (e) {
+        var m = e.data || {};
+        if (m.ask && m.ask === S.id) mineLine.postMessage({ here: S.id });
+        if (m.here && mineLine.waiting === m.here) mineLine.taken = true;
+      };
+    } catch (e) { mineLine = null; }
+    return mineLine;
+  }
+  async function mineRecover(u) {
+    var was = null, line = mineChannel();
+    try { was = JSON.parse(global.sessionStorage.getItem(MINE_KEY) || 'null'); } catch (e) {}
+    mineRemember(null);
+    var ref = was && was.uid === u.uid && consultIdOk(was.id) && consultRef(was.id);
+    if (!ref) return;
+    if (line) {
+      line.waiting = was.id; line.taken = false; line.postMessage({ ask: was.id });
+      await new Promise(function (res) { setTimeout(res, MINE_ASK_MS); });
+      if (line.taken) return;
+    }
+    if (S.id === was.id) return;
+    var out = await guardedUpdate(ref, ['waiting', 'live', 'later'], { status: 'ended', endedBy: 'student', endedAt: now(), offer: null, answer: null, tc: [], sc: [] });
+    if ((out === 'ok' || out === 'ended') && now() - was.at < WAIT_FRESH_MS && !S.id && !S.asking && user() && user().uid === u.uid) {
+      toast('This page was opened again, so your call to ' + teacherName() + ' ended. Press 🙋 Consult to ask again.', 7000);
+    }
   }
 
   /* The student's tab is going away: a consult nobody is in is not a pop-up
@@ -1940,6 +2028,7 @@
   }
   function rePick() {
     if (!S.pick) return;
+    if (!onWorksheet()) { toast('Open the worksheet your question is about first.'); return; }
     S.pick.form = false; S.pick.page = 0; S.pick.box = null;
     try { global.document.body.classList.add('consultPicking'); } catch (e) {}
     clearQBox();
@@ -1983,6 +2072,10 @@
     if (!p) { clearQBox(); return; }
     var box = qBoxFrom(d.x0, d.y0, d.x1, d.y1, d.r.width, d.r.height);
     S.pick.page = p.num; S.pick.box = box; S.pick.form = true;
+    // The paper it is about, kept NOW: the form stays up while the pupil goes
+    // home or opens another paper, and the question went out about that one.
+    S.pick.ws = global.currentDocId || ''; S.pick.name = cleanText(global.docName || '', TITLE_MAX);
+    S.pick.img = questionImage(p, box);
     try { global.document.body.classList.remove('consultPicking'); } catch (er) {}
     drawQBox(d.wrap, box, null);
     renderPanel();
@@ -2081,25 +2174,26 @@
     if (!q || q.sending || !S.ref) return;
     var text = qClean(q.text);
     if (!text) { toast('Type or say your question first.'); return; }
-    var p = pageByNum(q.page);
-    if (!p) { toast('Show where on the page first.'); rePick(); return; }
+    if (!q.page) { toast('Show where on the page first.'); rePick(); return; }
+    // Still on that paper: a new picture, with what they wrote since.
+    var p = q.ws === (global.currentDocId || '') ? pageByNum(q.page) : null;
     q.sending = true; renderPanel();
     var ref = S.ref, id = S.id, gen = S.gen;
     try {
-      var img = questionImage(p, q.box);
+      var img = (p && questionImage(p, q.box)) || q.img;
       if (img) await ref.collection('frames').doc('question').set({ img: img, at: now() });
       // The consult is re-pointed at the worksheet the question is on: the
       // student may have moved to another paper since they first asked, and
       // the teacher's card, the email and the answer all name THIS one.
-      var wsId = cleanText(global.currentDocId || '', 80);
-      var wsName = cleanText(global.docName || '', TITLE_MAX) || cleanText(S.data && S.data.worksheetName, TITLE_MAX);
-      var question = { text: text, page: p.num, ws: wsId, box: q.box || null, at: now() };
+      var wsId = cleanText(q.ws || '', 80);
+      var wsName = q.name || cleanText(S.data && S.data.worksheetName, TITLE_MAX);
+      var question = { text: text, page: q.page, ws: wsId, box: q.box || null, at: now() };
       // Only a call still ringing (`waiting`) or one the teacher asked to
       // wait (`later`) becomes a question. A teacher who joined while the
       // student was typing has the call open, and writing `question` over it
       // would cut them off; a consult that ended is not reopened.
       var outcome = await guardedUpdate(ref, ['waiting', 'later'], {
-        status: 'question', question: question, seen: now(),
+        status: 'question', question: question, seen: serverStamp(),
         worksheetId: wsId, worksheetName: wsName,
         offer: null, answer: null, tc: [], sc: []
       });
@@ -2224,7 +2318,8 @@
       root.appendChild(r);
       return;
     }
-    root.appendChild(el('p', 'consultNote', q.box ? '📍 Page ' + q.page + ' — the part in the pink box.' : '📍 The whole of page ' + q.page + '.'));
+    var of = q.name ? ' of “' + q.name + '”' : '';
+    root.appendChild(el('p', 'consultNote', q.box ? '📍 Page ' + q.page + of + ' — the part in the pink box.' : '📍 The whole of page ' + q.page + of + '.'));
     var ta = global.document.createElement('textarea');
     ta.className = 'consultQText';
     ta.rows = 4;
@@ -2396,14 +2491,15 @@
     if (!admin()) { toast('Only the teacher can join a consult.'); return false; }
     if (!consultIdOk(id)) { toast('That consult link is not right.'); return false; }
     if (T.id === id && T.root) { T.root.hidden = false; return true; }
-    if (T.id) await leaveRoom(false);
     var d = db();
     if (!d) { toast('Study Buddy is still connecting. Try the link again in a moment.'); return false; }
-    var gen = ++T.gen;
+    // The call that is open now is left only once the other one is known to be
+    // there to join.
+    var seq = T.openSeq = (T.openSeq || 0) + 1;
     var ref = d.collection(COLLECTION).doc(id);
     var snap;
     try { snap = await ref.get(); } catch (e) { toast('Could not open the consult: ' + ((e && e.message) || e), 7000); return false; }
-    if (gen !== T.gen) return false;
+    if (seq !== T.openSeq || !admin()) return false;
     if (!snap.exists) { toast('That consult is no longer there.', 6000); return false; }
     var data = snap.data() || {};
     if (data.status === 'ended' || data.status === 'cancelled') {
@@ -2417,6 +2513,7 @@
     // is the one place the two kinds part. A consult the teacher asked to
     // wait (`later`) may still be joined live — "not now" became "now".
     if (data.status === 'question' || data.status === 'answered') {
+      if (T.id) { toast(roomGoneText(data.status, data), 7000); return false; }
       var api = answerApi();
       if (api) { api.open(id); return false; }
       toast(data.status === 'answered'
@@ -2424,15 +2521,30 @@
         : (cleanText(data.studentName, NAME_MAX) || 'The student') + ' left a question instead. Reload Study Buddy to answer it.', 7000);
       return false;
     }
+    // A talk with one pupil is never part of a recording: a video solution
+    // still being recorded is stopped and saved, before the camera is asked for.
+    // An answer nobody has sent yet asks its own question first.
+    var CA = global.ConsultAnswer;
+    if (CA && typeof CA.isOpen === 'function' && CA.isOpen() && !CA.close()) return false;
+    if (typeof global.lessonInterrupt === 'function') {
+      await global.lessonInterrupt('The recording was stopped and saved, so your talk with ' + (cleanText(data.studentName, NAME_MAX) || 'the student') + ' is not in it.');
+      if (seq !== T.openSeq || !admin()) return false;
+    }
+    // The same pupil asking again has a new page: the old call is over.
+    if (T.id) leaveRoom(samePupil(data, T.data));
+    var gen = ++T.gen;
     T.id = id; T.ref = ref; T.data = data; T.view = cleanView(data.view);
     T.strokes = {}; T.order = []; T.ending = false; T.connectedOnce = false;
+    T.opening = true; T.docReady = false;
+    hear(id, data, true);
     // The FIRST offer of a room may be made over `later` (the teacher pressed
     // "Not now" and then changed their mind) or `live` (this teacher's own
     // other screen); every later offer is only ever a reconnect.
     T.firstOffer = true;
     buildRoom();
     renderRoom();
-    await openLocalMedia();
+    renderAlerts();
+    await openLocalMedia(gen);
     if (gen !== T.gen) return false;
     renderSelf();
     watchRoom();
@@ -2441,25 +2553,30 @@
     // teacher may have opened another one while it was being written.
     if (gen !== T.gen || T.id !== id) return false;
     T.heartbeat = setInterval(function () {
-      if (T.ref) T.ref.update({ tseen: now() }).catch(function () {});
+      if (T.ref) T.ref.update({ tseen: serverStamp() }).catch(function () {});
       renderRoomStatus();
     }, HEARTBEAT_MS);
     return true;
   }
 
-  async function openLocalMedia() {
+  async function openLocalMedia(gen) {
     stopLocal();
-    var md = global.navigator && global.navigator.mediaDevices;
-    if (!md || !md.getUserMedia) { T.local = null; return; }
+    var md = global.navigator && global.navigator.mediaDevices, got = null;
+    if (!md || !md.getUserMedia) return;
     try {
-      T.local = await md.getUserMedia({
+      got = await md.getUserMedia({
         video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
       });
     } catch (e) {
-      try { T.local = await md.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: false }); }
-      catch (e2) { T.local = null; }
+      if (gen !== T.gen) return;
+      try { got = await md.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: false }); }
+      catch (e2) { got = null; }
     }
+    // End was pressed, or another room opened, while the camera was coming up:
+    // nobody holds this one, so it is turned off here or never.
+    if (gen !== T.gen) { if (got) got.getTracks().forEach(function (t) { t.stop(); }); return; }
+    T.local = got;
     T.micOn = true; T.camOn = !!(T.local && T.local.getVideoTracks().length);
   }
   function stopLocal() {
@@ -2468,14 +2585,22 @@
   }
 
   async function negotiate() {
-    if (T.negotiating) return;
-    T.negotiating = true;
-    try { await negotiateOnce(); } finally { T.negotiating = false; }
+    // One at a time for EACH room: a write stuck on a dead line in the last one
+    // must not leave the next pupil without a call.
+    var gen = T.gen;
+    if (T.negotiating === gen) return;
+    T.negotiating = gen;
+    try {
+      // Two of the teacher's screens pressed Join together and the other was
+      // first: the number is asked for again, and the last press has the call.
+      for (var i = 0; i < 3 && await negotiateOnce(i < 2) && T.gen === gen; i++);
+    } finally { if (T.negotiating === gen) T.negotiating = 0; }
   }
 
-  async function negotiateOnce() {
-    var Peer = RTC();
+  async function negotiateOnce(mayRetry) {
+    var Peer = RTC(), ref = T.ref;
     closeTeacherPc();
+    T.opening = false;
     if (!Peer || !T.ref) { renderRoom(); return; }
     var rev = Math.max(Number(T.data && T.data.rev) || 0, T.rev) + 1;
     T.rev = rev; T.buf = []; T.docReady = false; T.seenSc = {};
@@ -2522,19 +2647,26 @@
       await pc.setLocalDescription(offer);
       if (T.pc !== pc) return;
       var buf = T.buf.slice(); T.buf = [];
+      // As it is sent: the browser goes on adding to its own copy.
+      var sent = sdpOf(pc.localDescription || offer);
       var allowed = T.firstOffer ? ['waiting', 'later', 'live'] : ['waiting', 'live'];
       var outcome = await guardedUpdate(T.ref, allowed, {
         status: 'live', teacherUid: (user() && user().uid) || '', teacherName: teacherName(),
-        offer: sdpOf(pc.localDescription || offer), rev: rev, tc: buf, answer: null, arev: null, sc: [],
-        joinedAt: now(), tseen: now(), teacherLeft: false
-      });
-      if (T.pc !== pc) return;
+        offer: sent, rev: rev, tc: buf, answer: null, arev: null, sc: [],
+        joinedAt: now(), tseen: serverStamp(), teacherLeft: false
+      }, rev - 1);
+      if (T.pc !== pc) {
+        // Left before the offer landed: a call with nobody in it goes back to ringing.
+        if (outcome === 'ok') guardedUpdate(ref, ['live'], { status: 'waiting', teacherLeft: 'away', offer: null, answer: null, tc: [], sc: [] }, rev);
+        return;
+      }
       if (outcome === 'failed') {
         // Nothing was written; the room stays, and End still works.
         toast('Could not start the call just now — try joining again.', 7000);
         renderRoomStatus();
         return;
       }
+      if (outcome === 'moved' && T.firstOffer && mayRetry) { T.data = Object.assign({}, T.data, { rev: rev }); return true; }
       if (outcome !== 'ok') {
         // The consult is not a call any more: the student left a question,
         // cancelled, or another screen asked them to. Nothing was written
@@ -2546,6 +2678,7 @@
       }
       T.firstOffer = false;
       T.docReady = true;
+      T.sdp = sent.sdp;
       roomRemember({ id: T.id, rev: rev });
       if (T.buf.length) {
         var late = T.buf.slice(); T.buf = [];
@@ -2617,6 +2750,17 @@
 
   function onRoomDoc(data) {
     T.data = data;
+    hear(T.id, data, true);
+    // THE CALL WAS TAKEN ON ANOTHER SCREEN: a newer offer than ours, or the same
+    // number with somebody else's words in it. This room was left open over it,
+    // and its End hung up the other. It goes, and writes nothing.
+    if (T.docReady && !T.ending && (data.status === 'live' || data.status === 'waiting')) {
+      var drev = Number(data.rev) || 0;
+      if (drev > T.rev || (drev === T.rev && data.offer && data.offer.sdp && data.offer.sdp !== T.sdp)) {
+        roomEnded(roomGoneText('moved', data));
+        return;
+      }
+    }
     if (data.status === 'ended' || data.status === 'cancelled') {
       if (!T.ending) roomEnded(data.endedBy === 'student'
         ? cleanText(data.studentName, NAME_MAX) + ' ended the consult.'
@@ -2656,7 +2800,7 @@
     // one is being made: the first snapshot of a consult the teacher has
     // just opened still says `waiting`, and answering it with a second offer
     // would race the first.
-    if (data.status === 'waiting' && T.pc && T.docReady && !T.negotiating && !T.ending) negotiate();
+    if (data.status === 'waiting' && T.pc && T.docReady && T.negotiating !== T.gen && !T.ending) negotiate();
     renderRoomHead();
     renderRoomStatus();
   }
@@ -2691,6 +2835,9 @@
     who.appendChild(el('span', 'cRoomWhere', ''));
     bar.appendChild(who);
     bar.appendChild(el('div', 'cRoomStatus', 'Connecting…'));
+    // The two buttons a call cannot do without stand beside the name on a phone
+    // (`.cRoomKeys`): at the end of the row of tools they were off its screen.
+    var keys = el('div', 'cRoomKeys');
 
     var tools = el('div', 'cRoomTools');
     var modes = el('div', 'cGroup');
@@ -2739,10 +2886,15 @@
     var media = el('div', 'cGroup');
     media.appendChild(btn('🎤', 'btnGhost cMic', toggleTeacherMic, 'Mute or unmute your microphone'));
     media.appendChild(btn('📷', 'btnGhost cCam', toggleTeacherCam, 'Turn your camera off or on'));
-    tools.appendChild(media);
-    tools.appendChild(btn('End consult', 'btnPrimary cEnd', function () { leaveRoom(true); }, 'End the consult for both of you'));
+    keys.appendChild(media);
+    keys.appendChild(btn('End consult', 'btnPrimary cEnd', function () { leaveRoom(true); }, 'End the consult for both of you'));
     bar.appendChild(tools);
+    bar.appendChild(keys);
     root.appendChild(bar);
+    // Who else is asking. A row of its own under the bar, so it covers nothing.
+    var others = el('div', 'consultAsking cRoomAsking');
+    others.hidden = true;
+    root.appendChild(others);
 
     var main = el('div', 'cRoomMain');
     var stage = el('div', 'cStage');
@@ -2871,8 +3023,9 @@
     var s = T.root.querySelector('.cRoomStatus');
     var state = T.pc ? T.pc.connectionState : '';
     var text = '';
-    var seen = stampMs(T.data && T.data.seen);
+    var seen = heardAt(T.id);
     if (T.connectedOnce && state !== 'connected' && seen && now() - seen > STUDENT_GONE_MS) text = (cleanText(T.data && T.data.studentName, NAME_MAX) || 'The student') + ' has left or lost the connection.';
+    else if (T.opening) text = 'Opening your camera…';
     else if (!T.pc) text = 'Video is not available in this browser — the page will come as pictures.';
     else if (state === 'connected') text = '● Live · ' + studentMicWords(T.data);
     else if (state === 'failed') text = 'Video could not connect — showing pictures of the page instead.';
@@ -3008,6 +3161,7 @@
     });
     function finish(e) {
       if (T.pointers) delete T.pointers[e.pointerId];
+      if (T.askingLate) setTimeout(renderAsking, 0);     // held back while the hand was on the page
       if (T.pinch) {
         // The pinch ends when the fingers lift; whatever is left down is
         // not the start of a stroke or a drag — it is a finger on its way up.
@@ -3297,21 +3451,31 @@
   }
 
   /* `end` true: the teacher pressed End — it ends for both. False: the room
-     is being left without ending it (another consult opened, a sign-out). */
+     is being left without ending it (another consult opened, a sign-out).
+     THE ROOM GOES FIRST: with no internet the write is waited for a long time,
+     and the camera and the microphone stayed on behind an End that did nothing. */
+  var END_TRIES = 30, END_AGAIN_MS = 5000;
   async function leaveRoom(end) {
     T.ending = true;
-    var ref = T.ref;
+    var ref = T.ref, id = T.id, landed = T.docReady, rev = Math.max(T.rev, Number(T.data && T.data.rev) || 0);
+    teardownRoom();
+    if (!ref) return;
     // Both writes are guarded: End never closes a question the student left
     // a moment ago (it stays to be answered), and leaving puts the consult
     // back to `waiting` only when it is still this room's live call.
-    if (ref && end) {
-      var outcome = await guardedUpdate(ref, ['waiting', 'live', 'later'], { status: 'ended', endedBy: 'teacher', endedAt: now(), offer: null, answer: null, tc: [], sc: [] });
-      if (outcome === 'failed') toast('Could not end the consult cleanly — it will time out by itself.', 6000);
-      try { await ref.collection('frames').doc('latest').delete(); } catch (e) {}
-    } else if (ref) {
-      await guardedUpdate(ref, ['live'], { status: 'waiting', teacherLeft: true, offer: null, answer: null, tc: [], sc: [] });
+    if (!end) {
+      // An offer still on its way puts itself back (`negotiateOnce`).
+      if (landed) await guardedUpdate(ref, ['live'], { status: 'waiting', teacherLeft: 'away', offer: null, answer: null, tc: [], sc: [] }, rev);
+      return;
     }
-    teardownRoom();
+    for (var i = 0; i < END_TRIES; i++) {
+      var outcome = await guardedUpdate(ref, ['waiting', 'live', 'later'], { status: 'ended', endedBy: 'teacher', endedAt: now(), offer: null, answer: null, tc: [], sc: [] }, rev);
+      if (outcome !== 'failed') break;
+      if (!i) toast('No connection just now. The call is closed here, and the student is told as soon as you are back online.', 6000);
+      await new Promise(function (res) { setTimeout(res, END_AGAIN_MS); });
+      if (T.id === id || !admin()) return;      // joined again, or signed out
+    }
+    ref.collection('frames').doc('latest').delete().catch(function () {});
   }
 
   /* THE TAB THAT WAS IN THE ROOM AND RELOADED. Its goodbye very often never
@@ -3332,7 +3496,7 @@
     try {
       var snap = await ref.get(), data = (snap.exists && snap.data()) || {};
       if (data.status !== 'live' || Number(data.rev) !== Number(was.rev) || T.id === was.id) return;
-      await guardedUpdate(ref, ['live'], { status: 'waiting', teacherLeft: true, offer: null, answer: null, tc: [], sc: [] });
+      await guardedUpdate(ref, ['live'], { status: 'waiting', teacherLeft: true, offer: null, answer: null, tc: [], sc: [] }, Number(was.rev));
     } catch (e) { console.warn('consult: the last room could not be looked at', e); }
   }
 
@@ -3362,7 +3526,7 @@
     if (T.root && T.root.parentNode) T.root.parentNode.removeChild(T.root);
     T.root = null;
     T.id = ''; T.ref = null; T.data = null; T.view = null; T.strokes = {}; T.order = []; T.drawing = null; T.snap = null;
-    T.rev = 0;
+    T.rev = 0; T.docReady = false; T.opening = false; T.askingLate = false;
     renderAlerts();
   }
 
@@ -3411,7 +3575,7 @@
     return !!data && data.status === 'question';
   }
   function itemFresh(item, t) {
-    return item.kind === 'question' ? questionFreshHere(item.data, t) : consultFresh(item.data, t);
+    return item.kind === 'question' ? questionFreshHere(item.data, t) : consultFresh(item.data, t, heardAt(item.id));
   }
   function itemAt(item) {
     if (item.kind === 'question') return stampMs(item.data.question && item.data.question.at) || stampMs(item.data.at);
@@ -3423,6 +3587,7 @@
     var d = db();
     if (!d || !admin()) return;
     var listen = function (status, kind) {
+      var watching = false;       // the list as it stood has been read: what comes now has just happened
       return d.collection(COLLECTION).where('status', '==', status).onSnapshot(function (qs) {
         var t = now();
         var next = {};
@@ -3433,8 +3598,10 @@
           var key = doc.id + ':' + kind;
           var item = { key: key, id: doc.id, kind: kind, data: doc.data() || {} };
           next[key] = item;
+          if (kind === 'call') hear(doc.id, item.data, watching);
           if (!W.seenIds[key] && itemFresh(item, t)) fresh.push(key);
         });
+        if (!(qs.metadata && qs.metadata.fromCache)) watching = true;
         W.items = next;
         fresh.forEach(function (k) { W.seenIds[k] = true; });
         if (fresh.length) chime();
@@ -3482,8 +3649,47 @@
     return alertList().filter(function (it) { return it.kind === 'call'; });
   }
 
+  /* 🙋 WHO ELSE IS ASKING, while something of the teacher's own covers the whole
+     screen: the consult room, or the answer recorder. The cards ring behind it,
+     and a second pupil waited there without the teacher ever knowing. Every
+     `.consultAsking` on the page is a row for it, between the window's bar and
+     its work, so it stands over no button. */
+  function renderAsking() {
+    if (!global.document || !global.document.querySelectorAll) return;
+    var hosts = global.document.querySelectorAll('.consultAsking');
+    if (!hosts.length) return;
+    // A row that comes or goes moves the page under a stroke being written.
+    if (T.drawing || T.pinch || T.moving) { T.askingLate = true; return; }
+    T.askingLate = false;
+    var calls = admin() ? waitingList() : [], back = null;
+    calls.forEach(function (it) { if (!back && T.id && samePupil(it.data, T.data)) back = it; });
+    var it = back || calls[0];
+    // Drawn again only when it says something new: a waiting pupil who scrolls
+    // writes to the list many times a minute, and a button swapped under a
+    // finger is a press that is lost.
+    var says = it ? [it.id, !!back, calls.length, T.id, it.data.studentName].join('|') : '';
+    Array.prototype.forEach.call(hosts, function (host) {
+      if (host._says === says) return;
+      host._says = says;
+      var was = host.hidden;
+      while (host.firstChild) host.removeChild(host.firstChild);
+      host.hidden = !it;
+      if (it) {
+        var who = cleanText(it.data.studentName, NAME_MAX) || 'A student';
+        var words = el('span', 'consultAskingWords', '🙋 ' + who + (back ? ' has asked again from a new page' : T.id ? ' is also asking' : ' is asking for help'));
+        words.setAttribute('role', 'status');
+        host.appendChild(words);
+        if (calls.length > 1) host.appendChild(el('span', 'consultAskingMore', '+ ' + (calls.length - 1) + ' more'));
+        host.appendChild(btn(back ? 'Reconnect' : 'Join', 'btnPrimary', function () { openRoom(it.id); },
+          back ? 'Join ' + who + ' on the new page' : T.id ? 'Join ' + who + '. The student you are with is asked to wait' : 'Join this consult now'));
+      }
+      if (T.root && was !== host.hidden && T.root.contains(host)) { sizeStage(); renderViewBox(); }
+    });
+  }
+
   function renderAlerts() {
     if (!global.document || !global.document.body) return;
+    renderAsking();
     var list = admin() ? alertList() : [];
     updateTitle(list.length);
     syncLogButton();
@@ -3624,7 +3830,7 @@
       if (S.id || S.asking) { sayBye(); resetStudent(true); }
       if (T.id) teardownRoom();
       stopWatcher();
-      W.dismissed = {}; W.seenIds = {};
+      W.dismissed = {}; W.seenIds = {}; HEARD = {};
       // Answers waiting for the last account, and a recorder open for it,
       // are never the next person's either.
       replyWatchStop();
@@ -3643,7 +3849,7 @@
     } else {
       // A student (or the teacher practising as one): the answers to the
       // questions they left come back here, whichever device they asked on.
-      if (!admin() && R.uid !== u.uid) replyWatchStart(u);
+      if (!admin() && R.uid !== u.uid) { replyWatchStart(u); mineRecover(u); }
       if (pendingJoin) {
         pendingJoin = '';
         toast('That consult link is for the teacher.', 6000);
@@ -3659,6 +3865,8 @@
     if (!wire.done) {
       wire.done = true;
       global.addEventListener('pagehide', function () { studentPageHide(); teacherPageHide(); });
+      // The answer recorder has just been put on the screen (consult-answer.js).
+      if (global.document) global.document.addEventListener('consult-answer-open', renderAsking);
       global.addEventListener('keydown', function (e) {
         if (e.key !== 'Escape') return;
         if (S.asking || (S.busy && S.busy === S.gen)) closeAsk();
@@ -3676,7 +3884,7 @@
     cleanText: cleanText, clamp01: clamp01, decimate: decimate, packPoints: packPoints, unpackPoints: unpackPoints,
     inkColorOk: inkColorOk, inkWidth: inkWidth, strokeIdOk: strokeIdOk, cleanStroke: cleanStroke, strokePathD: strokePathD,
     packCandidate: packCandidate, unpackCandidates: unpackCandidates, needsAnswer: needsAnswer, stampMs: stampMs,
-    consultFresh: consultFresh, consultAgo: consultAgo, consultSummary: consultSummary, subjectWord: subjectWord,
+    consultFresh: consultFresh, heardNote: heardNote, consultWaited: consultWaited, samePupil: samePupil, consultAgo: consultAgo, consultSummary: consultSummary, subjectWord: subjectWord,
     mirrorSize: mirrorSize, fitStage: fitStage, normFromRect: normFromRect, visibleBox: visibleBox,
     parseMessage: parseMessage, cleanView: cleanView, sameView: sameView, strokeOnView: strokeOnView,
     statusWords: statusWords, notifyWords: notifyWords, rid: rid,

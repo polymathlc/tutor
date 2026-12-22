@@ -21,7 +21,7 @@ function deferred() {
 function harness({ pending = false } = {}) {
   const scan = deferred(), scanStarted = deferred(), effects = [], saves = [];
   const c = vm.createContext({
-    console, Uint8Array, Blob, window: { innerWidth: 1200 },
+    console, Uint8Array, Blob, setTimeout, clearTimeout, SAVE_SLOW_MS: 6000, uploadSays() {}, window: { innerWidth: 1200 },
     currentUser: { uid: 'teacher-one', email: 'fixture@example.invalid' },
     currentDocId: '', wsEpoch: 1, openSeq: 0, wsMeta: {}, wsKey: { scanPending: true },
     docName: 'Fixture paper', pdfBytes: new Uint8Array([1]), pdfDoc: { numPages: 4 },
