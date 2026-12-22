@@ -1,4 +1,4 @@
-import { setup, tab, tapPaper, askHint, hintDone, withWork, at, keyboard, HINT, CHAT, toastText, clean, waitFor } from '../h.mjs';
+import { setup, tab, tapPaper, askHint, hintDone, withWork, at, keyboard, gate, HINT, CHAT, toastText, clean, waitFor } from '../h.mjs';
 const quiet = page => page.evaluate(() => document.getElementById('toast').classList.remove('show'));
 /* The ✍️ "Next step" chip stands on the panel's own buttons. */
 export async function stepChipCoversButtons(lab) {
@@ -7,8 +7,9 @@ export async function stepChipCoversButtons(lab) {
     if (size === 'phone') await tapHintPhone(lab, page); else await askHint(lab, page); await hintDone(lab, page); await page.evaluate(() => mthClose()); await quiet(page); await lab.wait(400);
     const hint = await at(page, '#buddyFoot .btnPrimary'); await tab(page, 'chat'); await lab.wait(300);
     const send = await at(page, '#buddyFoot .chatRow .iconBtn'), mic = await at(page, '#chatMicBtn'); await lab.shot(page, 'chip-' + size);
-    lab.ok(size + ': ➤ Send can be pressed while the working is on the page', send.free, { send, mic, chip: await at(page, '#workStep') });
-    lab.ok(size + ': 💡 Tap the question… can be pressed', hint.free, hint); clean(lab, page); await page.context().close();
+    const chip = await at(page, '#workStep'), foot = await at(page, '#buddyFoot'), cut = await at(page, '#chatSnipBtn');
+    lab.ok(size + ': the "Next step" chip does not lie over the buttons at the foot of the panel', chip.box[3] <= foot.box[1] + 2 || chip.box[2] <= foot.box[0], { chip: chip.box, foot: foot.box });
+    lab.ok(size + ': ✂️ 🎤 ➤ and 💡 can all be pressed', send.free && mic.free && cut.free && hint.free, { send, mic, cut, hint }); clean(lab, page); await page.context().close();
   }
 }
 stepChipCoversButtons.limit = 240000;
@@ -88,4 +89,10 @@ export async function offlineAsk(lab) {
 }
 export async function newLook(lab) {
   lab.release = 'published'; const { page } = await setup(lab); withWork(lab); await askHint(lab, page); await hintDone(lab, page); await quiet(page); await lab.wait(400); await lab.shot(page, 'new-look-hint'); await page.evaluate(() => mthClose()); await tab(page, 'chat'); await lab.wait(200); await lab.shot(page, 'new-look-ask'); lab.note('send', await at(page, '#buddyFoot .chatRow .iconBtn')); clean(lab, page);
+}
+
+export async function practiseAgainMidHint(lab) {
+  const { page } = await setup(lab); const g = gate(lab, HINT); page.on('dialog', d => d.accept()); await askHint(lab, page); await waitFor(lab, () => g.waiting);
+  await tab(page, 'marking'); await page.click('text=Practise again'); await lab.wait(800); g.free(); await lab.wait(2000); await lab.shot(page, 'practise-again-late-hint');
+  const s = await page.evaluate(() => ({ hints: hints.length, pad: mthPad.open, point: tutorPoints.length })); lab.ok('after ↻ Practise again nothing from the old hint appears', !s.hints && !s.pad && !s.point, s); clean(lab, page);
 }

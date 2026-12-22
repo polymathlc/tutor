@@ -13,7 +13,7 @@ export async function chatHappy(lab) {
   await lab.shot(page, 'ask-busy-lost');
   lab.ok('reply finishes', await lab.until(page, () => chat.length === 2 && !chat[1].pending)); await lab.wait(300); await lab.shot(page, 'ask-done');
   lab.ok('nothing in a reply runs', !(await page.evaluate(() => window.hacked)));
-  await lab.wait(3500); await page.reload(); await lab.signIn(page); await lab.until(page, () => worksheets.length); await lab.openWs(page, ids[0]); await tab(page, 'chat');
+  await lab.wait(3500); await page.reload(); await lab.wait(3000); await lab.signIn(page); await lab.until(page, () => worksheets.length); await lab.openWs(page, ids[0]); await tab(page, 'chat');
   lab.ok('the chat is there after a reload', await page.evaluate(() => chat.length) === 2); clean(lab, page);
 }
 /* The reply fails after the pupil has moved to another worksheet. */
@@ -42,7 +42,7 @@ export async function brokenHintReply(lab) {
   const { page } = await setup(lab); const real = lab.ai.chat;
   for (const r of ['Sorry, I cannot do that.', '{"question":"Q","number":"1","rungs":[]}', '{"question":"How many beads are in each group?","number":"1","rungs":[{"key":"nudge","text":"Look at the tot']) {
     lab.ai.chat = (b, e) => HINT(b.messages[0].content) ? r : real(b, e);
-    await askHint(lab, page); await lab.until(page, () => aiBusy); await lab.until(page, () => !aiBusy, null, 20000); lab.note(r.slice(0, 40), await toastText(page), await page.evaluate(() => hints.map(h => h.rungs)));
+    await askHint(lab, page); await lab.until(page, () => aiBusy); await lab.until(page, () => !aiBusy, null, 20000); const t = await toastText(page); lab.note(r.slice(0, 40), t, await page.evaluate(() => hints.map(h => h.rungs))); lab.ok('told in plain words', !/JSON|token/i.test(t), t);
   } clean(lab, page);
 }
 export async function draftSurvives(lab) {
@@ -98,4 +98,9 @@ export async function silentAndFailedRecording(lab) {
   const { page } = await setup(lab, { engine: 'chromium' }); await tab(page, 'chat');
   for (const [name, fn] of [['silence', () => ''], ['fails', () => { throw lab.ai.fail(500); }]]) { lab.ai.gemini = fn; await page.click('#chatMicBtn'); await lab.until(page, () => voice.on); await lab.wait(300); await page.click('#voiceStopBtn'); await lab.until(page, () => !voice.busy); lab.note(name, await toastText(page), await page.evaluate(() => document.getElementById('chatMicBtn').disabled)); }
   await page.click('#chatMicBtn'); await lab.until(page, () => voice.on); await page.click('#voiceCancelBtn'); await lab.wait(300); lab.note('thrown away', await toastText(page), await page.evaluate(() => [voice.on, voice.busy, !!voice.stream])); clean(lab, page);
+}
+export async function recordingAfterSignOut(lab) {
+  const { page } = await setup(lab, { engine: 'chromium' }); await tab(page, 'chat'); await page.click('#chatMicBtn'); await lab.until(page, () => voice.on); await lab.wait(300);
+  await page.click('#signOutBtn'); await lab.until(page, () => !currentUser); await lab.wait(800); const v = await page.evaluate(() => ({ on: voice.on, live: !!voice.stream && voice.stream.getTracks().some(t => t.readyState === 'live') })); await lab.shot(page, 'signed-out-recording');
+  lab.ok('signing out turns the microphone off', !v.on && !v.live, v); clean(lab, page);
 }
