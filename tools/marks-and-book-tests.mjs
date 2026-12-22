@@ -51,6 +51,14 @@ test('5(b) is not the rest of 5(a), and a row with no number is', () => {
   assert.equal(S.markCarriesOn({ number: '5(a)' }, { number: '5(b)' }), false);
   assert.equal(S.markCarriesOn({ number: '5(a)' }, { number: 'Q5a' }), true);
   assert.equal(S.markCarriesOn({ number: '5(a)' }, { number: '' }), true);
+  // "5 (cont'd)" is 5; the rest of a 5(a) not answered yet may be called 5, and 5's opening words go on into 5(a).
+  for (const n of ["5 (cont'd)", '5 (continued)', 'Q5 cont’d', '5 cont.']) assert.equal(S.markCarriesOn({ number: '5', marked: true }, { number: n }), true, n);
+  assert.equal(S.markNumClean("16 (cont'd)"), '16');
+  assert.equal(S.markCarriesOn({ number: '5(a)', marked: false }, { number: '5' }), true);
+  assert.equal(S.markCarriesOn({ number: '5', marked: false }, { number: '5(a)' }), true);
+  assert.equal(S.markCarriesOn({ number: '5(a)', marked: true }, { number: '5' }), false, 'its mark is not written over');
+  assert.equal(S.markCarriesOn({ number: '5(a)', marked: false }, { number: '5(b)' }), false);
+  assert.equal(S.markCarriesOn({ number: '1', marked: false }, { number: '11' }), false);
 });
 
 test('five boxes with one instruction are five questions; one question listed on two pages is one', () => {
