@@ -427,6 +427,73 @@
     if (patch && patch.title && 'title' in o) o.title = patch.title;
     return o;
   }
+  /* ---- TWO COPIES ON ONE DEVICE ----
+     Two tabs with one board open each keep their own copy of it, and either
+     tab may be shut before its lines reached the cloud. `joinCopies(mine,
+     other)` puts two copies ({board, base, gone}) together with no cloud to
+     ask: each side's `base` says what that side did, so what one tab drew is
+     added, what one rubbed out goes, and a thing both changed keeps both.
+     In doubt a thing STAYS: rubbing out twice is cheaper than losing work.
+     The new `base` is, for each thing, what the winning side last saw of the
+     cloud, so the `merge` with the cloud that comes after still works. */
+  function joinCopies(mine, other, opts) {
+    var busy = (opts && opts.busy) || {}, has = Object.prototype.hasOwnProperty;
+    var M = cleanBoard(mine.board, { allowBlob: true }), O = cleanBoard(other.board, { allowBlob: true });
+    var goneOf = function (c) { var g = {}; (c.gone || []).concat((c.base && c.base.gone) || []).forEach(function (id) { g[id] = 1; }); return g; };
+    var myGone = goneOf(mine), otherGone = goneOf(other), took = false;
+    var base = mine.base || other.base ? { t: '', i: [], s: [], gone: [] } : null;
+    function side(name, letter) {
+      function seen(c) { var o = {}; ((c.base && c.base[letter]) || []).forEach(function (p) { if (p) o[p[0]] = p[1]; }); return o; }
+      var myBase = seen(mine), otherBase = seen(other), by = {}, on = {}, was = {};
+      O[name].forEach(function (y) { by[y.id] = y; });
+      var add = [], drop = {}, put = {}, dropped = 0, placed = 0;
+      // (A copy with no base is an old draft: all of it is work that was never sent.)
+      function changed(c, old, x, sum) { return !c.base || !has.call(old, x.id) || old[x.id] !== sum; }
+      function remember(id, first, second) { if (has.call(first, id)) was[id] = first[id]; else if (has.call(second, id)) was[id] = second[id]; }
+      M[name].forEach(function (x) {
+        var id = x.id, y = by[id], sum = sumOf(x), mineNew = !!busy[id] || changed(mine, myBase, x, sum);
+        on[id] = 1;
+        remember(id, myBase, otherBase);
+        if (!y) {
+          if ((has.call(otherBase, id) || otherGone[id]) && !mineNew) { drop[id] = 1; dropped++; }
+          return;
+        }
+        var ySum = sumOf(y), otherNew = changed(other, otherBase, y, ySum);
+        if (ySum === sum) {
+          if (otherBase[id] === sum) was[id] = sum;
+          if (y.path && !x.path) { put[id] = Object.assign({}, x, { path: y.path }); placed++; }
+          return;
+        }
+        if (!otherNew) return;
+        if (!mineNew) { put[id] = keepSrc(x, y); placed++; remember(id, otherBase, myBase); return; }
+        if (x.t === 'note' && y.text.trim() && x.text !== y.text && x.text.indexOf(y.text.trim()) < 0) {
+          if (!busy[id] && y.text.indexOf(x.text.trim()) >= 0) { put[id] = Object.assign({}, x, { text: y.text }); placed++; }
+          else add.push(Object.assign({}, y, { id: newId('note'), x: r1(y.x + y.w + 24) }));
+        } else if (x.t === 'q' && y.tried && !x.tried) { put[id] = Object.assign({}, x, { tried: y.tried, verdict: y.verdict }); placed++; }
+      });
+      O[name].forEach(function (y) {
+        if (on[y.id]) return;
+        var off = has.call(myBase, y.id) || myGone[y.id];
+        if (off && !changed(other, otherBase, y, sumOf(y))) { remember(y.id, myBase, otherBase); return; }   // rubbed out here
+        remember(y.id, otherBase, myBase);
+        add.push(y);
+      });
+      // Off both copies: still something to tell the cloud.
+      [myBase, otherBase].forEach(function (o) { Object.keys(o).forEach(function (id) { if (!on[id] && !by[id] && !has.call(was, id)) was[id] = o[id]; }); });
+      if (base) base[letter] = Object.keys(was).map(function (id) { return [id, was[id]]; });
+      if (!add.length && !dropped && !placed) return null;
+      took = true;
+      return { add: add, drop: drop, put: put };
+    }
+    var patch = { items: side('items', 'i'), strokes: side('strokes', 's'), title: null };
+    var otherTitle = (other.base ? O.title !== other.base.t : false) && !(mine.base && M.title !== mine.base.t) && O.title !== M.title;
+    if (otherTitle) { patch.title = O.title; took = true; }
+    if (base) {
+      base.t = ((otherTitle ? other.base : mine.base || other.base) || {}).t || '';
+      base.gone = ((mine.base && mine.base.gone) || []).concat((other.base && other.base.gone) || []);
+    }
+    return { patch: patch, took: took, base: base, gone: (mine.gone || []).concat(other.gone || []) };
+  }
   /* The board as it goes up, with what is off it since `base` written down. */
   function withGone(board, base, more) {
     var on = {};
@@ -434,6 +501,14 @@
     var list = (more || []).concat((base && base.gone) || []);
     if (base) (base.i || []).concat(base.s || []).forEach(function (p) { if (!on[p[0]]) list.push(p[0]); });
     return Object.assign({}, board, { gone: cleanGone(list, on) });
+  }
+
+  /* The board's name as a file's: 分数练习 and 🐼 are names too. Only what a disk
+     refuses is taken out, and no emoji is cut in half. */
+  function fileName(title) {
+    var s = String(title || '').replace(/[\\/:*?"<>|\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e]+/g, ' ').trim().replace(/\s+/g, '-');
+    s = Array.from(s).slice(0, 60).join('').replace(/^[.\-]+|[.\-]+$/g, '');
+    return s || 'whiteboard';
   }
 
   /* The few numbers the board list shows, from the board alone. */
@@ -781,7 +856,7 @@
     newId: newId, cleanId: cleanId, cleanPath: cleanPath, cleanSrc: cleanSrc, cleanText: cleanText,
     cleanView: cleanView, cleanStroke: cleanStroke, cleanItem: cleanItem, cleanBoard: cleanBoard,
     newBoard: newBoard, forSave: forSave, summary: summary, byteSize: byteSize,
-    baseOf: baseOf, merge: merge, applyPatch: applyPatch, withGone: withGone, GONE_MAX: GONE_MAX,
+    fileName: fileName, baseOf: baseOf, merge: merge, applyPatch: applyPatch, joinCopies: joinCopies, withGone: withGone, GONE_MAX: GONE_MAX,
     simplify: simplify, strokePath: strokePath, strokeBounds: strokeBounds, itemBounds: itemBounds,
     boardBounds: boardBounds, unionBounds: unionBounds, rectsMeet: rectsMeet,
     hitStroke: hitStroke, hitStrokeAlong: hitStrokeAlong, strokeInRect: strokeInRect, moveStroke: moveStroke,
@@ -803,6 +878,38 @@
     if (text != null) n.textContent = text;
     return n;
   }
+  /* The tools are DRAWN, one weight and one size, as the worksheet's are: an
+     emoji is another picture on every device. The labels keep their emoji, and
+     it stands for its drawing here (24 units square, stroked in whiteboard.css). */
+  var DRAWN = {
+    '✋': 'M8 13V5.5a1.5 1.5 0 0 1 3 0V11 M11 10.5v-6a1.5 1.5 0 0 1 3 0V11 M14 10.5V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6.5c-3 0-4.3-1.5-5.7-4L3.6 13.3a1.4 1.4 0 0 1 2.3-1.5L8 14',
+    '🖱': 'M5 3.5l6 16.5 2.5-6.5L20 11z',
+    '✏': 'M4 20l1-4.5L16.5 4a2.4 2.4 0 0 1 3.5 3.5L8.5 19z M14 6.5l3.5 3.5',
+    '🖍': 'M9 11l-3 3v3l-2 3h5l1.5-1.5h1L15 15 M9 11l7.5-7.5 5 5L15 15z',
+    '🧽': 'M19.5 20H8.5L4 15.5a1.6 1.6 0 0 1 0-2.3L13.2 4a1.6 1.6 0 0 1 2.3 0l4.8 4.8a1.6 1.6 0 0 1 0 2.3L11.5 20 M8.6 8.6l7.2 7.2',
+    '📝': 'M5 4h14a1 1 0 0 1 1 1v9.5L14.5 20H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z M20 14.5h-5.5V20 M8 9h8 M8 12.5h4',
+    '🖼': 'M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M3.5 17l5-5 4 4 3-3 5 5 M10 9a1.3 1.3 0 1 1-2.6 0A1.3 1.3 0 0 1 10 9z',
+    '❓': 'M20.5 12a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0z M9.6 9.6a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2.9-1.2 1.8 M12 16.6v.1',
+    '📕': 'M12 6.5C9.5 4.7 6 4.5 3 5v14c3-.5 6.5-.3 9 1.5 2.5-1.8 6-2 9-1.5V5c-3-.5-6.5-.3-9 1.5z M12 6.5v14',
+    '📄': 'M7 3h7.5L19 7.5V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M14 3v5h5 M9 12h6 M9 16h6',
+    '👁': 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+    '🙈': 'M4 4l16 16 M9.8 6a9 9 0 0 1 2.2-.3c6 0 9.5 6.3 9.5 6.3a16 16 0 0 1-2.7 3.3 M6.3 8A15.5 15.5 0 0 0 2.5 12S6 18.3 12 18.3a9 9 0 0 0 4-.9 M10 10.2a3 3 0 0 0 4 4',
+    '📷': 'M4 8h3.5L9 5.5h6L16.5 8H20a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z M15.5 13.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0z',
+    '⬇': 'M12 3v11 M7.5 10L12 14.5 16.5 10 M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2',
+    '🗑': 'M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v5.5 M14 11v5.5',
+    '↶': 'M8.5 5L4 9.5 8.5 14 M4 9.5h10a5.5 5.5 0 0 1 0 11h-3',
+    '↷': 'M15.5 5L20 9.5 15.5 14 M20 9.5H10a5.5 5.5 0 0 0 0 11h3',
+    '⤢': 'M14 4h6v6 M20 4l-7 7 M10 20H4v-6 M4 20l7-7'
+  };
+  function drawIcon(emoji) {
+    var d = DRAWN[String(emoji).replace(/[\uFE0E\uFE0F]/g, '')];
+    if (!d) return null;
+    var s = document.createElementNS(SVGNS, 'svg'), p = document.createElementNS(SVGNS, 'path');
+    s.setAttribute('class', 'wbIcon'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('focusable', 'false');
+    p.setAttribute('d', d);
+    s.appendChild(p);
+    return s;
+  }
   function btn(label, title, cls) {
     var b = h('button', 'wbBtn' + (cls ? ' ' + cls : ''));
     b.type = 'button';
@@ -812,9 +919,14 @@
        still fits across the screen. */
     var m = /^(\S+)\s+(.+)$/.exec(String(label || ''));
     if (m && !/[A-Za-z0-9]/.test(m[1])) {
-      b.appendChild(h('span', 'wbIco', m[1]));
+      var ico = h('span', 'wbIco'), pic = drawIcon(m[1]);
+      if (pic) ico.appendChild(pic); else ico.textContent = m[1];
+      b.appendChild(ico);
       b.appendChild(h('span', 'wbWord', ' ' + m[2]));
-    } else b.textContent = label;
+    } else {
+      var only = drawIcon(label);
+      if (only) b.appendChild(only); else b.textContent = label;
+    }
     if (title) { b.title = title; b.setAttribute('aria-label', title); }
     return b;
   }
@@ -986,7 +1098,7 @@
     var hint = h('div', 'wbEmpty');
     hint.innerHTML = '';
     hint.appendChild(h('b', '', 'Your whiteboard goes on for ever.'));
-    hint.appendChild(h('span', '', 'Write with the pen, add pictures, notes and questions to try again. Pinch, scroll or use ✋ to move around.'));
+    hint.appendChild(h('span', '', 'Write with the pen, add pictures, notes and questions to try again. Pinch, scroll or use the hand to move around.'));
     stage.appendChild(hint);
     host.appendChild(stage);
     var exitClean = btn('✕ Exit clean view', 'Show the toolbar again', 'wbExitClean');
@@ -1041,7 +1153,7 @@
       inkOn = !!on;
       host.classList.toggle('wbInkOff', !inkOn);
       inkBtn.setAttribute('aria-pressed', inkOn ? 'true' : 'false');
-      inkBtn.querySelector('.wbIco').textContent = inkOn ? '👁️' : '🙈';
+      inkBtn.querySelector('.wbIco').replaceChildren(drawIcon(inkOn ? '👁' : '🙈'));
       inkBtn.querySelector('.wbWord').textContent = inkOn ? ' Workings' : ' Workings off';
       inkBtn.classList.toggle('on', !inkOn);
       // A hidden stroke cannot be selected, moved or rubbed out by mistake.
@@ -1378,11 +1490,13 @@
       });
     }
     function addFiles(files) {
-      var pics = files.filter(function (f) { return /^image\//.test(f.type); });
+      // (.heic has no type at all on a computer that does not know it.)
+      var pics = files.filter(function (f) { return /^image\//.test(f.type) || (!f.type && /\.(?:hei[cf]|jpe?g|png|gif|webp|bmp|tiff?|avif)$/i.test(f.name || '')); });
       if (!pics.length) { if (files.length) toast('Only pictures can go on the board.'); return; }
+      var notOpened = 'This photo could not be opened here. Save it as a JPG, or send a screenshot.';
       pics.slice(0, 10).forEach(function (f) {
         var read = typeof opts.readImage === 'function' ? Promise.resolve(opts.readImage(f)) : readAsDataUrl(f);
-        read.then(function (src) { if (src) addImage(src, { cap: '' }); });
+        read.then(function (src) { if (src) addImage(src, { cap: '' }); else toast(notOpened); }, function () { toast(notOpened); });
       });
     }
     function readAsDataUrl(f) {
@@ -2054,7 +2168,7 @@
       if (!url) { toast(board.items.length || board.strokes.length ? 'The board could not be saved as a picture.' : 'The board is empty.'); return; }
       var a = doc.createElement('a');
       a.href = url;
-      a.download = (board.title || 'whiteboard').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) + '.png';
+      a.download = fileName(board.title) + '.png';
       doc.body.appendChild(a);
       a.click();
       a.remove();

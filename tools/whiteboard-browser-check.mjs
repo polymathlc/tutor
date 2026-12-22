@@ -387,11 +387,14 @@ await page.setViewportSize({ width: 390, height: 844 });
 await page.locator('.wbListCard .btnPrimary').first().click();
 await page.waitForTimeout(500);
 const phone = await page.evaluate(() => {
-  const r = document.querySelector('.wbBar').getBoundingClientRect();
+  const bar = document.querySelector('.wbBar'), r = bar.getBoundingClientRect();
   const btns = Array.from(document.querySelectorAll('.wbBar .wbBtn')).filter(b => b.offsetParent);
-  return { inside: btns.every(b => { const q = b.getBoundingClientRect(); return q.left >= 0 && q.right <= window.innerWidth + 1; }), stage: document.querySelector('.wbStage').getBoundingClientRect().height, bar: r.height };
+  // One row since v1.109.0, swiped sideways: the last tool is reached by a swipe.
+  const last = btns[btns.length - 1]; last.scrollIntoView({ inline: 'end' });
+  const q = last.getBoundingClientRect(), reach = q.left >= 0 && q.right <= window.innerWidth + 1; bar.scrollLeft = 0;
+  return { reach, row: new Set(btns.map(b => Math.round(b.getBoundingClientRect().top + b.offsetHeight / 2))).size, stage: document.querySelector('.wbStage').getBoundingClientRect().height, bar: r.height };
 });
-ok('on a phone every tool stays on screen and the board keeps room', phone.inside && phone.stage > 300, JSON.stringify(phone));
+ok('on a phone the tools are one row, every one a swipe away, and the board keeps room', phone.reach && phone.row === 1 && phone.bar <= 60 && phone.stage > 600, JSON.stringify(phone));
 await shot('phone');
 
 ok('no page errors', errors.length === 0, errors.join(' | '));
