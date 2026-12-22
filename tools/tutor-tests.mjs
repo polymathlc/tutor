@@ -1208,15 +1208,18 @@ ok('every question is written side by side, and no picture is waited for',
 ok('…and filing asks no AI anything', !/askGemini|redrawPicture|mistakeCleanAsk/.test(FILING),
    'the marking must never wait on a picture');
 ok('…under the worksheet it was marked on, even if another is open by now',
-   /docId: context\.docId,/.test(FILING) && /docName: meta\.docName,/.test(FILING) && !/docId: currentDocId,\n\s*docName/.test(FILING.slice(FILING.indexOf('var doc = {'))));
+   /docId: sheet\.docId,/.test(FILING) && /docName: sheet\.docName,/.test(FILING) && !/currentDocId|wsMeta|marking\.items/.test(FILING.slice(0, FILING.indexOf('var MIST_READ_MS'))),
+   'the whole pass works from the marking it was handed, never from what is on screen');
 ok('✨ every mistake is filed as waiting for the line, and goes on it after the book is read back',
    /clean: \{ v: 1, state: 'wait', tries: 0 \}/.test(FILING) && FILING.indexOf('await loadMistakes(true)') < FILING.indexOf('mcAdd(fresh)'));
 ok('a question is asked for in the book itself before it is filed, under an id its key makes',
-   /coll\.where\('key', '==', key\)\.limit\(1\)\.get\(\)/.test(FILING) && /coll\.doc\(id\)\.set\(doc\)/.test(FILING) && !/coll\.add\(/.test(FILING));
+   /coll\.where\('docId', '==', docId\)\.get\(\{ source: 'server' \}\)/.test(FILING) && /mistakeCreate\(coll\.doc\(id\), doc\)/.test(FILING) &&
+   /if \(snap\.exists\) return/.test(FILING) && !/coll\.add\(|\.set\(doc\)/.test(FILING.replace('tx.set(ref, doc)', '')));
+ok('…and a book that cannot be read is never filed against', /catch \(e\) \{[^\n]*nothing is filed yet[^\n]*owed: true/.test(FILING));
 ok('the same key is the same document, on any device', S.mistakeIdOf('d|1|3') === S.mistakeIdOf('d|1|3') && S.mistakeIdOf('d|1|3') !== S.mistakeIdOf('d|1|4') &&
    /^k[0-9a-z]{12,24}$/.test(S.mistakeIdOf('a/b|1|题 7')));
 ok('sorted and then wrong again on a new go is back under Still to redo; marking the same answers twice is not',
-   /attempt > \(Number\(had\.attempt\) \|\| 1\)/.test(FILING) && /if \(skipped \|\| !had\.cleared \|\| !newGo\) return;/.test(FILING));
+   /doc\.attempt > \(Number\(had\.attempt\) \|\| 1\)/.test(FILING) && /if \(!newGo\) return null;/.test(FILING));
 
 /* A multiple-choice question printed with nothing to choose between is a
    question nobody can answer — and the rebuild is TOLD to leave word
@@ -1247,7 +1250,7 @@ ok('✂️ Crop is offered only where the picture is actually on screen',
    card left to guess would read an unjudged ANSWER as a skip the day one is
    ever filed. */
 ok('a blank the student went past is filed beside the wrong answers',
-   /\} else if \(!markedOnly && markSkipped\(marking\.items, i\)\) \{/.test(FILING),
+   /\} else if \(!markedOnly && markSkipped\(items, i\)\) \{/.test(FILING),
    'the one blank that belongs in the book');
 ok('…gathered in ONE walk, so the loop never decides it a second time',
    /var it = row\.it;\n\s*var skipped = row\.skipped;/.test(FILING));
@@ -1272,7 +1275,7 @@ ok('called with NOTHING it is the end-of-run pass it always was',
    !/opts\.marked \|\|/.test(FILING),
    'every older reading of it is unchanged');
 ok('it hands its counts BACK rather than only toasting them',
-   /return \{ filed: filed, wentPast: wentPast \};/.test(FILING),
+   /return \{ filed: filed, wentPast: wentPast, owed: failed > 0 \};/.test(FILING),
    'the caller is what adds a paper up');
 ok('…and an early exit answers in the same shape',
    /return \{ filed: 0, wentPast: 0 \};/.test(FILING));
@@ -1293,7 +1296,7 @@ const MARKRUN = between('async function runMarking(opts) {', 'function markTally
 const FILE_BEHIND = between('function markFileBehind(filer, stale, settled, add) {', 'function markPageList(', 'the filing line');
 ok('every page that lands sends its finished questions to the book',
    /markFileBehind\(filer, stale, settledFn, countFiled\);/.test(MARKRUN) &&
-   /var filedNow = await fileMistakes\(\{ marked: true, quiet: true, settled: settled \}\);/.test(FILE_BEHIND));
+   /var filedNow = await fileMistakes\(\{ marked: true, quiet: true, settled: settled, known: filer \}\);/.test(FILE_BEHIND));
 ok('…ONE pass at a time, on one line, never two in flight',
    /filer\.line = filer\.line\.then\(async function \(\) \{/.test(FILE_BEHIND),
    'two passes in flight race over the book itself');
@@ -1312,7 +1315,8 @@ ok('…and only FINISHED questions, whose next page has landed',
    /var settledFn = markSettledTest\(order, landed\);/.test(MARKRUN) && /landed\[num\] = 1;/.test(MARKRUN),
    'a question whose second half is still being read can still change its verdict');
 ok('the LAST pass waits for the line, and is the one that sees the whole paper',
-   /await filer\.line;\n\s*if \(stale\(\)\) return;\n\s*var endGot = await fileMistakes\(\{ quiet: true \}\);/.test(MARKRUN),
+   /filer\.line\.then\(function \(\) \{ return fileMistakes\(\{ quiet: true, sheet: sheet \}\); \}\)/.test(html) &&
+   /var sheet = markSheetNow\(\);\n\s*mistOwe\(sheet\);[\s\S]{0,900}var endGot = await markFileSheet\(filer, sheet\);/.test(MARKRUN),
    '🕳 where the skipped blanks are judged');
 ok('ONE toast a paper, over everything the batches filed as well',
    /mistFiled \+= endGot\.filed;[\s\S]{0,200}if \(mistFiled\) \{[\s\S]{0,120}added to your mistake book/.test(MARKRUN));
@@ -1527,6 +1531,7 @@ async function mirrorRun(user, book, opts) {
   const writes = [], updates = [], urls = [];
   S.currentUser = user;
   S.mistakes = book;
+  S.mistReadFor = o.unread ? '' : user.uid;      // the book has been read
   S.db = { collection: () => ({ doc: () => ({
     set: (p, m) => { writes.push({ p, m }); return { catch: () => {} }; }
   }) }) };
@@ -1569,6 +1574,10 @@ const mFail = await mirrorRun({ uid: 'u1' },
 eq('a link that could not be minted is not written back', mFail.updates.length, 0);
 eq('…and the row still goes, with the question as text', mFail.writes[0].p.tutorMistakes.length, 1);
 
+/* A book that could not be read is not an empty one. */
+const mUnread = await mirrorRun({ uid: 'u1' }, [], { unread: true });
+eq('a book that has not been read is never copied to the teacher', mUnread.writes.length, 0);
+
 /* The teacher's own papers are not a student's book. */
 const mAdmin = await mirrorRun({ uid: 'a', email: S.ADMIN_EMAIL }, [oneQ(1)]);
 eq('the teacher is never mirrored', mAdmin.writes.length, 0);
@@ -1592,7 +1601,7 @@ ok('…and one sync never resolves more than its budget', mBig.urls.length <= S.
 /* ⚠️ Every caller fires and forgets it, so it may never REJECT: an
    unhandled rejection is a line in a console no student opens. */
 const mThrow = await (async () => {
-  S.currentUser = { uid: 'u1' }; S.mistakes = [oneQ(1)];
+  S.currentUser = { uid: 'u1' }; S.mistakes = [oneQ(1)]; S.mistReadFor = 'u1';
   S.db = { collection: () => { throw new Error('denied'); } };
   S.firebase = { firestore: { FieldValue: { serverTimestamp: () => 'STAMP' } } };
   let threw = false;
@@ -1638,12 +1647,12 @@ ok('the class-wide panel refuses anyone but the admin IN THE HANDLER',
 ok('the mirror is written after the book is reloaded',
    /await loadMistakes\(true\);[\s\S]{0,500}mistakeMirrorSync\(\);/.test(FILING));
 ok('…and again whenever the book CHANGES',
-   (html.match(/mistakeMirrorSync\(\);/g) || []).length === 7,
+   (html.match(/mistakeMirrorSync\(\);/g) || []).length === 8,
    'filed, sorted and removed — or the teacher reads a book that no longer exists — ' +
    'plus 🖼 the catch-up that mints the picture links for a book filed before they were kept, ' +
    'plus 🧹 Start fresh clearing one student of several, ' +
    'plus ✂️ old pictures cut again by their question number (v1.98.0), ' +
-   'plus ✨ the clean-up line running dry (v1.107.0)');
+   'plus ✨ the clean-up line running dry (v1.107.0), plus the copy that waited for a book that could be read');
 /* 🖼 …and the catch-up ASKS FIRST. A sync on every sign-in whether or not it
    had anything to do is a write a hundred students make every morning for
    nothing. */
@@ -3840,9 +3849,9 @@ ok('a level nothing is filed under any more falls back to all', S.mistLevel === 
 S.mistDate = 'all'; S.mistSort = 'topic';
 ok('level, subject and date are always in the bar once there is something to sort',
    /mistSelect\(pickRow, 'Level', mistLevel/.test(html) && /mistSelect\(pickRow, 'Subject', mistSubject/.test(html) &&
-   /mistSelect\(pickRow, 'Date added', mistDate/.test(html) && /if \(mistakes\.length > 1\) \{\s*mistSelect\(pickRow, 'Sort by'/.test(html));
+   /mistSelect\(pickRow, 'Date added', mistDate/.test(html) && /if \(myMistakes\(\)\.length > 1\) \{\s*mistSelect\(pickRow, 'Sort by'/.test(html));
 ok('tapping a tag on a card clears the level and date with the rest, or it could open on nothing',
-   (html.match(/mistAnyWhen\(\);/g) || []).length === 5, 'four on the cards and the bar, and one when somebody signs out');
+   (html.match(/mistAnyWhen\(\);/g) || []).length === 6, 'four on the cards and the bar, one when somebody signs out, and one when the other child is chosen');
 ok('the next pupil on the same iPad opens their own book on everything', /mcReset\(\);[\s\S]{0,160}mistAnyWhen\(\);\n  mistFilter = 'open'; mistSort = 'topic';/.test(html));
 ok('the card says when its question was added', /'Added ' \+ mistWhenText\(stampOf\(m\.createdAt\)\)/.test(html));
 
@@ -6938,9 +6947,9 @@ ok('it asks before it clears anything', /if \(!confirm\(/.test(AGAIN));
 ok('…and returns without writing when the answer is no',
    /if \(!confirm\([\s\S]{0,400}?\)\) return;/.test(AGAIN));
 /* The ink is the only copy there is once the save lands. */
-ok('the ink goes onto the undo stack BEFORE it is cleared',
-   AGAIN.indexOf('pushUndo()') !== -1 &&
-   AGAIN.indexOf('pushUndo()') < AGAIN.indexOf('annotations = [];'),
+ok('the whole attempt goes onto the undo stack BEFORE it is cleared: ink, marks, hints and its number',
+   AGAIN.indexOf('pushUndo(paperStep())') !== -1 &&
+   AGAIN.indexOf('pushUndo(paperStep())') < AGAIN.indexOf('annotations = [];'),
    'without this a mis-tap is an hour of work gone with nothing to bring it back');
 ok('the marking goes', /marking = \{ items: \[\], runAt: null, running: false \};/.test(AGAIN));
 ok('the hints go with it', /hints = \[\];/.test(AGAIN),
@@ -8438,7 +8447,7 @@ section('⏱ One ChatGPT call starts at a time, and slow is not down');
 section('⚡ The run, end to end');
 {
   const RUN_SRC = between('/* =====================================================================\n   ⏩ MARKING AHEAD', 'function markTally() {', 'the marking machinery');
-  const toasts = [], progress = [], filings = [], usage = [];
+  const toasts = [], progress = [], filings = [], usage = [], owed = [];
   let renders = 0;
   const askLog = [];
   const R = {
@@ -8466,6 +8475,8 @@ section('⚡ The run, end to end');
     $: () => ({ classList: { add() {}, remove() {} }, style: {} }),
     _parseAIJson: S._parseAIJson, _jsonEndIndex: S._jsonEndIndex, _mkStr: S._mkStr, _markFoldRows: S._markFoldRows,
     fileMistakes: async opts => { filings.push(opts); return { filed: 1, wentPast: 0 }; },
+    markNumKey: S.markNumKey, markNumClean: S.markNumClean, markCarriesOn: S.markCarriesOn,
+    markSheetNow: () => ({ docId: 'd', runAt: R.marking.runAt, items: R.marking.items.slice() }), mistOwe: s => { owed.push(s); }, mistOwedSoon: () => {},
     window: {}
   };
   const pages = [1, 2, 3, 4].map(n => ({ num: n }));
@@ -8502,10 +8513,10 @@ section('⚡ The run, end to end');
      whole and answered a few letters at a time, must end up with exactly the
      same marks — and the early look must never be filed, kept or counted. */
   {
-    const was = { marking: R.marking, pages: R._premark.pages, missed: R._premark.missed, usage: usage.slice(), filings: filings.slice(), toasts: toasts.slice(), asks: askLog.length };
+    const was = { marking: R.marking, pages: R._premark.pages, missed: R._premark.missed, usage: usage.slice(), filings: filings.slice(), owed: owed.slice(), toasts: toasts.slice(), asks: askLog.length };
     const plainAsk = R.window.askGemini, reset = () => { R._premark.pages = {}; R._premark.missed = {}; R.marking = { items: [], runAt: null, running: false }; R._markFiling = false; };
     const row = (n, extra) => Object.assign({ continuation: false, number: String(n), question: 'Q' + n + ' {with a brace} "and a quote" \\ [', answer: 'a}', studentAnswer: 'x', verdict: n % 3 ? 'correct' : 'wrong', marks: (n % 3 ? 2 : 0) + '/2', page: 1 }, extra);
-    const paper = { 1: [row(1), row(2), row(3)], 2: [row(4), row(5)], 3: [row(99, { continuation: true, question: 'the rest of five', answer: 'whole five', verdict: 'wrong', marks: '0/2' }), row(6)], 4: [row(7), row(8), row(9)] };
+    const paper = { 1: [row(1), row(2), row(3)], 2: [row(4), row(5)], 3: [row(5, { continuation: true, question: 'the rest of five', answer: 'whole five', verdict: 'wrong', marks: '0/2' }), row(6)], 4: [row(7), row(8), row(9)] };
     const seen = [], early = { filed: 0 };
     const run = async stream => {
       reset(); filings.length = 0; seen.length = 0;
@@ -8515,7 +8526,7 @@ section('⚡ The run, end to end');
         return text;
       };
       R.fileMistakes = async opts => { filings.push(opts); if (opts.settled && R.marking.items.some(it => opts.settled(it) && it.page === 2 && it.number === '5' && it.answer !== 'whole five')) early.filed++; return { filed: 0, wentPast: 0 }; };
-      R.renderMarkingSoon = () => { seen.push(R.marking.items.map(it => it.number).join(',')); };
+      R.renderMarkingSoon = () => { seen.push(R.marking.items.map(it => it.question === 'the rest of five' ? '99' : it.number).join(',')); };
       await R.runMarking({ type: 'click' });
       return JSON.stringify(R.marking.items);
     };
@@ -8529,7 +8540,7 @@ section('⚡ The run, end to end');
     R.window.askGemini = plainAsk; reset();
     R.fileMistakes = async opts => { filings.push(opts); return { filed: 1, wentPast: 0 }; };
     R.marking = was.marking; R._premark.pages = was.pages; R._premark.missed = was.missed;
-    usage.splice(0, usage.length, ...was.usage); filings.splice(0, filings.length, ...was.filings); toasts.splice(0, toasts.length, ...was.toasts);
+    usage.splice(0, usage.length, ...was.usage); filings.splice(0, filings.length, ...was.filings); owed.splice(0, owed.length, ...was.owed); toasts.splice(0, toasts.length, ...was.toasts);
   }
   {
     const got = []; const feed = R.markRowFeed(rows => got.push(rows.length));
@@ -8542,6 +8553,7 @@ section('⚡ The run, end to end');
   }
   ok('the book was filed behind the reading, and once more at the end over the whole paper',
      filings.some(f => f.marked === true && typeof f.settled === 'function') && filings.at(-1).marked === undefined);
+  ok('…from the marking as it stood when the marks landed, written down as owed first', filings.at(-1).sheet === owed.at(-1) && owed.at(-1).items.length === R.marking.items.length);
   eq('a full run is counted once', usage, ['mark']);
   ok('the progress says how many pages are being read at a time', progress.some(t => /your 4 pages, 3 at a time/.test(t)), progress.join(' | '));
 
@@ -8947,7 +8959,7 @@ section('🔑 Key-first marking and 🎯 concept tags');
 
   /* The worksheet entry: wiring checked against the source. */
   ok('the gaps are written AFTER the book is filed, so each one can link to its mistake',
-     /var endGot = await fileMistakes\(\{ quiet: true \}\);[\s\S]{0,900}if \(!stale\(\)\) gapSheetSync\(\);/.test(html));
+     /var endGot = await markFileSheet\(filer, sheet\);[\s\S]{0,900}if \(!stale\(\)\) gapSheetSync\(\);/.test(html));
   const gapSrc = html.slice(html.indexOf('async function _gapSheetWrite()'), html.indexOf('/* 🖼 THE CATCH-UP'));
   ok('…as a MERGE onto the roster row, never from the teacher\'s own device',
      /\}, \{ merge: true \}\);/.test(gapSrc) && /isAdmin\(currentUser\)/.test(gapSrc) && /peopleRef\(uid\)/.test(gapSrc));
@@ -9128,6 +9140,7 @@ section('🔑 Key-first marking and 🎯 concept tags');
   const ctx = { console, mistakeBlocks: (m) => (m && Array.isArray(m.blocks) ? m.blocks : []) };
   vm.createContext(ctx);
   vm.runInContext(readFileSync(join(here, '..', 'mistake-clean.js'), 'utf8'), ctx);
+  vm.runInContext(between('function mistakeIsFor(', 'var _mineOf =', 'whose mistake it is'), ctx);
   vm.runInContext(between('function mcReady() {', '/* Files a mistake no longer points at.', 'every file a mistake owns'), ctx);
   vm.runInContext(src, ctx);
   const sheets = [

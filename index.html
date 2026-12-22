@@ -909,8 +909,11 @@
      mono printer, or read by anyone who cannot tell the red from the green,
      still says which is which, and a partial is a tick whose NUMBER is what
      makes it a partial. */
+  /* A BLOCK, never inline: an inline box stands on a line of text as high as the
+     page's own letters, and inside a tick drawn small (zoomed in) that line pushed
+     every tick down, 59 px at 400%. */
   .markPin {
-    display: inline-flex; align-items: center; gap: 0.34em; white-space: nowrap;
+    display: flex; width: max-content; box-sizing: border-box; align-items: center; gap: 0.34em; white-space: nowrap;
     padding: 0 0.42em; border-radius: 999px; font-family: var(--font); font-weight: 700;
     line-height: 1; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.22);
     border: 2px solid currentColor; background: #fff;
@@ -1415,9 +1418,10 @@
   .mistTags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
   .mTag {
     font-family: var(--font); font-size: 0.71rem; font-weight: 600; cursor: pointer;
-    padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line);
+    padding: 4px 12px; border-radius: 20px; border: 1px solid var(--line); min-height: 40px;
     background: var(--bg-soft); color: var(--ink-soft); text-align: left;
   }
+  .mistStale { margin: 0 0 12px; font-size: 0.84rem; color: var(--ink-soft); }
   .mTag:hover { border-color: var(--accent-strong); color: var(--ink); }
   .mTag.mTagLo { border-style: dashed; }
   @media (max-width: 640px) {
@@ -1676,7 +1680,7 @@
   /* A six-column table on a phone is a table nobody can read, so it scrolls
      inside its OWN box rather than making the whole window scroll sideways. */
   .repScroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: var(--radius-sm); }
-  .repTable { width: 100%; border-collapse: collapse; font-size: 0.8rem; min-width: 720px; }
+  .repTable { width: 100%; border-collapse: collapse; font-size: 0.8rem; overflow-wrap: anywhere; }
   /* ✏️ 📈 My progress, one subject at a time (v1.79.0). */
   .progTools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 6px 0 10px; }
   .progChips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1868,7 +1872,7 @@
   @media print { .filesPanel, .filesScrim, #filesBtn { display: none !important; } }
   .repTable th {
     text-align: left; font-weight: 700; font-size: 0.72rem; color: var(--ink-faint);
-    padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap;
+    padding: 8px 10px; border-bottom: 1px solid var(--line); overflow-wrap: normal;
   }
   .repTable td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
   .repRow { border-left: 4px solid transparent; }
@@ -1896,16 +1900,41 @@
   /* The diagnostic: a topic line carrying its subtotal, its objectives
      indented under it, and the result as a word on every row. */
   .repSub { margin: -4px 4px 14px; font-size: 0.82rem; line-height: 1.6; }
-  .diagTable { min-width: 680px; }
-  .diagTable .repTopicName { min-width: 170px; max-width: 220px; }
-  .diagTable .repObjCell { min-width: 230px; }
+  .diagTable .repTopicName { min-width: 110px; max-width: 220px; }
+  .diagTable .repObjCell { min-width: 150px; }
   .repGroup td { font-weight: 700; background: var(--bg-soft); border-top: 1px solid var(--line); }
   .repGroup .repObjCell { font-weight: 400; color: var(--ink-soft); }
   .repObjRow .repIndent { width: 22px; }
   .repObjCell { max-width: 320px; }
   .repPct { font-weight: 700; white-space: nowrap; text-align: right; }
-  .repTrend { font-size: 0.74rem; color: var(--ink-faint); white-space: nowrap; }
-  .repSmall { display: block; font-size: 0.7rem; color: var(--ink-faint); font-weight: 400; margin-top: 2px; white-space: nowrap; }
+  .repTrend { font-size: 0.74rem; color: var(--ink-faint); overflow-wrap: normal; }
+  .repSmall { display: block; font-size: 0.7rem; color: var(--ink-faint); font-weight: 400; margin-top: 2px; overflow-wrap: normal; }
+  .diagTable .lpGoMark { font-size: 12px; }
+  /* 📱 ON A PHONE A ROW IS A CARD: its name, then each number with its heading
+     beside it. Seven columns do not fit, and a table that scrolls sideways hid
+     the marks and the result with nothing to say they were there. */
+  @media screen and (max-width: 640px) {
+    .repTable, .repTable tbody, .repTable tr { display: block; width: auto; }
+    .repTable thead { display: none; }
+    .repTable tr { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+    .repTable tr.repRow, .repTable tr.repGroup, .repTable tr.repObjRow { border-left: 4px solid var(--line); }
+    .repTable tr.vOk { border-left-color: var(--v-ok); }
+    .repTable tr.vHalf { border-left-color: var(--v-half); }
+    .repTable tr.vNo { border-left-color: var(--v-no); }
+    .repTable tr.repRow.vOk { background: var(--v-ok-bg); }
+    .repTable tr.repRow.vHalf { background: var(--v-half-bg); }
+    .repTable tr.repRow.vNo { background: var(--v-no-bg); }
+    .repTable tr.repGroup { background: var(--bg-soft); }
+    .repTable tr.repObjRow { margin-left: 14px; }
+    .repTable tr td, .diagTable .repTopicName, .diagTable .repObjCell {
+      display: block; padding: 2px 0; border: 0; min-width: 0; max-width: none; white-space: normal; text-align: left; background: none;
+    }
+    .repTable tr td:empty { display: none; }
+    .repTable tr.repGroup td:first-child, .repTable tr.repObjRow .repObjCell { border-left: 0; }   /* the card has the bar */
+    .repTable tr .repMarks, .repTable tr .repPct, .repTable tr .repVerdict { display: inline-block; margin-right: 16px; }
+    .repTable tr .repMarks:empty, .repTable tr .repPct:empty { display: none; }
+    .repTable td[data-l]::before { content: attr(data-l) " "; font-weight: 400; color: var(--ink-faint); font-size: 0.72rem; }
+  }
   .repGroup.vNo td:first-child, .repObjRow.vNo .repObjCell { border-left: 4px solid var(--v-no); }
   .repGroup.vHalf td:first-child, .repObjRow.vHalf .repObjCell { border-left: 4px solid var(--v-half); }
   .repGroup.vOk td:first-child, .repObjRow.vOk .repObjCell { border-left: 4px solid var(--v-ok); }
@@ -6487,20 +6516,34 @@ function pushUndo(snap) {
   if (undoStack.length > 100) undoStack.shift();
   redoStack = [];
 }
-function undo() {
-  commitActiveTextEdit();
-  if (!undoStack.length) return;
-  redoStack.push(snapshot());
-  annotations = snapshotRead(undoStack.pop());
-  afterHistoryChange();
+/* ↻ PRACTISE AGAIN IS ONE STEP TOO, and it took more than ink: the marks, the
+   hints and the attempt number go back with it. Such a step is `{ snap, paper }`
+   where every other one is the ink's snapshot alone; undoing it leaves the same
+   kind of step behind for redo. */
+function paperStep() {
+  return { snap: snapshot(), paper: { hints: hints, attempts: attempts, blanksWrong: markBlanksWrongOn(),
+    marking: { items: marking.items || [], runAt: marking.runAt || null, unread: marking.unread || [], running: false } } };
 }
-function redo() {
+function historyMove(from, to) {
   commitActiveTextEdit();
-  if (!redoStack.length) return;
-  undoStack.push(snapshot());
-  annotations = snapshotRead(redoStack.pop());
+  if (!from.length) return;
+  var step = from[from.length - 1], paper = step && step.paper;
+  if (paper && (marking.running || _markFiling === wsEpoch)) { toast('Wait until the marking has finished, then try again.'); return; }
+  from.pop();
+  to.push(paper ? paperStep() : snapshot());
+  annotations = snapshotRead(paper ? step.snap : step);
+  if (paper) {
+    hints = paper.hints;
+    marking = paper.marking;
+    attempts = paper.attempts;
+    _markBlanksWrong = { epoch: wsEpoch, set: true, on: paper.blanksWrong };
+    tutorMarksClear();
+  }
   afterHistoryChange();
+  if (paper) { syncMarkPins(); renderHints(); renderMarking(); }
 }
+function undo() { historyMove(undoStack, redoStack); }
+function redo() { historyMove(redoStack, undoStack); }
 function afterHistoryChange() {
   cancelStaleGesture();
   if (selectedId && !annotations.some(function (a) { return a.id === selectedId; })) selectedId = null;
@@ -13876,7 +13919,7 @@ function markPinFor(it) {
     // rather than as a green tick nobody can tell from a full one.
     sym: v === 'no' ? '✗' : '✓',
     marks: pair ? (markPretty(pair.awarded) + '/' + markPretty(pair.total)) : '',
-    title: 'Q' + (it.number || '') + ' — ' + (it.verdict === 'correct' ? 'correct'
+    title: (markQNo(it.number) || 'This question') + ' — ' + (it.verdict === 'correct' ? 'correct'
       : it.verdict === 'partial' ? 'partly right' : 'not right') +
       (pair ? ' (' + markPretty(pair.awarded) + ' of ' + markPretty(pair.total) + ')' : '')
   };
@@ -13898,7 +13941,7 @@ function renderMarksOn(p) {
     // edge, where `.pageWrap`'s overflow would simply cut it in half.
     var x = p.baseW * (it.at.x / 1000);
     var y = p.baseH * (it.at.y / 1000);
-    if (x + w > p.baseW - 2) x = Math.max(0, x - w);
+    var tight = x + h * 6 > p.baseW;
     var fo = el('foreignObject', { x: x, y: y - h / 2, width: w, height: h });
     fo.style.overflow = 'visible';
     var d = document.createElement('div');
@@ -13922,6 +13965,12 @@ function renderMarksOn(p) {
     fo.appendChild(d);
     g.appendChild(fo);
     svg.appendChild(g);
+    // Near the edge it is the chip's REAL width that decides: "13.5/20" is wider than "1/1".
+    if (tight) {
+      var wide = d.getBoundingClientRect().width / Math.max(0.01, scale) || w;
+      if (x + wide > p.baseW - 2) fo.setAttribute('x', Math.max(0, x - wide));
+      fo.setAttribute('width', wide);
+    }
   });
 }
 function syncMarkPins() {
@@ -14758,7 +14807,7 @@ function openPrintModal() {
 
    THREE THINGS MAKE THE DESTRUCTIVE HALF SAFE, and none of them is optional:
    it ASKS first, naming what goes and what stays; the ink is pushed onto the
-   UNDO STACK before it is cleared, so Ctrl+Z brings the whole attempt back;
+   UNDO STACK before it is cleared, so one ↶ brings the whole attempt back;
    and nothing is written until the student has confirmed. A worksheet wiped
    by a mis-tap with no way back would be worse than never having the button.
 
@@ -14777,11 +14826,12 @@ async function practiseAgain() {
   if (hints.length) bits.push('the hints you opened');
   if (!confirm('Start this worksheet again?\n\nThis clears ' + bits.join(', ') +
                ', so you can do it as if it were new.\n\nYour mistake book keeps every question ' +
-               'you got wrong, and Ctrl+Z brings your work back if you change your mind.')) return;
+               'you got wrong. If you change your mind, ↶ Undo brings everything back until you leave this worksheet.')) return;
 
-  // The ink goes onto the undo stack BEFORE it is cleared, so one Ctrl+Z is
-  // the whole attempt back. It is the only copy there is once this is saved.
-  if (annotations.length) pushUndo();
+  // The whole attempt goes onto the undo stack BEFORE it is cleared, ink, marks,
+  // hints and its number, so one ↶ is all of it back. It is the only copy there
+  // is once this is saved.
+  pushUndo(paperStep());
   annotations = [];
   hints = [];
   marking = { items: [], runAt: null, running: false };
@@ -14943,6 +14993,44 @@ function _mkStr(v, cap) {
    them ("almost", "see feedback") is not a verdict this app can colour a
    card with, so it is dropped rather than shown as one. */
 var MARK_VERDICTS = { correct: 1, partial: 1, wrong: 1 };
+/* …said in other words. "incorrect" is a verdict, not an invention: dropped, a
+   wrong answer was in no count and never reached the mistake book. Whole
+   phrases only, so nothing is read into a sentence. */
+var MARK_VERDICT_WORDS = {
+  'right': 'correct', 'fully correct': 'correct', '正确': 'correct', '对': 'correct',
+  'incorrect': 'wrong', 'not correct': 'wrong', 'not right': 'wrong', '错': 'wrong', '错误': 'wrong', '不正确': 'wrong',
+  'partially correct': 'partial', 'partly correct': 'partial', 'partially right': 'partial', 'partly right': 'partial',
+  'half correct': 'partial', 'partially': 'partial', '部分正确': 'partial'
+};
+function _markVerdict(v) {
+  var s = String(v == null ? '' : v).toLowerCase().trim();
+  if (!MARK_VERDICTS[s]) s = MARK_VERDICT_WORDS[s.replace(/[\s_.\-]+/g, ' ').trim()] || s;
+  return MARK_VERDICTS[s] ? s : '';
+}
+/* "(blank)" written into the student's answer is the marker saying there is
+   none. Never where it was marked right or partly right: then somebody did
+   write that word. Not "none", "nil" or "empty", which are real answers. */
+var MARK_BLANK_ANSWER = /^[\s(\[（【"'-]*(?:left\s+)?(?:blank|not\s+attempted|unattempted|unanswered|not\s+answered|no\s+(?:answer|response|attempt)(?:\s+(?:given|written|provided))?|未作答|没有作答|空白)[\s)\]）】"'.。-]*$/i;
+
+/* ---- A question's number ----
+   One question is "1" on one reading and "Q1", "1." or "Question 1" on the
+   next, and "3(a)" is "3a" and "Q3a". `markNumClean` is what is shown and
+   kept (the screens put their own Q in front); `markNumKey` is what two
+   readings are compared by. The dot between two digits stays, or 1.1 would
+   be question 11. */
+function markNumClean(n) {
+  return String(n == null ? '' : n).trim()
+    .replace(/^第\s*([^\s题題]+)\s*[题題]$/, '$1')
+    .replace(/^(?:questions?|qns?|qs?|nos?|number)[\s.:#-]*(?=[(（\[]?\s*[0-9０-９])/i, '');
+}
+function markNumKey(n) {
+  var s = markNumClean(n);
+  if (s.normalize) s = s.normalize('NFKC');
+  return s.toLowerCase().replace(/[^a-z0-9\u3400-\u9fff]+/g, ' ').trim()
+    .replace(/(\d) (?=\d)/g, '$1.').replace(/ /g, '').replace(/^0+(?=\d)/, '');
+}
+/* "Q7" for a question that has a number, '' for one that has none. */
+function markQNo(n) { var s = markNumClean(n); return s ? 'Q' + s : ''; }
 
 /* THE ONE DOOR for the marking fields. What the student answered is what
    decides whether anything is marked at all, and a verdict with nothing
@@ -14961,7 +15049,10 @@ var MARK_TOTAL_MAX = 100;
    Unparseable comes back null and NOTHING is shown, which is what every
    worksheet marked before this existed does. */
 function _markPair(v, verdict, marked) {
-  var m = /^\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*$/.exec(String(v == null ? '' : v));
+  // "1½/2", "2/2 marks" and "2 out of 3" are marks as plainly as "1.5/2" is.
+  var said = String(v == null ? '' : v).replace(/(\d*)\s*½/g, function (all, d) { return (d || '0') + '.5'; })
+    .replace(/^[\s(\[]+|[\s)\].]+$/g, '');
+  var m = /^(\d+(?:\.\d+)?)\s*(?:\/|out\s+of|of)\s*(\d+(?:\.\d+)?)\s*(?:marks?|m|points?|pts?|分)?$/i.exec(said);
   if (!m) return null;
   var total = Math.round(parseFloat(m[2]) * 2) / 2;
   if (!(total > 0) || total > MARK_TOTAL_MAX) return null;
@@ -14973,6 +15064,8 @@ function _markPair(v, verdict, marked) {
   if (marked && verdict === 'partial' && total >= 2 && (awarded <= 0 || awarded >= total)) {
     awarded = Math.max(0.5, Math.floor(total / 2));
   }
+  // "Almost" never stands beside full marks, on a one-mark question either.
+  if (marked && verdict === 'partial' && awarded >= total) awarded = Math.max(0, total - 0.5);
   return { awarded: awarded, total: total };
 }
 function _markNum(n) { return (Math.round(n * 2) / 2).toString(); }
@@ -15003,8 +15096,8 @@ function _markAt(v) {
 
 function _markFields(r) {
   var studentAnswer = _mkStr(r && r.studentAnswer, 900);
-  var verdict = String(r && r.verdict == null ? '' : r.verdict).toLowerCase().trim();
-  if (!MARK_VERDICTS[verdict]) verdict = '';
+  var verdict = _markVerdict(r && r.verdict);
+  if (MARK_BLANK_ANSWER.test(studentAnswer) && verdict !== 'correct' && verdict !== 'partial') studentAnswer = '';
   var marked = !!studentAnswer;
   // The MARKS are the one thing here that survives a blank, and they are not
   // an exception to the rule above: "0 out of 2" is the allocation the paper
@@ -15108,7 +15201,7 @@ function _markNewItem(r, pageNums, ctx) {
      `_markFields` — so a blank that came back "wrong" is not tagged either. */
   var gap = markGapOf(ctx ? ctx.subject : (wsMeta && wsMeta.subject), mk.marked ? mk.verdict : '', r.tag, r.tagWhy);
   return {
-    number: _mkStr(r.number, 16),
+    number: _mkStr(markNumClean(_mkStr(r.number, 40)), 16),
     page: real,                       // the PDF's own page number
     endPage: real,
     type: type,
@@ -15155,29 +15248,44 @@ function markKeyedOf(r) {
    that question rather than filed as half a question of its own — with the
    answer taken from THIS entry, because only now can the whole question be
    seen. */
+/* IS THIS ROW REALLY THE REST OF THAT QUESTION? The marker calls 5(b) at the top
+   of a page "a continuation" of 5(a), and joined on, its answer, its cross and
+   its marks were written over 5(a)'s. A row that carries another number of its
+   own is another question, whatever it is called. */
+function markCarriesOn(prev, row) {
+  var own = markNumKey(row && row.number);
+  return !own || own === markNumKey(prev && prev.number);
+}
 function _markFoldRows(rows, pageNums, into, ctx) {
   (rows || []).forEach(function (r, i) {
     var it = _markNewItem(r, pageNums, ctx);
     if (!it) return;
     var prev = into[into.length - 1];
-    if (i === 0 && r && r.continuation === true && prev) {
+    if (i === 0 && r && r.continuation === true && prev && markCarriesOn(prev, r)) {
       prev.question = (prev.question + ' ' + it.question).trim();
       prev.endPage = it.page;
       if (it.options.length && !prev.options.length) prev.options = it.options;
       if (it.option && !prev.option) prev.option = it.option;
       if (it.answer) prev.answer = it.answer;
-      if (it.explanation) prev.explanation = it.explanation;
+      // A blank half below the top help level explains nothing: it holds a nudge to start with.
+      if (it.explanation && (it.answer || it.marked || !prev.marked)) prev.explanation = it.explanation;
       // The placement travels with the topic: the second half is the half
       // that saw the whole question, so its filing is the better one.
       if (it.topic) { prev.topic = it.topic; prev.lo = it.lo; prev.sylTopic = it.sylTopic; }
       if (it.objective) prev.objective = it.objective;
-      // The marks and the tick's position come from this half whether or not
-      // it is the half that was written on: the allocation belongs to the
-      // whole question, and a question that runs over a page break is
-      // answered on the SECOND page far more often than on the first — so
-      // the pin takes that half's page with it.
-      if (it.marks) prev.marks = it.marks;
-      if (it.at) { prev.at = it.at; prev.atPage = it.atPage; }
+      // The marks and the tick's position come from this half unless it is
+      // blank and the first half was the one written on: a question answered
+      // on page 1, with only its empty working space on page 2, has the marks
+      // page 1 gave it, and its tick stands where the answer is. Otherwise the
+      // allocation belongs to the whole question, and the answer is on the
+      // SECOND page far more often — so the pin takes that half's page with it.
+      if (it.marked || !prev.marked) {
+        if (it.marks) prev.marks = it.marks;
+        if (it.at) { prev.at = it.at; prev.atPage = it.atPage; }
+      } else if (!prev.marks && it.marks) {
+        var whole = _markPair(it.marks, prev.verdict, true);
+        if (whole) prev.marks = _markNum(whole.awarded) + '/' + _markNum(whole.total);
+      }
       if (it.type === 'mcq') prev.type = 'mcq';
       // The student may have written on either half of a question that runs
       // over the page, so the marking is merged rather than replaced — but
@@ -15437,8 +15545,21 @@ function markReadRows(raw) {
       var whole = JSON.parse(s.slice(0, cut));
       complete = !!(whole && Array.isArray(whole.questions));
     }
+    // Cut off, not merely untidy: the question it stopped in the middle of goes.
+    if (!complete && rows && !(cut > 0)) rows = markWholeRows(s, rows);
   } catch (e) { complete = false; }
   return { rows: rows, complete: !!rows && complete };
+}
+/* A REPLY THAT STOPPED PART-WAY ENDS IN HALF A QUESTION. The repair closes its
+   brackets, and a question whose "studentAnswer" had not been written yet then
+   reads as a blank: an answered question was filed as one the student had gone
+   past. Only questions whose own closing bracket arrived are kept; with none,
+   nothing was read. */
+function markWholeRows(text, rows) {
+  var whole = 0;
+  try { markRowFeed(function (r) { whole = r.length; })(text); } catch (e) { whole = 0; }
+  var out = rows.length > whole ? rows.slice(0, -1) : rows;
+  return out.length ? out : null;
 }
 
 /* THE ONE PLACE A BATCH OF PAGES IS MARKED — one page, in practice, since
@@ -15896,25 +16017,57 @@ function markSameQuestion(a, b) {
   var a1 = Number(a.page) || 0, a2 = Number(a.endPage || a.page) || a1;
   var b1 = Number(b.page) || 0, b2 = Number(b.endPage || b.page) || b1;
   if (b1 > a2 + 1 || a1 > b2 + 1) return false;
-  var na = markQText(a.number), nb = markQText(b.number);
+  var na = markNumKey(a.number), nb = markNumKey(b.number);
   if (na && nb && na !== nb) return false;
-  var ta = markQText(a.question), tb = markQText(b.question);
+  return markSameWords(markQText(a.question), markQText(b.question), !!(na && nb));
+}
+/* Two wordings, already through `markQText`, that are one question's. Very
+   short ones only count where both carry the same number (`numbered`). */
+function markSameWords(ta, tb, numbered) {
   if (!ta || !tb) return false;
   var short = ta.length <= tb.length ? ta : tb;
   var long = ta.length <= tb.length ? tb : ta;
-  if (short.length < 12) return short === long && !!(na && nb);
+  if (short.length < 12) return short === long && numbered;
   var head = short.slice(0, Math.min(60, short.length));
   return long.indexOf(head) === 0 || (head.length >= 30 && long.indexOf(head) >= 0);
+}
+/* How alike two texts are, 0 to 1, by the pairs of letters they share. */
+function markAlike(a, b) {
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  if (a.length < 2 || b.length < 2) return 0;
+  var have = {}, both = 0, i;
+  for (i = 0; i < a.length - 1; i++) { var p = '#' + a.substr(i, 2); have[p] = (have[p] || 0) + 1; }
+  for (i = 0; i < b.length - 1; i++) { var q = '#' + b.substr(i, 2); if (have[q] > 0) { have[q]--; both++; } }
+  return 2 * both / (a.length + b.length - 2);
+}
+/* TWINS, for `markDedupe`: one question listed twice, never two questions that
+   read alike. "Fill in the missing number in the box." five times down a page
+   with no numbers is five questions, so rows with no number of their own are
+   never merged on one page (one page is one reply), and across pages only when
+   the answer or the place on the page is the same too. */
+function markTwin(a, b) {
+  if (!markSameQuestion(a, b)) return false;
+  var samePage = Number(a.page) === Number(b.page);
+  var aa = markQText(a.answer), ab = markQText(b.answer), at = a.at, bt = b.at;
+  var apart = at && bt ? Math.abs(at.y - bt.y) + Math.abs(at.x - bt.x) : -1;
+  if (markNumKey(a.number) && markNumKey(b.number)) {
+    // Section A's 1 and Section B's 1, worded the same, on one page.
+    return !(samePage && aa && ab && aa !== ab && apart > 60);
+  }
+  if (samePage) return false;
+  if (a.marked && b.marked && markQText(a.studentAnswer) !== markQText(b.studentAnswer)) return false;
+  return (!!aa && aa === ab) || (apart >= 0 && apart <= 50);
 }
 function markDedupe(items) {
   var out = [];
   (items || []).forEach(function (it) {
     if (!it) return;
     var twin = null;
-    for (var i = out.length - 1; i >= 0 && !twin; i--) if (markSameQuestion(out[i], it)) twin = out[i];
+    for (var i = out.length - 1; i >= 0 && !twin; i--) if (markTwin(out[i], it)) twin = out[i];
     if (!twin) { out.push(it); return; }
     if (!twin.marked && it.marked) {
-      ['marked', 'studentAnswer', 'verdict', 'feedback', 'marks', 'at', 'atPage'].forEach(function (k) {
+      ['marked', 'studentAnswer', 'verdict', 'feedback', 'marks', 'at', 'atPage', 'tag', 'tagWhy', 'keyed'].forEach(function (k) {
         if (it[k] !== undefined) twin[k] = it[k];
       });
     }
@@ -15947,10 +16100,12 @@ function markDedupe(items) {
      page that could not be read, and a page with no question on it at all
      (a page added since, or one the last run found nothing on). In paper
      order. Empty means there is nothing left to mark.
-   - `markKeepSameQ(a, b)` — the same question for keeping a mark: what
-     `markSameQuestion` says, OR the same printed number starting on the same
-     page (the wording of one question can come back differently on two
-     reads; its number and page do not).
+   - `markPairs(before, items)` — which question of the earlier marking each
+     question of the new one is. THE ONE MATCHER, for the marks and for the
+     mistake book: the wording first, then the printed number on the same page
+     (the wording of one question can come back differently on two reads; its
+     number and page do not) — but the number only where it cannot be mistaken,
+     because Section A and Section B on one page both start at 1.
    - `markKeepMarked(items, before)` — every question in `items` that was
      MARKED in `before` is swapped back for a copy of that earlier marked
      question; an earlier marked question the new reading did not list at
@@ -15981,11 +16136,56 @@ function markRemainingPages(items, unread, order) {
   return order.filter(function (n) { return want[n]; });
 }
 
-function markKeepSameQ(a, b) {
-  if (!a || !b) return false;
-  if (markSameQuestion(a, b)) return true;
-  var na = markQText(a.number), nb = markQText(b.number);
-  return !!na && na === nb && Number(a.page) === Number(b.page);
+function markKeepSameQ(a, b) { return markPairs([a], [b])[0] === 0; }
+
+/* For each of `items`, the index in `before` of the same question, or -1. Each
+   is used once. Between several that would do (five lines worded alike) the
+   same place on the page and the same answers decide, then the order. */
+function markPairs(before, items) {
+  function look(it) {
+    if (!it) return null;
+    var p = Number(it.page) || 0;
+    return { p1: p, p2: Number(it.endPage || it.page) || p, n: markNumKey(it.number), q: markQText(it.question),
+             a: markQText(it.answer), s: markQText(it.studentAnswer), at: it.at && isFinite(it.at.y) && isFinite(it.at.x) ? it.at : null };
+  }
+  var A = (before || []).map(look), B = (items || []).map(look);
+  var to = B.map(function () { return -1; }), used = {}, sure = [];
+  A.forEach(function (a, i) {
+    B.forEach(function (b, j) {
+      if (!a || !b || b.p1 > a.p2 + 1 || a.p1 > b.p2 + 1 || (a.n && b.n && a.n !== b.n)) return;
+      var here = a.p1 === b.p1, both = !!(a.n && b.n);
+      if (!markSameWords(a.q, b.q, both || here)) return;
+      var away = a.at && b.at ? Math.abs(a.at.y - b.at.y) + Math.abs(a.at.x - b.at.x) : 9999;
+      sure.push({ i: i, j: j, away: away, score: (here ? 8 : 0) + (both ? 6 : 0) + (a.q === b.q ? 1 : 0) + (away <= 60 ? 3 : 0) +
+        (a.a && a.a === b.a ? 2 : 0) + (a.s && a.s === b.s ? 2 : 0) });
+    });
+  });
+  function take(i, j) { if (used[i] || to[j] >= 0) return; used[i] = 1; to[j] = i; }
+  sure.sort(function (x, y) { return y.score - x.score || x.away - y.away || x.i - y.i || x.j - y.j; });
+  sure.forEach(function (c) { take(c.i, c.j); });
+  /* The rest by number on the same page. */
+  var groups = {};
+  function put(list, side) {
+    list.forEach(function (x, k) {
+      if (!x || !x.n) return;
+      var g = groups['#' + x.p1 + '|' + x.n] = groups['#' + x.p1 + '|' + x.n] || { a: [], b: [] };
+      g[side].push(k);
+    });
+  }
+  put(A, 'a'); put(B, 'b');
+  Object.keys(groups).forEach(function (k) {
+    var g = groups[k], maybe = [];
+    function left() { return [g.a.filter(function (i) { return !used[i]; }), g.b.filter(function (j) { return to[j] < 0; })]; }
+    if (g.a.length === 1 && g.b.length === 1) { take(g.a[0], g.b[0]); return; }
+    var rest = left();
+    rest[0].forEach(function (i) { rest[1].forEach(function (j) { maybe.push({ i: i, j: j, like: markAlike(A[i].q, B[j].q) }); }); });
+    maybe.sort(function (x, y) { return y.like - x.like; });
+    maybe.forEach(function (c) { if (c.like >= 0.5) take(c.i, c.j); });
+    // As many on each reading: they are the same ones, in the paper's order.
+    rest = left();
+    if (g.a.length === g.b.length) rest[0].forEach(function (i, n) { take(i, rest[1][n]); });
+  });
+  return to;
 }
 
 function markKeepMarked(items, before) {
@@ -15993,15 +16193,14 @@ function markKeepMarked(items, before) {
   var olds = (before || []).filter(function (it) { return it && it.marked && !it.blankWrong; });
   if (!olds.length) return items || [];
   var placed = olds.map(function () { return null; });
-  var out = (items || []).map(function (it) {
-    if (!it) return it;
-    for (var i = 0; i < olds.length; i++) {
-      if (!placed[i] && markKeepSameQ(olds[i], it)) {
-        placed[i] = markItemCopy(olds[i]);
-        return placed[i];
-      }
-    }
-    return it;
+  // Matched against the WHOLE earlier marking, blanks and all: Section A's
+  // blank 1 is what tells Section B's marked 1 from the new one.
+  var to = markPairs(before, items);
+  var out = (items || []).map(function (it, j) {
+    var i = it && to[j] >= 0 ? olds.indexOf(before[to[j]]) : -1;
+    if (i < 0) return it;
+    placed[i] = markItemCopy(olds[i]);
+    return placed[i];
   });
   /* A marked question the reading left out goes back where it WAS: after
      the earlier marked question before it, else before the one after it,
@@ -16026,9 +16225,10 @@ function markKeepMarked(items, before) {
 }
 
 function markNewlyMarked(items, before) {
-  var olds = (before || []).filter(function (it) { return it && it.marked && !it.blankWrong; });
-  return (items || []).filter(function (it) {
-    return it && it.marked && !olds.some(function (o) { return markKeepSameQ(o, it); });
+  var to = markPairs(before, items);
+  return (items || []).filter(function (it, j) {
+    var old = to[j] >= 0 ? before[to[j]] : null;
+    return it && it.marked && !(old && old.marked && !old.blankWrong);
   });
 }
 
@@ -16157,9 +16357,14 @@ function markAssemble(order, got, kept, ctx, how) {
         // not where the paper did — joining onto its last question would
         // write this page's answer over a different question.
         var prevCut = prev !== null && got[prev] && got[prev].complete === false;
+        // 5(b), called a continuation of 5(a): a question of its own (`markCarriesOn`).
+        var other = !!last && prev !== null && have[prev] && !prevCut && !(got[prev] && got[prev].early) &&
+          (lastPage === num || lastPage === prev) && !markCarriesOn(last, lead);
         // ⚡ A page before that is still being WRITTEN has not reached its last
         // question yet: hold this row, as for a page not in hand at all.
-        if (prev !== null && got[prev] && got[prev].early) {
+        if (other) {
+          rows[0] = Object.assign({}, lead, { continuation: false });
+        } else if (prev !== null && got[prev] && got[prev].early) {
           rows.shift();
         } else if (prev !== null && have[prev] && !prevCut) {
           if (last && lastPage === num) rows.shift();
@@ -16194,7 +16399,7 @@ function markAssemble(order, got, kept, ctx, how) {
    question of the pages before it, IF it ends on the page right before —
    which is what a page that starts part-way through a question is asked
    again under. Anything else carries nothing. */
-function markCarryBefore(order, num, got, kept, ctx) {
+function markCarryBefore(order, num, got, kept, ctx, lead) {
   var idx = (order || []).indexOf(num);
   if (idx <= 0) return '';
   var prev = order[idx - 1];
@@ -16202,6 +16407,7 @@ function markCarryBefore(order, num, got, kept, ctx) {
   var before = markAssemble(order.slice(0, idx), got, kept, ctx, { final: true });
   var last = before[before.length - 1];
   if (!last || (last.endPage || last.page) !== prev) return '';
+  if (lead && !markCarriesOn(last, lead)) return '';   // a question of its own: nothing to join
   return _mkStr(last.question, 300);
 }
 
@@ -16377,7 +16583,7 @@ async function markReadPaper(o) {
     await settled[o.order[idx - 1]];
     if (o.stale() || Date.now() > deadline) return res;
     var carry = '';
-    try { carry = o.carry(p.num, got); } catch (e) { console.warn('⛓ The question before page ' + p.num + ' could not be found', e); }
+    try { carry = o.carry(p.num, got, lead); } catch (e) { console.warn('⛓ The question before page ' + p.num + ' could not be found', e); }
     if (!carry) return res;
     stitches++;
     tell(p.num, 'stitch');
@@ -16475,9 +16681,25 @@ function markFileBehind(filer, stale, settled, add) {
     filer.queued = false;
     if (stale()) return;
     try {
-      var filedNow = await fileMistakes({ marked: true, quiet: true, settled: settled });
+      var filedNow = await fileMistakes({ marked: true, quiet: true, settled: settled, known: filer });
       if (!stale() && filedNow) add(filedNow);
     } catch (e) { console.warn('Mistakes could not be filed for this page', e); }
+  });
+}
+
+/* 📕 THE LAST PASS, OVER THE WHOLE PAPER, AND NOBODY WAITS ON A DEAD LINE FOR
+   IT. It works from `sheet`, the marking as it stood when the marks landed, so
+   it is finished whatever the student does next: the next paper, ↻ Practise
+   again, home. And it is given `MARK_FILE_WAIT_MS` on screen: past that, or
+   when the book cannot be reached, the bar goes, the paper can be marked
+   again, and the book is owed (`mistOwe`): it catches up by itself. Resolves
+   to the counts, or to `{ owed: true }`. */
+var MARK_FILE_WAIT_MS = 12000;
+function markFileSheet(filer, sheet) {
+  return new Promise(function (done) {
+    var timer = setTimeout(function () { done({ filed: 0, wentPast: 0, owed: true }); }, MARK_FILE_WAIT_MS);
+    filer.line.then(function () { return fileMistakes({ quiet: true, sheet: sheet }); }).then(function (r) { clearTimeout(timer); done(r); },
+      function (e) { clearTimeout(timer); console.warn('The mistake book could not be filled', e); done({ filed: 0, wentPast: 0, owed: true }); });
   });
 }
 
@@ -16586,7 +16808,7 @@ async function runMarking(opts) {
   marking = { items: before, runAt: only ? marking.runAt : null, running: true, unread: unreadBefore, pages: {}, safe: prior };
   renderMarking();
   var stale = function () { return run !== _markRun || epoch !== wsEpoch; };
-  var lost = [], keptBack = [];
+  var lost = [], keptBack = [], partRead = [];
   var filer = { line: Promise.resolve(), queued: false };
   markProgress(0, 1, '✨ ' + aiEngineName() + ' is getting your worksheet ready…');
   /* ⏩ A page being marked ahead right now is waited for, never asked for
@@ -16715,7 +16937,7 @@ async function runMarking(opts) {
         renderMarkingSoon();
         say();
       },
-      carry: function (num, got) { var use = gotFor(got); return markCarryBefore(order, num, use, keptFor(use), foldCtx); },
+      carry: function (num, got, lead) { var use = gotFor(got); return markCarryBefore(order, num, use, keptFor(use), foldCtx, lead); },
       onPage: function (num, s) {
         if (stale()) return;
         marking.pages[num] = s;
@@ -16735,7 +16957,7 @@ async function runMarking(opts) {
           var sure = markAssemble(order, use, keptFor(use), foldCtx, { final: true, lost: gone });
           marking.safe = {
             items: markApplyBlanks(keepMarks ? markKeepMarked(sure, keepFrom) : sure, markBlanksWrongOn()), runAt: null,
-            unread: order.filter(function (n) { return marking.unread.indexOf(n) >= 0 || (reading.indexOf(n) >= 0 && !use[n] && !beforeBy[n]); })
+            unread: order.filter(function (n) { return marking.unread.indexOf(n) >= 0 || (reading.indexOf(n) >= 0 && (use[n] ? use[n].complete === false : !beforeBy[n])); })
           };
         }
         renderMarking();
@@ -16764,8 +16986,10 @@ async function runMarking(opts) {
     marking.items = markApplyBlanks(marking.items, markBlanksWrongOn());   // 📝 exam conditions
     // Unread: listed before and not read now, or lost now with nothing to keep.
     marking.unread = order.filter(function (n) {
-      return marking.unread.indexOf(n) >= 0 || (!!result.lost[n] && !beforeBy[n]);
+      return marking.unread.indexOf(n) >= 0 || (!!result.lost[n] && !beforeBy[n]) || (!!useGot[n] && useGot[n].complete === false);
     });
+    // Its reply stopped part-way: what was read is marked, and the page is still to be finished.
+    targets.forEach(function (p) { if (useGot[p.num] && useGot[p.num].complete === false) partRead.push(p.num); });
     // A page that kept its earlier marks shows them as read.
     targets.forEach(function (p) { if (!useGot[p.num] && beforeBy[p.num]) marking.pages[p.num] = 'done'; });
     var aheadPages = targets.filter(function (p) { return result.state[p.num] === 'ahead'; }).length;
@@ -16783,7 +17007,9 @@ async function runMarking(opts) {
       usageNote('mark', docName || '');
       markCountUsage(sat);
     } else if (!keepMarks) {
-      var first = marking.items.filter(function (it) { return prior.unread.indexOf(it.page) >= 0 && useGot[it.page]; });
+      // (A page that was only partly read had some of its questions counted then.)
+      var counted = markPairs(prior.items, marking.items);
+      var first = marking.items.filter(function (it, i) { return prior.unread.indexOf(it.page) >= 0 && useGot[it.page] && counted[i] < 0; });
       if (first.length) {
         if (typeof StudyAdventure !== 'undefined') StudyAdventure.marked(first, adventureContext);
         markCountUsage(first);
@@ -16811,15 +17037,20 @@ async function runMarking(opts) {
     renderMarking();
     setDirty(true);
     _markFiling = epoch;
+    var sheet = markSheetNow();
+    mistOwe(sheet);          // written down before anything is waited for, so a closed tab costs nothing
     markProgress(total, total, 'Marks ready — preparing your mistake book…');
     /* THE LAST PASS IS THE ONE THAT CAN SEE THE WHOLE PAPER, so it is where
        🕳 the skipped blanks are judged — and where the paper's own count is
        said, once, over everything the pages filed as well. It waits for the
        passes still on the line first: one pass at a time, always. */
     try {
-      await filer.line;
+      var endGot = await markFileSheet(filer, sheet);
       if (stale()) return;
-      var endGot = await fileMistakes({ quiet: true });
+      if (endGot.owed) {
+        toast('Your marks are ready. Your mistake book could not be reached just now: it will be filled in by itself when the connection is back.', 7000);
+        mistOwedSoon();
+      }
       mistFiled += endGot.filed;
       mistPast += endGot.wentPast;
       if (mistFiled) {
@@ -16854,6 +17085,9 @@ async function runMarking(opts) {
         toast('📄 ' + (lost.length === 1 ? 'Page ' + lost[0] : 'Pages ' + markPageList(lost)) +
               ' could not be read — ' + (marking.items.length ? 'everything else is marked' : 'nothing is marked yet') + '. Tap ↻ Read ' +
               (lost.length === 1 ? 'it' : 'them') + ' again under ✅ Marking.', 7000);
+      } else if (partRead.length) {
+        toast('📄 ' + (partRead.length === 1 ? 'Page ' + partRead[0] + ' was' : 'Pages ' + markPageList(partRead) + ' were') +
+              ' only partly read. What was read is marked. Tap ↻ under ✅ Marking to read the rest.', 7000);
       } else if (keptBack.length) {
         toast('📄 ' + (keptBack.length === 1 ? 'Page ' + keptBack[0] : 'Pages ' + markPageList(keptBack)) +
               ' could not be read again just now — the marks ' + (keptBack.length === 1 ? 'it' : 'they') +
@@ -16923,6 +17157,8 @@ function markMarkTally() {
 }
 /* 1.5 rather than 1.5000000000001, and "2" rather than "2.0". */
 function markPretty(n) { return String(Math.round(n * 100) / 100); }
+/* The marks on what was left blank: "1 more mark was there to be had". */
+function markLeftWords(n) { return markPretty(n) + (n === 1 ? ' more mark was' : ' more marks were') + ' there to be had'; }
 
 /* Two spellings of one topic are one topic. The prompt asks the model to
    name a topic the same way every time it comes up; this is what makes the
@@ -19181,8 +19417,34 @@ var mistakes = [];
 function mistakeKey(docId, it) {
   // Marking the same worksheet twice must not file the same question twice.
   // The number is the paper's own, so it survives a re-read that words the
-  // question slightly differently.
-  return docId + '|' + it.page + '|' + (it.number || _mkStr(it.question, 60));
+  // question slightly differently — and it is written one way (`markNumKey`),
+  // because one reading says "3(a)" and the next "Q3a". Entries from before
+  // keep the key they have: they are looked up by `markPairs`, never by key.
+  return docId + '|' + it.page + '|' + (markNumKey(it.number) || _mkStr(it.question, 60));
+}
+/* The keys of a whole marking, in its order. Section A and Section B on one
+   page both have a question 1, and a page with no numbers can ask five things
+   in the same words: where two would share a key, each gets its wording's (then
+   its answer's, then its turn's) mark behind it, so every one is filed. */
+function mistakeKeys(docId, items) {
+  var keys = (items || []).map(function (it) { return it ? mistakeKey(docId, it) : ''; });
+  [function (it) { return textHash(markQText(it.question).slice(0, 60)); },
+   function (it) { return textHash(markQText(it.answer)); },
+   function (it, n) { return String(n); }].forEach(function (more) {
+    var n = {}, turn = {};
+    keys.forEach(function (k) { n['#' + k] = (n['#' + k] || 0) + 1; });
+    keys = keys.map(function (k, i) {
+      if (!k || n['#' + k] < 2) return k;
+      turn['#' + k] = (turn['#' + k] || 0) + 1;
+      return k + '#' + more(items[i], turn['#' + k]);
+    });
+  });
+  return keys;
+}
+/* The book's own entry for each question of the open marking, or null. */
+function mistakesFiled(docId, items) {
+  var rows = (mistakes || []).filter(function (m) { return m && m.docId === docId; });
+  return markPairs(rows, items).map(function (i) { return i < 0 ? null : rows[i]; });
 }
 
 /* The document a question is kept in, made from its key: two tabs (or a
@@ -19224,7 +19486,8 @@ function mistakesCollRef() {
    waits for the end, where the whole paper is in hand; a WRONG or PARTLY
    RIGHT answer never needed anything after it and goes straight in. */
 async function fileMistakes(opts) {
-  if (!currentUser || !currentDocId) return { filed: 0, wentPast: 0 };
+  var sheet = (opts && opts.sheet) || markSheetNow();
+  if (!currentUser || !sheet.docId || sheet.uid !== currentUser.uid) return { filed: 0, wentPast: 0 };
   var markedOnly = !!(opts && opts.marked);
   var quiet = !!(opts && opts.quiet);
   /* ⚡ v1.73.0: the mid-run pass files only FINISHED questions — ones whose
@@ -19232,42 +19495,69 @@ async function fileMistakes(opts) {
      break cannot still be joined on and change its verdict (see
      `markSettledTest`). The end-of-run pass passes nothing and files all. */
   var settledOnly = (opts && typeof opts.settled === 'function') ? opts.settled : null;
-  var context = { epoch: wsEpoch, docId: currentDocId, uid: currentUser.uid };
+  var items = sheet.items || [];
   /* WHAT GOES IN THE BOOK: every wrong or partly-right answer, and every
      blank the student went PAST (🕳 above). ONE walk, in paper order, each
      entry carrying whether it was skipped — asking `!it.marked` again inside
      the loop would be a second reading of a rule that is decided here, and
      the day an unjudged ANSWER is ever filed the two would disagree. */
   var due = [];
-  marking.items.forEach(function (it, i) {
+  items.forEach(function (it, i) {
+    if (!it) return;
     if (it.marked) {
       if (settledOnly && !settledOnly(it)) return;
-      if (it.verdict === 'wrong' || it.verdict === 'partial') due.push({ it: it, skipped: false });
-    } else if (!markedOnly && markSkipped(marking.items, i)) {
-      due.push({ it: it, skipped: true });
+      if (it.verdict === 'wrong' || it.verdict === 'partial') due.push({ it: it, at: i, skipped: false });
+    } else if (!markedOnly && markSkipped(items, i)) {
+      due.push({ it: it, at: i, skipped: true });
     }
   });
-  if (!due.length) return { filed: 0, wentPast: 0 };
-  var coll = mistakesCollRef(), attempt = Number(attempts) || 1;
+  if (markedOnly && !due.length) return { filed: 0, wentPast: 0 };
+  var coll = mistakesCollRef(), attempt = sheet.attempt;
+  /* IS IT IN THE BOOK ALREADY? THE BOOK ITSELF IS ASKED, on the server, for all
+     it holds of this paper: a long book is not all in memory, and a list read
+     with no connection is empty. A book that cannot be read is NEVER filed
+     against: everything on the paper would be written over what is there, set
+     out, sorted and all. It is owed instead (`mistOwe`). */
+  var rows;
+  try { rows = await mistSheetRows(coll, sheet.docId, opts && opts.known); }
+  catch (e) { console.warn('The mistake book could not be read, so nothing is filed yet', e); return { filed: 0, wentPast: 0, owed: true }; }
+  function gone() { return !currentUser || currentUser.uid !== sheet.uid; }
+  // An earlier go at the paper, filed late (`mistOwedRun`): what the book says since is newer.
+  function isOld(had) { return !!(opts && opts.late) && attempt < (Number(had.attempt) || 1); }
+  if (gone()) return { filed: 0, wentPast: 0, owed: true };
+  var to = markPairs(rows, items), keys = mistakeKeys(sheet.docId, items);
   /* NO AI CALL AND NO PICTURE IS MADE HERE (v1.107.0). Every question is
      WRITTEN, all of them side by side, and ✨ the line (mistake-clean.js) does
      the rest behind it, off the worksheet's own PDF. It used to write one,
      wait for its pictures, then write the next: a student who pressed ← as
      soon as the marks showed had one of five in the book, for ever. */
-  var filed = 0, wentPast = 0, fresh = [], back = 0, seen = {};
-  var meta = { docName: docName, level: wsMeta.level || '', subject: wsMeta.subject || '' };
+  var filed = 0, wentPast = 0, fresh = [], changed = 0, failed = 0;
+  async function change(had, patch) {
+    try {
+      await within(coll.doc(had.id).update(patch), MIST_WRITE_MS);
+      Object.assign(had, patch);
+      var m = mistakeById(had.id);
+      if (m && m !== had) { Object.assign(m, patch); m._hay = null; }
+      changed++;
+    } catch (e) {
+      if (/not-found/.test(String((e && e.code) || ''))) return;   // removed meanwhile, on the other device
+      failed++;
+      console.warn('A mistake could not be brought up to date', e);
+    }
+  }
   await Promise.all(due.map(async function (row) {
     var it = row.it;
     var skipped = row.skipped;
-    var key = mistakeKey(context.docId, it);
-    if (seen[key]) return;
-    seen[key] = 1;
+    var had = to[row.at] >= 0 ? rows[to[row.at]] : null;
+    var key = keys[row.at];
     var doc = {
       key: key,
-      docId: context.docId,
-      docName: meta.docName,
-      level: meta.level,
-      subject: meta.subject,
+      docId: sheet.docId,
+      docName: sheet.docName,
+      level: sheet.level,
+      subject: sheet.subject,
+      // Two children on one account: whose go at the paper this was.
+      child: sheet.child || '',
       // Which go at the paper this was: ↻ Practise again makes it the next one.
       attempt: attempt,
       page: it.page,
@@ -19290,7 +19580,7 @@ async function fileMistakes(opts) {
       answer: it.answer || '',
       explanation: it.explanation || '',
       feedback: it.feedback || '',
-      verdict: it.verdict,
+      verdict: it.verdict || '',
       /* WHY IT IS IN THE BOOK when there is no verdict to say so. A skipped
          blank is filed exactly as the marking left it — no verdict, no
          feedback, no cross — so this flag is the only thing that can tell a
@@ -19310,6 +19600,8 @@ async function fileMistakes(opts) {
       tag: skipped ? '' : (it.tag || ''),
       tagWhy: skipped ? '' : (it.tagWhy || ''),
       keyed: !!it.keyed,
+      // Where on its page the answer stood: what tells two questions with one number apart.
+      at: it.at ? { y: it.at.y, x: it.at.x } : null,
       blocks: [],
       imagePath: '',
       shot: '',
@@ -19319,34 +19611,37 @@ async function fileMistakes(opts) {
       cleared: false,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     };
-    try {
-      /* IS IT IN THE BOOK ALREADY? The list in memory answers for nearly all
-         of them; the book itself is asked about the rest, because a long book
-         is not all in memory and a list that could not be read is empty. */
-      var had = mistakes.find(function (m) { return m.key === key; });
+    if (!had) {
+      var id = mistakeIdOf(key);
+      try { had = await mistakeCreate(coll.doc(id), doc); }
+      catch (e) { failed++; console.warn('Mistake could not be filed', e); return; }
       if (!had) {
-        var got = await coll.where('key', '==', key).limit(1).get();
-        got.forEach(function (d) { had = Object.assign({}, d.data(), { id: d.id }); });
-      }
-      if (had) {
-        /* SORTED, AND WRONG AGAIN on a new go at the paper: back under "Still
-           to redo", saying what was written this time. Marking the same
-           answers a second time changes nothing they have sorted. */
-        var newGo = attempt > (Number(had.attempt) || 1) || (doc.studentAnswer && doc.studentAnswer !== (had.studentAnswer || ''));
-        if (skipped || !had.cleared || !newGo) return;
-        await coll.doc(had.id).update({ cleared: false, attempt: attempt, verdict: doc.verdict, studentAnswer: doc.studentAnswer,
-          feedback: doc.feedback, marks: doc.marks, tag: doc.tag, tagWhy: doc.tagWhy, skipped: false });
-        back++;
+        filed++;
+        fresh.push(id);
+        if (skipped) wentPast++;
+        rows.push(Object.assign({}, doc, { id: id, createdAt: null }));
         return;
       }
-      var id = mistakeIdOf(key);
-      await coll.doc(id).set(doc);
-      filed++;
-      fresh.push(id);
-      if (skipped) wentPast++;
-    } catch (e) { console.warn('Mistake could not be filed', e); }
+    }
+    var patch = isOld(had) ? null : mistakePatch(had, doc);
+    if (patch) await change(had, patch);
   }));
-  if ((filed || back) && currentUser && currentUser.uid === context.uid) {
+  /* RIGHT NOW, so no longer a mistake: read again and marked right, or done
+     since and right. Sorted by the marks and not by the student, which is what
+     lets a later wrong answer bring it back (`mistakePatch`). */
+  if (!markedOnly) {
+    await Promise.all(items.map(async function (it, i) {
+      if (!it || !it.marked || it.verdict !== 'correct') return;
+      var mine = (to[i] >= 0 ? [rows[to[i]]] : []).concat(mistakeCopies(rows, to, items, i));
+      await Promise.all(mine.map(function (had) {
+        // One the student put back to do again stays there until a new go at the paper.
+        if (had.cleared || isOld(had) || (had.sortedBy === 'pupil' && !(attempt > (Number(had.attempt) || 1)))) return null;
+        return change(had, { cleared: true, sortedBy: 'marks', attempt: attempt });
+      }));
+    }));
+  }
+  if (!markedOnly && !failed) mistOweDone(sheet);
+  if ((filed || changed) && !gone()) {
     /* THE RELOAD AND THE MIRROR RUN ON EVERY PASS, mid-run included. They
        are what make a half-marked paper's book REAL rather than pending: the
        cards are on the student's screen and the teacher's copy is current,
@@ -19370,12 +19665,220 @@ async function fileMistakes(opts) {
        ONE TOAST A PAPER, NEVER ONE A BATCH: the mid-run passes are `quiet`
        and the caller adds their counts up, so a ten-page paper says what it
        filed once rather than four times over. */
-    if (!quiet) {
+    if (!quiet && filed) {
       toast('📕 ' + filed + ' question' + (filed === 1 ? '' : 's') + ' added to your mistake book' +
             (wentPast ? ' — ' + wentPast + ' you skipped past' : '') + '.', 5000);
     }
   }
-  return { filed: filed, wentPast: wentPast };
+  return { filed: filed, wentPast: wentPast, owed: failed > 0 };
+}
+var MIST_READ_MS = 15000;       // a read of the book on a line that never answers is given up on
+var MIST_WRITE_MS = 12000;
+
+/* THE MARKING AS IT STANDS THIS MINUTE, with whose it is and which paper's: all
+   that filing needs, so it can go on when another paper is open, or tomorrow. */
+function markSheetNow() {
+  return { uid: currentUser ? currentUser.uid : '', docId: currentDocId || '', docName: docName || '', level: wsMeta.level || '', subject: wsMeta.subject || '',
+           child: mistChildNow(), attempt: Number(attempts) || 1, runAt: marking.runAt || 0, items: (marking.items || []).slice() };
+}
+/* What the book holds of one paper, from the server or not at all. The passes
+   of one run read it once (`known`, the run's own filer). */
+async function mistSheetRows(coll, docId, known) {
+  if (known && known.rows) return known.rows;
+  var snap = await within(coll.where('docId', '==', docId).get({ source: 'server' }), MIST_READ_MS);
+  var rows = [];
+  snap.forEach(function (d) { rows.push(Object.assign({}, d.data(), { id: d.id })); });
+  if (known) known.rows = rows;
+  return rows;
+}
+/* Written only where there is nothing yet: two tabs, or a phone and an iPad,
+   marking one paper make ONE entry, and neither writes over what the other has
+   already set out or sorted. Answers what was there, or null when it is new. */
+function mistakeCreate(ref, doc) {
+  return within(db.runTransaction(async function (tx) {
+    var snap = await tx.get(ref);
+    if (snap.exists) return Object.assign({}, snap.data(), { id: ref.id });
+    tx.set(ref, doc);
+    return null;
+  }), MIST_WRITE_MS);
+}
+/* The same answer, read off the same handwriting twice? The numbers in it have
+   to be the same ones; the rest may be spelt a little differently. */
+function mistSameAnswer(a, b) {
+  a = String(a || ''); b = String(b || '');
+  if ((a.match(/\d+/g) || []).join() !== (b.match(/\d+/g) || []).join()) return false;
+  a = markQText(a); b = markQText(b);
+  return a === b || markAlike(a, b) >= 0.8;
+}
+/* 📕 THE BOOK FOLLOWS THE MARKS. What an entry becomes when its question is
+   marked wrong, partly right or gone past again (`doc` is what would be filed
+   today), or null when nothing changes. */
+function mistakePatch(had, doc) {
+  var blank = '(left blank)';
+  if (doc.skipped) {
+    // Still blank. What they once wrote there is never written over with nothing.
+    if (had.cleared || had.skipped || had.studentAnswer !== blank) return null;
+    return { skipped: true, verdict: '', studentAnswer: '', feedback: '', marks: doc.marks, tag: '', tagWhy: '' };
+  }
+  // …nor with "left blank" on a paper where blanks count as wrong, unless it was sorted and is wrong again.
+  if (doc.studentAnswer === blank && had.studentAnswer && had.studentAnswer !== blank && !had.cleared) return null;
+  var patch = {}, n = 0;
+  ['verdict', 'studentAnswer', 'feedback', 'marks', 'tag', 'tagWhy', 'keyed', 'answer', 'explanation'].forEach(function (k) {
+    if ((k === 'answer' || k === 'explanation') && !doc[k]) return;
+    if ((doc[k] || '') !== (had[k] || '')) { patch[k] = doc[k]; n++; }
+  });
+  if (had.skipped) { patch.skipped = false; n++; }
+  if (had.cleared) {
+    /* SORTED, AND WRONG AGAIN on a new go at the paper: back under "Still to
+       redo", saying what was written this time. Marking the same answers a
+       second time never undoes what the STUDENT has sorted; what the marks
+       sorted, the marks bring back. */
+    var newGo = doc.attempt > (Number(had.attempt) || 1) || had.sortedBy === 'marks' || !mistSameAnswer(had.studentAnswer, doc.studentAnswer);
+    if (!newGo) return null;
+    patch.cleared = false;
+    patch.sortedBy = '';
+    n++;
+  }
+  if (n && doc.attempt > (Number(had.attempt) || 1)) patch.attempt = doc.attempt;
+  return n ? patch : null;
+}
+/* Other entries of the very same question, from when a book could hold one
+   twice: they are sorted together. Only where nothing else on the page has its
+   number. */
+function mistakeCopies(rows, to, items, i) {
+  var it = items[i], n = markNumKey(it.number);
+  function same(x) { return !!x && Number(x.page) === Number(it.page) && markNumKey(x.number) === n; }
+  if (!n || items.filter(same).length > 1) return [];
+  return rows.filter(function (r, k) {
+    return to.indexOf(k) < 0 && same(r) && markSameWords(markQText(r.question), markQText(it.question), true);
+  });
+}
+
+/* =====================================================================
+   📕 WHAT THE BOOK IS OWED
+
+   The marks of a paper and its mistakes are two writes, and a line that dies
+   between them, or a tab closed as the marks land, left a marked paper whose
+   wrong answers were in no book. So the marking is put by (in memory and on
+   this device, under the account's own name) the moment the marks land, and
+   crossed off when every one of its questions is written. Whatever is left is
+   filed when the connection is back, on a timer while there is none to hear
+   about, and at the next sign-in. Filing the same sheet twice changes nothing.
+   ===================================================================== */
+var MIST_OWED_KEY = 'polymath.tutorFiling.';      // + uid + '.' + the worksheet's id + '.' + which go at it
+var _mistOwed = {};
+var _mistOwedBusy = false, _mistOwedTimer = 0, _mistOwedWait = 0;
+/* One per GO at a paper: ↻ Practise again and a second marking must not write over
+   a first one that never reached the book. */
+function mistOweId(sheet) { return sheet.docId + '.' + (Number(sheet.attempt) || 1); }
+function mistOwe(sheet) {
+  if (!sheet || !sheet.uid || !sheet.docId) return;
+  _mistOwed[mistOweId(sheet)] = sheet;
+  try { localStorage.setItem(MIST_OWED_KEY + sheet.uid + '.' + mistOweId(sheet), JSON.stringify(sheet)); }
+  catch (e) { /* no room: it is still held in this tab */ }
+}
+function mistOweDone(sheet) {
+  var id = mistOweId(sheet), k = MIST_OWED_KEY + sheet.uid + '.' + id, now = _mistOwed[id];
+  if (now && now.uid === sheet.uid && now.runAt <= sheet.runAt) delete _mistOwed[id];
+  try {
+    var kept = JSON.parse(localStorage.getItem(k) || 'null');
+    if (!kept || !(kept.runAt > sheet.runAt)) localStorage.removeItem(k);
+  } catch (e) { /* nothing was kept here */ }
+}
+/* Everything owed to this account, oldest marking first. */
+function mistOwedList(uid) {
+  var by = {}, head = MIST_OWED_KEY + uid + '.';
+  try {
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (!k || k.indexOf(head) !== 0) continue;
+      var kept = null;
+      try { kept = JSON.parse(localStorage.getItem(k)); } catch (e) { kept = null; }
+      if (kept && kept.uid === uid && kept.docId && Array.isArray(kept.items)) by[mistOweId(kept)] = kept;
+    }
+  } catch (e) { /* only what this tab holds */ }
+  Object.keys(_mistOwed).forEach(function (id) { if (_mistOwed[id].uid === uid) by[id] = _mistOwed[id]; });
+  return Object.keys(by).map(function (id) { return by[id]; }).sort(function (a, b) { return a.runAt - b.runAt; });
+}
+function mistOwedSoon() {
+  clearTimeout(_mistOwedTimer);
+  _mistOwedWait = Math.min(300000, _mistOwedWait ? _mistOwedWait * 2 : 20000);
+  _mistOwedTimer = setTimeout(mistOwedRun, _mistOwedWait);
+}
+async function mistOwedRun() {
+  if (_mistOwedBusy || !currentUser || !db) return;
+  clearTimeout(_mistOwedTimer);
+  var uid = currentUser.uid, left = 0;
+  _mistOwedBusy = true;
+  try {
+    var list = mistOwedList(uid);
+    for (var i = 0; i < list.length; i++) {
+      if (!currentUser || currentUser.uid !== uid) return;
+      // The run that is filing it now has its own go first.
+      if (_markFiling === wsEpoch && list[i].docId === currentDocId) { left++; continue; }
+      var r = null;
+      try { r = await fileMistakes({ quiet: true, sheet: list[i], late: true }); } catch (e) { console.warn('The mistake book is still owed', e); }
+      if (!r || r.owed) { left++; break; }
+    }
+  } finally { _mistOwedBusy = false; }
+  if (left) mistOwedSoon(); else _mistOwedWait = 0;
+}
+window.addEventListener('online', function () {
+  setTimeout(function () {
+    if (!currentUser) return;
+    if (mistUnread) loadMistakes(true);
+    mistOwedRun();
+  }, 1500);
+});
+
+/* =====================================================================
+   👧👦 WHOSE MISTAKE IS IT?
+
+   Two children on one account share one book, and a P3 child was shown, counted
+   and quizzed on the P5 child's mistakes under their own name. What tells them
+   apart is the rule 🧹 Start fresh already goes by (`freshPick`): the entry's
+   own child where it carries one (every entry filed since v1.109), else the
+   level and subject of the paper it came from. `mistakes` is still the whole
+   account's book, because an entry is looked up, synced and saved whoever is
+   working; what is SHOWN, COUNTED and PRACTISED asks `myMistakes()`.
+
+   An entry no child on the account can be given is shown to all of them. 🧹
+   leaves such an entry alone, which is right for deleting; hidden from
+   everybody it would simply be lost.
+   ===================================================================== */
+var ownSheets = null;       // every paper of the account's: { id, level, subject }, whoever is working
+function mistChildNow() {
+  if (typeof myStudents === 'undefined' || !myStudents || myStudents.length < 2) return '';
+  var st = activeStudent();
+  return st && st.name ? st.name : '';
+}
+/* PURE. `ids` the child's papers, `ownIds` the account's, `names` its children. */
+function mistakeIsFor(m, st, subs, ids, ownIds, names) {
+  if (m.child && (names || []).filter(function (n) { return n === m.child; }).length === 1) return m.child === st.name;
+  if (m.docId && ids[m.docId]) return true;
+  if (m.docId && ownIds[m.docId]) return false;       // a sibling's paper, still on the shelf
+  if (!m.level || m.level !== st.level) return false;  // paper gone: the level is all that is left
+  return !m.subject || subs.indexOf(m.subject) !== -1;
+}
+var _mineOf = { key: '', all: null, sheets: null, out: [] };
+function myMistakes() {
+  if (typeof myStudents === 'undefined' || !myStudents || myStudents.length < 2 || isAdmin(currentUser)) return mistakes;
+  var st = activeStudent();
+  if (!st || !st.level) return mistakes;
+  var key = JSON.stringify([myStudents, st, mistakes.length]);
+  if (_mineOf.all === mistakes && _mineOf.sheets === ownSheets && _mineOf.key === key) return _mineOf.out;
+  var names = myStudents.map(function (s) { return s.name; }), papers = ownSheets || [], ownIds = {};
+  papers.forEach(function (w) { ownIds[w.id] = true; });
+  var kids = myStudents.map(function (s) {
+    var subs = studentSubjectList(s), ids = {};
+    papers.forEach(function (w) { if (w.level && w.level === s.level && (!w.subject || subs.indexOf(w.subject) !== -1)) ids[w.id] = true; });
+    return { st: s, subs: subs, ids: ids };
+  });
+  function isFor(m, k) { return mistakeIsFor(m, k.st, k.subs, k.ids, ownIds, names); }
+  var me = kids[myStudents.indexOf(st)];
+  var out = mistakes.filter(function (m) { return isFor(m, me) || !kids.some(function (k) { return isFor(m, k); }); });
+  _mineOf = { key: key, all: mistakes, sheets: ownSheets, out: out };
+  return out;
 }
 
 /* =====================================================================
@@ -19456,7 +19959,8 @@ async function qbandCrop(src, q) {
     for (var i = 0; i < nums.length; i++) {
       var pg = await src(nums[i]);
       if (!pg || !pg.page) break;
-      var band = QBand.locate(await qbItemsOf(pg.page), n, { cont: i > 0 });
+      // The question's own first words tell Section B's question 1 from Section A's.
+      var band = QBand.locate(await qbItemsOf(pg.page), n, { cont: i > 0, words: q.question || '', y: q.at && isFinite(q.at.y) ? q.at.y / 1000 : null });
       if (!band) { if (i === 0) return ''; break; }
       var canvas = await pg.canvas();
       if (!canvas) { if (i === 0) return ''; break; }
@@ -19672,12 +20176,22 @@ function mistakeCarry(old, m) {
     if (o && b && o.path && o.path === b.path) ['_url', '_origUrl', '_show'].forEach(function (k) { if (o[k]) b[k] = o[k]; });
   });
 }
+/* The book belongs to `mistReadFor` once it has really been read; before that an
+   empty list is "not yet", and nothing may be filed, counted or copied to the
+   teacher from it. */
+var mistReadFor = '';
+var _mistReads = 0, _mistReadDone = 0, _mistAgain = 0;
+var _mirrorWaits = false;       // the teacher's copy waits for a book that could be read
+function mistakesKnown() { return !!currentUser && mistReadFor === currentUser.uid && !mistUnread; }
 async function loadMistakes(quiet) {
   if (!currentUser) { mistakes = []; return; }
-  var uid = currentUser.uid;
+  var uid = currentUser.uid, turn = ++_mistReads;
   try {
-    var snap = await mistakesCollRef().orderBy('createdAt', 'desc').limit(MIST_READ_MAX).get();
-    if (!currentUser || currentUser.uid !== uid) return;
+    // FROM THE SERVER OR NOT AT ALL: with no connection Firestore answers out of
+    // its own memory, which holds next to nothing, and says it is the whole book.
+    var snap = await within(mistakesCollRef().orderBy('createdAt', 'desc').limit(MIST_READ_MAX).get({ source: 'server' }), MIST_READ_MS);
+    if (!currentUser || currentUser.uid !== uid || turn < _mistReadDone) return;
+    _mistReadDone = turn;
     var was = {}, out = [];
     mistakes.forEach(function (m) { was[m.id] = m; });
     snap.forEach(function (d) {
@@ -19688,14 +20202,18 @@ async function loadMistakes(quiet) {
     });
     mistakes = out;
     mistUnread = false;
+    mistReadFor = uid;
   } catch (e) {
     /* A BOOK THAT COULD NOT BE READ IS NOT AN EMPTY ONE. What is in memory
-       stays, and an empty page says what happened and offers another go. */
+       stays, the page says what happened, and it is tried again by itself. */
     if (!quiet) console.warn('Mistake book could not be read', e);
-    if (!currentUser || currentUser.uid !== uid) return;
+    if (!currentUser || currentUser.uid !== uid || turn < _mistReadDone) return;
     mistUnread = true;
+    clearTimeout(_mistAgain);
+    _mistAgain = setTimeout(function () { if (mistUnread && currentUser && navigator.onLine !== false) loadMistakes(true); }, 20000);
   }
   renderMistakes();
+  if (!mistUnread && _mirrorWaits) { _mirrorWaits = false; mistakeMirrorSync(); }
 }
 
 /* =====================================================================
@@ -19846,7 +20364,7 @@ function mistakeMirrorRow(m) {
   if (!q && !num) return null;
   return {
     q: q,
-    n: num,
+    n: markNumClean(num),
     doc: _mkStr(m.docName, 80),
     lvl: _mkStr(m.level, 8),
     sub: _mkStr(m.subject, 16),
@@ -19939,6 +20457,9 @@ async function _mistakeMirrorWrite() {
      the top of their own roster is the fault 📈 usage already refuses to
      make. */
   if (!currentUser || !db || isAdmin(currentUser)) return null;
+  /* Never from a book that has not been read: the copy would be written empty
+     over the real one. It is written as soon as the book is (`loadMistakes`). */
+  if (!mistakesKnown()) { _mirrorWaits = true; return null; }
   /* 🖼 The links for anything filed before they were kept. Bounded, paid
      once, and wrapped: a picture link that could not be minted must cost
      the picture and never the row it sits on. */
@@ -20006,16 +20527,14 @@ async function _mistakeMirrorWrite() {
 var _gapSeen = null;
 function gapSheetEntry() {
   if (typeof ConceptTags === 'undefined' || !ConceptTags || !ConceptTags.sheetEntry) return null;
-  var byKey = {};
-  (mistakes || []).forEach(function (m) { if (m && m.key && m.id) byKey[m.key] = m.id; });
-  var docId = currentDocId;
+  var items = marking.items || [], inBook = mistakesFiled(currentDocId, items);
   var entry = ConceptTags.sheetEntry({
     ws: docName || '',
     subject: wsMeta.subject || '',
     level: wsMeta.level || '',
     at: marking.runAt || Date.now(),
-    items: marking.items || [],
-    mids: function (it) { return byKey[mistakeKey(docId, it)] || ''; }
+    items: items,
+    mids: function (it) { var m = inBook[items.indexOf(it)]; return m ? m.id : ''; }
   });
   return entry && entry.n ? entry : null;
 }
@@ -20195,7 +20714,9 @@ async function setMistakeCleared(id, cleared) {
   m.cleared = cleared;
   renderMistakes();
   try {
-    await mistakesCollRef().doc(id).update({ cleared: cleared });
+    // `sortedBy`: the student's own word on it, which marking a paper again respects.
+    await mistakesCollRef().doc(id).update({ cleared: cleared, sortedBy: 'pupil' });
+    m.sortedBy = 'pupil';
     if (cleared) usageNote('cleared', m.docName || '');
     mistakeMirrorSync();
   } catch (e) {
@@ -22410,7 +22931,7 @@ async function wbPickOpen() {
   wb.inst.board().items.forEach(function (it) { if (it.mid) onBoard[it.mid] = 1; });
   var list = $('wbPickList');
   list.innerHTML = '';
-  var rows = mistakes.slice().sort(function (a, b) { return (a.cleared ? 1 : 0) - (b.cleared ? 1 : 0); });
+  var rows = myMistakes().slice().sort(function (a, b) { return (a.cleared ? 1 : 0) - (b.cleared ? 1 : 0); });
   if (!rows.length) {
     var none = document.createElement('div');
     none.className = 'emptyPad';
@@ -25749,10 +26270,11 @@ function renderHints() {
     var qtog = document.createElement('button');
     qtog.type = 'button';
     qtog.className = 'btn btnSm';
+    qtog.id = 'hintPadToggle';
     var togOn = mathWorksheet() ? mthPref.on : kwQuizPref.on;
     qtog.textContent = togOn ? 'Turn it off' : 'Turn it on';
     qtog.addEventListener('click', function () {
-      if (mathWorksheet()) toggleMthPref(); else toggleKwQuizPref();
+      focusKept(line, function () { if (mathWorksheet()) toggleMthPref(); else toggleKwQuizPref(); });
     });
     qline.appendChild(qtog);
   }
@@ -26204,12 +26726,14 @@ function markUnreadNode() {
   title.className = 'markUnreadTitle';
   // No finishing time: the marking was stopped (the page closed) before it reached these.
   var stopped = !marking.runAt && marking.items.length;
+  var partly = !stopped && lost.every(function (n) { return marking.items.some(function (it) { return it.page === n; }); });
   title.textContent = '📄 ' + (one ? 'Page ' + lost[0] : 'Pages ' + markPageList(lost)) +
-    (stopped ? (one ? ' is' : ' are') + ' not marked yet' : ' could not be read yet');
+    (stopped ? (one ? ' is' : ' are') + ' not marked yet' : partly ? (one ? ' was' : ' were') + ' only partly read' : ' could not be read yet');
   box.appendChild(title);
   var sub = document.createElement('div');
   sub.className = 'markUnreadSub';
-  sub.textContent = (marking.items.length ? 'Everything else is marked. ' : 'Nothing is marked yet. Check your connection. ') + (one ? 'Its questions are' : 'Their questions are') +
+  sub.textContent = partly ? 'The questions that were read are marked. The rest of ' + (one ? 'the page is' : 'those pages is') + ' not in your score yet.'
+    : (marking.items.length ? 'Everything else is marked. ' : 'Nothing is marked yet. Check your connection. ') + (one ? 'Its questions are' : 'Their questions are') +
     ' not in your score until ' + (one ? 'it is' : 'they are') + ' read.';
   box.appendChild(sub);
   var again = document.createElement('button');
@@ -26304,7 +26828,7 @@ function renderMarking() {
       sc.className = 'scoreLine';
       sc.innerHTML = '<b>' + markPretty(mt.awarded) + ' / ' + markPretty(mt.attempted) + '</b> marks' +
         (mt.blank > 0
-          ? ' <span>on what you attempted · ' + markPretty(mt.blank) + ' more were there to be had</span>'
+          ? ' <span>on what you attempted · ' + markLeftWords(mt.blank) + '</span>'
           : ' <span>' + (marking.running ? 'so far' : unreadCard ? 'on the pages marked so far' : 'on this paper') + '</span>');
       sum.appendChild(sc);
     }
@@ -26409,7 +26933,7 @@ function markCard(it) {
   if (it.number) {
     var n = document.createElement('span');
     n.className = 'ansNum';
-    n.textContent = 'Q' + it.number;
+    n.textContent = markQNo(it.number);
     head.appendChild(n);
   }
   var pg = document.createElement('span');
@@ -26531,6 +27055,16 @@ function repCell(row, text, cls) {
   row.appendChild(td);
   return td;
 }
+/* Each number carries its column's heading, for the phone (📱 in the stylesheet). */
+function repLabels(table) {
+  var heads = Array.prototype.map.call(table.querySelectorAll('thead th'), function (th) { return th.textContent; });
+  Array.prototype.forEach.call(table.querySelectorAll('tbody tr'), function (tr) {
+    Array.prototype.forEach.call(tr.children, function (td, i) {
+      if (/repMarks|repPct|repTrend|repYou/.test(td.className) && heads[i]) td.dataset.l = heads[i];
+    });
+  });
+  return table;
+}
 /* The verdict as a WORD and a symbol, never as a colour alone. A report is
    printed, photographed and forwarded to a parent, and it has to survive a
    mono printer and a reader who cannot tell the red from the green. */
@@ -26578,7 +27112,7 @@ function renderReport() {
     var sub = document.createElement('div');
     sub.className = 'repBigSub';
     sub.textContent = 'marks on what was attempted' +
-      (mt.blank > 0 ? ' · ' + markPretty(mt.blank) + ' more marks were there to be had' : '') +
+      (mt.blank > 0 ? ' · ' + markLeftWords(mt.blank) : '') +
       (mt.attempted > 0 ? ' · ' + Math.round((mt.awarded / mt.attempted) * 100) + '%' : '');
     score.appendChild(sub);
   }
@@ -26644,7 +27178,7 @@ function renderReport() {
     var v = repVerdict(it);
     var tr = document.createElement('tr');
     tr.className = 'repRow ' + v.cls;
-    repCell(tr, it.number ? 'Q' + it.number : '', 'repQn');
+    repCell(tr, markQNo(it.number), 'repQn');
     repCell(tr, it.question || '', 'repQ');
     var td = document.createElement('td');
     td.className = 'repTopic';
@@ -26684,7 +27218,7 @@ function renderReport() {
     tbody.appendChild(tot);
   }
   table.appendChild(tbody);
-  scroll.appendChild(table);
+  scroll.appendChild(repLabels(table));
   body.appendChild(scroll);
 
   /* ---- what to revise ---- */
@@ -26767,7 +27301,7 @@ function repTopicCard(g, rank, kind) {
   }
   var qs = g.items.filter(function (it) {
     return it.marked && (it.verdict === 'wrong' || it.verdict === 'partial');
-  }).map(function (it) { return it.number ? 'Q' + it.number : ''; }).filter(Boolean);
+  }).map(function (it) { return markQNo(it.number); }).filter(Boolean);
   if (qs.length) {
     var go = document.createElement('div');
     go.className = 'repTopicQs';
@@ -26788,7 +27322,7 @@ function reportAsText() {
   out.push((docName || 'This worksheet') + ' — report');
   if (mt.has) {
     out.push(markPretty(mt.awarded) + ' / ' + markPretty(mt.attempted) + ' marks on what was attempted' +
-      (mt.blank > 0 ? ' (' + markPretty(mt.blank) + ' more were there to be had)' : ''));
+      (mt.blank > 0 ? ' (' + markLeftWords(mt.blank) + ')' : ''));
   }
   out.push(c.correct + ' correct · ' + c.partial + ' partly right · ' + c.wrong + ' wrong · ' + c.blank + ' blank');
   out.push('');
@@ -26800,7 +27334,7 @@ function reportAsText() {
   marking.items.forEach(function (it) {
     var pair = markPairOf(it);
     out.push([
-      (it.number ? 'Q' + it.number : '-'),
+      (markQNo(it.number) || '-'),
       repVerdict(it).text,
       pair ? (it.marked ? markPretty(pair.awarded) + '/' + markPretty(pair.total) : '-/' + markPretty(pair.total)) : '',
       (it.topic || REPORT_UNLABELLED)
@@ -26928,7 +27462,7 @@ function diagTableNode(groups, totals, opts) {
     tbody.appendChild(tot);
   }
   table.appendChild(tbody);
-  scroll.appendChild(table);
+  scroll.appendChild(repLabels(table));
   return scroll;
 }
 /* ---- 📈 My progress: the long run, on the home screen ----
@@ -27097,7 +27631,7 @@ if (typeof LoPractice !== 'undefined' && LoPractice && typeof LoPractice.setMcq 
 /* The mistake book of ONE subject, in lo-practice's shape. */
 function lpBook(subject) {
   if (!lpReady()) return [];
-  return LoPractice.norm(mistakes, subject);
+  return LoPractice.norm(myMistakes(), subject);
 }
 /* Which mistakes a diagnostic row (or a topic of rows) stands for. */
 function lpSelOfDiag(r) {
@@ -27117,12 +27651,15 @@ function lpSelOfDiag(r) {
   if (r.sylTopic) return { los: [], tkeys: [r.sylTopic], topics: [] };
   return { los: [], tkeys: [], topics: [r.topic] };
 }
+/* The syllabus's own printed code ("P5.FR.2.6"). Science has none: its ids
+   ("wat-change") are this app's names for things and are never shown. */
+function lpCodeOf(lo) { return /^P\d\./.test(String(lo || '')) ? lo : ''; }
 /* A diagnostic row as one group of the practice window. */
 function lpGroupOfDiag(r) {
   return {
     key: 'd:' + String(r.key || r.lo || r.sylTopic || r.topic || ''),
     kind: r.lo ? 'lo' : 'topic',
-    code: r.lo || '',
+    code: lpCodeOf(r.lo),
     title: r.lo ? (r.objective || r.topic) : (r.objective ? r.topic + ' — ' + r.objective : r.topic),
     topic: r.lo ? r.topic : '',
     level: r.level || '',
@@ -27267,13 +27804,13 @@ async function lpPreviewCell(pick, td, sticky, onOpen) {
    questions (wrong, partly right, or a blank counted wrong), so it is
    whole the moment marking ends, before the mistake book has caught up. */
 function sheetLoMistakes() {
-  var subject = wsMeta.subject || '';
+  var subject = wsMeta.subject || '', keys = mistakeKeys(currentDocId || 'ws', marking.items);
   return LoPractice.norm(marking.items.filter(function (it) {
     return it.marked && (it.verdict === 'wrong' || it.verdict === 'partial');
   }).map(function (it) {
     var p = diagItemPlace(it, subject, markLoLevel());
     return {
-      key: mistakeKey(currentDocId || 'ws', it), docId: currentDocId || '', docName: docName || '',
+      key: lpFiledOf(it) ? lpFiledOf(it).key : keys[marking.items.indexOf(it)], docId: currentDocId || '', docName: docName || '',
       subject: subject, number: it.number || '', question: it.question || '', type: it.type,
       options: it.options || [], studentAnswer: it.studentAnswer || '', answer: it.answer || '',
       explanation: it.explanation || '', verdict: it.verdict, marks: it.marks || '',
@@ -27291,9 +27828,12 @@ function sheetLoMistakes() {
     };
   }), subject);
 }
+var _lpFiled = { items: null, book: null, rows: [] };
 function lpFiledOf(it) {
-  var key = mistakeKey(currentDocId || 'ws', it);
-  return mistakes.find(function (m) { return m.key === key; }) || null;
+  if (_lpFiled.items !== marking.items || _lpFiled.book !== mistakes) {
+    _lpFiled = { items: marking.items, book: mistakes, rows: mistakesFiled(currentDocId || 'ws', marking.items) };
+  }
+  return _lpFiled.rows[marking.items.indexOf(it)] || null;
 }
 function sheetLoGroups() {
   var dg = reportDiagnostic();
@@ -27301,7 +27841,7 @@ function sheetLoGroups() {
     var g = lpGroupOfDiag(r);
     g.qs = r.items.map(function (it) {
       var pair = markPairOf(it);
-      return (it.number ? 'Q' + it.number : 'Q?') + ' ' +
+      return (markQNo(it.number) || 'Q?') + ' ' +
         (!it.marked ? 'blank' : (pair ? markPretty(pair.awarded) + '/' + markPretty(pair.total) : (repVerdict(it).text)));
     }).join(' · ');
     return g;
@@ -27659,8 +28199,8 @@ function lotSubjects() {
     out.push(seen[key]);
     return seen[key];
   }
-  mistakes.forEach(function (m) { var e = add(mistSubjectKey(m)); if (e && !m.cleared) e.n++; });
-  (typeof progressRows === 'function' ? progressRows(worksheets) : []).forEach(function (s) { add(s.subject); });
+  myMistakes().forEach(function (m) { var e = add(mistSubjectKey(m)); if (e && !m.cleared) e.n++; });
+  (typeof progressRows === 'function' ? progressRows(lotSheets()) : []).forEach(function (s) { add(s.subject); });
   return out.sort(function (a, b) { return mistSubjectRank(a.key) - mistSubjectRank(b.key); });
 }
 /* Which subject is showing: the book's own filter when one is set, else
@@ -27704,16 +28244,23 @@ function lotGroupOf(c) {
     : (c.topicKey && c.topicKey.charAt(0) !== '~' ? { los: [], tkeys: [c.topicKey], topics: [] }
       : { los: [], tkeys: [], topics: [c.topic] });
   return {
-    key: 't:' + c.key, kind: c.lo ? 'lo' : 'topic', code: c.lo || '',
+    key: 't:' + c.key, kind: c.lo ? 'lo' : 'topic', code: lpCodeOf(c.lo),
     title: c.title, topic: c.lo ? c.topic : '', level: c.level || '',
     order: c.order === Infinity ? 0 : c.order,
     got: c.got, att: c.att, tot: c.tot, pct: c.pct, q: c.total, qs: '', sel: sel
   };
 }
+/* The shelf, with the paper just marked as it stands NOW: 📕 is pressed from
+   inside the worksheet, before the shelf has read its new marks. */
+function lotSheets() {
+  var live = currentDocId && marking.items.length ? diagSummary() : null;
+  if (!live) return worksheets;
+  return worksheets.map(function (w) { return w.id === currentDocId ? Object.assign({}, w, { diagnostic: live }) : w; });
+}
 function lotEnv() {
   var subs = lotSubjects();
   var subject = lotPickSubject(subs);
-  var prog = (typeof progressRows === 'function' ? progressRows(worksheets) : []).filter(function (s) { return s.subject === subject; })[0];
+  var prog = (typeof progressRows === 'function' ? progressRows(lotSheets()) : []).filter(function (s) { return s.subject === subject; })[0];
   var st = activeStudent();
   return {
     subject: subject,
@@ -27726,8 +28273,13 @@ function lotEnv() {
       lotView = v === 'objectives' ? v : 'topics';
       try { localStorage.setItem(LOT_VIEW_KEY, lotView); } catch (e) { /* the default comes back next time */ }
     },
-    items: mistakes.filter(function (m) { return mistSubjectKey(m) === subject; }).map(lotItem),
-    rows: prog ? prog.rows.filter(function (r) { return r.labelled !== false; }) : [],
+    items: myMistakes().filter(function (m) { return mistSubjectKey(m) === subject; }).map(lotItem),
+    /* Every row, so the marks add up to 📈 My progress: an English or a Chinese
+       topic has no list to be placed on and goes by its own name, as its
+       mistakes do (`lotItem`). */
+    rows: prog ? prog.rows.map(function (r) {
+      return Object.assign({}, r, { topicKey: r.sylTopic || (r.labelled !== false && r.topic ? '~' + reportTopicKey(r.topic) : '') });
+    }) : [],
     onSubject: function (key) {
       lotSubject = key;
       mistSubject = key; mistTopic = 'all'; mistLo = 'all';
@@ -27765,8 +28317,36 @@ function renderLoTracker() {
   catch (e) { console.warn('tracker: could not draw', e); }
 }
 
+/* ⌨ THE FOCUS STAYS ON WHAT WAS PRESSED. A bar that is built again takes the
+   button under the keyboard's focus with it, and the next Tab began at the top
+   of the page. `draw` runs, and the same control of the new bar (by its id, else
+   by its place among the ones that say the same) has the focus again. Counts in
+   a label may have changed, so they are not part of its name. */
+function focusName(n) {
+  if (n.id) return '#' + n.id;
+  var by = n.closest ? n.closest('[data-mid],[data-lot]') : null;
+  return [n.tagName, n.type || '', n.tagName === 'INPUT' ? '' : String(n.getAttribute('aria-label') || (n.tagName === 'SELECT' ? '' : n.textContent) || '').replace(/[\d(),]+/g, '').trim(),
+    by ? (by.dataset.mid || by.dataset.lot) : ''].join('|');
+}
+function focusKept(root, draw) {
+  var at = document.activeElement, name = '', turn = 0;
+  function all() { return Array.prototype.slice.call(root.querySelectorAll('button, select, input, a[href], [tabindex]')); }
+  if (root && at && at !== document.body && root.contains(at)) {
+    name = focusName(at);
+    turn = all().filter(function (n) { return focusName(n) === name; }).indexOf(at);
+  }
+  draw();
+  if (!name || (document.activeElement && document.activeElement !== document.body)) return;
+  var same = all().filter(function (n) { return focusName(n) === name && !n.disabled; });
+  var to = same[Math.max(0, turn)] || same[0];
+  if (to) { try { to.focus({ preventScroll: true }); } catch (e) { to.focus(); } }
+}
+
 function renderMistakes() {
   if (!$('mistFilters')) return;
+  focusKept($('mistakeView'), renderMistakesNow);
+}
+function renderMistakesNow() {
   renderLoTracker();
   mistPruneFilters();
   renderMistFilters();
@@ -27819,7 +28399,7 @@ function renderMistFilters() {
      never has to wonder where one went. Two on a row on a phone. */
   var pickRow = document.createElement('div');
   pickRow.className = 'mistPickRow mistBar';
-  if (mistakes.length > 1) {
+  if (myMistakes().length > 1) {
     mistSelect(pickRow, 'Sort by', mistSort, MIST_SORTS.map(function (f) { return { key: f[0], label: f[1], n: null }; }),
       function (v) { mistSort = v; renderMistakes(); }).id = 'mistSortSel';
     mistSelect(pickRow, 'Level', mistLevel, [{ key: 'all', label: 'All levels', n: null }].concat(mistLevelFacet()),
@@ -27914,7 +28494,14 @@ function renderMistList() {
   if (!show.length) {
     var pad = document.createElement('div');
     pad.className = 'emptyPad';
-    if (mistUnread && !mistakes.length) {
+    var held = myMistakes().length;
+    if (!mistUnread && !held && !mistakesKnown() && currentUser) {
+      pad.innerHTML = '<div class="padIcon">📕</div><div class="padTitle">Opening your mistake book…</div><div class="padSub">This takes a moment.</div>';
+      next.appendChild(pad);
+      done();
+      return;
+    }
+    if (mistUnread && !held) {
       pad.innerHTML = '<div class="padIcon">📕</div><div class="padTitle">Your mistake book could not be opened</div>' +
         '<div class="padSub">Nothing is lost. Check the internet connection, then try again.</div>';
       var retry = document.createElement('button');
@@ -27927,10 +28514,10 @@ function renderMistList() {
       done();
       return;
     }
-    var narrowed = mistakes.length && (mistFiltered() || mistFilter !== 'all');
+    var narrowed = held && (mistFiltered() || mistFilter !== 'all');
     pad.innerHTML = '<div class="padIcon">📕</div>' +
-      '<div class="padTitle">' + (mistakes.length ? 'Nothing here' : 'No mistakes yet') + '</div>' +
-      '<div class="padSub">' + (mistakes.length
+      '<div class="padTitle">' + (held ? 'Nothing here' : 'No mistakes yet') + '</div>' +
+      '<div class="padSub">' + (held
         ? (narrowed ? 'Nothing matches what you are looking for. Clear the filters to see the whole book.' : 'Try another filter.')
         : 'Mark a worksheet and anything you did not get right lands here, with a picture of the question.') +
       '</div>';
@@ -27942,6 +28529,13 @@ function renderMistList() {
   /* SECTIONS, cut out of the very list the buttons above read. A single
      subject and a single topic draw no heading at all — a heading over
      the whole book says nothing and costs a screenful on a phone. */
+  if (mistUnread) {
+    var stale = document.createElement('p');
+    stale.className = 'mistStale';
+    stale.setAttribute('role', 'status');
+    stale.textContent = 'Your mistake book could not be read again just now, so this is how it was a moment ago. It will be tried again by itself.';
+    next.appendChild(stale);
+  }
   var groups = mistGroups(show, mistSort);
   var manySubjects = groups.length > 1;
   /* A long book is drawn a stretch at a time: every heading still counts all
@@ -28079,6 +28673,7 @@ function renderMistTools(show) {
 
   var sel = document.createElement('button');
   sel.className = 'btn btnGhost';
+  sel.id = 'mistPickAll';        // its words change under the keyboard's focus
   sel.textContent = n ? 'Clear the ' + n + ' picked' : 'Pick every one';
   sel.addEventListener('click', function () { pracSelectAll(!n); });
   bar.appendChild(sel);
@@ -28287,7 +28882,7 @@ function mistakeCard(m) {
   if (shotSwitch) side.appendChild(shotSwitch);
   var meta = document.createElement('div');
   meta.className = 'mistMeta';
-  [[m.number ? 'Q' + m.number : '', 'chip'],
+  [[markQNo(m.number), 'chip'],
    [m.docName || '', 'chip'],
    [m.level ? levelLabel(m.level) : '', 'chip chipLevel'],
    [m.subject ? subjectLabel(m.subject) : '', 'chip'],
@@ -28733,7 +29328,7 @@ function mistCompare(a, b) {
 function mistakesShown() {
   var terms = mistSearchTerms();
   mistakes.forEach(function (m, i) { if (m._i == null) m._i = i; });
-  return mistakes.filter(function (m) { return mistMatches(m, terms); }).sort(mistCompare);
+  return myMistakes().filter(function (m) { return mistMatches(m, terms); }).sort(mistCompare);
 }
 
 /* The sections, cut out of that SAME ordered list. PURE, and it neither
@@ -28784,7 +29379,7 @@ function mistGroups(list, how) {
    make every other topic vanish out of the list it was chosen from. */
 function mistFacet(upTo, keyOf, labelOf) {
   var terms = mistSearchTerms(), seen = {}, out = [];
-  mistakes.forEach(function (m) {
+  myMistakes().forEach(function (m) {
     if (!mistMatches(m, terms, upTo)) return;
     var k = keyOf(m);
     if (!seen[k]) { seen[k] = { key: k, label: labelOf(m), n: 0 }; out.push(seen[k]); }
@@ -28800,7 +29395,7 @@ function mistLevelFacet() {
    picker whose "Today" came and went would read as broken. */
 function mistDateFacet() {
   var terms = mistSearchTerms();
-  var pool = mistakes.filter(function (m) { return mistMatches(m, terms, 'date'); });
+  var pool = myMistakes().filter(function (m) { return mistMatches(m, terms, 'date'); });
   return MIST_DATES.map(function (d) {
     var counted = d[0] !== 'all' && d[0] !== 'range';
     return { key: d[0], label: d[1] + (d[0] === 'range' ? '…' : ''), n: counted ? pool.filter(function (m) { return mistDateHit(m, d[0]); }).length : null };
@@ -28893,7 +29488,7 @@ function gapRowsOf(list) {
 function gapTop(subject, limit) {
   if (typeof ConceptTags === 'undefined' || !ConceptTags.fromMistakes) return [];
   try {
-    return ConceptTags.fromMistakes(gapRowsOf(mistakes), { subject: subject || '', limit: limit || GAP_STRIP_MAX });
+    return ConceptTags.fromMistakes(gapRowsOf(myMistakes()), { subject: subject || '', limit: limit || GAP_STRIP_MAX });
   } catch (e) { return []; }
 }
 function gapStripNode() {
@@ -29199,7 +29794,7 @@ function qpClose() {
    longer has falls back to all of them, and an account with ONE subject
    in the book never sees a choice at all. */
 function qpSubjectNow() {
-  var c = qpCounts(mistakes, 'all');
+  var c = qpCounts(myMistakes(), 'all');
   if (!qp || qp.subject === 'all') return 'all';
   return c.subjects.some(function (s) { return s.key === qp.subject; }) ? qp.subject : 'all';
 }
@@ -29219,7 +29814,8 @@ function qpChip(parent, label, on, onPick, disabled) {
   parent.appendChild(b);
   return b;
 }
-function qpRender() {
+function qpRender() { focusKept($('qpModal'), qpRenderNow); }
+function qpRenderNow() {
   var body = $('qpBody'), foot = $('qpFoot');
   if (!body || !foot) return;
   body.innerHTML = '';
@@ -29234,7 +29830,20 @@ function qpRender() {
     return;
   }
 
-  var all = qpCounts(mistakes, 'all');
+  var all = qpCounts(myMistakes(), 'all');
+  if (!all.total && !mistakesKnown()) {
+    var lost = document.createElement('p');
+    lost.className = 'qpLead';
+    lost.textContent = 'Your mistake book could not be opened just now. Nothing is lost. Check the internet connection, then try again.';
+    body.appendChild(lost);
+    var retry = document.createElement('button');
+    retry.className = 'btn btnPrimary';
+    retry.type = 'button';
+    retry.textContent = 'Try again';
+    retry.addEventListener('click', function () { qpOpen(true); });
+    foot.appendChild(retry);
+    return;
+  }
   if (!all.total) {
     var empty = document.createElement('div');
     empty.className = 'qpEmpty';
@@ -29257,7 +29866,7 @@ function qpRender() {
   }
 
   var subject = qpSubjectNow();
-  var c = qpCounts(mistakes, subject);
+  var c = qpCounts(myMistakes(), subject);
 
   var lead = document.createElement('p');
   lead.className = 'qpLead';
@@ -29373,10 +29982,10 @@ function qpGo(again) {
   else {
     if (!qp) return;
     subject = qpSubjectNow();
-    n = qpWant(qpCounts(mistakes, subject).total);
+    n = qpWant(qpCounts(myMistakes(), subject).total);
   }
   if (!n) { toast('Pick how many questions first.'); return; }
-  var picked = qpPick(mistakes, n, { subject: subject, seen: qpSeen() });
+  var picked = qpPick(myMistakes(), n, { subject: subject, seen: qpSeen() });
   if (!picked.ids.length) { toast('There is nothing in your mistake book to practise yet.'); return; }
   if (!again) {
     if (qp && qp.own !== '') qpPrefSave(n, subject); else qpPrefSave(qp ? qp.n : n, subject);
@@ -29918,7 +30527,7 @@ function pracRender(finished) {
 
   var meta = document.createElement('div');
   meta.className = 'mistMeta';
-  [[m.number ? 'Q' + m.number : '', 'chip'], [m.docName || '', 'chip'],
+  [[markQNo(m.number), 'chip'], [m.docName || '', 'chip'],
    [m.level ? levelLabel(m.level) : '', 'chip chipLevel'],
    [m.subject ? subjectLabel(m.subject) : '', 'chip'], [pracWorth(m), 'chip']].forEach(function (r) {
     if (!r[0]) return;
@@ -34689,6 +35298,7 @@ async function readWorksheets(seq) {
         });
       });
     }
+    ownSheets = out.map(function (w) { return { id: w.id, level: w.level || '', subject: w.subject || '' }; });   // 👧👦 whose mistake is whose
     worksheets = out.filter(canSeeWorksheet);
     worksheetsLoaded = true;
     listOffline = false;
@@ -35908,7 +36518,7 @@ function freshButtonsShow() {
    `many`   — true when the account carries more than one student;
    `uid`    — the signed-in uid, checked on every paper as a belt.
    Returns { sheets, book, left } where `left` counts the papers kept back. */
-function freshPick(sheets, book, st, subs, many, uid) {
+function freshPick(sheets, book, st, subs, many, uid, names) {
   sheets = Array.isArray(sheets) ? sheets : [];
   book = Array.isArray(book) ? book : [];
   subs = Array.isArray(subs) ? subs : [];
@@ -35933,11 +36543,7 @@ function freshPick(sheets, book, st, subs, many, uid) {
     mistakesMine = book.filter(function (m) { return m && m.id; });
   } else {
     mistakesMine = book.filter(function (m) {
-      if (!m || !m.id) return false;
-      if (m.docId && ids[m.docId]) return true;
-      if (m.docId && ownIds[m.docId]) return false;       // a sibling's paper, still on the shelf
-      if (!m.level || m.level !== st.level) return false;  // paper gone: the level is all that is left
-      return !m.subject || subs.indexOf(m.subject) !== -1;
+      return !!m && !!m.id && mistakeIsFor(m, st, subs, ids, ownIds, names);   // the book's own rule, so what is shown is what goes
     });
   }
   return { sheets: mine, book: mistakesMine, left: own.length - mine.length };
@@ -36047,7 +36653,15 @@ function freshClearDeviceCaches(whole, sheetIds) {
       if (!k) continue;
       if (whole && (k.indexOf('lp1:') === 0 || k.indexOf('lp2:') === 0)) drop.push(k);
     }
-    (sheetIds || []).forEach(function (id) { drop = drop.concat(localBackupSlots(id)); });
+    (sheetIds || []).forEach(function (id) {
+      drop = drop.concat(localBackupSlots(id));
+      // 📕 …and nothing off a cleared paper is still on its way to the book.
+      if (currentUser) mistOwedList(currentUser.uid).forEach(function (s) {
+        if (s.docId !== id) return;
+        delete _mistOwed[mistOweId(s)];
+        drop.push(MIST_OWED_KEY + currentUser.uid + '.' + mistOweId(s));
+      });
+    });
     drop.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
   } catch (e) { /* a private window: nothing was cached */ }
 }
@@ -36085,7 +36699,7 @@ async function freshOpen() {
     var book = await freshReadBook(uid);
     var st = activeStudent();
     var many = myStudents.length > 1;
-    var pick = freshPick(sheets, book, st, st ? studentSubjectList(st) : [], many, uid);
+    var pick = freshPick(sheets, book, st, st ? studentSubjectList(st) : [], many, uid, myStudents.map(function (x) { return x.name; }));
     plan = { uid: uid, sheets: pick.sheets, book: pick.book, left: pick.left, many: many,
              whole: !many || !st || !st.level, name: st && st.name ? st.name : '', at: Date.now() };
   } catch (e) {
@@ -43650,6 +44264,9 @@ if (auth) auth.onAuthStateChanged(async function (user) {
   stopTeachingNotes();
   aiEngineStopShared();
   worksheets = [];
+  mistReadFor = '';
+  _mirrorWaits = false;
+  ownSheets = null;
   mistakes = [];
   mistUnread = false;
   mcReset();
@@ -43684,7 +44301,7 @@ if (auth) auth.onAuthStateChanged(async function (user) {
     });
     /* 🖼 …and the pictures of anything filed before the links were kept.
        Nothing waits on it and nothing fails because of it. */
-    loadMistakes().then(function () { mistakeMirrorCatchUp(); mcSweep(); }, function () {});
+    loadMistakes().then(function () { mistakeMirrorCatchUp(); mcSweep(); mistOwedRun(); }, function () {});
     usageStart(user);
     usageNote('signin');
     try { paperListSoon(); } catch (e) { /* the paste road works without it */ }
@@ -44344,7 +44961,15 @@ function switchStudent() {
   var next = (_activeIdx + 1) % myStudents.length;
   setActiveIdx(next);
   renderAuth();
-  loadWorksheets();
+  /* The book, its tracker and its counts are this child's from here on, and
+     nothing the other one had ticked or filtered comes along. */
+  pracSel = {};
+  mistAnyWhen();
+  mistSubject = 'all'; mistTopic = 'all'; mistLo = 'all'; mistGap = 'all'; mistQuery = '';
+  lotSubject = '';
+  worksheets = worksheets.filter(canSeeWorksheet);
+  renderMistakes();
+  Promise.resolve(loadWorksheets()).then(function () { if (view === 'mistake') renderMistakes(); }, function () {});
   var st = activeStudent();
   if (st) toast('Now showing ' + st.name + '’s ' + levelLabel(st.level) + ' ' +
                 subjectLabel(studentSubject(st)) + ' worksheets.', 4000);
