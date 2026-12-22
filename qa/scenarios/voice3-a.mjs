@@ -1,7 +1,9 @@
 /* Round 3, the live voice tutor: what the tutor knows about what it put on the screen. */
-import { begin, go, status, said, saidBy, words, ask, reply, quiet, fresh, idle, noErrors } from '../live-help.mjs';
+import { begin, ask as askOnly, reply, noErrors } from '../live-help.mjs';
 import { LINE } from '../voice-help.mjs';
-export const WORK = '[[focus p1 | 1 | 3 equal groups contain 72 beads]] [[work p1 400,500 | 3 groups = 72 | 1 group = 72 ÷ 3 | 1 group = ?]] ';
+// As the service does it: the tutor's words are heard, and come back as its own transcript.
+async function ask(lab, page, text, during) { const out = await askOnly(lab, page, text, during); if (out) { await lab.voice.say(out); await lab.wait(250); } return out; }
+const WORK = '[[focus p1 | 1 | 3 equal groups contain 72 beads]] [[work p1 400,500 | 3 groups = 72 | 1 group = 72 ÷ 3 | 1 group = ?]] ';
 // everything the teaching AI was sent for the last spoken question
 const sent = (lab, from) => JSON.stringify(lab.ai.log.slice(from).filter(x => x.kind === 'responses' && !x.body.text?.format).at(-1)?.body.input || '').replace(/data:image[^"\\]+/g, '(picture)').replace(/\\+"/g, '"');
 const judge = lab => { const old = lab.ai.chat; lab.ai.chat = (b, e) => /typed ONE line of their own working/.test(String(b.messages[0].content)) ? '{"verdict":"right","note":"Good, that step works.","next":"What is 72 divided by 3?","done":false}' : old(b, e); };

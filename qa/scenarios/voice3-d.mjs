@@ -1,0 +1,20 @@
+/* Round 3: the help that is typed and tapped, in Safari's engine, as one story. */
+import { setup, tab, askHint, hintDone, tapPaper, clean, toastText } from '../help-lab.mjs';
+async function story(lab, engine, size) {
+  lab.engine = engine; const { page } = await setup(lab, { size, sheets: [{ guidance: 'method' }] }), old = lab.ai.chat; lab.ai.chat = (b, e) => /typed ONE line of their own working/.test(String(b.messages[0].content)) ? '{"verdict":"right","note":"Good, that step works.","next":"What is 72 divided by 3?","done":false}' : old(b, e);
+  const n = engine + ' ' + size; await askHint(lab, page); lab.ok(n + ': the hint lands', await hintDone(lab, page)); await lab.wait(600); await lab.shot(page, 'd-hint-' + n);
+  for (let i = 0; i < 2; i++) await page.evaluate(() => { const b = [...document.querySelectorAll('#pane-hints button')].find(x => /more help|next hint|show me more|^▸|more/i.test(x.textContent)); if (b) b.click(); }); await lab.wait(300);
+  const rungs = await page.evaluate(() => ({ shown: hints[0].shown, keys: hints[0].rungs.map(r => r.key), text: document.getElementById('pane-hints').innerText })); lab.ok(n + ': three rungs and no answer', rungs.keys.join() === 'nudge,concepts,method' && !/The answer rung/.test(rungs.text), rungs);
+  await page.evaluate(() => { if (!mthPad.open) mthOpenForHint(hints[0].id); }); await page.fill('#mthPad .mthLine', '72 '); await page.locator('#mthPad .mthKey', { hasText: '÷' }).click(); await page.keyboard.type(' 3'); lab.ok(n + ': the symbol goes in at the caret', await page.inputValue('#mthPad .mthLine') === '72 ÷ 3', await page.inputValue('#mthPad .mthLine')); await page.click('#mthPad .mthFoot .btnPrimary'); lab.ok(n + ': the step is judged', await lab.until(page, () => mthPad.steps.length === 1 && !mthPad.busy, null, 9000)); await lab.shot(page, 'd-step-' + n);
+  await page.click('#mthPad .mthClose'); await tab(page, 'chat'); await page.fill('#chatInput', 'What is the answer to question 1?'); await page.press('#chatInput', 'Enter'); await lab.until(page, () => chat.length === 2 && !chat[1].pending, null, 12000); await lab.shot(page, 'd-ask-' + n); const s = String(lab.ai.log.filter(x => x.kind === 'chat').at(-1).body.messages[0].content); lab.ok(n + ': Ask is told the help level', /STOPS AT "HOW TO DO IT"/.test(s));
+  await tab(page, 'live'); await page.click('#liveStartBtn').catch(() => {}); await lab.wait(1500); lab.note(n + ' live: ' + await page.evaluate(() => document.getElementById('liveStatus').textContent)); await lab.shot(page, 'd-live-' + n); clean(lab, page); await page.context().close();
+}
+export const safariIpad = lab => story(lab, 'webkit', 'ipad');
+export const safariPhone = lab => story(lab, 'webkit', 'phone');
+safariIpad.limit = safariPhone.limit = 120000;
+/* Two answers spoken onto the page, near its edges, with the page moving under them. */
+export async function spokenAnswers(lab) {
+  const { page } = await setup(lab, { size: 'ipad' }); const long = 'First I find how many beads there are altogether and then I share them equally among the three groups so each group has the same number of beads.'; const gem = lab.ai.gemini; lab.ai.gemini = q => /transcri/i.test(q.text) && !q.json ? long : gem(q);
+  for (const [x, y] of [[540, 200], [100, 820], [300, 330]]) { const n = await page.evaluate(() => annotations.length); const { tool } = await import('../view2-kit.mjs'); await tool(page, '#speakToolBtn'); await tapPaper(lab, page, 1, x, y); await lab.until(page, () => voice.on, null, 6000); await lab.wait(700); await page.click('#voiceStopBtn'); await page.evaluate(() => { document.getElementById('viewerArea').scrollTop += 200; }); lab.ok('written at ' + [x, y], await lab.until(page, k => annotations.length > k, n, 9000)); }
+  const off = await page.evaluate(() => annotations.filter(a => a.x < 0 || a.y < 0 || a.x + a.w > pages[0].baseW + 1 || a.y + a.h > pages[0].baseH + 1).map(a => [a.x, a.y, a.w, a.h])); lab.ok('every spoken answer is whole on the paper', !off.length, off); await lab.shot(page, 'd-spoken'); clean(lab, page);
+}
