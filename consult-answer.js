@@ -93,8 +93,12 @@
   var URL_PREFIX = 'https://firebasestorage.googleapis.com/';
   // 📚 The archive. A call rings by Study Buddy's own rule (WAIT_FRESH_MS /
   // SEEN_FRESH_MS there); a Join opens Study Buddy's room by its own link.
-  var CALL_FRESH_MS = 30 * 60 * 1000;
+  var CALL_FRESH_MS = 2 * 60 * 60 * 1000;
   var CALL_SEEN_MS = 2 * 60 * 1000;
+  // An open call, or a "Not now", that nobody's device has beaten for this long
+  // is over, whatever the document still says.
+  var CALL_QUIET_MS = 15 * 60 * 1000;
+  var LOG_TICK_MS = 30 * 1000;
   var LOG_MAX = 300;
   var JOIN_BASE = 'https://polymathlc.github.io/tutor/';
   var LOG_LABELS = {
@@ -336,23 +340,34 @@
      shelf of every answer they have been sent. Both read documents that
      are already there; nothing here invents a status. */
   // A call is "ringing" by exactly the rule the pop-up uses (Study Buddy's
-  // consultFresh): asked within half an hour and the student's panel still
-  // beating within two minutes. A waiting consult older than that is a call
-  // nobody took.
-  function callRinging(d, t) {
-    if (!d || d.status !== 'waiting') return false;
+  // consultFresh): the student's panel still beating within two minutes, for up
+  // to two hours, how long they have waited being read off ONE clock (theirs
+  // when `seen` is their own number, the server's when it is the server's).
+  // `heardAt` is when THIS screen last saw the beat change, on its own clock:
+  // two devices' clocks are compared only while that is not known. A waiting
+  // consult that is not ringing is a call nobody took.
+  function callRinging(d, t, heardAt) {
+    if (!d || d.status !== 'waiting' || !stampMs(d.at)) return false;
     var nowMs = typeof t === 'number' ? t : Date.now();
-    var at = Math.min(stampMs(d.at), nowMs);
-    if (!at) return false;
-    var seen = Math.min(stampMs(d.seen) || at, nowMs);
-    return nowMs - at < CALL_FRESH_MS && nowMs - seen < CALL_SEEN_MS;
+    var beat = stampMs(d.seen), from = typeof d.seen === 'number' ? stampMs(d.at) : stampMs(d.createdAt);
+    if (beat && from && beat - from >= CALL_FRESH_MS) return false;
+    var seen = heardAt || Math.min(beat || stampMs(d.at), nowMs);
+    return nowMs - seen < CALL_SEEN_MS;
+  }
+  // Both devices crashed in a call, or the tab was closed after "Not now": the
+  // document stays `live` or `later` for ever, and stood under To do for ever.
+  function callQuiet(d, t, heardAt) {
+    var nowMs = typeof t === 'number' ? t : Date.now();
+    var beat = Math.max(stampMs(d.seen), stampMs(d.tseen));
+    if (!beat) return false;
+    return nowMs - Math.max(heardAt || 0, Math.min(beat, nowMs)) >= CALL_QUIET_MS;
   }
   // ONE word for where a consult stands, read off the document alone.
-  function logState(d, t) {
+  function logState(d, t, heardAt) {
     var s = d && d.status;
-    if (s === 'waiting') return callRinging(d, t) ? 'ringing' : 'missed';
-    if (s === 'live') return 'live';
-    if (s === 'later') return 'later';
+    if (s === 'waiting') return callRinging(d, t, heardAt) ? 'ringing' : 'missed';
+    if (s === 'live') return callQuiet(d, t, heardAt) ? 'talked' : 'live';
+    if (s === 'later') return callQuiet(d, t, heardAt) ? 'missed' : 'later';
     if (s === 'question') return 'question';
     if (s === 'answered') return d.replySeen ? 'watched' : 'answered';
     if (s === 'ended') return d.joinedAt ? 'talked' : 'missed';
@@ -375,10 +390,10 @@
     return typeof app === 'string' && Object.prototype.hasOwnProperty.call(APP_WORDS, app) ? app : '';
   }
   function appWord(app) { var k = appKey(app); return k ? APP_WORDS[k] : ''; }
-  function logRow(id, d, t) {
+  function logRow(id, d, t, heardAt) {
     if (!consultIdOk(id) || !d || typeof d !== 'object') return null;
     var q = cleanQuestion(d.question);
-    var state = logState(d, t);
+    var state = logState(d, t, heardAt);
     var reply = (state === 'answered' || state === 'watched') ? cleanReply(d.reply) : null;
     return {
       id: id,
@@ -537,7 +552,7 @@
     stageSize: stageSize, pipRect: pipRect, fmtClock: fmtClock, questionFresh: questionFresh,
     questionWords: questionWords, questionAgo: questionAgo, cleanPenStroke: cleanPenStroke,
     laterSaid: laterSaid,
-    CALL_FRESH_MS: CALL_FRESH_MS, CALL_SEEN_MS: CALL_SEEN_MS, LOG_MAX: LOG_MAX, LOG_FILTERS: LOG_FILTERS,
+    CALL_FRESH_MS: CALL_FRESH_MS, CALL_SEEN_MS: CALL_SEEN_MS, CALL_QUIET_MS: CALL_QUIET_MS, LOG_MAX: LOG_MAX, LOG_FILTERS: LOG_FILTERS,
     callRinging: callRinging, logState: logState, logLabel: logLabel, logRow: logRow, logFilter: logFilter,
     logCounts: logCounts, logSort: logSort, libraryRows: libraryRows, whenText: whenText, consultLink: consultLink,
     DELETE_SUBS: DELETE_SUBS, deletePlan: deletePlan, deleteAsk: deleteAsk,
@@ -763,6 +778,12 @@
     var img = frame && frame.exists ? (frame.data() || {}).img : '';
     s.img = await loadImage(typeof img === 'string' && img.indexOf('data:image/') === 0 ? img : '');
     if (A !== s) return false;
+    // A video solution still being recorded on this screen is stopped and saved
+    // first: the microphone is one, and this answer is for one student.
+    if (!hostEnv() && typeof global.lessonInterrupt === 'function') {
+      await global.lessonInterrupt('The recording was stopped and saved, so this answer is not in it.');
+      if (A !== s) return false;
+    }
     build(s);
     return true;
   }
@@ -797,6 +818,11 @@
     head.appendChild(who);
     head.appendChild(btn('✕', 'caClose', function () { close(); }, 'Close'));
     card.appendChild(head);
+    // This window covers the cards that ring. A page that has them (consult.js)
+    // says here who is asking; anywhere else the row stays hidden.
+    var asking = el('div', 'consultAsking');
+    asking.hidden = true;
+    card.appendChild(asking);
 
     var body = el('div', 'caBody');
     card.appendChild(body);
@@ -895,6 +921,7 @@
     paint(s);
     loop(s);
     try { if (typeof root.focus === 'function') root.focus(); } catch (e) {}
+    try { global.document.dispatchEvent(new global.Event('consult-answer-open')); } catch (e) {}
   }
 
   function syncPens(s) {
@@ -1231,7 +1258,7 @@
       if (prevPath && prevPath !== up.path) { try { await store().ref(prevPath).delete(); } catch (e) {} }
       s.sent = true;
       usage('consultAnswer', cleanText(s.data && s.data.worksheetName, 80));
-      toast('📨 Sent — ' + (cleanText(s.data && s.data.studentName, NAME_MAX) || 'the student') + ' will see it under 🙋 Consults, in whichever app they open.', 5000);
+      toast('📨 Sent — ' + (cleanText(s.data && s.data.studentName, NAME_MAX) || 'the student') + ' is told in whichever app they open, and it stays in their list of answers.', 5000);
       // Only THIS window: the teacher may have closed it while the answer was
       // uploading and opened the next question, which must stay open.
       if (A === s) close();
@@ -1405,11 +1432,11 @@
   function openLog(opts) {
     if (!teacherHere()) { toast('Only the teacher can see the consults.'); return false; }
     var o = opts || {};
-    if (L) { try { L.win.root.focus(); } catch (e) {} if (typeof o.join === 'function') L.join = o.join; return true; }
+    if (L) { try { L.win.root.focus(); } catch (e) {} if (typeof o.join === 'function') L.join = o.join; if (typeof o.heard === 'function') L.heardBy = o.heard; return true; }
     var d = db();
     if (!d) { toast('Not connected yet — try again in a moment.'); return false; }
     var s = { win: null, unsub: null, docs: [], filter: 'todo', search: '', join: typeof o.join === 'function' ? o.join : null, loaded: false, failed: false, els: {},
-      asking: '', deleting: {} };
+      asking: '', deleting: {}, beats: {}, heardBy: typeof o.heard === 'function' ? o.heard : null, tick: 0 };
     L = s;
     s.win = archiveWin('caLogTeacher', '🙋 Consults — every call and question', closeLog);
     var bar = el('div', 'caLogBar');
@@ -1430,6 +1457,7 @@
       s.unsub = d.collection(COLLECTION).orderBy('at', 'desc').limit(LOG_MAX).onSnapshot(function (qs) {
         if (L !== s) return;
         s.docs = (qs.docs || []).map(function (doc) { return { id: doc.id, data: doc.data() || {} }; });
+        logHear(s, !(qs.metadata && qs.metadata.fromCache));
         s.loaded = true; s.failed = false;
         renderLog(s);
       }, function (err) {
@@ -1439,11 +1467,26 @@
         renderLog(s);
       });
     } catch (e) { s.failed = true; renderLog(s); }
+    // A call that stops beating sends nothing: it is looked at again by itself.
+    s.tick = setInterval(function () { if (L === s && s.loaded && !s.asking) renderLog(s); }, LOG_TICK_MS);
     return true;
+  }
+  // When this screen last saw each call's beat change (the page's own pop-ups
+  // may have been listening for longer: `heardBy`).
+  function logHear(s, whole) {
+    var t = Date.now(), first = !s.heardAll;      // the list as it stood, not news
+    if (whole) s.heardAll = true;
+    s.docs.forEach(function (x) {
+      var beat = Math.max(stampMs(x.data.seen), stampMs(x.data.tseen)), was = s.beats[x.id];
+      if (!was || was.beat !== beat) s.beats[x.id] = { beat: beat, at: was || !first ? t : 0 };
+    });
   }
   function logRows(s) {
     var t = Date.now();
-    return logSort(s.docs.map(function (x) { return logRow(x.id, x.data, t); }).filter(Boolean));
+    return logSort(s.docs.map(function (x) {
+      var by = s.heardBy ? s.heardBy(x.id) || 0 : 0, own = s.beats[x.id] ? s.beats[x.id].at : 0;
+      return logRow(x.id, x.data, t, Math.max(by, own));
+    }).filter(Boolean));
   }
   function renderLog(s) {
     if (!s || L !== s) return;
@@ -1545,6 +1588,7 @@
     L = null;
     if (!s) return;
     if (s.unsub) { try { s.unsub(); } catch (e) {} }
+    clearInterval(s.tick);
     if (s.win && s.win.root.parentNode) s.win.root.parentNode.removeChild(s.win.root);
     closePlayer();
   }
