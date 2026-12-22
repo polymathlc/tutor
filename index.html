@@ -12,15 +12,15 @@
 <link rel="stylesheet" href="consult.css?v=1.65.0">
 <link rel="stylesheet" href="office-pass.css?v=1.96.0">
 <link rel="stylesheet" href="consult-answer.css?v=1.69.0">
-<link rel="stylesheet" href="lo-marks.css?v=1.106.0">
-<link rel="stylesheet" href="lo-practice.css?v=1.106.0">
-<link rel="stylesheet" href="cer-mcq.css?v=1.106.0">
-<link rel="stylesheet" href="model-studio.css?v=1.106.0">
-<link rel="stylesheet" href="lo-tracker.css?v=1.106.0">
-<link rel="stylesheet" href="practice-draw.css?v=1.106.0">
-<link rel="stylesheet" href="practice-size.css?v=1.106.0">
-<link rel="stylesheet" href="lesson-summary.css?v=1.106.0">
-<link rel="stylesheet" href="whiteboard.css?v=1.106.0">
+<link rel="stylesheet" href="lo-marks.css?v=1.106.1">
+<link rel="stylesheet" href="lo-practice.css?v=1.106.1">
+<link rel="stylesheet" href="cer-mcq.css?v=1.106.1">
+<link rel="stylesheet" href="model-studio.css?v=1.106.1">
+<link rel="stylesheet" href="lo-tracker.css?v=1.106.1">
+<link rel="stylesheet" href="practice-draw.css?v=1.106.1">
+<link rel="stylesheet" href="practice-size.css?v=1.106.1">
+<link rel="stylesheet" href="lesson-summary.css?v=1.106.1">
+<link rel="stylesheet" href="whiteboard.css?v=1.106.1">
 <!-- 📲 Installable app (Polymath install kit v2.0.0): manifest + icons make "Install" / "Add to Home Screen"
      work on PC, Android and iPhone/iPad. pwa-install.js registers sw.js and drives every [data-pwa-install] control.
      The tab and home-screen icons are local files in assets/app-icons/ (since v1.71.0), not the Dropbox
@@ -2763,7 +2763,7 @@
 <link rel="stylesheet" href="adventure.css?v=1.54.0">
 <link rel="stylesheet" href="adventure-shell.css?v=1.54.0">
 <!-- The quiet look (v1.106.0). Always the LAST stylesheet: the owner's preview puts its own in just before it. -->
-<link rel="stylesheet" id="premiumStyle" href="premium.css?v=1.106.0">
+<link rel="stylesheet" id="premiumStyle" href="premium.css?v=1.106.1">
 </head>
 <body class="adventure-enabled">
 
@@ -3994,18 +3994,18 @@
 <script src="centre-admin.js?v=1.58.0"></script>
 <script src="office-pass.js?v=1.96.0"></script>
 <script src="functions/learner-guidance.js?v=1.59.0"></script>
-<script src="concept-tags.js?v=1.106.0"></script>
-<script src="teacher-voice.js?v=1.106.0"></script>
-<script src="lo-marks.js?v=1.106.0"></script>
-<script src="lo-practice.js?v=1.106.0"></script>
-<script src="cer-mcq.js?v=1.106.0"></script>
-<script src="model-studio.js?v=1.106.0"></script>
-<script src="lo-tracker.js?v=1.106.0"></script>
-<script src="question-band.js?v=1.106.0"></script>
-<script src="practice-draw.js?v=1.106.0"></script>
-<script src="practice-size.js?v=1.106.0"></script>
-<script src="lesson-summary.js?v=1.106.0"></script>
-<script src="whiteboard.js?v=1.106.0"></script>
+<script src="concept-tags.js?v=1.106.1"></script>
+<script src="teacher-voice.js?v=1.106.1"></script>
+<script src="lo-marks.js?v=1.106.1"></script>
+<script src="lo-practice.js?v=1.106.1"></script>
+<script src="cer-mcq.js?v=1.106.1"></script>
+<script src="model-studio.js?v=1.106.1"></script>
+<script src="lo-tracker.js?v=1.106.1"></script>
+<script src="question-band.js?v=1.106.1"></script>
+<script src="practice-draw.js?v=1.106.1"></script>
+<script src="practice-size.js?v=1.106.1"></script>
+<script src="lesson-summary.js?v=1.106.1"></script>
+<script src="whiteboard.js?v=1.106.1"></script>
 <script>
 'use strict';
 
@@ -4102,7 +4102,7 @@ function tutorMethodRule() {
 }
 /* ================= End AI request deadlines ================= */
 
-var APP_VERSION = 'v1.106.0';
+var APP_VERSION = 'v1.106.1';
 // A missing or unavailable release keeps the current version. The preview
 // and the eventual public version use precisely the same controls and code.
 let studyMounted = false;
@@ -4110,7 +4110,7 @@ const studyUpdated = () => studyMounted && interfaceRelease.enabled();
 function studyResource(file, css) {
   return new Promise((resolve, reject) => {
     const el = document.createElement(css ? 'link' : 'script');
-    const src = file + '?v=1.106.0';
+    const src = file + '?v=1.106.1';
     if (css) { el.rel = 'stylesheet'; el.media = 'not all'; el.href = src; }
     else el.src = src;
     const fail = () => { clearTimeout(timer); el.remove(); reject(Error('Study interface unavailable.')); };
@@ -41680,12 +41680,12 @@ async function askGeminiDirect(prompt, { maxOutputTokens = 512, temperature = 0.
 
 <script src="tutor-focus.js?v=1.57.0"></script>
 <script src="functions/fast-tutor-intents.js?v=1.57.0"></script>
-<script src="fast-tutor.js?v=1.106.0"></script>
+<script src="fast-tutor.js?v=1.106.1"></script>
 <script src="consult-answer.js?v=1.69.0"></script>
 <script src="consult.js?v=1.65.0"></script>
 <script src="adventure-ui.js?v=1.54.0"></script>
 <script src="adventure.js?v=1.54.0"></script>
-<script src="premium.js?v=1.106.0"></script>
+<script src="premium.js?v=1.106.1"></script>
 <!-- 📲 The Polymath install kit (v2.0.0): byte for byte the file every Polymath app carries. Its ?v= is
      the KIT's version, not APP_VERSION, so a kit update reaches phones at once. Classic + defer, never a module. -->
 <script defer src="pwa-install.js?v=2.0.0" data-app-name="Polymath Study Buddy" data-app-key="tutor" data-app-icon="assets/app-icons/icon-192.png" data-accent="#5E35B1" data-sw="sw.js" data-floating="auto"></script>

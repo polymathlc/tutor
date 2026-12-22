@@ -185,6 +185,14 @@ body.adventure-enabled #signedOutCard .btnPrimary:hover { background: var(--ui-a
 .adventureSpark, .adv-spark, .adv-hero-orbit { display: none; }
 .adventureLandingArt img, .adv-hero-character { animation: none; }
 
+/* The class PIN, in line with the words above it. The page is always light,
+   so the box is too, whatever theme the device is set to. */
+.opBox { margin: 0; background: var(--ui-canvas); border-color: var(--ui-line); }
+.opHead { font-weight: 600; color: var(--ui-ink); }
+.opSub, .opStatus { color: var(--ui-ink-2); }
+.opStatus.bad { color: var(--ui-bad); }
+.opPin { background: var(--ui-surface); color: var(--ui-ink); border-color: var(--ui-line-strong); border-radius: 10px; }
+
 /* ---------- The learning adventure, calmed down ---------- */
 .adv-root, .adv-modal-backdrop, .adv-celebration {
   --adv-ink: var(--ui-ink); --adv-muted: var(--ui-ink-3); --adv-teal: var(--ui-accent);
