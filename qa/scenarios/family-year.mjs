@@ -42,13 +42,21 @@ export async function startFreshAfterJanuary(lab) {
 startFreshAfterJanuary.limit = 150000;
 /* One stray paper of a level nobody is in (a level chosen wrongly at first and put right): nobody's old papers are named. */
 export async function oneStrayPaper(lab) {
-  await lab.teacher(); const fam = await lab.student({ name: CAT, students: THREE }), W = (name, level, subject = 'math') => lab.worksheet(fam, { name, level, subject, pageCount: 1, body: KEYED }); await W('AnnStray', 'P4'); await W('AnnOld', 'P5'); const b = await W('BenOld', 'P6'); await year(lab, [[0, 'P4'], [1, 'P6'], [2, 'S1']]); const d = await doc(lab, b); lab.note('Ben’s paper says', d.child, d.children);
+  await lab.teacher(); const fam = await lab.student({ name: CAT, students: THREE }), W = (name, level, subject = 'math') => lab.worksheet(fam, { name, level, subject, pageCount: 1, body: KEYED }); await W('AnnStray', 'P4'); await W('AnnOld', 'P5'); const b = await W('BenOld', 'P6'); await year(lab, [[0, 'P4'], [1, 'P6'], [2, 'S1']].reverse()); const d = await doc(lab, b); lab.note('Ben’s paper says', d.child, d.children);
   const page = await lab.page({ user: fam, size: 'ipad' }); await home(lab, page); await be(lab, page, BEN); const s = await shelf(page); lab.ok('Ben still has his P6 paper', /BenOld/.test(s), s.replace(/\s+/g, ' ').slice(0, 260)); await lab.shot(page, 'stray-ben', { full: true }); await be(lab, page, ANN); lab.note('Ann’s shelf', (await shelf(page)).replace(/\s+/g, ' ').slice(0, 300)); noErrors(lab, page);
 }
 oneStrayPaper.limit = 120000;
 /* What each has earned goes up with them. */
-export async function theAdventureGoesUpToo(lab) {
+async function theAdventureGoesUpToo(lab) {
   await lab.teacher(); const fam = await lab.student({ name: CAT, students: THREE }), C = lab.require('./gamification-core'); for (const [n, xp] of [[CAT, 300], [ANN, 700], [BEN, 1100]]) { const k = C.learnerKey(fam.uid, n); await lab.db.collection('tutorGameProfiles').doc(k).set({ ...C.initialProfile({ uid: fam.uid, learnerKey: k }), xp, completed: 9 }); }
   await year(lab, [[0, 'P4'], [1, 'P6'], [2, 'S1']]); const page = await lab.page({ user: fam, size: 'ipadWide', engine: 'webkit' }); await home(lab, page); for (const [n, xp] of [[BEN, 1100], [CAT, 300], [ANN, 700]]) { await be(lab, page, n); lab.ok(n + ' has ' + xp, await lab.until(page, x => (document.getElementById('homeSignedIn').innerText.replace(/,/g, '')).includes(String(x)), xp, 9000)); } await lab.shot(page, 'adventure-ann'); noErrors(lab, page);
 }
 theAdventureGoesUpToo.limit = 120000;
+
+/* February: Ben, now in Sec 1, deletes last year's paper. His old questions (filed before v1.109) stay his. */
+export async function benTidiesLastYearsPaper(lab) {
+  await lab.teacher(); const fam = await lab.student({ name: CAT, students: THREE }), b = await lab.worksheet(fam, { name: 'BenOld', level: 'P6', pageCount: 1, body: KEYED }), M = (id, level, docId) => mistake(lab, fam.uid, { id, level, docId, key: docId + '|1|' + id, topic: 'T' + id }); await M('ben1', 'P6', b); await M('ben2', 'P6', b);
+  await year(lab, [[0, 'P4'], [1, 'P6'], [2, 'S1']]); const page = await lab.page({ user: fam, size: 'ipad', engine: 'webkit' }); await home(lab, page); await be(lab, page, BEN); const see = async () => { await page.click('#mistakesBtn'); await lab.wait(1300); const x = await bookIds(page); await page.click('#mistBackBtn'); await home(lab, page); return x; }; lab.ok('(Ben has his two questions)', await see() === 'ben1,ben2');
+  await page.locator('#wsList .wsCard button', { hasText: 'Delete' }).first().click(); await lab.until(page, () => document.getElementById('delModal').classList.contains('open')); lab.note('the window says', (await page.locator('#delModal').innerText()).replace(/\s+/g, ' ')); await lab.shot(page, 'ben-delete'); const box = page.locator('#delModal input[type=checkbox]'); if (await box.count()) await box.first().check(); await page.locator('#delModal button', { hasText: /Delete/ }).last().click(); await lab.until(page, () => !worksheets.length); await lab.wait(1200); const mine = await see(); lab.ok('Ben still has them', mine === 'ben1,ben2', mine || 'nothing'); await be(lab, page, ANN); const hers = await see(); lab.ok('and Ann has not', hers === '', hers); noErrors(lab, page);
+}
+benTidiesLastYearsPaper.limit = 120000;

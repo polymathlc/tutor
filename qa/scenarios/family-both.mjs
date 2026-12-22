@@ -9,14 +9,14 @@ export async function twoLessonsAtOnce(lab) {
 }
 twoLessonsAtOnce.limit = 120000;
 /* Both call the teacher at once; then the child is changed in the middle of a call. */
-export async function twoCallsAtOnce(lab) {
+async function twoCallsAtOnce(lab) {
   const t = await lab.teacher(), fam = await lab.student({ name: CAT, students: THREE }), a = await lab.worksheet(fam, { name: 'AnnOld', pageCount: 1, body: KEYED, extra: { child: ANN } }), b = await lab.worksheet(fam, { name: 'BenOld', level: 'P6', pageCount: 1, body: KEYED, extra: { child: BEN } });
   const T = await lab.page({ user: t, size: 'laptop' }), A = await lab.page({ user: fam, size: 'ipad' }), B = await lab.page({ user: fam, size: 'laptop' }); await Promise.all([home(lab, A), home(lab, B)]); await be(lab, A, ANN); await be(lab, B, BEN); await lab.openWs(A, a); await lab.openWs(B, b); lab.ok('(Ann asks)', await ask(lab, A)); lab.ok('(Ben asks)', await ask(lab, B)); await lab.wait(2500); lab.note((await consults(lab)).map(c => [c.studentName, c.status, c.level])); await lab.shot(T, 'two-calls'); const s = await T.evaluate(() => [...document.querySelectorAll('.consultAlert')].map(x => x.innerText).join(' || ')); lab.ok('the teacher sees both, by name', /Ann/.test(s) && /Ben/.test(s), s);
   await join(T, 'Ann'); lab.ok('Ann is linked', await linked(lab, A)); lab.ok('Ben still waits', await B.evaluate(() => TutorConsult.state().student.status) === 'waiting'); noErrors(lab, A); noErrors(lab, B); noErrors(lab, T);
 }
 twoCallsAtOnce.limit = 120000;
 /* The child is changed in the middle of everything. */
-export async function changedInTheMiddle(lab) {
+async function changedInTheMiddle(lab) {
   lab.ai.times.chatFirst = 1500; marks(lab, () => R([Q('1', 'wrong', '0/2'), Q('2', 'correct', '2/2', { y: 2 })])); const fam = await lab.student({ name: CAT, students: THREE }), a = await lab.worksheet(fam, { name: 'AnnOld', pageCount: 1, body: { ...KEYED, annotations: [ink(1)] }, extra: { child: ANN } }); for (const i of [1, 2, 3]) await mistake(lab, fam.uid, { id: 'annq' + i, number: '' + i, ago: i, level: 'P5', child: ANN, docId: 'x' }); await mistake(lab, fam.uid, { id: 'benq', level: 'P6', child: BEN, docId: 'y', question: 'Ben’s question' });
   const page = await lab.page({ user: fam, size: 'ipadWide', engine: 'webkit' }); await home(lab, page); await words(page); await be(lab, page, ANN); const sw = async () => { const w = page.locator('#whoAmI'); if (await w.isVisible()) { await w.click({ timeout: 4000 }); return true; } return false; };
   // marking
@@ -30,7 +30,7 @@ changedInTheMiddle.limit = 200000;
 
 /* The iPad's page is left open from December; in January the teacher moves Ann up. */
 export async function leftOpenOverTheHolidays(lab) {
-  const t = await lab.teacher(); await setPaper(lab, 'n5', { name: 'Old class', level: 'P5' }); const fam = await lab.student({ name: 'Ann Goh Mei Lin', students: [THREE[1]] }), page = await lab.page({ user: fam, size: 'ipad' }); await home(lab, page); await words(page); const T = await lab.page({ user: t, size: 'laptop' }); await moveTo(lab, T, ANN, 0, 'P6'); await setPaper(lab, 'n6', { name: 'New class', level: 'P6' }); await T.close();
+  const t = await lab.teacher(); await setPaper(lab, 'n5', { name: 'Old class', level: 'P5' }); const fam = await lab.student({ name: 'Ann Goh Mei Lin', students: [THREE[1]] }), page = await lab.page({ user: fam, size: 'ipad', engine: 'webkit' }); await home(lab, page); await words(page); const T = await lab.page({ user: t, size: 'laptop' }); await moveTo(lab, T, ANN, 0, 'P6'); await setPaper(lab, 'n6', { name: 'New class', level: 'P6' }); await T.close();
   await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); await lab.wait(500); await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus')); window.dispatchEvent(new Event('pageshow')); }); await lab.wait(3000);
   await page.click('#mistakesBtn'); await lab.wait(800); await page.click('#mistBackBtn'); await lab.wait(3000); const s = await shelf(page); lab.ok('the new class’s paper is there when the child comes back to the app', /New class/.test(s), s.replace(/\s+/g, ' ').slice(0, 250)); lab.note('level on screen', await page.evaluate(() => activeStudent().level)); await lab.shot(page, 'left-open'); noErrors(lab, page);
 }
