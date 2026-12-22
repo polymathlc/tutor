@@ -33,13 +33,15 @@ jobs:
             ~/.cache/firebase/emulators
           key: qa-tools-2
       - name: Tools
-        timeout-minutes: 9
+        timeout-minutes: 13
         run: |
           # Now and then an install hangs for good: it is stopped and asked again.
-          again() { for i in 1 2 3; do timeout 150 bash -c "$1" && return 0; echo "::warning::try $i stalled or failed: $1"; sudo pkill -9 -x apt-get; sudo pkill -9 -x dpkg; sleep 1; sudo rm -f /var/lib/dpkg/lock* /var/lib/apt/lists/lock /var/cache/apt/archives/lock; sudo dpkg --configure -a >/dev/null 2>&1; done; return 1; }
+          again() { for i in 1 2 3; do timeout 200 bash -c "$1" && return 0; echo "::warning::try $i stalled or failed: $1"; sudo pkill -9 -x apt-get || true; sudo pkill -9 -x dpkg || true; sleep 1; sudo dpkg --configure -a >/dev/null 2>&1 || true; done; return 1; }
           again 'npm ci --prefix functions --ignore-scripts --no-audit --no-fund' & a=$!
           again 'mkdir -p $RUNNER_TEMP/t && cd $RUNNER_TEMP/t && npm init -y >/dev/null && npm i --ignore-scripts --no-audit --no-fund playwright@1.62.1 firebase-tools@14' & b=$!
           wait $a; wait $b
+          # A mirror that stops answering in the middle of a file: 15 seconds, then again from where it was.
+          printf 'Acquire::http::Timeout "15";\nAcquire::Retries "6";\nDPkg::Lock::Timeout "60";\n' | sudo tee /etc/apt/apt.conf.d/99qa >/dev/null
           again 'cd $RUNNER_TEMP/t && npx playwright install --with-deps chromium webkit'
       - name: Run
         env:
