@@ -34,3 +34,19 @@ export async function practisingIsStudying(lab) {
   quiet(lab, page);
 }
 practisingIsStudying.limit = 200000;
+
+/* E. A sorted question comes up again "to keep it sharp", and is answered wrongly. */
+export async function wrongAgainIsNotSorted(lab) {
+  const { mistake } = await import('../practice-help.mjs'); const kid = await lab.student(); for (let i = 0; i < 2; i++) await mistake(lab, kid.uid, { id: 's' + i, number: String(i + 1), ago: i, question: 'Case ' + i + ': 72 beads in 3 groups?', cleared: true, sortedBy: 'pupil' });
+  const old = lab.ai.chat; lab.ai.chat = async (b, e) => String(b.messages[0].content).includes('marking one question a student has come back to') ? '{"verdict":"wrong","feedback":"Not this time."}' : old(b, e);
+  const page = await lab.page({ user: kid }); await page.click('#mistakesBtn'); await lab.until(page, () => mistakesKnown()); await page.locator('.lot-hero button', { hasText: 'Quick practice' }).click(); lab.note('the window says', (await lab.text(page, '#qpModal')).replace(/\s+/g, ' ')); await page.fill('#qpOwn', '2'); await page.click('#qpGo');
+  for (const w of ['Next question', 'Finish']) { await page.fill('#pracAnswer', '7'); await btn(page, 'Check my answer', '#pracFoot').click(); await lab.until(page, () => prac.revealed); await btn(page, w, '#pracFoot').click(); } const end = (await lab.text(page, '#pracBody')).replace(/\s+/g, ' '); lab.note('the last page says', end); await lab.shot(page, 'sharp-end'); await btn(page, 'Done', '#pracFoot').click(); await lab.wait(800);
+  lab.ok('the two that were got wrong are there to be done again', (await book(lab, kid.uid)).filter(m => !m.cleared).length === 2, (await lab.text(page, '#mistList'))); await page.locator('#mistList').scrollIntoViewIfNeeded(); await lab.shot(page, 'sharp-book'); quiet(lab, page);
+}
+/* F. "3." is followed by "4(a)": the picture of question 3 ends where 4 begins. */
+export async function aPictureEndsBeforeFourA(lab) {
+  table(lab, { 1: [Q('3', 'wrong', '0/2', { question: 'AAAA Find the sum of the two numbers.' }), Q('4(a)', 'correct', '2/2', { y: 2, question: 'BBBB Find the area of the square.' }), Q('4(b)', 'correct', '2/2', { y: 4, question: 'CCCC Find its perimeter.' })] }); const kid = await lab.student(), p = t => '<p style="margin:20px 0 120px">' + t + '</p>';
+  const { page } = await sheet(lab, kid, { pdf: await lab.pdf(['<h2>Maths practice</h2>' + p('<b>3.</b> AAAA Find the sum of the two numbers.') + p('<b>4(a)</b> BBBB Find the area of the square.') + p('<b>&nbsp;(b)</b> CCCC Find its perimeter.') + p('<b>5.</b> DDDD A box has 3 pens.')]) }); await press(page); await ended(lab, page); await until(async () => (await book(lab, kid.uid))[0]?.imagePath, 20000); await openBook(lab, page, 1);
+  const band = await page.evaluate(async () => { const m = mistakes[0], src = await qbSourceFor(m), items = await qbItemsOf((await src.src(1)).page), at = QBand.locate(items, 3, { words: m.question }); return items.filter(i => i.y >= at.top && i.y <= at.bot).map(i => i.s).join(' '); }); lab.ok('the picture holds question 3 alone', /AAAA/.test(band) && !/BBBB/.test(band), band);
+  await page.evaluate(async () => { const u = await mistakeImageUrl(mistakes[0]), i = new Image(); i.src = u; i.style.cssText = 'position:fixed;inset:40px auto auto 40px;z-index:99999;max-width:900px;border:3px solid red;background:#fff'; document.body.append(i); await i.decode().catch(() => {}); }); await lab.shot(page, 'picture-of-3'); quiet(lab, page);
+}
