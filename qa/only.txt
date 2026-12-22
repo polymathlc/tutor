@@ -1,5 +1,3 @@
 i-more:safariOpenAfterReload
 i-more:safariWork
 i-more:safariSignedOut
-b-pass:passLinkAsksFirst
-b-pass:passLinkOldOne
