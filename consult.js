@@ -1695,6 +1695,7 @@
 
   function renderPanel() {
     if (!global.document || !global.document.body) return;
+    if (R.items.length && R.inCall !== inCall()) { if (inCall()) R.all = false; renderReplies(); }
     var showing = S.asking || !!S.id;
     if (!showing) {
       if (S.panel && S.panel.parentNode) S.panel.parentNode.removeChild(S.panel);
@@ -2397,6 +2398,10 @@
     if (!global.document || !global.document.body) return;
     syncLogButton();
     var show = R.items.filter(function (x) { return !R.hidden[x.id]; });
+    /* ONE CARD, AND HOW MANY MORE. Three of them stood over most of the worksheet,
+       and in a call with the teacher too, where they fold to a single line. */
+    if (show.length < 2 && !inCall()) R.all = false;
+    R.inCall = inCall();
     if (!show.length) {
       if (R.root && R.root.parentNode) R.root.parentNode.removeChild(R.root);
       R.root = null;
@@ -2409,7 +2414,8 @@
       global.document.body.appendChild(R.root);
     }
     while (R.root.firstChild) R.root.removeChild(R.root.firstChild);
-    show.slice(0, 3).forEach(function (x) {
+    var most = R.all ? show.length : R.inCall ? 0 : 1;
+    show.slice(0, most).forEach(function (x) {
       var card = el('div', 'consultReply');
       card.appendChild(el('div', 'consultReplyTitle', '🎬 ' + teacherName() + ' answered your question'));
       if (x.question && x.question.text) card.appendChild(el('div', 'consultReplyQ', '“' + x.question.text + '”'));
@@ -2427,7 +2433,12 @@
       card.appendChild(row);
       R.root.appendChild(card);
     });
+    if (show.length > most) {
+      R.root.appendChild(btn(most ? '+' + (show.length - most) + ' more' : '🎬 ' + show.length + (show.length === 1 ? ' answer' : ' answers') + ' to watch',
+        'btnGhost consultAlertAll', function () { R.all = true; renderReplies(); }, 'Show the answers you have not watched'));
+    }
   }
+  function inCall() { return S.status === 'waiting' || S.status === 'live'; }
   function closeReplyPlayer() {
     var p = R.playing;
     R.playing = null;
@@ -2484,10 +2495,10 @@
     local: null, micOn: true, camOn: true, remote: null,
     view: null, strokes: {}, order: [], drawing: null, lastSend: 0, lastLaser: 0,
     color: INK_COLORS[0].c, width: INK_WIDTHS[1].w, mode: 'pen',
-    heartbeat: null, root: null, snap: null, gen: 0, ending: false, connectedOnce: false
+    heartbeat: null, root: null, snap: null, gen: 0, ending: false, gone: false
   };
 
-  async function openRoom(id) {
+  async function openRoom(id, endLast) {
     if (!admin()) { toast('Only the teacher can join a consult.'); return false; }
     if (!consultIdOk(id)) { toast('That consult link is not right.'); return false; }
     if (T.id === id && T.root) { T.root.hidden = false; return true; }
@@ -2531,10 +2542,10 @@
       if (seq !== T.openSeq || !admin()) return false;
     }
     // The same pupil asking again has a new page: the old call is over.
-    if (T.id) leaveRoom(samePupil(data, T.data));
+    if (T.id) leaveRoom(endLast === true || samePupil(data, T.data));
     var gen = ++T.gen;
     T.id = id; T.ref = ref; T.data = data; T.view = cleanView(data.view);
-    T.strokes = {}; T.order = []; T.ending = false; T.connectedOnce = false;
+    T.strokes = {}; T.order = []; T.ending = false; T.gone = false;
     T.opening = true; T.docReady = false;
     hear(id, data, true);
     // The FIRST offer of a room may be made over `later` (the teacher pressed
@@ -2638,7 +2649,6 @@
     };
     pc.onconnectionstatechange = function () {
       if (T.pc !== pc) return;
-      if (pc.connectionState === 'connected') T.connectedOnce = true;
       renderRoomStatus();
       renderStageSource();
     };
@@ -3018,13 +3028,21 @@
     return '🎤 ' + who + ' can be heard';
   }
 
+  /* Nobody at the other end: no beat for STUDENT_GONE_MS, and no call up. Also
+     before it was ever up, or Join on a pupil who had already gone said
+     “Calling…” for as long as he cared to wait. */
+  function roomGone() {
+    var seen = heardAt(T.id);
+    return !!T.id && !(T.pc && T.pc.connectionState === 'connected') && !!seen && now() - seen > STUDENT_GONE_MS;
+  }
   function renderRoomStatus() {
     if (!T.root) return;
     var s = T.root.querySelector('.cRoomStatus');
     var state = T.pc ? T.pc.connectionState : '';
     var text = '';
-    var seen = heardAt(T.id);
-    if (T.connectedOnce && state !== 'connected' && seen && now() - seen > STUDENT_GONE_MS) text = (cleanText(T.data && T.data.studentName, NAME_MAX) || 'The student') + ' has left or lost the connection.';
+    var gone = roomGone();
+    if (gone !== T.gone) { T.gone = gone; renderAsking(); }
+    if (gone) text = (cleanText(T.data && T.data.studentName, NAME_MAX) || 'The student') + ' has left or lost the connection.';
     else if (T.opening) text = 'Opening your camera…';
     else if (!T.pc) text = 'Video is not available in this browser — the page will come as pictures.';
     else if (state === 'connected') text = '● Live · ' + studentMicWords(T.data);
@@ -3667,14 +3685,21 @@
     // Drawn again only when it says something new: a waiting pupil who scrolls
     // writes to the list many times a minute, and a button swapped under a
     // finger is a press that is lost.
-    var says = it ? [it.id, !!back, calls.length, T.id, it.data.studentName].join('|') : '';
+    var gone = T.gone && !back ? cleanText(T.data && T.data.studentName, NAME_MAX) || 'The student' : '';
+    var says = it || gone ? [it && it.id, !!back, calls.length, T.id, it && it.data.studentName, gone].join('|') : '';
     Array.prototype.forEach.call(hosts, function (host) {
       if (host._says === says) return;
       host._says = says;
       var was = host.hidden;
       while (host.firstChild) host.removeChild(host.firstChild);
-      host.hidden = !it;
-      if (it) {
+      host.hidden = !it && !gone;
+      if (gone) {
+        // The pupil has gone: this call is offered an end, and the next pupil their turn.
+        host.appendChild(el('span', 'consultAskingWords', gone + ' is not there any more.' + (it ? ' ' + (cleanText(it.data.studentName, NAME_MAX) || 'A student') + ' is asking for help.' : '')));
+        if (calls.length > 1) host.appendChild(el('span', 'consultAskingMore', '+ ' + (calls.length - 1) + ' more'));
+        host.appendChild(btn(it ? 'End and join' : 'End the call', 'btnPrimary', function () { if (it) openRoom(it.id, true); else leaveRoom(true); },
+          it ? 'End this call and join the one who is waiting' : 'End this call'));
+      } else if (it) {
         var who = cleanText(it.data.studentName, NAME_MAX) || 'A student';
         var words = el('span', 'consultAskingWords', '🙋 ' + who + (back ? ' has asked again from a new page' : T.id ? ' is also asking' : ' is asking for help'));
         words.setAttribute('role', 'status');
@@ -3687,12 +3712,14 @@
     });
   }
 
+  function narrow() { return !!(global.matchMedia && global.matchMedia('(max-width: 640px)').matches); }
   function renderAlerts() {
     if (!global.document || !global.document.body) return;
     renderAsking();
     var list = admin() ? alertList() : [];
     updateTitle(list.length);
     syncLogButton();
+    if (list.length < 2) W.all = false;
     if (!list.length) {
       if (W.root && W.root.parentNode) W.root.parentNode.removeChild(W.root);
       W.root = null;
@@ -3705,11 +3732,15 @@
       global.document.body.appendChild(W.root);
     }
     while (W.root.firstChild) W.root.removeChild(W.root.firstChild);
-    list.slice(0, ALERT_SHOW_MAX).forEach(function (item) {
+    // On a phone one card is as wide as the screen, and four were all of it, header and all.
+    var most = narrow() ? (W.all ? list.length : 1) : ALERT_SHOW_MAX;
+    list.slice(0, most).forEach(function (item) {
       W.root.appendChild(item.kind === 'question' ? questionCard(item) : callCard(item));
     });
-    if (list.length > ALERT_SHOW_MAX) {
-      var more = list.length - ALERT_SHOW_MAX;
+    if (list.length > most && narrow()) {
+      W.root.appendChild(btn('+' + (list.length - most) + ' more', 'btnGhost consultAlertAll consultAlertMoreBtn', function () { W.all = true; renderAlerts(); }, 'Show everybody who is waiting'));
+    } else if (list.length > most) {
+      var more = list.length - most;
       W.root.appendChild(el('div', 'consultAlertMore', '+ ' + more + ' more waiting — hide one to see the next'));
     }
     // A hidden card is never lost: every call and question is in the list.
