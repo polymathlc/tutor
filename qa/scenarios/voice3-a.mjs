@@ -52,7 +52,7 @@ export async function theWrongPage(lab) {
   });
 }
 /* How much of the printed words, and of the child's own writing, the note stands over. */
-export const cover = page => page.evaluate(async () => { const w = tutorWork, p = pages.find(x => x.num === w.page), g = p.svg.querySelector('g[data-work] rect').getBoundingClientRect(), i = await tutorFocusIndex(p), r0 = p.svg.getBoundingClientRect(), k = r0.width / i.width, hit = [];
+const cover = page => page.evaluate(async () => { const w = tutorWork, p = pages.find(x => x.num === w.page), g = p.svg.querySelector('g[data-work] rect').getBoundingClientRect(), i = await tutorFocusIndex(p), r0 = p.svg.getBoundingClientRect(), k = r0.width / i.width, hit = [];
   i.runs.forEach(r => { if (!r.geometry) return; const q = r.geometry.rect, L = r0.left + q.left * k, T = r0.top + q.top * k, R = L + q.width * k, B = T + q.height * k; const x = Math.min(R, g.right) - Math.max(L, g.left), y = Math.min(B, g.bottom) - Math.max(T, g.top); if (x > 2 && y > (B - T) * .3) hit.push(i.text.slice(r.start, r.end)); }); return hit; });
 export async function overThePrint(lab) {
   const { page } = await begin(lab, { size: 'ipad' });

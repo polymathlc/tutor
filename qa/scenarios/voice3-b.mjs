@@ -26,7 +26,7 @@ export async function aNoisyRoom(lab) {
     const tv = [' and now the weather', ' it will rain tomorrow', ' in the east', ' dinner is nearly ready', ' where are your shoes', ' come here please', ' the bus is late', ' and the score is two one'];
     while (Date.now() - t < 20000) { await lab.wait(1300); await lab.voice.ask(tv[i++ % tv.length], { delegate: false }); const c = await card(page); if (seen.at(-1) !== c) seen.push(c); }
     const out = said(lab, t), paid = lab.ai.log.slice(n).filter(x => x.kind === 'responses' && !x.body.text?.format).length;
-    lab.ok(release + ': with the television on for 20 seconds the child hears or reads something', out.length > 0 || seen.some(c => /too long|text|Ask/i.test(c)), { heard: out, card: seen, paid }); await lab.shot(page, 'noisy-' + release);
+    lab.ok(release + ': with the television on for 20 seconds the child hears or reads something', out.length > 0 || seen.some(c => /too long|switch to text|trouble|noisy/i.test(c)), { heard: out, card: seen, paid }); await lab.shot(page, 'noisy-' + release);
     const t2 = Date.now(); await quiet(lab, page); await saidBy(lab, t2, 1, 8000); lab.note(release + ': when it stops', said(lab, t2)); const last = JSON.stringify(lab.ai.log.filter(x => x.kind === 'responses' && !x.body.text?.format).at(-1).body.input).replace(/data:image[^"\\]+/g, ''); lab.note(release + ': asked', /studentRequest[^}]{0,200}/.exec(last)?.[0]);
     noErrors(lab, page); await page.context().close(); lab.ai.times.respFirst = 300;
   });
