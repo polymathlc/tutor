@@ -305,6 +305,20 @@ test('once() hands back the word it ended on, for the objective window', async (
   assert.equal(await w.line.once('b'), 'done', 'already on the line is waited for, not started twice');
 });
 
+test('every question has a picture before any of them is read, and on a day with no AI at all', async () => {
+  const w = world({ ask: () => { throw Object.assign(new Error('cap'), { kind: 'cap' }); } });
+  w.host.photo = async m => { w.log.push('photo ' + m.id); w.files['m/' + m.id + '-p'] = 'page'; return { imagePath: 'm/' + m.id + '-p', shot: 'question', cropV: 2 }; };
+  const ids = 'abcdefg'.split('');
+  ids.forEach(id => w.file(id, { imagePath: '', shot: '' }));
+  w.file('has');
+  w.line.add([...ids, 'has']);
+  await settle();
+  assert.ok(ids.every(id => w.store[id].imagePath === 'm/' + id + '-p' && w.store[id].imageUrl));
+  assert.ok(!w.log.includes('photo has'), 'one that has a picture is left alone');
+  assert.ok(w.log.indexOf('photo a') < w.log.indexOf('ask read'));
+  assert.ok(w.line.status(w.store.g) === 'tomorrow');
+});
+
 test('signing out empties the queue', async () => {
   const w = world();
   ['a', 'b', 'c', 'd', 'e'].forEach(id => w.file(id));

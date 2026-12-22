@@ -157,9 +157,8 @@ test('the ink box finds the drawing and ignores a speck', () => {
 
 test('the app uses it: filing, setting out again, and the old pictures', () => {
   assert.ok(html.includes('<script src="question-band.js?v=' + html.match(/var APP_VERSION = 'v([0-9.]+)';/)[1] + '"></script>'));
-  assert.match(html, /band = await qbandCrop\(qbOpenSource, it\)/, 'filing cuts by the number first');
   assert.match(html, /band = await qbandCrop\(where\.src, m\)/, 'and the clean-up line cuts the same way');
-  assert.match(html, /var patch = \{ cropV: QB_V \};/, 'a new mistake is never cut again');
+  assert.match(html, /cropV: QB_V,\n\s*\/\/ ✨ Where it stands/, 'a new mistake is never cut again');
   assert.match(html, /if \(typeof qbQueue === 'function'\) qbQueue\(ids, true\);/, 'a practice session queues its own questions first');
   assert.match(html, /if \(view === 'mistake' && typeof qbSweep === 'function'\) qbSweep\(\);/, 'the book cuts a few old ones');
   assert.match(html, /if \(\(Number\(m\.cropV\) \|\| 0\) >= QB_V \|\| m\.imageOrig \|\| \(mcReady\(\) && MistakeClean\.pure\.wants\(m\)\)\) return false;/, 'never under the clean-up line');

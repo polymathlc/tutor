@@ -175,7 +175,7 @@
   /* ---- the line ---- */
   function create(host) {
     var queue = [], busy = {}, waiting = {}, failedAt = {}, inHand = {}, running = 0, stopped = '', stoppedAt = 0, done = 0;
-    var sourceTurn = Promise.resolve();
+    var sourceTurn = Promise.resolve(), photos = {};
     function now() { return host.now ? host.now() : Date.now(); }
     function later(message) { var e = new Error(message); e.kind = 'later'; return e; }
 
@@ -211,6 +211,23 @@
       var m = host.byId(id);
       if (!m) throw Object.assign(new Error('removed'), { kind: 'gone' });
       return m;
+    }
+
+    /* ⓪ The first picture, for a question that has none yet: no AI, one after
+       another and ahead of the reading, so a paper with ten wrong has ten
+       pictures in the book in a few seconds, whatever the AI is doing. */
+    function photo(uid, id) {
+      if (photos[id] || !host.photo) return;
+      photos[id] = sourceTurn = sourceTurn.then(async function () {
+        var m = mine(uid, id);
+        if (m.imagePath || figuresOf(m).length) return;
+        var patch = await host.photo(m);
+        if (!patch) return;
+        m = mine(uid, id);
+        await host.links(patch);
+        await put(id, patch);
+      }).catch(function (e) { if (!e || e.kind !== 'gone') host.warn && host.warn('no first picture', e); })
+        .then(function () { delete photos[id]; });
     }
 
     /* ① */
@@ -372,6 +389,8 @@
     async function run(id) {
       var uid = host.uid(), m = host.byId(id);
       if (!uid || !m) return 'gone';
+      if (photos[id]) await photos[id];
+      if (!(m = host.byId(id)) || host.uid() !== uid) return 'gone';
       try {
         if ((Number(m.clean && m.clean.tries) || 0) >= TRIES_MAX && stateOf(m) === 'wait') {
           await finishWithout(uid, id);
@@ -430,6 +449,7 @@
         var m = host.byId(id);
         return m && !busy[id] && queue.indexOf(id) < 0 && wants(m, now()) && !(failedAt[id] > now() - REST_MS);
       });
+      next.forEach(function (id) { photo(host.uid(), id); });
       if (next.length) queue = front ? next.concat(queue) : queue.concat(next);
       pump();
       return next.length;
@@ -466,7 +486,7 @@
         if (stopped && now() - stoppedAt > RUN_MS) stopped = '';     // a new day may have begun
         return add((list || []).filter(function (m) { return wants(m, now()); }).map(function (m) { return m.id; }));
       },
-      reset: function () { queue = []; failedAt = {}; inHand = {}; stopped = ''; }
+      reset: function () { queue = []; photos = {}; failedAt = {}; inHand = {}; stopped = ''; }
     };
   }
 

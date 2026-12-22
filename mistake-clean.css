@@ -17,7 +17,7 @@
 }
 .mcSide {
   font-family: var(--font); font-size: 14px; font-weight: 550; line-height: 1;
-  min-width: 84px; min-height: 38px; padding: 0 16px; cursor: pointer;
+  min-width: 88px; min-height: 44px; padding: 0 16px; cursor: pointer;
   border: 0; border-radius: 9px; background: transparent; color: var(--ui-ink-2, #4A5768);
   transition: background-color 140ms, color 140ms, box-shadow 140ms;
 }
@@ -25,9 +25,6 @@
 .mcSide.on { background: var(--ui-surface, #fff); color: var(--ui-ink, #16212F); font-weight: 650; box-shadow: 0 1px 2px rgba(22, 33, 47, .14); }
 .mcSide:focus-visible { outline: 2px solid var(--ui-accent, #5A41A5); outline-offset: 1px; }
 .mcSwitch.mcBusy { opacity: .6; pointer-events: none; }
-/* A finger needs 44px; a mouse does not need the switch to be the biggest
-   thing on the card. */
-@media (pointer: coarse) { .mcSide { min-height: 44px; } }
 
 /* ---- The card's own line about it ---- */
 .mcNote {
@@ -61,6 +58,8 @@
   .mistBar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
   .mistBar .mistSearch { grid-column: 1 / -1; }
 }
+
+#mistMoreBtn { display: block; margin: 8px auto 28px; min-height: 44px; }
 
 }
 @media print { .mcSwitch, .mcNote { display: none; } }

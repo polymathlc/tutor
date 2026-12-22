@@ -1187,25 +1187,31 @@ ok('at most two pages are held, or a twelve-page paper is the tab Safari discard
    the page as it was MARKED. Right for looking back at what you wrote,
    useless for doing the question again, and worse on a sheet handed to a
    class: last week's wrong answer is written across it. */
-const SHOTFOR = between('async function mistakeShotFor(it) {', '/* ---- WHICH TIER THIS ONE IS', 'the page shot');
-ok('the whole-page tier is the CLEAN page', /rbCleanPage\(it\.page\)/.test(SHOTFOR));
+const SHOTFOR = between('async function mcPhoto(m) {', 'function mcHost() {', 'the first picture');
+const SOURCE = between('async function mcSource(m) {', 'async function mcPhoto(m) {', 'where a question is read from');
+ok('the whole-page tier is the CLEAN page', /await mcSource\(m\)/.test(SHOTFOR) && /await where\.src\(n\)/.test(SOURCE));
 ok('…and never the composited one, which carries the student\'s own answer',
-   !/compositeJpeg/.test(SHOTFOR));
+   !/compositeJpeg/.test(SHOTFOR + SOURCE));
 
 /* THE DOCUMENT IS WRITTEN FIRST and every picture is an extra on it: a
    Storage bucket that is not there, or rules that refuse the write, must
    cost the picture and never the mistake. */
-const FILING = between('async function fileMistakes(opts) {', '/* ③ THE LAST TIER', 'filing a mistake');
-ok('the document is added before anything is uploaded',
-   FILING.indexOf('await coll.add(doc)') >= 0 && FILING.indexOf('await coll.add(doc)') < FILING.indexOf('_mbUpload(band'));
-ok('a picture that failed cannot cost the mistake',
-   /catch \(e\) \{ \/\* the whole page, below \*\/ \}/.test(FILING));
+const FILING = between('async function fileMistakes(opts) {', '/* =====================================================================', 'filing a mistake');
+ok('every question is written side by side, and no picture is waited for',
+   /await Promise\.all\(due\.map\(async function \(row\) \{/.test(FILING) && !/_mbUpload|qbandCrop|rbCleanPage|storage\./.test(FILING),
+   'one written, then its pictures, then the next: leaving right after the marks showed kept one of five');
+ok('…and filing asks no AI anything', !/askGemini|redrawPicture|mistakeCleanAsk/.test(FILING),
+   'the marking must never wait on a picture');
+ok('…under the worksheet it was marked on, even if another is open by now',
+   /docId: context\.docId,/.test(FILING) && /docName: meta\.docName,/.test(FILING) && !/docId: currentDocId,\n\s*docName/.test(FILING.slice(FILING.indexOf('var doc = {'))));
 ok('✨ every mistake is filed as waiting for the line, and goes on it after the book is read back',
    /clean: \{ v: 1, state: 'wait', tries: 0 \}/.test(FILING) && FILING.indexOf('await loadMistakes(true)') < FILING.indexOf('mcAdd(fresh)'));
-ok('…and filing itself asks no AI anything', !/askGemini|redrawPicture|mistakeCleanAsk/.test(FILING),
-   'the marking must never wait on a picture');
-ok('the whole page stands in when no question crop was made',
-   /if \(!patch\.imagePath\) \{/.test(FILING));
+ok('a question is asked for in the book itself before it is filed, under an id its key makes',
+   /coll\.where\('key', '==', key\)\.limit\(1\)\.get\(\)/.test(FILING) && /coll\.doc\(id\)\.set\(doc\)/.test(FILING) && !/coll\.add\(/.test(FILING));
+ok('the same key is the same document, on any device', S.mistakeIdOf('d|1|3') === S.mistakeIdOf('d|1|3') && S.mistakeIdOf('d|1|3') !== S.mistakeIdOf('d|1|4') &&
+   /^k[0-9a-z]{12,24}$/.test(S.mistakeIdOf('a/b|1|题 7')));
+ok('sorted and then wrong again on a new go is back under Still to redo; marking the same answers twice is not',
+   /attempt > \(Number\(had\.attempt\) \|\| 1\)/.test(FILING) && /if \(skipped \|\| !had\.cleared \|\| !newGo\) return;/.test(FILING));
 
 /* A multiple-choice question printed with nothing to choose between is a
    question nobody can answer — and the rebuild is TOLD to leave word
@@ -1239,7 +1245,7 @@ ok('a blank the student went past is filed beside the wrong answers',
    /\} else if \(!markedOnly && markSkipped\(marking\.items, i\)\) \{/.test(FILING),
    'the one blank that belongs in the book');
 ok('…gathered in ONE walk, so the loop never decides it a second time',
-   /var it = due\[i\]\.it;\n\s*var skipped = due\[i\]\.skipped;/.test(FILING));
+   /var it = row\.it;\n\s*var skipped = row\.skipped;/.test(FILING));
 ok('…and the document carries which it was', /\n      skipped: skipped,/.test(FILING));
 ok('…and the toast names them rather than folding them in with the crosses',
    /you skipped past/.test(FILING),
@@ -3926,7 +3932,7 @@ ok('the button says how many it will do', /'Clean up ' \+ some8 \+ ' question'/.
    'a button pressed to find out whether it had anything to do is one nobody presses');
 ok('one card is repainted, never the whole list under the student\'s thumb',
    /old\.parentNode\.replaceChild\(mistakeCard\(m\), old\)/.test(REDO_SRC) && !/renderMistakes\(\)|renderMistList\(\)/.test(REDO_SRC));
-ok('signing out empties the line', /mistakes = \[\];\n  mcReset\(\);/.test(html));
+ok('signing out empties the line', /mistakes = \[\];\n  mistUnread = false;\n  mcReset\(\);/.test(html));
 ok('…and signing in picks up what a closed tab left', /mistakeMirrorCatchUp\(\); mcSweep\(\);/.test(html));
 
 /* =====================================================================
