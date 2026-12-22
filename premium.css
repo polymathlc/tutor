@@ -526,9 +526,11 @@ body.adventure-enabled #homeView .wsCard.booklet::before, body.adventure-enabled
 .bubble.buddy, .speech { background: var(--ui-canvas); border-color: transparent; color: var(--ui-ink); }
 .speech::before, .speech::after { display: none; }
 .bubble.pending { font-style: normal; color: var(--ui-ink-3); }
-/* While the reply is still being written, a small caret follows the words. */
+/* While the reply is still being written, a small caret follows the words.
+   `position: static`: ::after is also the old speech bubble's tail, which is
+   pinned to the bubble's top left corner. */
 .bubble.writing::after {
-  content: ''; display: inline-block; width: 7px; height: 1em; margin-left: 3px; vertical-align: -2px;
+  content: ''; position: static; border: 0; display: inline-block; width: 7px; height: 1em; margin-left: 3px; vertical-align: -2px;
   border-radius: 2px; background: var(--ui-accent); animation: uiCaret 1s steps(2, jump-none) infinite;
 }
 @keyframes uiCaret { from { opacity: 1; } to { opacity: .15; } }

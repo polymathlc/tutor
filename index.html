@@ -495,6 +495,11 @@
   /* Tailwind-style resets are not in play here, but a bare checkbox still
      renders as nothing at all in some webviews unless it is asked for. */
   .keyRow input[type="checkbox"] { appearance: auto; -webkit-appearance: checkbox; width: 17px; height: 17px; flex: none; }
+  /* “Show my pages”, on the line above a paper that is still hidden. A check
+     normally takes a few seconds, so while one is going the button waits 8 s. */
+  #keyScanShow { margin-top: 12px; }
+  #keyScanShow.slow { animation: keyShowSoon 1ms linear 8s both; }
+  @keyframes keyShowSoon { from { visibility: hidden; } to { visibility: visible; } }
   .keyState {
     background: var(--bg-soft); border: 1px solid var(--line); border-radius: 12px;
     padding: 13px 15px; font-size: 0.88rem; line-height: 1.7;
@@ -3393,6 +3398,7 @@
       <div class="keyState" id="keyState"></div>
       <h3 style="margin-top:22px;font-size:1rem;font-weight:700">Which pages are the answer key?</h3>
       <div class="keyList" id="keyPageList"></div>
+      <div class="rowBtns" style="margin-top:12px"><button class="btn hidden" id="keyShowMine">Show my pages</button></div>
       <h3 style="margin-top:22px;font-size:1rem;font-weight:700">Or attach the key as its own PDF</h3>
       <p class="hint" style="margin-top:5px">
         A marking scheme usually comes as a separate file — for maths especially, where the working matters as
@@ -4196,6 +4202,21 @@ function tutorMethodRule() {
     'In LIVE tutoring, give ONE short teaching step, ask the pupil to do it, and wait for their reply before the next step. ' +
     'Keep the worksheet help ceiling: knowing the key is not permission to reveal the final answer. ' +
     'These method preferences guide your teaching; do not mark a mathematically valid student solution wrong merely for using another method.\n';
+}
+/* WHAT A FAILED AI CALL SAYS. The error names every engine and what each one
+   answered ("ChatGPT: out of credit · Gemini: 503"), which is exactly what the
+   teacher needs to fix it and nothing a child can read, and in Ask it was
+   saved into the worksheet. So the teacher sees the detail and a pupil a plain
+   sentence. A message this app wrote for the pupil itself is kept: the
+   answer-key note, and a time limit running out. */
+function aiFailText(e) {
+  var said = String((e && e.message) || '');
+  if (e && e.code === 'ANSWER_KEY_NOT_READY' && said) return said;
+  if (typeof isAdmin === 'function' && isAdmin(currentUser)) return said || 'Please try again.';
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'You\u2019re offline. Check the internet and try again.';
+  if (e && e.name === 'TimeoutError') return 'That took too long. Please try again.';
+  if (e && e.name === 'SyntaxError') return 'The answer came back muddled. Please try again.';
+  return 'Chung GPT can\u2019t be reached just now. Please try again in a few minutes.';
 }
 /* ================= End AI request deadlines ================= */
 
@@ -6413,6 +6434,7 @@ async function loadPdf(bytes, name, still) {
   keepForLater();
   if (typeof ContinuousMarking !== 'undefined') ContinuousMarking.reset();
   fastTutorReset();
+  if (typeof voice !== 'undefined' && voice.on) cancelVoice();   // 🎤 what is being said belongs to the last worksheet
   stopLiveTutor();
   liveTutor.transcript = [];
   // 🎬 A replay, a playlist and a list of videos all belong to the worksheet
@@ -7536,6 +7558,7 @@ function appendDrawingSamples(e, p) {
 function setTool(t) {
   commitActiveTextEdit();
   if (wsInkHidden) wsInkBack();
+  if (t === 'hint' && tool !== 'hint') hintPrevTool = tool;   // see hintToolDone
   tool = t;
   if (t !== 'select') { selectedId = null; renderAllOverlays(); }
   document.querySelectorAll('.toolBtn[data-tool]').forEach(function (b) {
@@ -9868,13 +9891,48 @@ function keyReset() {
   if (keyScanJob) keyScanJob.controller.abort();
   keyScanJob = null;
   wsKey = { pages: [], rows: [], path: '', name: '', scanned: false, reading: false, shared: false,
-    scanVersion: 0, scanCursor: 0, scanFound: [], scanPending: true, scanHoldFrom: 1, manualShown: [] };
+    scanVersion: 0, scanCursor: 0, scanFound: [], scanPending: true, scanHoldFrom: 1, manualShown: [],
+    scanOpen: false, scanOffline: false, scanUnsure: [], scanUnchecked: null, textFlagged: null, wholeKey: false };
 }
 function keyHasAnything() { return !!(wsKey.rows.length || wsKey.pages.length || wsKey.path); }
 function pageIsKey(n) { return wsKey.pages.indexOf(n) !== -1; }
 function keyPageHeld(n) {
   return !!(wsKey.scanPending && n >= (wsKey.scanHoldFrom || 1) &&
-    (wsKey.manualShown || []).indexOf(n) < 0 && !annotations.some(function (a) { return a.page === n; }));
+    (wsKey.manualShown || []).indexOf(n) < 0 && !annotations.some(function (a) { return a.page === n; }) &&
+    (!wsKey.scanOpen || keyOpenHeld().indexOf(n) >= 0));
+}
+/* ---- THE CHECK COULD NOT BE FINISHED: which pages stay back ----
+   "I cannot reach any AI" is not "I am not sure about this page". Hiding the
+   whole paper for the first one left a pupil with a blank screen on the very
+   day the AI was down, so `scanOpen` shows the paper and holds back only:
+     • the pages the free text check, or a look already done, calls a key;
+     • a page the AI looked at and was not sure of (`scanUnsure`);
+     • on a paper the TEACHER set, the last KEY_OPEN_TAIL pages nobody has
+       looked at yet: a key is printed at the back, and a scanned one has no
+       words for the text check to read.
+   `scanOpen` is only ever set once the text check HAS run (keyAutoScan), so a
+   set paper never shows a page that nothing has looked at. It stays set
+   through the quiet retries: pages must not vanish from under a pen.
+
+   AND IT NEVER LEAVES NOTHING. A pupil's own paper that is all "key" is shown
+   whole. A set paper gives back page 1 only, and not even that one when its
+   own printed words say it is the key: then the line says to ask the teacher. */
+var KEY_OPEN_TAIL = 2;
+function keyKnownPages() { return wsKey.pages.concat(wsKey.scanFound || [], wsKey.textFlagged || []); }
+function keyOpenHeld() {
+  var known = keyKnownPages(), held = known.concat(wsKey.scanUnsure || []);
+  if (keyLocked()) {
+    // `scanUnchecked` is the first page, from the back, that nothing has looked at.
+    var from = wsKey.scanUnchecked == null ? pages.length : Math.min(wsKey.scanUnchecked, pages.length);
+    for (var n = from, left = KEY_OPEN_TAIL; n >= (wsKey.scanHoldFrom || 1) && left > 0; n--) {
+      if (held.indexOf(n) < 0) { held.push(n); left--; }
+    }
+  }
+  if (pages.length && pages.every(function (p) { return held.indexOf(p.num) >= 0; })) {
+    if (!keyLocked()) return wsKey.pages.length < pages.length ? wsKey.pages.slice() : held;
+    if (known.indexOf(1) < 0) held = held.filter(function (x) { return x !== 1; });
+  }
+  return held;
 }
 /* The pages the STUDENT has: the worksheet without its answer key. Marking,
    the page count on the card and the "which page am I looking at" test all
@@ -9900,14 +9958,76 @@ function applyKeyVisibility() {
     status.style.cssText = 'padding:18px;text-align:center';
     $('viewerArea').insertBefore(status, $('viewerArea').firstChild);
   }
-  if (status) {
-    status.hidden = !wsKey.scanPending;
-    status.textContent = wsKey.scanPaused
-      ? 'Some pages are still being checked for worked solutions. Tap the answer-key button to retry.'
-      : 'Checking backwards from the last page for answer keys and worked solutions…';
-  }
+  if (status) keyStatusPaint(status);
   if (typeof tutorFocusSync === 'function') tutorFocusSync();
   scheduleRaster();
+}
+
+/* ---- What the top of the page says while pages are held back ----
+   Never silent, and never a dead end: it names the pages and the reason, and
+   on the pupil's OWN paper it carries a way to have them. A set paper has no
+   such button: which of its pages are the key is not the pupil's to decide.
+   The node is kept from one paint to the next, so the button that appears
+   when a check is slow (`.slow`, in the CSS) counts its wait once. */
+function keyHeldPages() {
+  return pages.filter(function (p) { return !pageIsKey(p.num) && keyPageHeld(p.num); }).map(function (p) { return p.num; });
+}
+function keyStatusText(held) {
+  var all = wsKey.scanOpen && held.length + wsKey.pages.length >= pages.length;
+  if (!wsKey.scanPaused && !wsKey.scanOpen) return 'Checking backwards from the last page for answer keys and worked solutions…';
+  var which = 'Page' + (held.length === 1 ? ' ' : 's ') + held.join(', ') + (held.length === 1 ? ' is' : ' are');
+  if (keyLocked()) {
+    if (all) return 'This whole paper looks like an answer key, so it is being kept back. Please ask ' + setterName() + ' about it.';
+    if (wsKey.scanOffline || !wsKey.scanPaused) return which + ' being kept back for now: the answer key may be there, and ' +
+      aiEngineName() + ' cannot be reached to check. It tries again by itself. You can work on the rest.';
+    return which + ' being kept back for now: the answer key may be there. You can work on the rest, or tap 🔑 to check again.';
+  }
+  if (wsKey.scanOpen) return which + ' hidden for now, in case ' + (held.length === 1 ? 'it is' : 'they are') + ' the answer key. Tap 🔑 to see the list.';
+  return aiEngineName() + ' is not sure whether these pages are the answer key, so they are hidden. Show them, or tap 🔑 to check again.';
+}
+function keyStatusPaint(status) {
+  var held = wsKey.scanPending ? keyHeldPages() : [];
+  status.hidden = !held.length;
+  if (!held.length) return;
+  var words = $('keyScanWords'), show = $('keyScanShow');
+  if (!words) {
+    words = document.createElement('div'); words.id = 'keyScanWords';
+    show = document.createElement('button'); show.id = 'keyScanShow'; show.type = 'button';
+    show.textContent = 'Show my pages';
+    show.addEventListener('click', keyShowMyPages);
+    status.appendChild(words); status.appendChild(show);
+  }
+  var text = keyStatusText(held);
+  if (words.textContent !== text) words.textContent = text;   // a status line that is rewritten is read out again
+  show.className = 'btn btnSm' + (wsKey.scanPaused ? '' : ' slow');
+  show.hidden = !keyCanShowMine(held);
+}
+/* Only where the button would show something, and never on a set paper. A page
+   known to be a key is put back in the 🔑 list instead. */
+function keyCanShowMine(held) {
+  var known = keyKnownPages();
+  return !keyLocked() && held.some(function (n) { return known.indexOf(n) < 0; });
+}
+/* The pupil says these are theirs. Not a page already known to be a key: the
+   🔑 list is where one of those is put back, one at a time. While the check is
+   still going it carries on behind the pages, and puts a key away if it finds
+   one; a check that has stopped takes the pupil's word and is finished. */
+async function keyShowMyPages() {
+  if (keyLocked() || !wsKey.scanPending) return;
+  var key = wsKey;
+  if (!key.textFlagged) await keyTextCheck(function () {});   // pressed before the check had begun
+  if (key !== wsKey || !key.scanPending) return;
+  if (!key.scanPaused) key.scanOpen = true;
+  else {
+    var known = keyKnownPages();
+    if (pages.every(function (p) { return known.indexOf(p.num) >= 0; })) known = key.pages;
+    key.manualShown = pages.map(function (p) { return p.num; }).filter(function (n) { return known.indexOf(n) < 0; });
+    key.scanUnsure = [];
+    keyAutoScan(false, null, true);
+  }
+  setDirty(true);
+  applyKeyVisibility();
+  if ($('keyModal').classList.contains('open')) renderKeyModal();
 }
 
 /* ---- WHOSE KEY IS IT? ----
@@ -9947,7 +10067,8 @@ function renderKeyChip() {
   if (!on) return;
   if (wsKey.scanPending) {
     chip.textContent = wsKey.scanPaused ? '🔑 Retry answer-key check' : '🔑 Checking answer-key pages…';
-    chip.title = 'Unverified pages stay hidden until the answer-key check finishes.';
+    chip.title = wsKey.scanOpen ? 'The answer-key check has not finished yet. It tries again by itself.'
+      : 'Unverified pages stay hidden until the answer-key check finishes.';
     chip.classList.add('on');
     return;
   }
@@ -10393,6 +10514,17 @@ function paperApplyRead(read, chosen) {
        is not a worksheet, it is a bug that looks like a failed upload;
      • it will never hide a page the student has already written on — ink on
        a page is proof it was theirs to answer, whatever it looks like. */
+async function keyTextCheck(check) {
+  var key = wsKey, list = pages, flagged = [];
+  for (var i = list.length - 1; i >= 0; i--) {
+    check();
+    var t = await pageText(list[i]);
+    check();
+    if (keyPageLooksLikeKey(t)) flagged.push(list[i].num);
+  }
+  key.textFlagged = flagged;
+  return flagged;
+}
 async function keyScanPdf(read, options) {
   if (!pdfDoc || !pages.length) return [];
   options = options || {};
@@ -10400,23 +10532,38 @@ async function keyScanPdf(read, options) {
   annotations.forEach(function (a) { inked[a.page] = 1; });
   var visible = wsKey.manualShown || [];
   // A text heading can confirm a key, but a missing heading cannot rule one out.
+  // Once for each opening: `scanOpen` may show nothing before it has run.
+  if (!options.cursor || !wsKey.textFlagged) {
+    (await keyTextCheck(options.check || function () {})).forEach(function (n) { if (!inked[n] && visible.indexOf(n) < 0 && found.indexOf(n) < 0) found.push(n); });
+  }
   if (!options.cursor) {
-    for (var i = pages.length - 1; i >= 0; i--) {
-      if (options.check) options.check();
-      var t = await pageText(pages[i]);
-      if (options.check) options.check();
-      if (keyPageLooksLikeKey(t) && !inked[pages[i].num] && visible.indexOf(pages[i].num) < 0 && found.indexOf(pages[i].num) < 0) found.push(pages[i].num);
-    }
     var readPages = (read && Array.isArray(read.keyPages)) ? read.keyPages : [];
     readPages.forEach(function (n) { if (n >= 1 && n <= pages.length && !inked[n] && visible.indexOf(n) < 0 && found.indexOf(n) < 0) found.push(n); });
   }
   found = await keyWalkBack(found, options);
   var complete = found.scanComplete, cursor = found.scanCursor, paused = found.scanPaused, boundary = found.scanBoundary;
+  var offline = found.scanOffline, unsure = found.scanUnsure, unchecked = found.scanUnchecked, whole = false;
   found = found.filter(function (n) { return wsKey.pages.indexOf(n) >= 0 || (!inked[n] && visible.indexOf(n) < 0); });
-  // An all-key prediction needs review, not permanent removal of a whole paper.
-  if (found.length >= pages.length && wsKey.pages.length < pages.length) { found = wsKey.pages.slice(); complete = false; paused = true; cursor = pages.length; }
+  /* EVERY PAGE CAME BACK AS A KEY, which a one-page sheet read wrongly does as
+     easily as a real marking scheme. It used to stop here for good, with the
+     whole paper hidden and nothing the pupil could do. Now it FINISHES:
+     • the pupil's own paper is shown whole, and 🔑 says why (`wholeKey`);
+     • a paper the teacher set gives back page 1 only, unless page 1's own
+       printed words call it a key and a look at it agrees. Then there is
+       nothing here to work on, and it stays back with the teacher's name. */
+  if (found.length >= pages.length && wsKey.pages.length < pages.length) {
+    if (!keyLocked()) { found = wsKey.pages.slice(); whole = true; }
+    else if (wsKey.pages.indexOf(1) < 0) {
+      var one = { kind: 'question' };
+      if ((wsKey.textFlagged || []).indexOf(1) >= 0) one = await keyInspectPage(1, options, []);
+      if (options.check) options.check();
+      if (one.kind === 'key' || one.kind === 'offline') { complete = false; paused = true; offline = one.kind === 'offline'; cursor = pages.length; }
+      else found = found.filter(function (n) { return n !== 1; });
+    }
+  }
   found.sort(function (a, b) { return a - b; });
   found.scanComplete = complete; found.scanCursor = cursor; found.scanPaused = paused; found.scanBoundary = boundary;
+  found.scanOffline = !!offline; found.scanUnsure = unsure || []; found.scanUnchecked = unchecked; found.wholeKey = whole;
   return found;
 }
 
@@ -10496,12 +10643,18 @@ async function keyPageImage(n, options) {
   }
 }
 
+/* 'uncertain' is an answer: the AI looked and could not say. 'offline' is the
+   lack of one: no engine answered either try, so nothing at all is known
+   about the page. The two are treated differently, see `keyOpenHeld`. */
 async function keyInspectPage(n, options, found) {
   options = options || {};
   var p = pages.find(function (item) { return item.num === n; });
-  if (!p || !aiAvailable(true)) return { kind: 'uncertain' };
+  if (!p) return { kind: 'uncertain' };
+  if (!aiAvailable(true) || (typeof navigator !== 'undefined' && navigator.onLine === false)) return { kind: 'offline' };
+  var unanswered = 0;
   for (var attempt = 0; attempt < 2; attempt++) {
     if (options.check) options.check();
+    var asked = false;
     try {
       // Original PDF pixels only; app handwriting is not answer-key evidence.
       var imgs = [await keyPageImage(n, options)];
@@ -10509,41 +10662,57 @@ async function keyInspectPage(n, options, found) {
         var neighbour = pages.find(function (item) { return item.num !== n && found.indexOf(item.num) >= 0; });
         if (neighbour) imgs.push(await keyPageImage(neighbour.num, options));
       }
+      asked = true;
       var raw = await window.askGemini('Classify original page ' + n + ' of ' + pages.length + '. ' +
         (attempt ? 'Look carefully for continued printed worked solutions without a heading.' : 'Read what is printed, not just the heading.'),
         { system: KEY_INSPECT_SYS, maxOutputTokens: 180, temperature: 0, json: true, thinkingLevel: 'low',
           images: imgs, signal: options.signal, timeoutMs: 20000, routeTimeoutMs: 10000 });
+      asked = false;
       if (options.check) options.check();
       var result = _parseAIJson(raw), confidence = Number(result && result.confidence);
       if (result && ['key', 'question', 'blank'].indexOf(result.kind) >= 0 && confidence >= 0.9 && confidence <= 1) return result;
-    } catch (e) { if (options.signal && options.signal.aborted) throw e; }
+    } catch (e) {
+      if (options.signal && options.signal.aborted) throw e;
+      if (asked) unanswered++;
+      // An engine that hangs has already cost the pupil 20 seconds of a hidden paper.
+      if (asked && e && e.name === 'TimeoutError' && !keyLocked()) return { kind: 'offline' };
+    }
   }
-  return { kind: 'uncertain' };
+  return { kind: unanswered === 2 ? 'offline' : 'uncertain' };
 }
 
 /* Start at the actual last page, crossing known keys and blank backs.
    Only a confident question page establishes the boundary. A batch limit
-   saves progress and continues; uncertainty keeps the unchecked tail held. */
+   saves progress and continues; uncertainty keeps the unchecked tail held.
+   On a paper the TEACHER set the pupil cannot answer for an uncertain page, so
+   it is held back by itself (`scanUnsure`) and the walk goes on to look for
+   the question page above it: the pages from there up are theirs to work on. */
 async function keyWalkBack(found, options) {
   options = options || {};
-  var out = found.slice(), asked = 0;
-  var n = options.cursor > 0 ? Math.min(options.cursor, pages.length) : pages.length;
-  out.scanComplete = false; out.scanPaused = false;
+  var out = found.slice(), asked = 0, past = keyLocked(), idle = false;
+  var n = options.cursor > 0 ? Math.min(options.cursor, pages.length) : pages.length, start = n;
+  // A walk picked up half way still owes an answer on the pages it was unsure of above.
+  var unsure = past ? (wsKey.scanUnsure || []).filter(function (x) { return x > start; }).sort(function (a, b) { return b - a; }) : [];
+  out.scanComplete = false; out.scanPaused = false; out.scanOffline = false;
   for (; n >= 1 && asked < KEY_WALK_MAX; n--) {
     if (options.check) options.check();
-    if (options.active && !options.active()) break;
+    if (options.active && !options.active()) { idle = true; break; }
     if (out.indexOf(n) >= 0) continue;
     if ((wsKey.manualShown || []).indexOf(n) >= 0) continue;
     asked++;
     var result = await keyInspectPage(n, options, out);
     if (options.check) options.check();
     if (result.kind === 'question') { out.scanComplete = true; out.scanBoundary = n; n = 0; break; }
-    if (result.kind === 'uncertain') { out.scanPaused = true; break; }
+    if (result.kind === 'offline') { out.scanPaused = true; out.scanOffline = true; break; }
+    if (result.kind === 'uncertain') { unsure.push(n); if (!past) { out.scanPaused = true; break; } }
     if (result.kind === 'key') out.push(n);
     // Blank backs and footer-only pages are crossed, never treated as questions.
-    if (options.progress) options.progress(out, n - 1);
+    if (options.progress) options.progress(out, n - 1, unsure);
   }
   if (n < 1 && !out.scanPaused) out.scanComplete = true;
+  out.scanUnchecked = Math.max(0, n);
+  if (past && unsure.length && !idle) { out.scanComplete = false; out.scanPaused = true; n = unsure[0]; }   // a retry starts at the first page in doubt
+  out.scanUnsure = unsure;
   out.scanCursor = Math.max(0, n);
   out.sort(function (a, b) { return a - b; });
   return out;
@@ -10566,6 +10735,7 @@ async function keyAutoScan(defer, read, retry) {
     }
   }
   key.scanPending = true; key.scanPaused = false; key.scanHoldFrom = key.scanHoldFrom || 1;
+  clearTimeout(keyRetryTimer);
   applyKeyVisibility();
   job.promise = (async function () {
     try {
@@ -10574,9 +10744,11 @@ async function keyAutoScan(defer, read, retry) {
         check();
         var found = await keyScanPdf(read, { cursor: cursor, signal: controller.signal, check: check,
           active: function () { return !document.hidden && view === 'ws'; },
-          progress: function (known, next) {
-            check(); key.scanFound = known.slice(); key.scanCursor = next;
+          progress: function (known, next, unsure) {
+            check(); key.scanFound = known.slice(); key.scanCursor = next; key.scanUnchecked = next;
+            (unsure || []).forEach(function (n) { if (key.scanUnsure.indexOf(n) < 0) key.scanUnsure.push(n); });
             key.scanVersion = KEY_SCAN_VERSION; key.scanned = false; setDirty(true);
+            if (key.scanOpen) applyKeyVisibility();
           } });
         check();
         var added = found.some(function (n) { return key.pages.indexOf(n) < 0; });
@@ -10590,6 +10762,17 @@ async function keyAutoScan(defer, read, retry) {
         key.scanVersion = KEY_SCAN_VERSION; key.scanCursor = found.scanCursor;
         key.scanPending = !found.scanComplete; key.scanned = !!found.scanComplete;
         key.scanPaused = !!found.scanPaused;
+        // A page in doubt last time that this try never got to is still in doubt.
+        key.scanUnsure = (found.scanUnsure || []).concat(found.scanOffline
+          ? key.scanUnsure.filter(function (n) { return n <= found.scanUnchecked && found.scanUnsure.indexOf(n) < 0; }) : []);
+        key.scanOffline = !!found.scanOffline; key.scanUnchecked = found.scanUnchecked;
+        key.wholeKey = !!found.wholeKey;
+        /* The text check has run by here, so it is safe to show what it passed.
+           An uncertain page on the pupil's OWN paper hides the paper as it
+           always did, with "Show my pages" on the line; but a paper already
+           shown stays shown, and only that page goes. */
+        if (key.scanOffline || (key.scanPaused && keyLocked())) key.scanOpen = true;
+        if (!key.scanPending) key.scanOpen = false;
         if (found.scanBoundary) key.scanHoldFrom = found.scanBoundary + 1;
         applyKeyVisibility(); setDirty(true);
         if (key.scanPaused || !key.scanPending || document.hidden || view !== 'ws') break;
@@ -10599,14 +10782,36 @@ async function keyAutoScan(defer, read, retry) {
       } while (cursor > 0);
       check();
       if (!key.scanPending && !defer && !key.shared && keyHasAnything()) await keyRefreshRows(epoch, true);
-      if (key.scanPending && key.scanPaused) toast('Some pages could not be classified safely. They remain hidden. Tap 🔑 to retry.', 7000);
+      if (key.scanPending && key.scanPaused && !key.scanOpen) toast('Some pages may be the answer key, so they are hidden. Press “Show my pages” if they are yours to work on.', 7000);
+      if (key.wholeKey) toast('Every page looked like an answer key, so none of them were hidden. Tap 🔑 to hide the ones that are.', 7000);
+      keyRetryLater();
     } catch (e) {
       if (key === wsKey && epoch === wsEpoch && owner === (currentUser && currentUser.uid) && !controller.signal.aborted) {
         key.scanPending = true; key.scanPaused = true; applyKeyVisibility(); setDirty(true);
       }
-    } finally { if (keyScanJob === job) keyScanJob = null; }
+    } finally {
+      if (keyScanJob === job) keyScanJob = null;
+      if (key === wsKey && $('keyModal') && $('keyModal').classList.contains('open') && !keyLocked()) renderKeyModal();
+    }
   })();
   return job.promise;
+}
+/* A check that stopped because no AI could be reached is tried again without
+   being asked: when the connection comes back, when the app is looked at again
+   (an iPad put to sleep in the middle of it loses the request), and otherwise
+   after half a minute, then one, then two, up to eight. It says nothing when it
+   fails again, and the pages on screen stay where they are meanwhile. */
+var keyRetryTimer = 0, KEY_RETRY_MS = 30000, KEY_RETRY_MAX_MS = 480000;
+function keyRetryLater() {
+  clearTimeout(keyRetryTimer);
+  var key = wsKey;
+  if (!key.scanOffline || !key.scanPending) { key.retryIn = 0; return; }
+  key.retryIn = Math.min(KEY_RETRY_MAX_MS, (key.retryIn || KEY_RETRY_MS / 2) * 2);
+  keyRetryTimer = setTimeout(function () { if (key === wsKey) keyRetryNow(); }, key.retryIn);
+}
+function keyRetryNow() {
+  if (view !== 'ws' || !currentDocId || document.hidden || !wsKey.scanPending) return;
+  if (!wsKey.scanPaused || wsKey.scanOffline) keyAutoScan(false, null, true);
 }
 
 /* Re-reads the key into rows. Called whenever WHICH pages are the key
@@ -10681,12 +10886,16 @@ function keyRefreshRows(epoch, automatic) {
 
 // A linked key must be ready BEFORE a teaching request. Reuse the same read
 // when upload/open is still transcribing it; never generate a competing answer.
-async function keyEnsureReady(signal) {
+// `background` is a caller nobody is waiting on (a page prepared, a session
+// warmed): it never sends a check that could not be reached out again, which
+// keyRetryLater spaces out by itself.
+async function keyEnsureReady(signal, background) {
   if (keyScanRequired() && pdfDoc && pages.length) {
-    await aiWithDeadline(function () { return keyAutoScan(true); }, 25000, signal,
+    // Asked for help now, so a check that only could not be reached is worth another go now.
+    await aiWithDeadline(function () { return keyAutoScan(true, null, !!wsKey.scanOffline && !background); }, 25000, signal,
       'The worksheet is still being checked for answer-key pages. Please try again shortly.');
     aiThrowIfAborted(signal);
-    if (wsKey.scanPending) { var pendingKey = new Error('The answer-key check has not finished. Tap 🔑 to retry.'); pendingKey.code = 'ANSWER_KEY_NOT_READY'; throw pendingKey; }
+    if (wsKey.scanPending) { var pendingKey = new Error(wsKey.scanOffline ? aiEngineName() + ' cannot be reached just now. Your work is safe: carry on, and try again in a few minutes.' : 'The answer-key check has not finished. Tap 🔑 to retry.'); pendingKey.code = 'ANSWER_KEY_NOT_READY'; throw pendingKey; }
   }
   var key = wsKey, epoch = wsEpoch, stamp = keySourceStamp(key);
   var hasSource = key.pages.length || key.path;
@@ -10849,6 +11058,7 @@ function keyRuleBlock(question) {
 function openKeyModal() {
   if (!pages.length) return;
   if (wsKey.scanPaused) keyAutoScan(false, null, true);
+  if (keyLocked() && wsKey.scanPending) { toast('Checking this paper for its answer key again…', 4000); return; }
   // Hiding the chip is not the lock: this is reachable from a stale chip
   // and from the console, and what it opens is a list of the key's own
   // pages with a tick beside each one.
@@ -10865,11 +11075,12 @@ function renderKeyModal() {
     row.className = 'keyRow';
     var cb = document.createElement('input');
     cb.type = 'checkbox';
-    cb.checked = pageIsKey(p.num);
+    var held = !pageIsKey(p.num) && keyPageHeld(p.num);
+    cb.checked = pageIsKey(p.num) || held;   // off the page, so ticked: un-ticking is what puts it back
     cb.addEventListener('change', function () { toggleKeyPage(p.num, cb.checked); });
     var t = document.createElement('span');
     t.innerHTML = '<b>Page ' + p.num + '</b> <span class="dim">' +
-      (pageIsKey(p.num) ? 'hidden — answer key' : 'shown — part of the worksheet') + '</span>';
+      (pageIsKey(p.num) ? 'hidden — answer key' : held ? 'hidden — still being checked' : 'shown — part of the worksheet') + '</span>';
     row.appendChild(cb);
     row.appendChild(t);
     body.appendChild(row);
@@ -10887,6 +11098,11 @@ function renderKeyModal() {
     if (wsKey.path) bits.push('📎 Answer key PDF: <b>' + escHtml(wsKey.name || 'attached') + '</b>');
     st.innerHTML = bits.filter(Boolean).join('<br>');
   }
+  var mine = $('keyShowMine');
+  if (mine) {
+    mine.classList.toggle('hidden', !(wsKey.wholeKey && !keyLocked()) && !keyCanShowMine(keyHeldPages()));
+    mine.textContent = wsKey.wholeKey ? 'None of these is an answer key' : 'Show my pages';
+  }
   var det = $('keyDetach');
   if (det) det.classList.toggle('hidden', !wsKey.path);
 }
@@ -10895,7 +11111,15 @@ function toggleKeyPage(n, on) {
   if (keyScanJob) { keyScanJob.controller.abort(); keyScanJob = null; }
   wsKey.manualShown = (wsKey.manualShown || []).filter(function (p) { return p !== n; });
   if (!on) wsKey.manualShown.push(n);
-  if (wsKey.scanPending) { wsKey.scanPaused = true; wsKey.scanCursor = pages.length; wsKey.scanFound = []; }
+  if (wsKey.scanPending) {
+    wsKey.scanPaused = true; wsKey.scanCursor = pages.length;
+    // The other pages keep what is known about them: a key page the text check
+    // found must not come back because a different page was ticked.
+    if (wsKey.textFlagged) wsKey.textFlagged = wsKey.textFlagged.filter(function (x) { return x !== n; });   // null: not looked at yet
+    wsKey.scanFound = (wsKey.scanFound || []).filter(function (x) { return x !== n; });
+    wsKey.scanUnsure = (wsKey.scanUnsure || []).filter(function (x) { return x !== n; });
+  }
+  wsKey.wholeKey = false;
   var stamp = keySourceStamp(wsKey);
   if (on && !pageIsKey(n)) wsKey.pages.push(n);
   if (!on) wsKey.pages = wsKey.pages.filter(function (x) { return x !== n; });
@@ -10934,6 +11158,15 @@ var marking = { items: [], runAt: null, running: false };
 var attempts = 1;
 var aiBusy = false;
 var buddyPane = 'hints';
+/* One question at a time, FOR THIS WORKSHEET. `aiBusy` alone outlived the
+   worksheet it was asked on: a hint left in the air blocked the next paper
+   with "still working on the last one", and the old reply then cleared the
+   flag under a new one. A turn belongs to its `wsEpoch`, and only the turn
+   that is on the line may put it down. */
+var aiTurn = null;
+function aiTurnTaken() { return aiBusy && !(aiTurn && aiTurn.epoch !== wsEpoch); }
+function aiTurnStart() { aiTurn = { epoch: wsEpoch }; aiBusy = true; return aiTurn; }
+function aiTurnEnd(turn) { if (turn && turn === aiTurn) { aiTurn = null; aiBusy = false; } }
 
 /* ⚡ EVERY PAGE AT ONCE (v1.73.0) — the numbers the marking run is tuned by.
    The full story is under `⚡ EVERY PAGE AT ONCE` beside the run itself.
@@ -11257,9 +11490,11 @@ async function hintLadderFor(p, pt) {
 
 async function askHintAt(p, pt) {
   if (!currentDocId) { toast('Save the worksheet first — a hint is kept with it.'); return; }
-  if (aiBusy) { toast(aiEngineName() + ' is still working on the last one…'); return; }
+  if (aiTurnTaken()) { toast(aiEngineName() + ' is still working on the last one…'); return; }
   if (!aiAvailable()) return;
   var epoch = wsEpoch;
+  // Asked. The next tap on the page is the pupil writing, not another question.
+  hintToolDone();
   // Asking about a new spot IS the tutor moving on, so the last gesture and
   // the last line of working come off the page now rather than when this one
   // lands — either left on the previous question while "Thinking…" is up is
@@ -11273,13 +11508,15 @@ async function askHintAt(p, pt) {
   openBuddy('hints');
   renderPinsOn(p);
   renderHints();
-  aiBusy = true;
+  hintCardShow(h.id);
+  var turn = aiTurnStart();
+  function gone() { return epoch !== wsEpoch || hints.indexOf(h) < 0; }   // another worksheet, or ✕ pressed while it was read
   try {
     await ensurePageRaster(p);
     await Promise.all([aiWithDeadline(function () { return loadTeachingNotes(); }, 10000, null, 'Teaching notes took too long to load. Please try again.'), keyEnsureReady()]);          // a rule typed seconds ago is obeyed by this hint
-    if (epoch !== wsEpoch) return;      // another worksheet was opened while we waited
+    if (gone()) return;
     var out = await hintLadderFor(p, pt);
-    if (epoch !== wsEpoch) return;
+    if (gone()) return;
     h.working = false;
     if (!out.rungs.length) {
       hints = hints.filter(function (x) { return x.id !== h.id; });
@@ -11296,6 +11533,7 @@ async function askHintAt(p, pt) {
          reached here on a worksheet below the method rung is simply not
          drawn — and it is not saved onto the hint either. */
       if (out.work && tutorWorkShow(out.work)) h.work = out.work;
+      tutorMarksFrom = h.id;
       usageNote('hint', h.number ? 'Q' + h.number : '');
       setDirty(true);
       // The 🧩 keyword check is built in the background off what this
@@ -11309,28 +11547,103 @@ async function askHintAt(p, pt) {
       mthAfterHint(h, epoch);
     }
   } catch (e) {
+    if (gone()) return;
     h.working = false;
     hints = hints.filter(function (x) { return x.id !== h.id; });
-    toast('Could not get a hint: ' + ((e && e.message) || 'please try again.'), 6000);
+    toast('Could not get a hint. ' + aiFailText(e), 6000);
   } finally {
-    aiBusy = false;
-    renderPinsOn(p);
-    renderHints();
+    aiTurnEnd(turn);
+    if (epoch === wsEpoch) {
+      renderPinsOn(p);
+      renderHints();
+      hintCardShow(h.id);
+    }
   }
 }
+/* 💡 is put down once its question is asked, and the tool that was in hand
+   comes back: left on, the first stroke of the answer asked for another hint. */
+var hintPrevTool = 'pen';
+function hintToolDone() {
+  if (typeof tool === 'undefined' || tool !== 'hint') return;
+  setTool(hintPrevTool && !/^(hint|speak|model)$/.test(hintPrevTool) ? hintPrevTool : 'pen');
+}
+/* Bring one card to the top of the panel. A new card goes in at the END of the
+   list, so with three hints already there it landed below what can be seen.
+   Only the panel is scrolled, never the page behind it. */
+function hintCardShow(id) {
+  var node = $('hintCard-' + id), body = $('buddyBody');
+  if (buddyPane !== 'hints' || !node || !body || !node.getBoundingClientRect || !body.getBoundingClientRect) return;
+  body.scrollTop += node.getBoundingClientRect().top - body.getBoundingClientRect().top - 10;
+}
 
+/* The next rung of a card, if the help level NOW allows it: a level lowered
+   after the hint was given stops the rest of that hint too. What has already
+   been read stays read. */
+function hintNextRung(h) {
+  var r = h && h.rungs[h.shown];
+  return r && rungsAllowed(wsMeta.guidance).some(function (x) { return x.key === r.key; }) ? r : null;
+}
+/* The rungs the level allows that this card never had: it was asked for when
+   the level was lower. */
+function hintMissingRungs(h) {
+  return rungsAllowed(wsMeta.guidance).filter(function (x) { return !h.rungs.some(function (r) { return r.key === x.key; }); });
+}
 function showNextRung(id) {
   var h = hints.find(function (x) { return x.id === id; });
   if (!h) return;
-  if (h.shown >= h.rungs.length) return;
+  if (!hintNextRung(h)) return;
   h.shown++;
   usageNote('rung', h.number ? 'Q' + h.number : '');
   setDirty(true);
   renderHints();
 }
+/* The same question read again at the level that is set now. The card keeps
+   every rung it had, word for word, and gains the ones above. */
+var hintMoreBusy = {};     // off the hint, for the reason `kwQuizBusyHints` is
+async function askMoreHelp(id) {
+  var h = hints.find(function (x) { return x.id === id; });
+  var p = h && pages.find(function (pg) { return pg.num === h.page; });
+  if (!p || h.working || !hintMissingRungs(h).length) return;
+  if (aiTurnTaken()) { toast(aiEngineName() + ' is still working on the last one…'); return; }
+  if (!aiAvailable()) return;
+  var epoch = wsEpoch, turn = aiTurnStart();
+  function gone() { return epoch !== wsEpoch || hints.indexOf(h) < 0; }
+  hintMoreBusy[id] = 1;
+  renderHints();
+  try {
+    await ensurePageRaster(p);
+    await keyEnsureReady();
+    if (gone()) return;
+    var out = await hintLadderFor(p, { x: h.x, y: h.y });
+    if (gone()) return;
+    var had = h.rungs.slice();
+    HINT_RUNGS.forEach(function (spec) {
+      var fresh = out.rungs.find(function (r) { return r.key === spec.key; });
+      if (fresh && !had.some(function (r) { return r.key === spec.key; })) h.rungs.push(fresh);
+    });
+    if (h.rungs.length === had.length) { toast('Chung GPT had nothing more to add there. Tap the question again to start afresh.', 5000); return; }
+    if (!h.work && out.work) h.work = out.work;
+    if (hintNextRung(h)) h.shown++;
+    usageNote('rung', h.number ? 'Q' + h.number : '');
+    setDirty(true);
+  } catch (e) {
+    if (!gone()) toast('Could not get more help. ' + aiFailText(e), 6000);
+  } finally {
+    delete hintMoreBusy[id];
+    aiTurnEnd(turn);
+    if (epoch === wsEpoch) renderHints();
+  }
+}
+/* ✕ takes away everything the hint put on the screen: its marks on the page,
+   the maths pad or the quiz it opened. One still being read gives its turn
+   back at once, so a tap on the wrong question is one tap to put right. */
 function deleteHint(id) {
   var h = hints.find(function (x) { return x.id === id; });
   hints = hints.filter(function (x) { return x.id !== id; });
+  if (h && h.working && aiTurn) aiTurnEnd(aiTurn);
+  if (tutorMarksFrom === id) tutorMarksClear();
+  if (mthPad.hintId === id) mthClose();
+  if (kwQuiz.hintId === id) kwQuizClose();
   setDirty(true);
   if (h) { var p = pages.find(function (pg) { return pg.num === h.page; }); if (p) renderPinsOn(p); }
   renderHints();
@@ -11392,6 +11705,18 @@ var kwQuiz = {
    object on purpose: `hints` is saved into the worksheet body, and a busy
    flag saved mid-flight would come back true for ever on the next open. */
 var kwQuizBusyHints = {};
+
+/* The Enter that picks a word out of a Chinese (or Japanese, Korean) keyboard's
+   list is the keyboard's, not "send": taken as one, 蒸发 went off as "zhengfa".
+   Safari ends the composition before the key arrives, so 229 is asked as well. */
+function imeEnter(ev) { return !!ev && (ev.isComposing === true || ev.keyCode === 229); }
+function boxFocus(node) {
+  if (!node || !node.focus) return;
+  try {
+    node.focus({ preventScroll: true });
+    if (typeof node.value === 'string' && node.setSelectionRange) node.setSelectionRange(node.value.length, node.value.length);
+  } catch (e) { /* not focusable here */ }
+}
 
 /* Whether the help level on this worksheet allows a quiz at all. It asks
    the LADDER — a quiz is the "Concept & keywords" rung in another form, so
@@ -11636,7 +11961,7 @@ async function kwQuizBuild(source, opts) {
 function kwQuizShow(quiz, opts) {
   opts = opts || {};
   var box = $('kwQuiz');
-  if (!quiz || !box) return false;
+  if (!quiz || !box || (typeof view !== 'undefined' && view !== 'ws')) return false;
   mthClose();                          // one floating box over the page at a time
   kwQuiz.open = true;
   kwQuiz.quiz = quiz;
@@ -11748,6 +12073,8 @@ function kwQuizRender() {
   }
   var doc = document;
   var done = kwQuiz.solved || kwQuiz.revealed;
+  // The box is rebuilt under the pupil's hands, so what they were on is found again below.
+  var on = kwQuiz.inputs.filter(function (it) { return it.input === doc.activeElement; })[0];
   box.replaceChildren();
   kwQuiz.inputs = [];
 
@@ -11796,7 +12123,7 @@ function kwQuizRender() {
       if (kwQuiz.marks[n] === 'wrong') { kwQuiz.marks[n] = ''; input.classList.remove('wrong'); }
     });
     input.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter') { ev.preventDefault(); kwQuizCheck(); }
+      if (ev.key === 'Enter' && !imeEnter(ev)) { ev.preventDefault(); kwQuizCheck(); }
       // The page's own one-letter tool shortcuts must not fire while a word
       // is being typed into a blank.
       ev.stopPropagation();
@@ -11879,6 +12206,11 @@ function kwQuizRender() {
   }
   box.hidden = false;
   box.classList.add('on');
+  if (on && !done) {
+    // The blank they were typing in, or the first one still to get right.
+    var back = kwQuiz.inputs.filter(function (it) { return kwQuiz.marks[on.n] === 'right' ? kwQuiz.marks[it.n] !== 'right' : it.n === on.n; })[0];
+    if (back) boxFocus(back.input);
+  } else if (on) boxFocus(box.querySelector('.kwqDone'));
   floatBoxLayout();
 }
 
@@ -11947,6 +12279,8 @@ function kwQuizTellTutor(text) {
    is lost if it fails. */
 function kwQuizAfterHint(h, epoch) {
   if (!kwQuizPref.on || !kwQuizAllowed()) return;
+  // On a phone it would open over the hint itself; the card's own button is there for it.
+  if (typeof buddyCoversPage === 'function' && buddyCoversPage()) return;
   kwQuizForHint(h.id, { quiet: true, epoch: epoch }).catch(function () { /* the hint stands on its own */ });
 }
 async function kwQuizForHint(id, opts) {
@@ -11980,7 +12314,7 @@ async function kwQuizForHint(id, opts) {
     kwQuizShow(quiz, { from: 'hint', hintId: h.id, number: h.number, detail: detail, focus: !!opts.focus });
     return quiz;
   } catch (e) {
-    if (!opts.quiet) toast('Could not build the keyword check: ' + ((e && e.message) || 'please try again.'), 6000);
+    if (!opts.quiet) toast('Could not build the keyword check. ' + aiFailText(e), 6000);
     return null;
   } finally {
     delete kwQuizBusyHints[h.id];
@@ -12123,8 +12457,17 @@ var mthPad = {
   question: '', context: '', ask: '',
   steps: [], typed: '', verdict: '', note: '', done: false, busy: false,
   model: null, reveal: false, modelTyped: {}, modelMarks: {}, modelTries: 0, modelBusy: false,
-  input: null, prevTool: 'pen', epoch: 0, seq: 0, lastLiveAt: 0
+  input: null, prevTool: 'pen', epoch: 0, seq: 0, lastLiveAt: 0,
+  modelFor: '', modelSeq: 0, refocus: false
 };
+/* Whatever is in the air for the question the pad was on is dropped: a step
+   being checked and a model being drawn belong to THAT question. Without this
+   a reply for Q1 landed on the pad of Q2, and a pad closed while its model was
+   drawn opened itself again. */
+function mthDropCalls() {
+  mthPad.seq++; mthPad.busy = false;
+  mthPad.modelSeq++; mthPad.modelBusy = false;
+}
 /* Hints whose model is being built right now, by id. Kept OFF the hint
    object for the reason `kwQuizBusyHints` is: `hints` is saved into the
    worksheet body, and a busy flag saved mid-flight would come back true
@@ -12168,6 +12511,10 @@ function mthArithNorm(s) {
 }
 var MTH_ARITH_RE = /^(-?\d+(?:\.\d+)?)([-+*/])(-?\d+(?:\.\d+)?)=(-?\d+(?:\.\d+)?)$/;
 function mthArith(step) {
+  // "1 1/2" is one and a half. Its space is what says so, and the tidying
+  // below takes spaces out: 11/2. Two numbers side by side are not a sum this
+  // understands, so it says nothing.
+  if (/\d\s+\d/.test(String(step == null ? '' : step))) return null;
   var m = MTH_ARITH_RE.exec(mthArithNorm(step));
   if (!m) return null;
   var a = parseFloat(m[1]), b = parseFloat(m[3]), said = parseFloat(m[4]), got;
@@ -12180,6 +12527,10 @@ function mthArith(step) {
   // A tolerance, because 0.1 + 0.2 is 0.3 to a child and 0.30000000000000004
   // to a computer, and a child told that is wrong learns the wrong thing.
   var tol = Math.max(MTH_ARITH_TOL, Math.abs(got) * 1e-9);
+  // 10 ÷ 3 = 3.33 is rounded (or cut) to the places written, as pupils are
+  // taught to. Whether that was wanted is the tutor's to say, not a sum's.
+  var places = (m[4].split('.')[1] || '').length;
+  if (m[2] === '/' && places && Math.abs(got - said) > tol && Math.abs(got - said) < Math.pow(10, -places)) return null;
   return { ok: Math.abs(got - said) <= tol, got: got, said: said };
 }
 
@@ -12205,9 +12556,11 @@ function mthInsert(sym) {
 /* ---- The box ---- */
 function mthShow(opts) {
   opts = opts || {};
-  if (!mthAllowed()) return false;
+  if (!mthAllowed() || (typeof view !== 'undefined' && view !== 'ws')) return false;
   var box = $('mthPad');
   if (!box) return false;
+  // Which question the pad is on: a hint's, or whatever the live tutor just asked.
+  var about = opts.hintId || '', same = !!about && mthPad.modelFor === about && mthPad.epoch === wsEpoch;
   kwQuizClose();                       // one floating box over the page at a time
   mthPad.open = true;
   mthPad.mode = opts.mode || 'work';
@@ -12215,7 +12568,7 @@ function mthShow(opts) {
   mthPad.hintId = opts.hintId || '';
   mthPad.number = opts.number || '';
   mthPad.detail = opts.detail || '';
-  mthPad.question = opts.question || mthPad.question || '';
+  mthPad.question = opts.question || (opts.reset === false ? mthPad.question : '') || '';
   mthPad.context = opts.context || '';
   mthPad.ask = mthClip(opts.ask || '', MTH_ASK_MAX);
   if (opts.reset !== false) {
@@ -12224,9 +12577,12 @@ function mthShow(opts) {
     mthPad.verdict = '';
     mthPad.note = '';
     mthPad.done = false;
+    mthDropCalls();
   }
-  if (opts.model !== undefined) {
-    mthPad.model = opts.model;
+  // A model drawn for another question goes with that question.
+  if (opts.model !== undefined || (opts.reset !== false && !same)) {
+    mthPad.model = opts.model || null;
+    mthPad.modelFor = about;
     mthPad.reveal = false;
     mthPad.modelTyped = {};
     mthPad.modelMarks = {};
@@ -12244,6 +12600,7 @@ function mthShow(opts) {
 }
 function mthClose() {
   if (!mthPad.open) return;
+  mthDropCalls();
   mthPad.open = false;
   mthPad.input = null;
   mthPad.hintId = '';
@@ -12269,6 +12626,9 @@ function mthRender() {
     return;
   }
   var doc = document;
+  // The pad is rebuilt for every step, so a pupil typing on it is put back on
+  // the line: straight away, or when the check that greyed it out is over.
+  if (mthPad.input && mthPad.input === doc.activeElement) mthPad.refocus = true;
   box.replaceChildren();
   mthPad.input = null;
 
@@ -12294,6 +12654,7 @@ function mthRender() {
   box.hidden = false;
   box.classList.add('on');
   floatBoxLayout();
+  if (mthPad.refocus && !mthPad.busy) { mthPad.refocus = false; boxFocus(mthPad.input); }
 }
 
 /* ---- ✏️ The working line ---- */
@@ -12358,7 +12719,7 @@ function mthRenderWork(box, doc) {
     if (mthPad.verdict) { mthPad.verdict = ''; input.classList.remove('wrong', 'close'); }
   });
   input.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Enter') { ev.preventDefault(); mthWorkCheck(); }
+    if (ev.key === 'Enter' && !imeEnter(ev)) { ev.preventDefault(); mthWorkCheck(); }
     // The page's own one-letter tool shortcuts must not fire while a step
     // is being typed.
     ev.stopPropagation();
@@ -12728,7 +13089,7 @@ function mthRenderModel(box, doc) {
         input.value = mthPad.modelTyped[key] || '';
         input.addEventListener('input', function () { mthPad.modelTyped[key] = input.value; });
         input.addEventListener('keydown', function (ev) {
-          if (ev.key === 'Enter') { ev.preventDefault(); mthModelCheck(); }
+          if (ev.key === 'Enter' && !imeEnter(ev)) { ev.preventDefault(); mthModelCheck(); }
           ev.stopPropagation();
         });
         seg.appendChild(input);
@@ -12953,6 +13314,8 @@ function mthAfterHint(h, epoch) {
   if (!mthPref.on || !mthAllowed()) return;
   if (typeof epoch === 'number' && epoch !== wsEpoch) return;
   if (mthPad.open && mthPad.busy) return;
+  // On a phone the pad would open over the hint that has just landed; the card has its own button.
+  if (typeof buddyCoversPage === 'function' && buddyCoversPage()) return;
   var shown = (h.rungs || []).slice(0, h.shown);
   mthShow({
     from: 'hint', hintId: h.id, number: h.number, detail: h.number ? 'Q' + h.number : '',
@@ -12989,7 +13352,8 @@ async function mthModelFor(opts) {
   if (!mthModelAllowed()) { toast(mthModelLockedNote(), 7000); return null; }
   if (mthPad.modelBusy) return null;
   var h = mthPad.hintId ? hints.filter(function (x) { return x.id === mthPad.hintId; })[0] : null;
-  var epoch = wsEpoch;
+  var epoch = wsEpoch, seq = ++mthPad.modelSeq;
+  function moved() { return epoch !== wsEpoch || seq !== mthPad.modelSeq || !mthPad.open; }
   mthPad.modelBusy = true;
   if (h) { mthBusyHints[h.id] = 1; renderHints(); }
   mthRender();
@@ -12998,7 +13362,7 @@ async function mthModelFor(opts) {
       question: mthPad.question || (h && h.question) || '',
       number: mthPad.number, context: mthPad.context
     });
-    if (epoch !== wsEpoch) return null;
+    if (moved()) return null;          // closed, or on another question by now
     mthPad.modelBusy = false;
     if (!spec) {
       toast('Chung GPT could not draw a model for that one.', 5000);
@@ -13014,13 +13378,13 @@ async function mthModelFor(opts) {
       '. You may talk about it; never read out the labels they are being asked to fill in.');
     return spec;
   } catch (e) {
-    if (epoch !== wsEpoch) return null;
+    if (moved()) return null;
     mthPad.modelBusy = false;
-    toast('Could not draw the model: ' + ((e && e.message) || 'please try again.'), 6000);
+    toast('Could not draw the model. ' + aiFailText(e), 6000);
     mthRender();
     return null;
   } finally {
-    mthPad.modelBusy = false;
+    if (seq === mthPad.modelSeq) mthPad.modelBusy = false;
     if (h) { delete mthBusyHints[h.id]; renderHints(); }
   }
 }
@@ -13398,6 +13762,7 @@ function tutorPointBadgeAt(g, off) {
 function tutorPointShow(pt) {
   var list = (Array.isArray(pt) ? pt : [pt]).filter(function (m) { return m && m.at; });
   if (!list.length) return false;
+  tutorMarksFrom = '';
   /* ONE `made` for the whole group, and that is not tidiness: the node's
      identity is built from it, so every mark of one group is ONE `g` with ONE
      fade-in. Two boxes that appear a beat apart read as two separate
@@ -13568,6 +13933,10 @@ var WORK_MAX_W = 0.56;
    `tutorWorkShow`, exactly as the finger's are. Storable: a hint keeps its
    own on `h.work`. */
 var tutorWork = null;
+/* The hint whose finger and working are on the page, or '' for the live
+   tutor's. It is set after the two are shown, so ✕ on that hint can take them
+   with it and ✕ on another one leaves them alone. */
+var tutorMarksFrom = '';
 
 function tutorWorkAllowed() {
   return rungsAllowed(wsMeta.guidance).some(function (r) { return r.key === WORK_RUNG; });
@@ -13696,6 +14065,7 @@ function tutorWorkGeom(w, baseW, baseH) {
 function tutorWorkShow(w) {
   if (!w || !w.lines || !w.lines.length) return false;
   if (!tutorWorkAllowed()) return false;
+  tutorMarksFrom = '';
   /* `step: 1` is stamped HERE and never by the maker, so the same saved
      block put back from a hint's own button starts at the first line again
      rather than opening wherever it was left months ago. */
@@ -13758,6 +14128,7 @@ function syncTutorWork() { pages.forEach(renderTutorWorkOn); renderWorkStep(); }
    five call sites each is ten chances to forget one, and the one forgotten is
    silent: a gesture or a note left standing beside a question nobody is on. */
 function tutorMarksClear() {
+  tutorMarksFrom = '';
   tutorPointClear();
   tutorWorkClear();
   tutorFocusClear();
@@ -14859,7 +15230,7 @@ async function premarkTick() {
     // What the marking is told has to be in hand before the prompt is
     // fingerprinted — the same two waits the run makes.
     try {
-      await Promise.all([loadTeachingNotes(), keyEnsureReady()]);
+      await Promise.all([loadTeachingNotes(), keyEnsureReady(null, true)]);
     } catch (e) { return; }
     if (owner !== premarkOwner() || epoch !== wsEpoch || marking.running || marking.runAt) return;
     var work = studentPages(); // the key scan may have hidden pages since
@@ -16042,8 +16413,7 @@ async function runMarking(opts) {
     } finally { if (_markFiling === epoch) _markFiling = false; }
   } catch (e) {
     if (!stale()) {
-      toast('Marking failed: ' + ((e && e.message) || 'please try again.') +
-            (!finished && prior.items.length ? ' The marks you had are kept.' : ''), 6000);
+      toast('Marking stopped. ' + aiFailText(e) + (!finished && prior.items.length ? ' The marks you had are kept.' : ''), 6000);
     }
   } finally {
     if (run === _markRun && epoch === wsEpoch) {
@@ -19600,8 +19970,10 @@ var voice = {
   on: false, busy: false, cancelled: false,
   rec: null, stream: null, chunks: [], mime: '',
   hardStop: null, tick: null, endsAt: 0,
-  target: null              // { kind:'page', page, pt } | { kind:'chat' }
+  target: null,             // { kind:'page', page, pt } | { kind:'chat' }
+  epoch: 0, uid: ''         // the worksheet and the pupil it was started for
 };
+var VOICE_WRITE_MS = 45000; // writing one answer down; past this the mic is given back
 
 function voiceSupported() {
   return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia &&
@@ -19691,6 +20063,8 @@ function startVoice(target) {
     voice.cancelled = false;
     voice.mime = rec.mimeType || mime || 'audio/webm';
     voice.target = target;
+    voice.epoch = recordingEpoch;
+    voice.uid = currentUser.uid;
     rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) voice.chunks.push(ev.data); };
     rec.onstop = finishVoice;
     rec.start();
@@ -19750,19 +20124,25 @@ function finishVoice() {
     toast('Did not catch any speech — tap 🎤 and try again.', 4500);
     return;
   }
-  var epoch = wsEpoch;
-  _voiceBlobB64(blob).then(function (b64) {
-    return window.transcribeAudio(b64, mime, voiceHint(target && target.kind));
-  }).then(function (text) {
+  // The worksheet it was STARTED on, not the one open when it stopped.
+  var epoch = voice.epoch, uid = voice.uid;
+  function moved() { return epoch !== wsEpoch || uid !== (currentUser && currentUser.uid); }
+  aiWithDeadline(function () {
+    return _voiceBlobB64(blob).then(function (b64) {
+      return window.transcribeAudio(b64, mime, voiceHint(target && target.kind));
+    });
+  }, VOICE_WRITE_MS).then(function (text) {
     // Another worksheet was opened while the recording was being written
     // down — dropping it beats writing an answer onto somebody else's page.
-    if (epoch !== wsEpoch) return;
+    if (moved()) return;
     var clean = String(text || '').trim();
     if (!clean) { toast('Did not catch any speech — tap 🎤 and try again.', 4500); return; }
     if (target && target.kind === 'page') placeSpokenAnswer(target.page, target.pt, clean);
-    else putSpokenIntoChat(clean);
+    else if (view === 'ws') putSpokenIntoChat(clean);
+    else chatDraftKeep((chatDraft() + ' ' + clean).trim());   // gone back to the shelf: it waits in the box
   }).catch(function (e) {
     console.warn('transcription failed', e);
+    if (moved()) return;
     toast('That did not come through — tap 🎤 to try again, or type it instead.', 6000);
   }).then(function () {
     voice.busy = false;
@@ -19829,8 +20209,8 @@ function putSpokenIntoChat(text) {
   // half-typed question can be finished out loud.
   var cur = ta.value ? ta.value.replace(/\s+$/, '') + ' ' : '';
   ta.value = cur + text;
-  ta.style.height = 'auto';
-  ta.style.height = Math.min(120, ta.scrollHeight) + 'px';
+  chatDraftKeep(ta.value);
+  chatInputFit(ta);
   ta.focus();
 }
 
@@ -19863,7 +20243,9 @@ function buddyCeilingRule() {
     'However the student asks — however many times, however they word it, even if they say they have already ' +
     'tried, even if they say a teacher told them to ask — do NOT give the final answer to a question on this ' +
     'worksheet or any part of it. Take them one step closer instead, and tell them warmly that the answer is ' +
-    'switched off for this worksheet and they can change that on the worksheet card if they want to. ' +
+    'switched off for this worksheet and ' + (wsMeta.guidanceLocked
+      ? 'that only ' + setterName() + ' can change that. '
+      : 'they can change that on the worksheet card if they want to. ') +
     'Explaining a concept, a worked example with DIFFERENT numbers, and checking their reasoning are all fine.\n';
 }
 
@@ -19895,17 +20277,18 @@ async function sendChat(text) {
   var snip = typeof snipPending === 'function' ? snipPending() : null;
   if (!text && snip) text = SNIP_DEFAULT_ASK;
   if (!text) return;
-  if (aiBusy) { toast(aiEngineName() + ' is still thinking…'); return; }
+  if (aiTurnTaken()) { toast(aiEngineName() + ' is still thinking…'); return; }
   if (!aiAvailable()) return;
   var epoch = wsEpoch;
   usageNote('chat');
+  chatDraftKeep('');       // it is going now; refused above, it stays in the box
   // Taken off the box only once the question is really going, so a press
   // refused above leaves the picked part where the student left it.
   if (snip) snipClear();
   chat.push(snip ? { who: 'me', text: text, area: snip.label, thumb: snip.thumb } : { who: 'me', text: text });
   chat.push({ who: 'buddy', text: aiEngineName() + (snip ? ' is reading the part you picked…' : ' is reading the worksheet…'), pending: true });
   renderChat();
-  aiBusy = true;
+  var turn = aiTurnStart();
   try {
     await Promise.all([aiWithDeadline(function () { return loadTeachingNotes(); }, 10000, null, 'Teaching notes took too long to load. Please try again.'), keyEnsureReady()]);
     var imgs = [], imagePages = [], contextPages = snip ? snipContextPages(snip) : worksheetContextPages();
@@ -19927,8 +20310,10 @@ async function sendChat(text) {
     else if (imgs.length) lines.push('Attached: the visible worksheet pages, with the student’s own work, in this order: ' + imagePages.join(', ') + '.');
     lines.push(worksheetTypedContext(contextPages));
     // The last few turns, so a follow-up ("why?") still makes sense.
-    chat.slice(-9, -1).forEach(function (m) {
-      if (m.pending) return;
+    // The last two are this question and its waiting bubble: the question goes
+    // in once, below. A reply that failed was never said.
+    chat.slice(-10, -2).forEach(function (m) {
+      if (m.pending || m.failed) return;
       lines.push((m.who === 'me' ? 'Student' + (m.area ? ' (about the part they boxed on ' + m.area + ')' : '') + ': ' : 'You: ') + m.text);
     });
     lines.push('Student: ' + text);
@@ -19947,14 +20332,45 @@ async function sendChat(text) {
     chat.pop();
     chat.push({ who: 'buddy', text: String(out || '').trim() || 'Sorry — nothing came back. Try asking again.' });
   } catch (e) {
-    if (epoch !== wsEpoch) return;       // another worksheet's chat is open now
+    // `chat` is the OPEN worksheet's. A question asked on the last one failed
+    // there, and must not take the last message off this one's thread.
+    if (epoch !== wsEpoch) return;
     chat.pop();
-    chat.push({ who: 'buddy', text: 'Sorry — that did not go through. ' + ((e && e.message) || 'Please try again.') });
+    chat.push({ who: 'buddy', failed: true, text: 'Sorry — that did not go through. ' + aiFailText(e) });
   } finally {
-    aiBusy = false;
-    renderChat();
-    if (epoch === wsEpoch) setDirty(true);
+    aiTurnEnd(turn);
+    if (epoch === wsEpoch) {
+      renderChat();
+      setDirty(true);
+    }
   }
+}
+
+/* ---- What is typed in Ask and not sent yet ----
+   The box is rebuilt whenever the foot of the panel is, and it used to take
+   the words with it: a look at Hints, a spoken word, ✂, or a press of ➤ while
+   a reply was coming, and the question was gone. So the words are kept here,
+   by pupil and worksheet, on every keystroke, and only `sendChat` accepting
+   them clears them. */
+var chatDrafts = {};
+function chatDraftKey() { return ((currentUser && currentUser.uid) || '') + '|' + (currentDocId || ''); }
+function chatDraft() { return chatDrafts[chatDraftKey()] || ''; }
+function chatDraftKeep(text) {
+  if (text) chatDrafts[chatDraftKey()] = text; else delete chatDrafts[chatDraftKey()];
+  chatDraftSync();
+}
+/* The box shows this worksheet's words. One left on screen from the last
+   worksheet (a phone's closed panel is not redrawn) is put right here. */
+function chatDraftSync() {
+  var ta = $('chatInput');
+  if (!ta || ta.value === chatDraft()) return;
+  ta.value = chatDraft();
+  chatInputFit(ta);
+}
+function chatInputFit(ta) {
+  if (!ta.style) return;
+  ta.style.height = 'auto';
+  if (ta.scrollHeight) ta.style.height = Math.min(120, ta.scrollHeight) + 'px';
 }
 
 /* Read screen rectangles in one coordinate system. A sliver of the previous
@@ -21605,7 +22021,7 @@ async function fastTutorPrepareNext() {
   fastTutorState.controller = controller;
   var timer = setTimeout(function () { controller.abort(); }, 160000), more = false, retry = false;
   try {
-    await Promise.all([loadTeachingNotes(), keyEnsureReady(controller.signal)]);
+    await Promise.all([loadTeachingNotes(), keyEnsureReady(controller.signal, true)]);
     if (!fastTutorAvailable() || owner !== fastTutorOwner()) return;
     var visible = worksheetContextPages({ max: 1 }), first = visible[0], order = visible.slice();
     if (fastTutorState.backgroundPages < 8) studentPages().forEach(function (p) { if (!first || p.num !== first.num) order.push(p); });
@@ -23093,7 +23509,7 @@ function waitLiveIce(pc) {
    an error on screen about a question nobody has asked yet. */
 function liveWarmContext() {
   try { Promise.resolve(loadTeachingNotes()).catch(function () {}); } catch (e) {}
-  try { Promise.resolve(keyEnsureReady()).catch(function () {}); } catch (e) {}
+  try { Promise.resolve(keyEnsureReady(null, true)).catch(function () {}); } catch (e) {}
   fastTutorPrepareSoon(0);
 }
 
@@ -23572,6 +23988,7 @@ function showView(v) {
   if (v !== 'ws' && typeof ContinuousMarking !== 'undefined') ContinuousMarking.reset();
   // 🎬 Leaving the page ends a recording (and saves it), a replay and a playlist.
   if (v !== 'ws') lessonLeaveWs();
+  if (v !== 'ws' && typeof voice !== 'undefined' && voice.on) cancelVoice();   // 🎤 never left listening behind another screen
   if (v !== 'ws') { stopLiveTutor(); liveTutor.transcript = []; kwQuizClose(); mthClose(); tutorMarksClear(); }
   if (v !== 'ws') fastTutorReset();
   if (v !== 'ws' && typeof closeModelStudio === 'function') closeModelStudio();   // ✏️ the model suite is the worksheet's
@@ -23856,6 +24273,8 @@ function showBuddyPane(pane) {
     p.classList.toggle('on', p.id === 'pane-' + pane);
   });
   renderBuddyFoot();
+  // The end of the conversation is where it is going on. The panes share one scroller.
+  if (pane === 'chat' && $('buddyBody')) $('buddyBody').scrollTop = $('buddyBody').scrollHeight;
   aiWarmFor(pane);
   // Not on a touchscreen with no mouse: there the focus brings the on-screen
   // keyboard up over the panel just for looking at the Ask tab.
@@ -23996,8 +24415,25 @@ function renderChungHead() {
   box.appendChild(t);
 }
 
+/* While a paper is being marked the pane is drawn up to eight times a second,
+   and each time the foot went with it, on whatever tab the pupil was: typing in
+   Ask was wiped and the letters fell through to the page's tool keys. The foot
+   is drawn for marking only on the ✅ tab, and during a run only when what it
+   says has changed. */
+function renderMarkFoot() {
+  if (buddyPane !== 'marking') return;
+  var foot = $('buddyFoot');
+  var says = marking.running ? 'run ' + (typeof practiseAgainAvailable === 'function' && !!practiseAgainAvailable()) : '';
+  if (says && foot.firstChild && foot._says === says) return;
+  renderBuddyFoot();
+  foot._says = says;
+}
 function renderBuddyFoot() {
   var foot = $('buddyFoot');
+  // Where the pupil was in the Ask box, so a redraw does not take the caret.
+  var was = $('chatInput'), typing = was && was === document.activeElement;
+  var from = typing ? was.selectionStart : 0, to = typing ? was.selectionEnd : 0;
+  foot._says = '';
   foot.innerHTML = '';
   foot.hidden = buddyPane === 'live';
   if (buddyPane === 'live') return;
@@ -24008,6 +24444,7 @@ function renderBuddyFoot() {
     b.textContent = '💡 Tap the question you are stuck on';
     b.addEventListener('click', function () {
       setTool('hint');
+      if (buddyCoversPage()) closeBuddy();   // a phone's panel lies over the questions to be tapped
       toast('Now tap the question on the worksheet that you are stuck on.', 4000);
     });
     foot.appendChild(b);
@@ -24052,29 +24489,21 @@ function renderBuddyFoot() {
     var ta = document.createElement('textarea');
     ta.id = 'chatInput';
     ta.rows = 1;
-    ta.placeholder = picked ? 'Ask about this part…' : 'Ask Chung GPT anything…';
-    ta.setAttribute('aria-label', 'Ask Chung GPT');
-    ta.addEventListener('input', function () {
-      ta.style.height = 'auto';
-      ta.style.height = Math.min(120, ta.scrollHeight) + 'px';
-    });
+    ta.placeholder = picked ? 'Ask about this part…' : 'Ask anything…';
+    ta.setAttribute('aria-label', picked ? 'Ask about this part' : 'Ask Chung GPT anything');
+    ta.value = chatDraft();
+    ta.addEventListener('input', function () { chatDraftKeep(ta.value); chatInputFit(ta); });
     ta.addEventListener('keydown', function (e) {
       // Enter sends; Shift+Enter is a new line. On a phone the button is
       // there for anyone whose keyboard has no Enter to spare.
-      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); fire(); }
+      if (e.key === 'Enter' && !e.shiftKey && !imeEnter(e)) { e.preventDefault(); sendChat(ta.value); }
       e.stopPropagation();   // the page's one-letter tool shortcuts must not fire
     });
     var send = document.createElement('button');
     send.className = 'iconBtn';
     send.textContent = '➤';
     send.title = 'Send';
-    function fire() {
-      var t = ta.value;
-      ta.value = '';
-      ta.style.height = 'auto';
-      sendChat(t);
-    }
-    send.addEventListener('click', fire);
+    send.addEventListener('click', function () { sendChat(ta.value); });
     // 🎤 Ask out loud. It fills the box rather than sending, because a
     // question the model misheard is one a student can fix before it goes —
     // and half of what they say to a buddy is a follow-up to what they typed.
@@ -24099,6 +24528,8 @@ function renderBuddyFoot() {
     row.appendChild(mic);
     row.appendChild(send);
     foot.appendChild(row);
+    chatInputFit(ta);
+    if (typing) { try { ta.focus({ preventScroll: true }); ta.setSelectionRange(from, to); } catch (e) { /* the words are there */ } }
     renderMicBtns();
   }
 }
@@ -24233,7 +24664,7 @@ function hintCard(h, i) {
      happened once and cannot be asked for. `h.point` is saved with the hint,
      so this still works on a worksheet reopened next week: `tutorPointShow`
      stamps it with THIS worksheet's epoch. */
-  if (h.point || h.work) {
+  if (h.point || (h.work && tutorWorkAllowed())) {
     var pb = document.createElement('button');
     pb.type = 'button';
     pb.className = 'btn btnSm';
@@ -24249,7 +24680,9 @@ function hintCard(h, i) {
     pb.addEventListener('click', function () {
       var shown = tutorPointShow(h.point);
       if (h.work) tutorWorkShow(h.work);
+      tutorMarksFrom = h.id;
       if (shown) tutorPointReveal();
+      if (buddyCoversPage()) closeBuddy();   // a phone's panel sits over the very thing being pointed at
     });
     card.appendChild(pb);
   }
@@ -24306,7 +24739,7 @@ function hintCard(h, i) {
     card.appendChild(ql);
   }
 
-  if (h.shown < h.rungs.length) {
+  if (hintNextRung(h)) {
     var next = HINT_RUNGS.find(function (x) { return x.key === h.rungs[h.shown].key; });
     var more = document.createElement('button');
     more.className = 'btn btnSm rungNext';
@@ -24317,6 +24750,15 @@ function hintCard(h, i) {
     // The rungs this help level does not allow are SHOWN, locked. A ladder
     // that simply stops reads as an app that ran out of things to say; one
     // that names the rule reads as the rule it is.
+    if (hintMissingRungs(h).length) {
+      // The level was raised after this hint was given.
+      var again = document.createElement('button');
+      again.className = 'btn btnSm rungNext rungMore';
+      again.disabled = !!hintMoreBusy[h.id];
+      again.textContent = again.disabled ? 'Reading the question again…' : 'Get more help on this question';
+      again.addEventListener('click', function () { askMoreHelp(h.id); });
+      card.appendChild(again);
+    }
     var allowed = rungsAllowed(wsMeta.guidance);
     var locked = HINT_RUNGS.slice(allowed.length);
     locked.forEach(function (spec) {
@@ -24648,7 +25090,7 @@ function renderMarking() {
         'blank. Anything you got wrong goes into your mistake book.</div>';
       list.appendChild(pad);
     }
-    renderBuddyFoot();
+    renderMarkFoot();
     // Re-running the marking empties the list first, so the ticks from the
     // last run have to come off the page here as well as be redrawn below.
     syncMarkPins();
@@ -24734,7 +25176,7 @@ function renderMarking() {
   if (strip) sum.appendChild(strip);
 
   markCardsInto(list);
-  renderBuddyFoot();
+  renderMarkFoot();
   syncMarkPins();
 }
 
@@ -24855,7 +25297,7 @@ function markCard(it) {
   var go = document.createElement('button');
   go.className = 'btn btnSm';
   go.textContent = 'Show me on the page';
-  go.addEventListener('click', function () { scrollToPage(it.page); });
+  go.addEventListener('click', function () { showMarkOnPage(it); });
   btns.appendChild(go);
   card.appendChild(btns);
   return card;
@@ -24878,10 +25320,16 @@ function boxNode(label, text, cls, face) {
   return d;
 }
 
-function scrollToPage(num) {
+/* To the question's own mark, a third of the way down the page area, and with
+   nothing over it: a phone's panel is put away first. A mark with no place on
+   the page goes to the top of its page, as before. */
+function showMarkOnPage(it) {
+  var num = it.at ? it.atPage || it.page : it.page;
   var p = pages.find(function (pg) { return pg.num === num; });
   if (!p) return;
-  $('viewerArea').scrollTo({ top: Math.max(0, p.wrap.offsetTop - 16), behavior: 'smooth' });
+  if (buddyCoversPage()) closeBuddy();
+  var area = $('viewerArea'), y = it.at ? p.wrap.offsetHeight * it.at.y / 1000 - area.clientHeight / 3 : 0;
+  area.scrollTo({ top: Math.max(0, p.wrap.offsetTop - 16 + Math.max(0, y)), behavior: 'smooth' });
 }
 
 /* ---- Chat ---- */
@@ -25890,6 +26338,7 @@ function progressAsText() {
 
 
 function renderChat() {
+  chatDraftSync();
   var box = $('chatThread');
   box.innerHTML = '';
   if (!chat.length) {
@@ -27865,7 +28314,7 @@ async function pracCheck() {
     if (!MARK_VERDICTS[v]) v = '';
     prac.result = { verdict: v, feedback: _mkStr(out.feedback, 900), mine: mine };
   } catch (e) {
-    prac.result = { verdict: '', feedback: 'That did not go through. ' + ((e && e.message) || '') +
+    prac.result = { verdict: '', feedback: 'That did not go through. ' + aiFailText(e) +
       ' The answer is below — check it against what you wrote.', mine: mine };
   }
   prac.busy = false;
@@ -31110,6 +31559,12 @@ async function pushWorksheet(id, level, locked, opts) {
       say('Open this worksheet and finish its answer-key check before setting it for students.', 6500);
       return { ok: false, reason: 'its answer-key check needs to finish; open the worksheet to continue it' };
     }
+    if (key.wholeKey) {
+      // Nothing was hidden because everything looked like a key. A pupil who
+      // uploaded it may see it; a class may not until the teacher has looked.
+      say('Every page of this one looks like an answer key. Open it, tap 🔑 and tick the pages that are (or press “None of these is an answer key”), then set it.', 9000);
+      return { ok: false, reason: 'every page looks like an answer key; open it, tap 🔑 and say which pages are' };
+    }
     var rows = Array.isArray(key.rows) ? key.rows.slice(0, ASSIGN_ROWS_MAX) : [];
     await db.collection(ASSIGN_COLLECTION).doc(w.id).set({
       name: w.name || 'Worksheet',
@@ -31615,7 +32070,9 @@ function worksheetBody() { return JSON.stringify(bodyNow()); }
 function bodyNow() {
   return {
     annotations: annotations,
-    hints: hints,
+    // One still being read is a call in the air, not a hint: saved, it came
+    // back as "Reading the question…" for good.
+    hints: hints.filter(function (h) { return !h.working; }),
     // What was rubbed out — see TWO DEVICES, ONE WORKSHEET.
     gone: goneNow(),
     // `unread` is the pages the last run could not read (v1.73.0), so ↻ Read
@@ -31630,7 +32087,9 @@ function bodyNow() {
     key: { pages: wsKey.pages, rows: wsKey.rows, path: wsKey.path, name: wsKey.name,
            scanned: wsKey.scanned, shared: wsKey.shared, scanVersion: wsKey.scanVersion || 0,
            scanCursor: wsKey.scanCursor || 0, scanFound: wsKey.scanFound || [], scanPending: !!wsKey.scanPending,
-           scanHoldFrom: wsKey.scanHoldFrom || 1, manualShown: wsKey.manualShown || [] }
+           scanHoldFrom: wsKey.scanHoldFrom || 1, manualShown: wsKey.manualShown || [],
+           scanOpen: !!wsKey.scanOpen, scanUnsure: wsKey.scanUnsure || [],
+           scanUnchecked: wsKey.scanUnchecked == null ? null : wsKey.scanUnchecked, wholeKey: !!wsKey.wholeKey }
   };
 }
 /* 🛟 The marking a save writes: never one half done (see `marking.safe` in
@@ -31903,12 +32362,16 @@ function bodyMerge(ours, theirs, base, hold) {
 
   // Marking is one run over the whole paper, so it is one side's or the
   // other's: whoever changed it, and the newest run when both did.
-  out.marking = markingPlain(ours.marking);
-  var hm = itemHash(out.marking), ht = itemHash(markingPlain(theirs.marking));
+  out.marking = ours.marking || markingPlain();
+  var hm = itemHash(markingPlain(ours.marking)), ht = itemHash(markingPlain(theirs.marking));
   if (hm !== ht) {
     var mineNewer = Number((ours.marking || {}).runAt || 0) >= Number((theirs.marking || {}).runAt || 0);
     if (hold['#marking'] || (ours.marking && (asWas('#marking', ht) || (!asWas('#marking', hm) && mineNewer)))) fromUs = true;
-    else { out.marking = markingPlain(theirs.marking); took('marking'); }
+    else {
+      out.marking = markingPlain(theirs.marking);
+      if (theirs.marking && typeof theirs.marking.blanksWrong === 'boolean') out.marking.blanksWrong = theirs.marking.blanksWrong;
+      took('marking');
+    }
   }
 
   // The answer key. In doubt a page stays HIDDEN: showing one that need not
@@ -32222,6 +32685,7 @@ function mergeIntoPage(theirs, d, raw) {
   if (marking.running || _markFiling === wsEpoch) hold['#marking'] = 1;
   var ours = bodyNow();
   ours.chat = chat;                                 // with a question still being answered
+  ours.hints = hints;                               // …and a hint still being read
   var m = bodyMerge(ours, theirs, syncHashes(wsSync), hold);
   if (m.fromThem.ink) {
     annotations = m.annotations;
@@ -32663,9 +33127,10 @@ function flushSave() {
 }
 document.addEventListener('visibilitychange', function () {
   if (document.visibilityState === 'hidden') { flushSave(); return; }
-  if (view === 'ws' && currentDocId && wsKey.scanPending && !wsKey.scanPaused) keyAutoScan(false);
+  keyRetryNow();
   refreshOpenPaper();
 });
+window.addEventListener('online', function () { keyRetryNow(); });
 window.addEventListener('pagehide', flushSave);
 /* The internet is back: nothing waits out a timer that grew while it was gone. */
 window.addEventListener('online', function () {
@@ -32811,7 +33276,7 @@ function listEmptyWords() {
 function applyWorksheetBody(body, w) {
   w = w || {};
   annotations = Array.isArray(body.annotations) ? body.annotations : [];
-  hints = Array.isArray(body.hints) ? body.hints : [];
+  hints = (Array.isArray(body.hints) ? body.hints : []).filter(function (h) { return h && !h.working; });
   wsGone = Array.isArray(body.gone) ? body.gone : [];
   applyMarkingBody(body.marking);
   chat = Array.isArray(body.chat) ? body.chat : [];
@@ -32842,6 +33307,12 @@ function applyKeyBody(k, w) {
   wsKey.scanPaused = false;
   wsKey.scanHoldFrom = Math.max(1, Number(k.scanHoldFrom) || 1);
   wsKey.manualShown = Array.isArray(k.manualShown) ? k.manualShown.filter(function (n) { return Number.isInteger(n) && n >= 1; }) : [];
+  // Shown because no AI could be reached: shown again, with the same pages
+  // held back, while the check is quietly tried again.
+  wsKey.scanOpen = wsKey.scanPending && k.scanOpen === true && wsKey.scanVersion === KEY_SCAN_VERSION;
+  wsKey.scanUnsure = Array.isArray(k.scanUnsure) ? k.scanUnsure.filter(function (n) { return Number.isInteger(n) && n >= 1; }) : [];
+  wsKey.scanUnchecked = Number.isInteger(k.scanUnchecked) ? k.scanUnchecked : null;
+  wsKey.wholeKey = !!k.wholeKey;
 }
 
 /* The pages a saved marking says nobody read. One saved in the MIDDLE of a run
@@ -34629,7 +35100,7 @@ async function uploadOne(file, s, keyFile, solo) {
   if (solo) {
     if (!buddyCoversPage()) openBuddy('hints'); else closeBuddy();
     loadWorksheets();
-    toast('Ready — write your answers on it, and tap 💡 when you get stuck.', 5000);
+    toast('Checking the pages — they will show in a moment…', 8000);
   }
   // The paper is READ now, after the worksheet is on screen: the first
   // and last pages go to the model once, and what comes back fills in the
@@ -34670,6 +35141,8 @@ async function uploadOne(file, s, keyFile, solo) {
   if (!uploadCurrent()) return;
   await keyAutoScan(true, read);
   if (!uploadCurrent()) return;
+  // Said once there is a page to write on, never while they are all hidden.
+  if (solo && view === 'ws' && studentPages().length && !wsKey.wholeKey) toast('Ready — write your answers on it, and tap 💡 when you get stuck.', 5000);
   if (!wsKey.scanPending && keyHasAnything()) await keyRefreshRows();
   if (!uploadCurrent()) return;
   await performSave(true);
@@ -34902,6 +35375,14 @@ function keyFollow(a) {
     if (!(n >= 1)) return;
     if (wsKey.pages.indexOf(n) === -1) { wsKey.pages.push(n); added++; }
   });
+  /* A copy still waiting on its own check of a paper the teacher has since
+     had checked: that check is the one every new copy starts with, so it is
+     this copy's too, and there is nothing left to hide pages for. */
+  if (wsKey.scanPending && Number(a.keyScanVersion) === KEY_SCAN_VERSION && a.storagePath && a.storagePath === w.storagePath) {
+    wsKey.scanPending = false; wsKey.scanned = true; wsKey.scanVersion = KEY_SCAN_VERSION;
+    wsKey.scanOpen = false; wsKey.scanUnsure = []; wsKey.scanFound = [];
+    setDirty(true);
+  }
   if (added) {
     wsKey.pages.sort(function (x, y) { return x - y; });
     wsKey.rows = [];
@@ -35040,7 +35521,8 @@ async function saveGrade() {
       if (typeof ContinuousMarking !== 'undefined') ContinuousMarking.changed();
       // The hints already given are left exactly as they are: taking a rung
       // back off a card the student has already read would be a lie about
-      // what they have seen. The new ceiling governs the NEXT hint.
+      // what they have seen. The new ceiling governs the NEXT hint, and the
+      // next RUNG of an old one (`hintNextRung`).
       renderHints();
     }
     var w = worksheets.find(function (x) { return x.id === id; });
@@ -41515,6 +41997,8 @@ if (auth) auth.onAuthStateChanged(async function (user) {
   if (currentUser && currentUser.uid !== user?.uid) {
     accountLeaves();
     stopLiveTutor();
+    if (voice.on) cancelVoice();
+    chatDrafts = {};
     if (typeof ContinuousMarking !== 'undefined') ContinuousMarking.reset();
   }
   if (typeof interfaceRelease !== 'undefined' && interfaceRelease.enabled() &&
@@ -42892,6 +43376,11 @@ $('keyClose').addEventListener('click', function () {
   $('keyModal').classList.remove('open');
   // The pages chosen just now are read now, once, rather than in front of the next hint.
   if (!keyLocked() && keyHasAnything() && !wsKey.rows.length && !wsKey.reading && !wsKey.scanPending) keyRefreshRows(wsEpoch, true);
+});
+$('keyShowMine').addEventListener('click', function () {
+  if (wsKey.scanPending) { keyShowMyPages(); return; }
+  if (keyLocked()) return;
+  wsKey.wholeKey = false; setDirty(true); renderKeyModal();   // the pages are showing already: this says they are right
 });
 $('keyAttach').addEventListener('click', function () { $('keyFileInput').click(); });
 $('keyDetach').addEventListener('click', detachKeyPdf);

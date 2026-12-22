@@ -785,7 +785,8 @@ ok('the scan UNIONS the read\'s key pages with what the text found',
    /readPages\.forEach[\s\S]{0,220}found\.push\(n\)/.test(scanSrc));
 ok('…and retains the cursor\'s provisional key labels when resuming', /wsKey\.pages\.concat\(wsKey\.scanFound \|\| \[\]\)/.test(scanSrc));
 ok('…and walks the key backwards even when metadata found no key', /found = await keyWalkBack\(found, options\);/.test(scanSrc));
-ok('the page classifier pauses safely when AI is unavailable', /!p \|\| !aiAvailable\(true\)\) return \{ kind: 'uncertain' \}/.test(scanSrc));
+// 'offline' since the paper is shown (with its likely key pages held) when no AI can be asked; answer-key-tests.mjs drives it.
+ok('the page classifier pauses safely when AI is unavailable', /!aiAvailable\(true\)[^\n]*\) return \{ kind: 'offline' \}/.test(scanSrc));
 ok('the whole-paper look goes through the one eye', /async function keyScanByEye\(\) \{\n\s*return keyEyeOn\(pages\.map/.test(SRC_KEY));
 ok('the walk is bounded', /asked < KEY_WALK_MAX/.test(SRC_KEY));
 ok('the walk classifies ONE page at a time', /await keyInspectPage\(n, options, out\)/.test(SRC_KEY));
@@ -3340,7 +3341,7 @@ ok('and a new spoken question takes it off too',
    Two clear functions with five call sites each is ten chances to forget one,
    and what is forgotten is silent. */
 ok('…and that ONE clear takes the finger, working and verified focus down',
-   /function tutorMarksClear\(\) \{\n\s*tutorPointClear\(\);\n\s*tutorWorkClear\(\);\n\s*tutorFocusClear\(\);\n\}/.test(html),
+   /function tutorMarksClear\(\) \{\n\s*tutorMarksFrom = '';\n\s*tutorPointClear\(\);\n\s*tutorWorkClear\(\);\n\s*tutorFocusClear\(\);\n\}/.test(html),
    'a note about a step, left standing beside a question nobody is on any more');
 ok('…and nothing but that one function calls either half',
    (html.match(/tutorPointClear\(\)/g) || []).length === 2 &&
@@ -3358,7 +3359,8 @@ ok('…and keeps it ON the hint, so it is saved and can be shown again',
    /h\.point = out\.point; tutorPointShow\(out\.point\);/.test(html) &&
    /\u{1F449} Show me where to look/u.test(html));
 ok('…and the hints are saved WHOLE, so the gesture travels with them',
-   /hints: hints,/.test(html.slice(html.indexOf('function worksheetBody()'),
+   // …and one still being read is a call in the air, never a hint to save.
+   /hints: hints\.filter\(function \(h\) \{ return !h\.working; \}\),/.test(html.slice(html.indexOf('function worksheetBody()'),
                                    html.indexOf('function bodyByteLength'))));
 /* Only the BUTTON scrolls. A live reply points at the page the student is
    already looking at, and a worksheet that scrolled itself while a child was
@@ -4327,7 +4329,7 @@ ok('…and reads it back through the ONE maker',
 ok('starting the worksheet again takes both marks off with the hints',
    /tutorMarksClear\(\);\s*\/\/ the hints have gone/.test(html));
 ok('a hint that carries working and NO gesture still gets its button',
-   /if \(h\.point \|\| h\.work\) \{/.test(html) &&
+   /if \(h\.point \|\| \(h\.work && tutorWorkAllowed\(\)\)\) \{/.test(html) &&
    /h\.point \? '\u{1F449} Show me where to look' : '\u270D\uFE0F Show the working again'/u.test(html),
    'a button drawn only for the finger leaves that working with no way back onto the page');
 ok('the hint saves its working only when the door really drew it',
@@ -8436,6 +8438,7 @@ section('⚡ The run, end to end');
     toast: (m) => toasts.push(m), aiAvailable: () => true, commitActiveTextEdit: () => {}, openBuddy: () => {},
     renderMarking: () => { renders++; }, renderMarkPagesOnly: () => {},
     markProgress: (d, t, text) => progress.push(text), aiEngineName: () => 'Chung GPT',
+    aiFailText: e => e.message,
     aiWithDeadline: fn => fn(), loadTeachingNotes: async () => [], keyEnsureReady: async () => true,
     paperLevelEnsure: async () => '', loSheetSync: () => null,
     usageNote: (k) => usage.push(k), usageAdd: () => {},
