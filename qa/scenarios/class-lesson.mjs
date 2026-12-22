@@ -1,0 +1,40 @@
+/* A video solution: recorded, followed by the class, written up, emailed. */
+import { open, said, mine, card, tap, set, reach, keyed } from '../help-teacher.mjs';
+import { on } from '../saving-help.mjs';
+const clean = (lab, ...ps) => lab.ok('no script errors', !ps.flatMap(p => p.errors).length, ps.flatMap(p => p.errors));
+const doc = async (lab, c, id) => (await lab.db.collection(c).doc(id).get()).data();
+async function record(lab, T, title, ms = 1500) { await T.click('#lessonRecordBtn'); await lab.until(T, () => document.querySelector('#lessonModal.open')); await lab.wait(500); await T.fill('#lessonTitleInput', title); await T.click('#lessonStartBtn'); const ok = await lab.until(T, () => lessonCapture && lessonCapture.phase === 'recording', null, 15000); await lab.write(T, 1, [[80, 160], [240, 170], [300, 150]]); await lab.wait(ms); return ok; }
+
+export async function theClassWatches(lab) {
+  await lab.teacher(); const id = await mine(lab, 'Beads paper'), kid = await lab.student({ level: 'P5' }), T = await open(lab, lab.TEACHER, { size: 'laptop' }); await reach(lab, T, 'Beads paper'); await set(lab, T, 'Beads paper'); const P = await open(lab, kid, { size: 'ipad' }); await reach(lab, P, 'Beads paper'); await tap(P, 'Beads paper', 'Start it'); await lab.wsReady(P);
+  await tap(T, 'Beads paper', 'Open'); await lab.wsReady(T); lab.ok('(recording)', await record(lab, T, 'Q1')); await T.click('#lessonStopBtn'); lab.ok('saved', await lab.until(T, () => wsVideos.length === 1, null, 30000), await said(T)); await lab.wait(500); await lab.shot(T, 'lesson-saved');
+  lab.ok('the pupil has it by itself', await lab.until(P, () => wsVideos.length === 1)); await lab.wait(400); await lab.shot(P, 'lesson-pill'); await P.locator('.vidPillGo').first().click(); lab.ok('it plays', await lab.until(P, () => lessonPlayback && lessonMedia().currentTime > 0.4, null, 15000), await said(P)); await lab.wait(700); await lab.shot(P, 'lesson-playing');
+  // the pupil writes over it, and leaves in the middle
+  await P.click('#backBtn'); await lab.wait(1500); lab.ok('nothing plays on after leaving', await P.evaluate(() => [...document.querySelectorAll('audio,video')].every(m => m.paused))); lab.ok('the pupil’s copy holds none of the teacher’s ink', await on(lab, async () => { const d = (await lab.db.collection('tutorWorksheets').where('assignmentId', '==', id).get()).docs[0].data(); return !JSON.parse(d.body || '{}').annotations.length; }));
+  // the teacher leaves in the middle of the second one
+  await record(lab, T, 'Q2'); await T.click('#backBtn'); lab.ok('a recording left half-way is saved all the same', await on(lab, async () => (await doc(lab, 'tutorAssignments', id)).videos?.length === 2, 25000), await said(T)); await lab.wait(800); await lab.shot(T, 'left-while-recording');
+  // write both up; go to the other paper while it works
+  const two = await mine(lab, 'Ribbons paper'); await lab.db.collection('tutorWorksheets').doc(two).update({ videos: (await doc(lab, 'tutorWorksheets', id)).videos.slice(0, 1) }); await T.evaluate(() => loadWorksheets());
+  await tap(T, 'Beads paper', 'Open'); await lab.wsReady(T); let n = 0; await T.evaluate(() => { window.transcribeAudio = async () => { window.__heard = (window.__heard || 0) + 1; await new Promise(r => setTimeout(r, 2500)); return 'There are 72 beads and 3 groups so we divide 72 by 3 to get 24.'; }; });
+  lab.ai.chat = b => { n++; return 'There are 72 beads in 3 equal groups.\nDivide 72 by 3 to get 24 beads in each group.'; }; lab.ai.gemini = () => 'There are 72 beads in 3 equal groups.\nDivide 72 by 3 to get 24 beads in each group.';
+  await T.click('#summaryBtn'); await lab.wait(300); await lab.shot(T, 'summary-empty'); await T.fill('#lsModal .lsMsg', 'Please go through Q2 with Ethan before Thursday.'); await T.fill('#lsModal .lsTo', 'ethan-mum@example.com'); await T.locator('#lsModal .lsAll').click(); await lab.wait(1200); await T.click('#lsModal .lsClose'); await T.click('#backBtn'); await reach(lab, T, 'Ribbons paper'); await tap(T, 'Ribbons paper', 'Open'); await lab.wsReady(T);
+  await T.click('#summaryBtn'); await lab.wait(300); lab.ok('a line written for one paper’s email is not in the next paper’s', !await T.inputValue('#lsModal .lsMsg'), await T.inputValue('#lsModal .lsMsg')); await lab.shot(T, 'summary-other-paper');
+  lab.ok('“Write all” writes them all, also after moving to another paper', await on(lab, async () => Object.keys((await doc(lab, 'tutorWorksheets', id)).videoNotes || {}).length === 2, 25000), { written: Object.keys((await doc(lab, 'tutorWorksheets', id)).videoNotes || {}).length, heard: await T.evaluate(() => window.__heard), n }); 
+  await T.click('#lsModal .lsClose'); await T.click('#backBtn'); await tap(T, 'Beads paper', 'Open'); await lab.wsReady(T); await T.click('#summaryBtn'); await lab.wait(500); await lab.shot(T, 'summary-after'); await T.fill('#lsModal .lsTo', 'ethan-mum@example.com'); await T.locator('#lsModal .lsSend').dblclick(); await lab.wait(3000); await lab.shot(T, 'summary-sent'); const mail = (await lab.db.collection('tutorCentreAdmin').doc('consultMail').collection('messages').get()).docs.map(d => d.data()); lab.note('mails', mail.length, mail.map(m => [m.to, m.replyTo, m.message?.subject])); lab.ok('a double tap sends one email', mail.length === 1, mail.length);
+  clean(lab, T, P);
+}
+theClassWatches.limit = 240000;
+
+export async function theAnswerKeyFileAndLeavingAtOnce(lab) {
+  await lab.teacher(); const id = await mine(lab, 'Plain paper', []), T = await open(lab, lab.TEACHER, { size: 'laptop' }); await reach(lab, T, 'Plain paper'); await tap(T, 'Plain paper', 'Open'); await lab.wsReady(T); const key = await lab.pdf(['<h2>Answers</h2><p>1) 24</p>']);
+  await T.route(/:9199\//, async r => { if (r.request().method() === 'POST') await lab.wait(2500); await r.fallback(); }); await T.click('#keyChip').catch(() => T.evaluate(() => openKeyModal())); const [ch] = await Promise.all([T.waitForEvent('filechooser'), T.click('#keyAttach')]); await ch.setFiles([{ name: 'marking scheme.pdf', mimeType: 'application/pdf', buffer: key }]); await lab.wait(500); await lab.shot(T, 'key-uploading'); await T.click('#keyClose'); await T.click('#backBtn'); await lab.wait(7000);
+  const s = await lab.saved(id); lab.ok('a key chosen just before leaving is on the paper, or he is told it is not', !!(s.body?.key?.path || s.keyPath) || /not attached|could not/.test(await said(T)), { path: s.body?.key?.path, said: await said(T) }); clean(lab, T);
+}
+export async function theTeacherDeletesHisCopyWhileTheyWork(lab) {
+  await lab.teacher(); const id = await mine(lab, 'Beads paper'), kid = await lab.student({ level: 'P5' }), T = await open(lab, lab.TEACHER, { size: 'laptop' }); await reach(lab, T, 'Beads paper'); await set(lab, T, 'Beads paper'); const P = await open(lab, kid, { size: 'ipad' }); await reach(lab, P, 'Beads paper'); await tap(P, 'Beads paper', 'Start it'); await lab.wsReady(P);
+  // P5 becomes P6 while a P5 pupil is on it
+  await tap(T, 'Beads paper', 'Rename'); await T.selectOption('#wsNameLevel', 'P6'); await T.click('#wsNameGo'); await lab.wait(1500); await lab.write(P, 1, [[80, 160], [240, 170]]); await lab.wait(2500); await P.click('#backBtn'); await lab.wait(2000); await lab.shot(P, 'moved-to-P6'); lab.ok('the pupil still has the paper with the work on it', await P.evaluate(() => /Beads paper/.test(document.getElementById('wsList').innerText)));
+  await tap(T, 'Beads paper', 'Delete'); await lab.wait(600); await lab.shot(T, 'delete-a-set-paper'); await T.locator('#delYes:enabled').click(); await lab.wait(2500); await lab.shot(T, 'deleted-but-set'); await P.reload(); await lab.again(P, kid); await reach(lab, P, 'Beads paper'); await P.evaluate(() => openWorksheet(worksheets[0].id)); await lab.wsReady(P); lab.ok('and it opens after the teacher deletes his', await P.evaluate(() => annotations.length) === 1);
+  await T.click('#assignToggle'); await lab.wait(400); await lab.shot(T, 'set-list'); clean(lab, T, P);
+}
+theTeacherDeletesHisCopyWhileTheyWork.limit = 120000;
