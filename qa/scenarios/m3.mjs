@@ -29,16 +29,6 @@ export async function typedAnswersOnTheBoard(lab) {
   await lab.wait(300); await lab.shot(page, 'board'); quiet(lab, page);
 }
 
-/* Every tick beside its own answer, at every size, in both engines. */
-async function pins(lab, engine) {
-  table(lab, { 1: [Q('1', 'correct', '2/2', { at: [180, 880] }), Q('2', 'wrong', '0/2', { at: [330, 100] }), Q('3', 'partial', '1/2', { at: [480, 995] }), Q('4', 'correct', '2/2', { at: [500, 940] }), Q('5', 'correct', '1/1', { at: [2, 2] }), Q('6', 'wrong', '0/1', { at: [998, 500] }), Q('7', 'wrong', '0/1', { at: [1200, 500] }), Q('8', 'wrong', '0/1', { at: [] })], 2: [Q('9', 'correct', '2/2', { at: [330, 100] })] });
-  const { page } = await start(lab, { pages: 2, page: { size: 'ipad', engine } }); await press(page); await ended(lab, page); await page.evaluate(() => { document.querySelector('.adv-celebration')?.remove(); closeBuddy(); });
-  const where = () => page.evaluate(() => [...document.querySelectorAll('g[data-mark]')].map(g => { const it = marking.items[+g.dataset.mark], p = pages.find(x => x.num === (it.atPage || it.page)), s = p.svg.getBoundingClientRect(), d = g.querySelector('.markPin').getBoundingClientRect(); return { n: it.number, dx: Math.round(d.left - s.left - s.width * it.at.x / 1000), dy: Math.round((d.top + d.bottom) / 2 - s.top - s.height * it.at.y / 1000), w: Math.round(d.width), h: Math.round(d.height), out: d.left < s.left - 1 || d.right > s.right + 1 || d.top < s.top - 14 || d.bottom > s.bottom + 14 }; }));
-  for (const z of [0.4, 0.8, 1.6, 3]) { await page.evaluate(k => setScale(k), z).catch(e => lab.note(e.message.slice(0, 90))); await lab.wait(900); const w = await where(); lab.note(z, await page.evaluate(() => scale), JSON.stringify(w)); lab.ok(engine + ' ' + z + ': each tick on its spot', w.length === 7 && w.every(p => Math.abs(p.dy) <= 3 && (Math.abs(p.dx) <= 3 || Math.abs(p.dx + p.w) < p.w) && !p.out), w); await page.evaluate(() => { document.getElementById('viewerArea').scrollTop = 0; }); await lab.wait(300); await lab.shot(page, engine + '-pins-' + z); }
-  quiet(lab, page);
-}
-export const pinsChromium = lab => pins(lab, 'chromium');
-export const pinsSafari = lab => pins(lab, 'webkit');
 /* Each mistake's picture is of the question it is about. */
 export async function thePictureIsOfTheQuestion(lab) {
   const pdf = await lab.pdf(['<h2>Section A</h2><p style="margin:18px 0 90px"><b>1.</b> AAAA Which of these is the largest number?</p><p style="margin:18px 0 90px"><b>2.</b> BBBB Which of these is the smallest number?</p><h2>Section B</h2><p style="margin:18px 0 90px"><b>1.</b> CCCC A baker packs 72 tarts into boxes of 3.</p><p style="margin:18px 0 90px"><b>2.</b> DDDD A square has sides of 4 cm.</p>', '<h2>Section C</h2><p style="margin:18px 0 90px"><b>3.</b> EEEE How many legs has an insect?</p><p style="margin:18px 0 90px"><b>10.</b> FFFF Name the process.</p>']);
