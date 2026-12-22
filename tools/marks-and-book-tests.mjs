@@ -25,7 +25,7 @@ const S = { console, wsMeta: { subject: 'math' }, mistakes: [], localStorage: {
   setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } } };
 vm.createContext(S);
 vm.runInContext([fn('_mkStr'), part('var MARK_VERDICTS = {', '/* "Q7" for a question'), fn('markQNo'), 'var MARK_TOTAL_MAX = 100;', fn('_markPair'), fn('markCarriesOn'),
-  fn('markQText'), fn('markSameQuestion'), fn('markSameWords'), fn('markAlike'), fn('markTwin'), fn('markDedupe'), fn('markPairs'), fn('markItemCopy'), fn('markKeepMarked'), fn('markNewlyMarked'),
+  fn('markQText'), fn('markSameQuestion'), fn('markSameWords'), fn('markAlike'), fn('markTwin'), fn('markDedupe'), fn('markPairs'), fn('markItemCopy'), fn('markKeepMarked'), fn('markSheetIs'), fn('markSheetMoved'), fn('markNewlyMarked'),
   fn('textHash'), fn('mistakeKey'), fn('mistakeKeys'), fn('mistSameAnswer'), fn('mistakePatch'), fn('mistakeCopies'), fn('mistakeIsFor'),
   part('var MIST_OWED_KEY', 'function mistOwedSoon')].join('\n'), S);
 const plain = v => JSON.parse(JSON.stringify(v));

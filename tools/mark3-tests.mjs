@@ -16,7 +16,7 @@ const S = { console, wsMeta: { subject: 'math' }, wsEpoch: 1, wsKey: null, order
 vm.createContext(S);
 vm.runInContext([fn('_mkStr'), part('var MARK_VERDICTS = {', 'function _markNewItem('), fn('_markNewItem'), fn('markGapOf'), fn('markKeyedOf'), fn('markCarriesOn'), fn('_markFoldRows'),
   fn('markQText'), fn('markSameQuestion'), fn('markSameWords'), fn('markTwin'), fn('markDedupe'), fn('markItemCopy'), fn('markAssemble'), part('var MARK_SHEET_WORDS', 'function markSheetAnswer('), fn('markSheetAnswer'),
-  part('var MARK_REF_CHARS', 'async function markRefsReady'), fn('markRefFor'), fn('markRefBlock'), fn('markDropReferred'), fn('markRemainingPages'), fn('markWidenPages'), fn('sameData')].join('\n'), S);
+  part('var MARK_REF_CHARS', 'async function markRefsReady'), fn('markRefFor'), fn('markRefBlock'), fn('markDropReferred'), fn('markRemainingPages'), fn('markWidenPages'), part('function markPairs(', 'var _markBlanksWrong'), fn('markApplyBlanks'), fn('markBlankWrongText'), fn('markAlike'), fn('owedNews'), fn('sameData')].join('\n'), S);
 const plain = v => JSON.parse(JSON.stringify(v));
 const opts = n => [1, 2, 3, 4].map(i => ({ label: String(i), text: 'thing ' + n + i }));
 const mcq = (n, x = {}) => ({ number: String(n), type: 'mcq', question: 'Which of these is right for number ' + n + '?', options: opts(n), option: '2', answer: '(2) thing ' + n + '2', explanation: 'Because.', studentAnswer: '', verdict: '', marks: '0/2', at: [100 * n, 900], ...x });
@@ -63,6 +63,29 @@ test('the question and its answer sheet are read together again', () => {
   assert.deepEqual(plain(S.markRemainingPages(put({ 1: [mcq(1)], 2: [oas(1)] }), [], [1, 2])), [1, 2]);
 });
 
+test('the question’s page is read after its answer sheet was marked by the key: one question, once', () => {
+  S.wsKey = { rows: [{ number: '1' }] };
+  const bare = { option: '', answer: '', explanation: 'Look at the ones.' }, row = (n, said, verdict) => oas(n, said, { keyed: true, option: '3', verdict, marks: verdict === 'correct' ? '1/1' : '0/1' });
+  const first = put({ 2: [row(1, 3, 'correct'), row(2, 1, 'wrong'), oas(3), oas(4)] }), page = { 1: { rows: [mcq(1, bare), mcq(2, bare), mcq(3, bare), mcq(4, bare)], complete: true } };
+  const joined = plain(S.markAssemble([1, 2], page, { 2: first }, null, { final: true })), kept = plain(S.markKeepMarked(joined, first));
+  assert.equal(say(kept), '1:correct 2/2 | 2:wrong 0/2 | 3:blank 0/2 | 4:blank 0/2');
+  assert.deepEqual(plain(S.markNewlyMarked(kept, first)), [], 'marked and counted before'); assert.deepEqual(plain(S.markSheetMoved(first, kept)).map(x => x.number), ['1', '2', '3', '4']);
+  const later = plain(S.markAssemble([1, 2], { ...page, 2: { rows: [row(1, 3, 'correct'), row(2, 1, 'wrong'), row(3, 3, 'correct'), oas(4)], complete: true } }, {}, null, { final: true }));
+  assert.deepEqual(plain(S.markNewlyMarked(plain(S.markKeepMarked(later, first)), first)).map(x => x.number), ['3']);
+  // Exam conditions: a blank oval is a blank at its question too, and comes off with the box.
+  const exam = plain(S.markApplyBlanks(S.markAssemble([1, 2], page, { 2: S.markApplyBlanks(first, true) }, null, { final: true }), true)); S.wsKey = null;
+  assert.equal(exam[2].blankWrong, true); assert.equal(say(plain(S.markApplyBlanks(exam, false))), '1:correct 2/2 | 2:wrong 0/2 | 3:blank 0/2 | 4:blank 0/2');
+  assert.deepEqual(plain(S.markNewlyMarked(exam, exam)), [], 'a blank that is still blank is not newly marked');
+});
+test('an answer sheet in the marker’s own words waits for its questions too', () => {
+  const loose = [1, 2, 3].map(n => oas(n, 2, { question: 'Question ' + n, verdict: 'wrong', marks: '0/1' }));
+  assert.equal(put({ 2: loose }, {}).length, 0); assert.equal(put({ 2: loose }).length, 3);
+});
+test('two ovals shaded are not the first of them', () => {
+  for (const two of ['(1) and (2)', '(2), (4)', '2 & 3', '(2)(3)']) assert.equal(say(put({ 1: [mcq(1)], 2: [oas(1, 0, { studentAnswer: two })] })), '1:unsure 0/2', two);
+  for (const one of ['(2)', '2', '2.', '(2) 4', '(2) 2/3']) assert.equal(say(put({ 1: [mcq(1)], 2: [oas(1, 0, { studentAnswer: one })] })), '1:correct 2/2', one);
+});
+
 test('a mark says the verdict when the verdict cannot be read; unclear is neither', () => {
   const f = (studentAnswer, verdict, marks) => { const x = S._markFields({ studentAnswer, verdict, marks }); return x.verdict + ' ' + x.marks; };
   assert.equal(f('24', '', '2/2'), 'correct 2/2'); assert.equal(f('24', 'see feedback', '0/2'), 'wrong 0/2'); assert.equal(f('24', '', '1/2'), 'partial 1/2'); assert.equal(f('24', 'Correct.', '1/1'), 'correct 1/1');
@@ -88,6 +111,10 @@ test('the words are for reference: a question listed from them is dropped, and n
   const row = question => ({ question });
   assert.deepEqual(plain(S.markDropReferred([row('Why did the zebrafish swim away from Mei Ling?'), row('What did Mei Ling keep in the jar?'), row('Fill in each blank with one word.'), row('Say what you think.'), row('')], 2)).map(x => x.question),
     ['What did Mei Ling keep in the jar?', 'Fill in each blank with one word.', 'Say what you think.', '']);
+  // The rest of a question that began there, and an answer written here to one, are the student's work.
+  const told = { number: '1', question: 'Why did the zebrafish swim away from Mei Ling?' };
+  assert.equal(S.markDropReferred([{ ...told, continuation: true }], 2).length, 1); assert.equal(S.markDropReferred([{ ...told, studentAnswer: 'It was scared.', verdict: 'correct' }], 2).length, 1);
+  const both = say(put({ 1: [{ ...told, type: 'open', marks: '0/2' }], 2: S.markDropReferred([{ ...told, studentAnswer: 'It was scared.', verdict: 'correct', marks: '2/2' }], 2) })); assert.equal(both, '1:correct 2/2');
   S._markWords.by[1] = 'Read the passage. ' + 'word '.repeat(5000); assert.ok(S.markRefBlock(2).length < 6700); S._markWords = { epoch: 0, by: {} }; assert.equal(S.markRefBlock(2), '', 'another paper’s words are never used');
 });
 
@@ -100,4 +127,7 @@ test('a Chinese topic is a topic', () => {
 test('the same entry, whatever order its fields come back in', () => {
   assert.equal(S.sameData({ a: 1, r: [{ x: 1, y: 2 }] }, { r: [{ y: 2, x: 1 }], a: 1 }), true);
   for (const b of [{ a: 1, r: [{ x: 1, y: 3 }] }, { a: 1 }, { a: 1, r: [], z: 1 }, null]) assert.equal(S.sameData({ a: 1, r: [{ x: 1, y: 2 }] }, b), false);
+});
+test('what the check behind the page writes back is only what it found', () => {
+  assert.deepEqual(plain(S.owedNews({ name: 'P', level: 'P5', subject: 'math', topic: 'Division', school: '', updatedAt: 7 }, { name: 'P', level: 'P5', subject: '' })), { subject: 'math', topic: 'Division', updatedAt: 7 });
 });
