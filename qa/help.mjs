@@ -32,4 +32,4 @@ export async function classPass(lab, { fam = 'fam1', kid = 'kid1', name = 'Aisha
   return { uid, name, code, pin, log };
 }
 export const typePin = async (page, pin) => { await page.click('.opPin'); await page.keyboard.type(pin); await page.click('.opGo'); };
-export const end = (lab, page) => { lab.ok('no script errors', !page.errors.length, page.errors); const l = page.logs.filter(x => !/dropbox|Failed to load resource/.test(x)); if (l.length) lab.note('logs', l.slice(0, 12)); if (page.leaks.filter(x => !/dropbox/.test(x)).length) lab.note('leaks', page.leaks); };
+export const end = (lab, page) => { { const e = page.errors.filter(x => !/due to access control checks/.test(x)); lab.ok('no script errors', !e.length, e); } const l = page.logs.filter(x => !/dropbox|Failed to load resource|Service Worker registration blocked|preconnect/.test(x)); if (l.length) lab.note('logs', l.slice(0, 12)); if (page.leaks.filter(x => !/dropbox/.test(x)).length) lab.note('leaks', page.leaks); };

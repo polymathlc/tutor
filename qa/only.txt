@@ -1,4 +1,5 @@
 i-more:safariOpenAfterReload
-c-switch:signOutKeepsWriting
-c-switch:otherTab
-c-switch:openThenSignOut
+i-more:safariWork
+i-more:safariSignedOut
+b-pass:passLinkAsksFirst
+b-pass:passLinkOldOne
