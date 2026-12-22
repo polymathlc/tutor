@@ -2,6 +2,28 @@
 
 Guidance for Claude when working in this repo.
 
+## 🧪 WHAT THE SECOND ROUND OF TESTING CHANGED (v1.109.0)
+
+- **Saving**: every request has its own timer and abort, set above the Firebase scripts (Safari ignores `xhr.timeout`).
+  The bookcase changes in a transaction (`shelfJoin`). `landedKeep` joins back work a device still on v1.107 wrote over;
+  remove it once nobody is on v1.107. `navSync` makes the browser's Back do what ← does. `pageTidy` and `pdfRetire` give
+  memory back. Records are deleted before their files.
+- **PDFs are opened with `pdfOpen`** (it gives pdf.js its character maps, or Chinese PDFs show nothing) and checked with
+  `pdfHasPages`. `keyPageSays` decides whether a page calls itself an answer key; an answer SHEET does not.
+- **The toolbar** (`toolbarFitBind`, `#wsMoreBtn`) moves the real buttons into ⋯. A test presses them with `tool()` from
+  `qa/view2-kit.mjs`, never by clicking a button that may be inside the menu.
+- **Marking**: `markNumKey`, `markPairs` and `markCarriesOn` match a mark to its question. The mistake book follows the
+  marks. `myMistakes` / `mistakeIsFor` keep each child's own book on a shared login. `rowSaved` is the one place a saved
+  row reaches the lists on screen. `historyMove` is undo and redo.
+- **The class**: a call rings by the heartbeat as the TEACHER'S page sees it (`consult.js`), never by comparing two
+  clocks. `lessonInterrupt` stops and saves a recording before a call; `lessonWaitingOffer` offers one that was not sent.
+- **Live**: `tutorWorkInView`; the small words that never interrupt are one list; a cut-off reply is kept as far as it came.
+  Failed AI answers are refunded by the server. Guests are refused by `studyBuddyAsk` and `studyBuddyMistake`.
+- **Whiteboards** keep one copy on the device per tab (`wb.tab`, `joinCopies`) and look at the cloud again after a save
+  (`wbSureSoon`). A crossed save can still say “Saved ✓” for a moment before it heals.
+- `consult-answer.js`, `lo-practice.js` and `lo-marks.js` must be copied to the sibling apps that hold them.
+- **The functions deploy tries up to 3 times**: “Failed to list functions” is a passing fault at Google's end.
+
 ## 🧪 THE LAB, and WHAT THE FIRST ROUND OF TESTING CHANGED (v1.108.0)
 
 **`qa/` runs the whole app end to end** in GitHub Actions: the real page in Chromium or WebKit, the Firebase emulators,

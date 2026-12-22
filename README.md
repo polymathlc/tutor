@@ -17,6 +17,36 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.109.0 — The second round of testing, fixed
+
+New testers went through everything again. No worksheet writing was lost in 34 rough runs (dropped lines, two devices,
+closed tabs). These are the 85 or so smaller faults they found.
+
+**Every question keeps its own mark.** A question that runs over the page, one with parts, two sections that both start
+from 1, and numbers written another way are no longer mixed up. The mistake book follows the marks: a mistake now marked
+right moves to Sorted, and what a student sorted by hand stays. Children sharing one login each have their own book.
+Reports fit the page and the ticks stay put at every zoom.
+
+**The page.** It stops where the fingers stop, and a pinch keeps the words under the fingers. No white flash on zoom. The
+eraser takes what it crosses and leaves the inside of a box alone. A phone turned sideways shows the panel beside the
+page. An Optical Answer Sheet is no longer hidden as an answer key. Chinese PDFs show their words. One page prints on one
+sheet. The tools are two rows at most, with the rest under **⋯**.
+
+**Saving.** A save that never gets an answer is given up on and sent again. Delete, Start fresh, upload and rename say
+when there is no connection and finish by themselves. A set paper begun on another device opens with that work. The
+browser's Back button does what ← does. Long lessons no longer fill the device's memory.
+
+**Calls and the class.** A call for a teacher rings as long as somebody is still waiting, up to two hours, and a second caller gets a
+row of their own. Answering a call saves a recording first; one that was never sent is offered at the next sign-in. A
+question asked in Consult belongs to the paper it was asked on. Setting a paper again keeps its video summary and date.
+
+**The live tutor** brings its working into view, keeps the screen on, and says when the microphone is taken, the sound
+stops or the hour is nearly over. “lah”, “嗯” and other small words do not cut it off. An AI answer that failed is not
+counted against the student.
+
+**Whiteboards, practice, adventure.** Whiteboards written on two devices at once are joined. A typed answer must have its letters and order
+right; when in doubt the student compares it with the key. Rewards wait for the child who earned them.
+
 ## v1.108.0 — A hundred faults found and put right
 
 Ten testers went through every part of Study Buddy in a safe copy of the whole app. This is what they found, fixed.
