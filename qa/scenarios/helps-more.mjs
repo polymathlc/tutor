@@ -1,0 +1,23 @@
+import { evening, startLive, air, answered, playSolution } from '../mixed-help.mjs';
+import { clean, ask, pb } from '../class-help.mjs';
+import { askHint, hintDone } from '../help-lab.mjs';
+import { free } from '../look-kit.mjs';
+/* "Keep working", says the box that waits for Mr Chung. It stands on the buttons to work with. */
+export async function theBoxThatWaits(lab) {
+  for (const size of ['ipad', 'ipadWide', 'laptop', 'phone']) { const { P } = await evening(lab, { size }); await ask(lab, P); await P.evaluate(() => openBuddy('chat')); await lab.wait(300); const send = await free(P, '#buddyFoot .chatRow .iconBtn:last-child'), mic = await free(P, '#chatMicBtn'); await P.evaluate(() => openBuddy('hints')); await lab.wait(200); const hint = await free(P, '#buddyFoot .btnPrimary'); await lab.shot(P, size + '-waiting-hints'); lab.ok(size + ': Ask can be sent while she waits', send.free && mic.free, [send, mic]); lab.ok(size + ': a hint can be asked for', hint.free, hint);
+    lab.note(size + ' a way to make it small', await P.evaluate(() => !!document.querySelector('#consultPanel .consultMinBtn'))); clean(lab, P); await P.context().close(); await lab.reset(); }
+}
+/* The box a hint opened, and a video solution: the writing of the video is on the page behind it. */
+export async function theBoxOverTheVideo(lab) {
+  for (const size of ['ipad', 'ipadWide', 'phone']) { const { P } = await evening(lab, { size }); await askHint(lab, P); await hintDone(lab, P); if (size === 'phone') { await P.locator('.hintCard').first().getByText('Work it out step by step').click(); await lab.wait(300); await P.evaluate(() => closeBuddy()); } await playSolution(lab, P); await lab.wait(300); const s = await P.evaluate(() => { const a = document.getElementById('viewerArea').getBoundingClientRect(), m = document.getElementById('mthPad'), b = m.getBoundingClientRect(); return m.hidden ? 0 : Math.round(100 * Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)) / (a.width * a.height)); }); const c = await P.evaluate(() => { const b = document.querySelector('#mthPad .mthClose'); if (!b) return null; const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }); await lab.shot(P, size + '-box-over-video'); if (c) await P.mouse.click(...c); await lab.wait(300); lab.ok(size + ': the working box is off the video, or can be closed', !await P.evaluate(() => mthPad.open), s + '% of the page view is under it'); clean(lab, P); await P.context().close(); await lab.reset(); }
+}
+/* My answers, from the header, with the lesson folded away. */
+export async function myAnswersWithTheLessonOn(lab) {
+  const { P, kid } = await evening(lab, { size: 'ipadWide' }); await answered(lab, kid); await P.locator('.consultReply').waitFor(); await startLive(lab, P); await P.locator('#consultLogBtn').click(); await P.locator('.caLib button', { hasText: 'Watch' }).first().click(); await lab.until(P, () => { const v = document.querySelector('.caPlayMedia'); return v && !v.paused && v.currentTime > 0; }); await lab.wait(500); const a = await air(P); await lab.shot(P, 'my-answers-live'); lab.ok('the tutor does not listen to a video from My answers', !(a.answer && a.liveHears), a);
+  const n = lab.ai.log.length; await lab.voice.ask(' So we divide seventy two by three to get twenty four'); await lab.wait(2500); lab.note('what his voice costs: calls to the teaching AI', lab.ai.log.slice(n).map(x => x.kind), 'spoken over him', lab.voice.heard('session.commentary.append').length); clean(lab, P);
+}
+/* 🎤 twice, and what is on long after. */
+export async function theMicrophoneThatStaysOn(lab) {
+  const { P } = await evening(lab); await P.evaluate(() => { window.__camMs = 700; window.transcribeAudio = async () => 'Why do we divide'; }); await ask(lab, P); await pb(P, 'Leave a question').click(); const r = await P.evaluate(() => { const b = pages[0].wrap.getBoundingClientRect(); return [b.x + 200, Math.max(b.y, 120) + 150]; }); await P.mouse.click(...r); const m = P.locator('#consultPanel button', { hasText: '🎤' }); await m.dblclick(); await lab.wait(1800); await P.locator('#consultPanel button', { hasText: 'Done speaking' }).click(); await lab.wait(900); await pb(P, 'Send to').click(); await lab.until(P, () => !TutorConsult.state().student.id); await lab.wait(1500); const a = await air(P); await P.click('#backBtn'); await lab.until(P, () => view === 'home'); await lab.wait(2000); lab.ok('sent, and back on the shelf: no microphone is on', (await air(P)).mics === 0, [a.mics, (await air(P)).mics]); clean(lab, P);
+}
+theBoxThatWaits.limit = theBoxOverTheVideo.limit = 150000;
