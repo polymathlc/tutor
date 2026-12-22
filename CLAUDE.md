@@ -2,6 +2,27 @@
 
 Guidance for Claude when working in this repo.
 
+## 🧪 WHAT THE THIRD ROUND OF TESTING CHANGED (v1.110.0)
+
+- **`child` on a worksheet** (`paperIsFor`, `paperCreate`): whose paper it is, on sign-ins with 2+ children. One child sees
+  every paper the sign-in owns, whatever its level; the level only decides which set papers are offered. The teacher's
+  Edit access names a family's old papers on the server before it changes a level (`nameFamilyPapers`). `paperChild()` is
+  who a marking run is filed for, never the child on screen.
+- **`setOwed` on a teacher's paper** is a promise to set it, written with the paper and taken off only by the transaction
+  that sets it. `owedWork` finishes it behind the screen. The key helpers take `options.on`, meaning which paper.
+- **`openLetGo()`** must be called by anything that chooses another screen or child: a paper still opening lets go.
+- **`score.last` and the kept `diagnostic`** are the last go while a new one has no marks (`marksForDoc`, `lastGoKeep`).
+- **Marking**: `markFromSheet` is the only code that removes a row (Optical Answer Sheets). `markRefPages` sends the words
+  of an earlier page as reference only; `markDropReferred` drops a question listed from it. "Not read" is a verdict of its own.
+- **`p.unit`**: how big a new mark is on a very large page. Exactly 1 on A4, Letter and A3. Saved ink is never scaled.
+- **Pictures for the AI** come from `pageSharpen` when the page on screen is small. Three are kept, print only.
+- **`question-band.js`**: `QB_V` 3; old pictures are cut again a few at a time, never one cropped by hand.
+- **Live**: `liveScreenNow()` is what the tutor is told of the screen, never the missing keywords. `liveAskFor` keeps the
+  question until the tutor's first word; overheard words never replace it. ✕ folds the panel and keeps the lesson. Live is
+  capped at "method" on purpose, also on "Full answers".
+- Style a `select` with `background-color`, never `background`: its ▾ is a background picture.
+- `lo-practice.js` and `lo-practice.css` changed and must be copied to Ans Key.
+
 ## 🧪 WHAT THE SECOND ROUND OF TESTING CHANGED (v1.109.0)
 
 - **Saving**: every request has its own timer and abort, set above the Firebase scripts (Safari ignores `xhr.timeout`).
