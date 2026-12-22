@@ -1369,6 +1369,9 @@
     .mistBody.mistTwo { grid-template-columns: minmax(0, 1fr) minmax(0, 480px); }
   }
   .mistMeta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  /* A name or a question with no spaces in it (a scan's file name) breaks at the edge. */
+  .mistMeta .chip, .mistQ { min-width: 0; overflow-wrap: anywhere; }
+  .mistCard, #pracBody { overflow-wrap: break-word; }
   /* `pre-line`, because a text block that lists labelled statements is one
      line each and run together it stops being a list. The rebuild keeps
      those line breaks on purpose (`_mbText`); this is what shows them. */
@@ -2004,6 +2007,7 @@
     .repScroll { overflow: visible; }
     .repTable { min-width: 0; font-size: 9pt; }
     .repTable tr, .repTopicCard, .repNote { page-break-inside: avoid; }
+    .repH, .repTitle { break-after: avoid; page-break-after: avoid; }      /* a heading goes with what it heads */
     .repRow td, .repCount, .repRank, .repNote.repGood {
       -webkit-print-color-adjust: exact; print-color-adjust: exact;
     }
@@ -2266,6 +2270,18 @@
     #buddy .buddyTabs { margin-right: 60px; }
     #pane-live .liveCard :is(h3, p:not(#liveStatus):not(.hint)) { display: none; }
     #buddy .buddyBody { padding-top: 8px; }
+    /* "What should Chung GPT mark?" has about 200px here. Its answers take all of
+       them: what is behind waits, and each says its name without the line under it
+       (a screen reader still hears both). Whatever is left over can be scrolled. */
+    #buddy:has(#buddyFoot .markChoice) .buddyBody { display: none; }
+    #buddy #buddyFoot:has(.markChoice) { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+    #buddy .markChoice { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 8px; }
+    #buddy .markChoice > * { grid-column: 1 / -1; }
+    #buddy .markChoice > .markChoiceHead { grid-column: 1; grid-row: 1; }
+    #buddy .markChoice > .markChoiceCancel { grid-column: 2; grid-row: 1; min-height: 36px; padding: 4px 12px; }
+    #buddy .markChoice .markChoiceBtn { align-items: center; padding: 6px 12px; }
+    #buddy .markChoice .mcSub { display: none; }
+    #buddy .markChoice .markBlanksToggle { margin-top: 0; }
   }
   @media (max-height: 500px) and (max-width: 900px) {
     #buddy { height: min(var(--buddy-h, 84vh), calc(var(--app-h, 100vh) - 40px)); }
@@ -2282,6 +2298,9 @@
     }
     .buddyGrip { display: none; }
     #buddy .buddyTabs { margin-top: 6px; }
+    /* Four words, and no room for their pictures as well. */
+    #buddy .buddyTabs .bTab { flex: 1 1 auto; padding-left: 5px; padding-right: 5px; }
+    #buddy .buddyTabs .bTab > svg { display: none; }
     #buddy .buddyHead { top: 7px; }
     #buddyFab { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
     /* The keyboard leaves about 180px. The panel then has all of them, on its
@@ -2724,7 +2743,7 @@
   .lessonDevLabel { display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto; min-width: 118px; font-size: 0.84rem; font-weight: 700; color: var(--ink); }
   .lessonDevLabel svg { width: 18px; height: 18px; color: var(--ink-soft); }
   .lessonDevSelect { flex: 1 1 220px; min-width: 0; font-family: var(--font); font-size: 0.86rem; color: var(--ink);
-    padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fff; outline: none;
+    padding: 9px 34px 9px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background-color: #fff; outline: none;
     transition: border-color .2s ease, box-shadow .2s ease; }
   .lessonDevSelect:focus { border-color: var(--accent-strong); box-shadow: 0 0 0 3px rgba(255, 224, 178, 0.5); }
   .lessonCamStage { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #15181B; }
@@ -30853,12 +30872,28 @@ function pracZoomMount(body, bar) {
   return group;
 }
 
+/* Its pictures come a moment after its words, and until they stand there is no such place to go back to. */
+function pracKeepPlace(body, at) {
+  var mine = prac, i = prac.i, until = Date.now() + 1500;
+  function put() { if (prac === mine && prac.i === i && Date.now() < until) body.scrollTop = at; }
+  body.addEventListener('pointerdown', function () { until = 0; }, { once: true });      // they have moved it themselves
+  body.addEventListener('wheel', function () { until = 0; }, { once: true, passive: true });
+  setTimeout(function () {
+    put();
+    body.querySelectorAll('img').forEach(function (n) { if (!n.complete) n.addEventListener('load', put, { once: true }); });
+  }, 0);
+}
 function pracRender(finished) {
   var body = $('pracBody');
   var foot = $('pracFoot');
+  var was = body.scrollTop;
   body.innerHTML = '';
   foot.innerHTML = '';
   if (!prac) return;
+  // Another question opens at its first line. The same one drawn again (marked, or its answer shown) stays where it was.
+  var now = finished ? 'end' : prac.i;
+  if (prac.shown !== now) { prac.shown = now; body.scrollTop = 0; }
+  else if (was) pracKeepPlace(body, was);
 
   if (finished) {
     var end = document.createElement('div');
@@ -30951,7 +30986,7 @@ function pracRender(finished) {
   ta.disabled = !!prac.revealed || !!prac.busy;
   ta.addEventListener('input', function () { prac.typed = ta.value; });
   body.appendChild(ta);
-  if (!prac.revealed && !prac.busy && !(drawn && drawn.drawFirst)) setTimeout(function () { ta.focus(); }, 30);
+  if (!prac.revealed && !prac.busy && !(drawn && drawn.drawFirst)) setTimeout(function () { ta.focus({ preventScroll: true }); }, 30);   // the question is read first
   if (prac.revealed && drawn && drawn.S.hasInk()) {
     var dn = document.createElement('div');
     dn.className = 'pracDrawnNote';
@@ -46413,15 +46448,16 @@ var headerFitStop = function () {};
    and four on an iPad standing up, all of it off the page. What a pupil needs
    least while writing goes into a ⋯ of its own, a step at a time and only as far
    as the width asks: `data-fold` 1 is To whiteboard and Print, 2 the answer key,
-   3 Workings, and 4 gives up the words beside ✂ and 🙋 (their icons stay, and
-   their names for a screen reader). The buttons are MOVED, never copied, as the
+   3 Workings, 4 gives up the words beside ✂ and 🙋 (their icons stay, and
+   their names for a screen reader), 5 sets the inks closer for the narrowest iPad,
+   and 6 (◀ ▶ are up as well) is ✂ itself. The buttons are MOVED, never copied, as the
    header's are. A phone keeps its one row that swipes. Once folded it stays so
    until the width changes: a button must not come and go under a finger. */
 var toolbarFit = function () {};     // asked by the 🔑 chip as the key check begins and ends
 (function toolbarFitBind() {
   var bar = $('wsTop');
   if (!bar || typeof window.ResizeObserver !== 'function' || !window.matchMedia) return;
-  var STEPS = { wsBoardBtn: 1, printBtn: 1, keyChip: 2, inkToggleBtn: 3 }, ROWS = 2;
+  var STEPS = { wsBoardBtn: 1, printBtn: 1, keyChip: 2, inkToggleBtn: 3, snipBtn: 6 }, ROWS = 2;
   var slots = Object.keys(STEPS).map(function (id) {
     var button = $(id), slot = document.createComment(id);
     button.before(slot);
@@ -46465,7 +46501,7 @@ var toolbarFit = function () {};     // asked by the 🔑 chip as the key check 
     if (bar.clientWidth !== width) { width = bar.clientWidth; fold = 0; place(); }
     // The one row that swipes, in the stylesheet's own words.
     if (window.matchMedia('(max-width: 640px), (max-height: 500px)').matches) return;
-    while (fold < 4 && rows() > ROWS) { fold++; place(); }
+    while (fold < 6 && rows() > ROWS) { fold++; place(); }
     if (held && was !== fold && document.activeElement !== held && held.isConnected) held.focus({ preventScroll: true });
   }
   new window.ResizeObserver(layout).observe(bar);

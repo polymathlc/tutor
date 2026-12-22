@@ -24,8 +24,9 @@
   border-bottom: 1px solid var(--line, #E2E2DD);
 }
 .lpSelect {
-  font: inherit; font-size: 0.82rem; padding: 5px 8px; border-radius: 8px;
-  border: 1px solid var(--line, #E2E2DD); background: var(--bg, #fff); color: var(--ink, #1F1F1C);
+  font: inherit; font-size: 0.82rem; padding: 5px 32px 5px 10px; border-radius: 8px;
+  /* background-COLOR: the app's own ▾ is a background picture. */
+  border: 1px solid var(--line, #E2E2DD); background-color: var(--bg, #fff); color: var(--ink, #1F1F1C);
 }
 .lpCheck { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--ink-soft, #55554F); cursor: pointer; }
 .lpPrintBtn, .lpMake, .lpDone, .lpMini {

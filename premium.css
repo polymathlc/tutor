@@ -741,12 +741,19 @@ body:has(.modalBack.open, .lpBack.open) #toast { bottom: auto; top: calc(14px + 
 }
 /* ⋯ folded as far as it goes (an iPad standing up): the marks in hand stand on the
    first row, everything about them on the second. */
-#wsTop[data-fold="4"] #wsTitle { max-width: 76px; }
-#wsTop[data-fold="4"] > #saveBtn { padding-left: 4px; padding-right: 4px; }
-#wsTop[data-fold="4"] #zoomLabel { display: none; }
-#wsTop[data-fold="4"] > :is(#snipBtn, #consultBtn, #keyChip):has(> .uiIcon) { font-size: 0; min-width: 40px; }
-#wsTop[data-fold="4"] > :is(#snipBtn, #consultBtn, #keyChip):has(> .uiIcon) > .uiIcon { width: 19px; height: 19px; margin: 0; vertical-align: middle; }
-#wsTop[data-fold="4"] > :is(#colorGroup, #sizeGroup, #undoTools, #nudgeTools, #nudgeTools ~ *:not(#saveBtn)) { order: 1; }
+#wsTop:is([data-fold="4"], [data-fold="5"], [data-fold="6"]) #wsTitle { max-width: 76px; }
+#wsTop:is([data-fold="4"], [data-fold="5"], [data-fold="6"]) > #saveBtn { padding-left: 4px; padding-right: 4px; }
+#wsTop:is([data-fold="4"], [data-fold="5"], [data-fold="6"]) #zoomLabel { display: none; }
+#wsTop:is([data-fold="4"], [data-fold="5"], [data-fold="6"]) > :is(#snipBtn, #consultBtn, #keyChip):has(> .uiIcon) { font-size: 0; min-width: 40px; }
+#wsTop:is([data-fold="4"], [data-fold="5"], [data-fold="6"]) > :is(#snipBtn, #consultBtn, #keyChip):has(> .uiIcon) > .uiIcon { width: 19px; height: 19px; margin: 0; vertical-align: middle; }
+#wsTop:is([data-fold="4"], [data-fold="5"], [data-fold="6"]) > :is(#colorGroup, #sizeGroup, #undoTools, #nudgeTools, #nudgeTools ~ *:not(#saveBtn)) { order: 1; }
+#wsTop:is([data-fold="4"], [data-fold="5"], [data-fold="6"]) #colorGroup { gap: 1px; }
+/* …and still a tool too many for an iPad 768 wide: the inks and the groups stand
+   closer, and the name (📂 has it whole) gives Save its room beside 🎤. */
+#wsTop:is([data-fold="5"], [data-fold="6"]) #wsTitle { max-width: 44px; }
+#wsTop:is([data-fold="5"], [data-fold="6"]) .toolGroup { padding: 0 1px; }
+#wsTop:is([data-fold="5"], [data-fold="6"]) .swatch { margin: 0; }
+#wsTop:is([data-fold="5"], [data-fold="6"]) .sizeInput { width: 40px; padding-left: 2px; padding-right: 2px; }
 /* The narrowest iPad: Save stands where there is room for it, not on a row of its own. */
 @media (min-width: 641px) and (max-width: 800px) {
   #wsTop > #nudgeTools ~ * { order: 1; }
