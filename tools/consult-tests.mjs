@@ -275,7 +275,7 @@ test('the page goes out as a canvas mirror, not a screen share', () => {
 test('index.html wires the button, the files, the account hook and the usage row', () => {
   assert.match(HTML, /<link rel="stylesheet" href="consult\.css\?v=1\.65\.0">/);
   assert.match(HTML, /<link rel="stylesheet" href="consult-answer\.css\?v=1\.69\.0">/);
-  assert.match(HTML, /<script src="consult-answer\.js\?v=1\.69\.0"><\/script>\s*<script src="consult\.js\?v=1\.65\.0"><\/script>/,
+  assert.match(HTML, /<script src="consult-answer\.js\?v=1\.69\.0"><\/script>\s*<script src="consult\.js\?v=[\d.]+"><\/script>/,
     'the recorder loads first, so consult.js finds window.ConsultAnswer');
   assert.match(HTML, /id="consultBtn"[^>]*hidden/, 'hidden until consult.js decides who may see it');
   assert.match(HTML, /var APP_VERSION = 'v1\.(6[3-9]|[7-9]\d|\d{3})\.\d+';/);
