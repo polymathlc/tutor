@@ -44,3 +44,4 @@ const boards = (seed, { engine, steps = 60, limit = 230000 } = {}) => Object.ass
   lab.ok('boards ' + seed + (engine ? ' ' + engine : '') + ': ' + log.length + ' steps, ' + n + ' lines, ' + excused.size + ' excused by a crash', !bad.size, [...bad]); lab.engine = null;
 }, { limit });
 export const b1 = boards(1); export const b2 = boards(2); export const b3 = boards(3, { engine: 'webkit' });
+export const b4 = boards(4); export const b5 = boards(5); export const b6 = boards(6);

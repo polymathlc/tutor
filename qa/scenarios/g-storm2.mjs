@@ -1,2 +1,2 @@
 import { storm } from '../storm-monkey.mjs';
-export const s21 = storm(21); export const s22 = storm(22, { engine: 'webkit' }); export const s23 = storm(23); export const s24 = storm(24, { engine: 'webkit', big: 700000 });
+export const s61 = storm(61); export const s62 = storm(62, { engine: 'webkit' }); export const s63 = storm(63); export const s64 = storm(64, { engine: 'webkit' }); export const s65 = storm(65, { big: 2300000 }); export const s66 = storm(66);
