@@ -1,0 +1,863 @@
+run 51280001081
+######## a-weekone.mjs
+
+=== a-weekone.mjs :: weekOne
+(node:5007) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   --- MONDAY 0 s
+  ..   signed in as XyE8fGoYzUsCufW01weQEUBYymix / chungzhikai@gmail.com
+  ok   all three reach the class
+  ..   signed in as wmCO5brlv79BfHkAjA6WKPZafokm / kidlwtxu@example.com
+  ..   signed in as K0bH29ifMWWlDpMSZ8uD2XIHZ34a / kid4ek9k@example.com
+  ..   signed in as rcXsmVAKQaXnqw2RNYQY0mbsPfdM / kidbror2@example.com
+  ..   signed in as gKUMKLZrBNxkjYkkvmVfXpiQYiQp / kidenn5v@example.com
+  ..   signed in as CTxyUHSJAARxBA8JBygmdbLjF63c / kidz6f4e@example.com
+  ..   signed in as UmvjqfEOADHzHIfRPQtWIJpPT6Qx / kidmhjq0@example.com
+  ..   in 42 s
+  ok   Bryan has a hint
+  ok   Gopal has a hint
+  ok   Aisha has a hint
+  ..   Caius [{"page":1,"pins":["Q1 · Try again · 0/2","Q2 · Correct · 2/2","Q3 · Partly right · 1/2","Q4 · Correct · 2/2"],"note":"Q1 · Try again · 0/2 × Look again. 💡 Get a hint Mark my work shows the full working. ‹ 1 of 4 ›"}]
+  ..   Dina [{"page":1,"pins":["Q1 · Try again · 0/2","Q2 · Correct · 2/2","Q3 · Partly right · 1/2","Q4 · Correct · 2/2"],"note":"Q1 · Try again · 0/2 × Look again. 💡 Get a hint Mark my work shows the full working. ‹ 1 of 4 ›"}]
+  ..   Gopal [{"page":1,"pins":["Q1 · Try again · 0/2","Q2 · Correct · 2/2","Q3 · Partly right · 1/2","Q4 · Correct · 2/2"],"note":"Q1 · Try again · 0/2 × Look again. 💡 Get a hint Mark my work shows the full working. ‹ 1 of 4 ›"}]
+  ok   Dina has him
+  ..   ink over 1
+  ..   --- they mark 68 s
+  ok   Caius is marked
+  ok   Bryan is marked
+{"result":{"permit":true},"id":85,"status":"ok"}
+{"result":{"permit":true},"id":86,"status":"ok"}
+  ok   Hui is marked
+{"result":{"permit":true},"id":117,"status":"ok"}
+{"result":{"permit":true},"id":118,"status":"ok"}
+  ok   Gopal is marked
+  ok   Dina is marked
+  ok   Aisha is marked
+  ..   tallies [{"ok":6,"part":4,"wrong":4,"blank":2,"all":16,"book":9,"line":"16 / 28 marks on what you attempted · 4 more marks were there to be had"},{"ok":6,"part":4,"wrong":4,"blank":2,"all":16,"book":9,"line":"16 / 28 marks on what you attempted · 4 more marks were there to be had"},{"ok":6,"part":4,"wrong":4,"blank":2,"all":16,"book":9,"line":"16 / 28 marks on what you attempted · 4 more marks were there to be had"},{"ok":6,"part":4,"wrong":4,"blank":2,"all":16,"book":9,"line":"16 / 28 marks on what you attempted · 4 more marks were there to be had"},{"ok":10,"part":6,"wrong":6,"blank":2,"all":24,"book":14,"line":"26 / 44 marks on what you attempted · 4 more marks were there to be had"},{"ok":10,"part":6,"wrong":6,"blank":2,"all":24,"book":14,"line":"26 / 44 marks on what you attempted · 4 more marks were there to be had"}]
+  ok   Monday: his table is Aisha’s papers
+  ok   Monday: his list is Aisha’s book
+  ok   Monday: his table is Bryan’s papers
+  ok   Monday: his list is Bryan’s book
+  ok   Monday: his table is Caius’s papers
+  ok   Monday: his list is Caius’s book
+  ok   Monday: his table is Dina’s papers
+  ok   Monday: his list is Dina’s book
+  ok   Monday: his table is Gopal’s papers
+  ok   Monday: his list is Gopal’s book
+  ok   Monday: his table is Hui’s papers
+  ok   Monday: his list is Hui’s book
+  ..   ["Aisha Rahman (P5 Maths & Science) kidz6f4e@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 16 | 57% | 1 / 0 | 1 | Dec 23, 07:53 AM","Dina Lim (P5 Maths & Science) kidmhjq0@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 16 | 57% | — | 1 | Dec 23, 07:53 AM","Gopal Nair (P6 Mathematics) kid4ek9k@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 24 | 59% | 1 / 0 | 1 | Dec 23, 07:53 AM","Hui Min Lee (P6 Mathematics) kidbror2@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 24 | 59% | — | 1 | Dec 23, 07:53 AM","Caius Tan (P5 Maths & Science) kidenn5v@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 16 | 57% | — | 1 | Dec 23, 07:53 AM","Bryan Koh (P5 Maths & Science) kidlwtxu@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 16 | 57% | 1 / 0 | 1 | Dec 23, 07:53 AM"]
+  ok   Monday: no microphone or camera is left on
+  ok   Monday: no microphone or camera is left on
+  ok   Monday: no microphone or camera is left on
+  ok   Monday: no microphone or camera is left on
+  ok   Monday: no microphone or camera is left on
+  ok   Monday: no microphone or camera is left on
+  ok   Monday: no microphone or camera is left on
+  ok   no answer was ever on the screen of Aisha
+  ok   no answer was ever on the screen of Bryan
+  ok   no answer was ever on the screen of Caius
+  ok   no answer was ever on the screen of Dina
+  ok   no answer was ever on the screen of Gopal
+  ok   no answer was ever on the screen of Hui
+  ok   no script errors
+  ..   --- TUESDAY 101 s
+  ..   signed in as XyE8fGoYzUsCufW01weQEUBYymix / chungzhikai@gmail.com
+  ..   signed in as K0bH29ifMWWlDpMSZ8uD2XIHZ34a / kid4ek9k@example.com
+  ..   signed in as rcXsmVAKQaXnqw2RNYQY0mbsPfdM / kidbror2@example.com
+  ..   signed in as wmCO5brlv79BfHkAjA6WKPZafokm / kidlwtxu@example.com
+  ..   signed in as gKUMKLZrBNxkjYkkvmVfXpiQYiQp / kidenn5v@example.com
+  ..   signed in as CTxyUHSJAARxBA8JBygmdbLjF63c / kidz6f4e@example.com
+  ..   signed in as UmvjqfEOADHzHIfRPQtWIJpPT6Qx / kidmhjq0@example.com
+  ..   Aisha 
+  ..   Bryan ["P5 Maths WA1 Two Papers",{"shelf":"P5 · Mathematics1 paper‹›","chips":["P5","Mathematics","🔒 Show me how","✅ 6/14"],"foot":["Open","Delete"],"pages":"4 pages · 23 Dec 2026"}]
+  ..   Caius ["P5 Maths WA1 Two Papers",{"shelf":"P5 · Mathematics1 paper‹›","chips":["P5","Mathematics","🔒 Show me how","✅ 6/14"],"foot":["Open","Delete"],"pages":"4 pages · 23 Dec 2026"}]
+  ..   Dina 
+  ..   Gopal ["P6 Maths Ratio",{"shelf":"P6 · Mathematics1 paper‹›","chips":["P6","Mathematics","🔒 Show me how","✅ 10/22"],"foot":["Open","Delete"],"pages":"6 pages · 23 Dec 2026"}]
+  ..   Hui ["P6 Maths Ratio",{"shelf":"P6 · Mathematics1 paper‹›","chips":["P6","Mathematics","🔒 Show me how","✅ 10/22"],"foot":["Open","Delete"],"pages":"6 pages · 23 Dec 2026"}]
+  ok   Tuesday Aisha: the open paper is the class’s
+  ok   Tuesday Bryan: the open paper is the class’s
+  ok   Tuesday Caius: the open paper is the class’s
+  ok   Tuesday Dina: the open paper is the class’s
+  ok   Tuesday Gopal: the open paper is the class’s
+  ok   Tuesday Hui: the open paper is the class’s
+  ok   Hui Min and Gopal have Monday’s writing
+  ok   answered
+  ok   answered
+  ok   Tuesday: no microphone or camera is left on
+  ok   Tuesday: no microphone or camera is left on
+  ok   Tuesday: no microphone or camera is left on
+  ok   Tuesday: no microphone or camera is left on
+  ok   Tuesday: no microphone or camera is left on
+  ok   Tuesday: no microphone or camera is left on
+  ok   Tuesday: no microphone or camera is left on
+  ok   no answer was ever on the screen of Aisha
+  ok   no answer was ever on the screen of Bryan
+  ok   no answer was ever on the screen of Caius
+  ok   no answer was ever on the screen of Dina
+  ok   no answer was ever on the screen of Gopal
+  ok   no answer was ever on the screen of Hui
+  ok   no script errors
+  ..   --- WEDNESDAY 145 s
+  ..   signed in as XyE8fGoYzUsCufW01weQEUBYymix / chungzhikai@gmail.com
+  ..   signed in as wmCO5brlv79BfHkAjA6WKPZafokm / kidlwtxu@example.com
+  ..   signed in as rcXsmVAKQaXnqw2RNYQY0mbsPfdM / kidbror2@example.com
+  ..   signed in as K0bH29ifMWWlDpMSZ8uD2XIHZ34a / kid4ek9k@example.com
+  ..   signed in as gKUMKLZrBNxkjYkkvmVfXpiQYiQp / kidenn5v@example.com
+  ..   signed in as CTxyUHSJAARxBA8JBygmdbLjF63c / kidz6f4e@example.com
+  ..   signed in as UmvjqfEOADHzHIfRPQtWIJpPT6Qx / kidmhjq0@example.com
+  FAIL STEP Caius Wednesday
+         locator.click: Timeout 8000ms exceeded. / Call log: /   - waiting for locator('#wsList .wsCard').filter({ has: locator('h3').filter({ hasText: 'Two Papers' }) }).first().locator('button').filter({ hasText: /Start it|Open|Carry on/ }).first()
+  ..   said []
+  ok   recording
+  FAIL four have the video
+  ..   the note ["🔑 The answer key has changed since this was marked. Press ✅ Mark it again, then “Remark all questions”, to be marked with the new one.","🔑 The answer key has changed since this was marked. Press ✅ Mark it again, then “Remark all questions”, to be marked with the new one.",null,"🔑 The answer key has changed since this was marked. Press ✅ Mark it again, then “Remark all questions”, to be marked with the new one.",null,null]
+  ok   Wednesday Aisha: the open paper is the class’s
+  ok   Wednesday Bryan: the open paper is the class’s
+  ok   Wednesday Dina: the open paper is the class’s
+  ok   Wednesday Gopal: the open paper is the class’s
+  ok   Wednesday Hui: the open paper is the class’s
+  FAIL STEP Caius watches
+         page.evaluate: TypeError: Cannot read properties of null (reading 'scrollIntoView') /     at eval (eval at evaluate (:311:30), <anonymous>:1:80) /     at UtilityScript.evaluate (<anonymous>:313:16)
+  ..   said []
+  FAIL STEP Caius marks again
+         locator.click: Timeout 8000ms exceeded. / Call log: /   - waiting for locator('#buddyFoot .footRow .btnPrimary')
+  ..   said []
+  ok   Bryan remarked
+  ok   Dina remarked
+  ok   Aisha remarked
+  ..   the note is gone [null,null,null,null,null,null]
+  ok   Wednesday: his list is Aisha’s book
+  ok   Wednesday: his list is Bryan’s book
+  ok   Wednesday: his list is Caius’s book
+  ok   Wednesday: his list is Dina’s book
+  ok   Wednesday: his list is Gopal’s book
+  ok   Wednesday: his list is Hui’s book
+  ..   ["Dina Lim (P5 Maths & Science) kidmhjq0@example.com | Parent Tan | 🎓 Enrolled — free | 2 | 32 | 57% | — | 3 | Dec 23, 07:55 AM","Aisha Rahman (P5 Maths & Science) kidz6f4e@example.com | Parent Tan | 🎓 Enrolled — free | 2 | 32 | 57% | 1 / 0 | 3 | Dec 23, 07:55 AM","Bryan Koh (P5 Maths & Science) kidlwtxu@example.com | Parent Tan | 🎓 Enrolled — free | 2 | 32 | 57% | 1 / 0 | 3 | Dec 23, 07:55 AM","Caius Tan (P5 Maths & Science) kidenn5v@example.com | Parent Tan | 🎓 Enrolled — free | 2 | 16 | 57% | — | 3 | Dec 23, 07:54 AM","Gopal Nair (P6 Mathematics) kid4ek9k@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 24 | 59% | 1 / 0 | 3 | Dec 23, 07:54 AM","Hui Min Lee (P6 Mathematics) kidbror2@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 24 | 59% | — | 3 | Dec 23, 07:54 AM"]
+  ok   Wednesday: no microphone or camera is left on
+  ok   Wednesday: no microphone or camera is left on
+  ok   Wednesday: no microphone or camera is left on
+  ok   Wednesday: no microphone or camera is left on
+  ok   Wednesday: no microphone or camera is left on
+  ok   Wednesday: no microphone or camera is left on
+  ok   Wednesday: no microphone or camera is left on
+  ok   no answer was ever on the screen of Aisha
+  ok   no answer was ever on the screen of Bryan
+  ok   no answer was ever on the screen of Caius
+  ok   no answer was ever on the screen of Dina
+  ok   no answer was ever on the screen of Gopal
+  ok   no answer was ever on the screen of Hui
+  ok   no script errors
+  ..   --- FRIDAY 231 s
+  ..   signed in as XyE8fGoYzUsCufW01weQEUBYymix / chungzhikai@gmail.com
+  ..   signed in as gKUMKLZrBNxkjYkkvmVfXpiQYiQp / kidenn5v@example.com
+  ..   signed in as wmCO5brlv79BfHkAjA6WKPZafokm / kidlwtxu@example.com
+  ..   signed in as rcXsmVAKQaXnqw2RNYQY0mbsPfdM / kidbror2@example.com
+  ..   signed in as K0bH29ifMWWlDpMSZ8uD2XIHZ34a / kid4ek9k@example.com
+  ..   signed in as CTxyUHSJAARxBA8JBygmdbLjF63c / kidz6f4e@example.com
+  ..   signed in as UmvjqfEOADHzHIfRPQtWIJpPT6Qx / kidmhjq0@example.com
+  ok   the class list counts every mistake
+  ..   parent: Parent Tan · kidmhjq0@example.com · enrolled — free / Student access / Dina Lim / P5 · Mathematics and Science / Edit access / Practise as Dina Lim / Weekly league membership / Approve each learner for their level and subject. Students choose whether to appear, using a private adventure alias. / Dina Lim / Approve · Mathematics · P5Approve · Science · P5 / 2 / Worksheets / 2 / Marked / 32 / Questions / 57% / Right / 0 / Hints / 0 / Extra help taken / 0 / Questions asked / 0 / Mistakes practised / 0 / Got right on the retry / 0 / Sorted / 0 / Sheets printed / 0 / Papers printed / 0 / Done again / 0 / Keyword checks / 0 / Every keyword filled in / 3 / Days used / 12 correct / 8 partly right / 8 wrong / 4 left blank / 32 / 56 marks across everything they have attempted / What they have been doing / Dec 21, 07:55 AM / Marked a worksheet — P5 Maths WA1 Two Papers / Dec 21, 07:54 AM / Signed in / Dec 20, 07:54 AM / Started a set worksheet — Heat homework / Dec 20, 07:53 AM / Signed in / Dec 19, 07:53 AM / Marked a worksheet — P5 Maths WA1 Two Papers / Dec 19, 07:53 AM / Asked for a consult — P5 Maths WA1 Two Papers / Dec 19, 07:52 AM / Started a set worksheet — P5 Maths WA1 Two Papers / Dec 19, 07:52 AM / Signed in / 📕 What they got wrong (9) / Newest first — the question as it was printed, what they put, and when. / Q8 / P5 Maths WA1 Two Papers / P5 / Mathematics / 0/2 / ⬜ Skipped / today, 7:53 AM / A box holds 24 marbles. How many are red? / Q19 / P5 Maths WA1 Two Papers / P5 / Mathematics / 1/2 / 🟡 Almost / today, 7:53 AM / A box holds 53 marbles. How many are red? / They put: no / The answer: ANS3 / Q17 / P5 Maths WA1 Two Papers / P5 / Mathematics / 0/2 / ❌ Not quite / today, 7:53 AM / A box holds 51 marbles. How many are red? / They put: no / The answer: ANS1 /
+  ..   log To do (0) Answered (2) Calls (1) All (3) || Caius Tan / Answered / Sunday 7:54 am / Heat homework · page 2 · P5 Science · in Study Buddy / “Is it 5/7?” / ▶ Watch / 📝 Answer again / 🗑 Delete  ##  Bryan Koh / Answered · watched / Sunday 7:54 am / Heat homework · page 1 · P5 Science · in Study Buddy / “Why is it half?” / Your note: Half of 14. / ▶ Watch / 📝 Answer again / 🗑 Delete  ##  Dina Lim / Talked on a call / Saturday 7:53 am / P5 Maths WA1 Two Papers · P5 Maths · in Study Buddy / 🗑 Delete
+  ok   no script errors
+  ..   all 242 s
+  (243 s)
+
+######## b-access.mjs
+
+=== b-access.mjs :: accessWhileTheyWork
+  ..   signed in as m7iZOBjDqbMZfJ1ge2dcBq2iBDB9 / chungzhikai@gmail.com
+  ..   signed in as c0DpnTAhvDBH1tSZnIYgZb4HkPvV / kidev25i@example.com
+  ..   signed in as CpjJJUuYVtDAKRxGpcPrJXzAuBUR / kid01f49@example.com
+  ..   signed in as u8afhiX7BEqIKbhtzcflaZIcAbbq / kid5cvoe@example.com
+  ok   marked
+  ok   marked
+  ok   marked
+  ..   --- Caius has a science paper open and is given maths only; Dina goes up to P6
+  ..   ["Dina Lim (P5 Maths & Science) kid5cvoe@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 12 | 59% | — | 1 | Dec 23, 07:56 AM","Caius Tan (P5 Mathematics) kidev25i@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 12 | 59% | — | 1 | Dec 23, 07:56 AM","Bryan Koh (P5 Maths & Science) kid01f49@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 12 | 59% | — | 1 | Dec 23, 07:56 AM"]
+  ..   ["Dina Lim (P6 Mathematics) kid5cvoe@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 12 | 59% | — | 1 | Dec 23, 07:56 AM","Caius Tan (P5 Mathematics) kidev25i@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 12 | 59% | — | 1 | Dec 23, 07:56 AM","Bryan Koh (P5 Maths & Science) kid01f49@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 12 | 59% | — | 1 | Dec 23, 07:56 AM"]
+  FAIL Bryan can still write
+  ..   Bryan
+        Heat | P5 · Science1 paper‹› | 📌 Set by Mr Chung ; 🔒 Show me how ; P5 ; Science ; ✨ Not opened yet | 3 pages · Not started yet | Start it
+        Drill | P5 · Mathematics1 paper‹› | P5 ; Mathematics ; 🔒 Show me how ; ✅ 5/11 | 3 pages · 23 Dec 2026 | Open, Delete
+  ok   Caius can still write
+  ..   Caius
+        Heat | P5 · Science1 paper‹› | P5 ; Science ; 🔒 Show me how ; ✅ 5/11 | 3 pages · 23 Dec 2026 | Open, Delete
+        Drill | P5 · Mathematics1 paper‹› | 📌 Set by Mr Chung ; 🔒 Show me how ; P5 ; Mathematics ; ✨ Not opened yet | 3 pages · Not started yet | Start it
+  ok   Dina can still write
+  ..   Dina
+        Ratio | P6 · Mathematics1 paper‹› | 📌 Set by Mr Chung ; 🔒 Show me how ; P6 ; Mathematics ; ✨ Not opened yet | 6 pages · Not started yet | Start it
+        Drill | P5 · Mathematics1 paper‹› | P5 ; Mathematics ; 🔒 Show me how ; ✅ 5/11 | 3 pages · 23 Dec 2026 | Open, Delete
+  ..   signed in as CpjJJUuYVtDAKRxGpcPrJXzAuBUR / kid01f49@example.com
+  ..   Bryan tomorrow
+        Heat | P5 · Science1 paper‹› | 📌 Set by Mr Chung ; 🔒 Show me how ; P5 ; Science ; ✨ Not opened yet | 3 pages · Not started yet | Start it
+        Drill | P5 · Mathematics1 paper‹› | P5 ; Mathematics ; 🔒 Show me how ; ✅ 5/11 | 3 pages · 23 Dec 2026 | Open, Delete
+  ..   signed in as c0DpnTAhvDBH1tSZnIYgZb4HkPvV / kidev25i@example.com
+  ..   Caius tomorrow
+        Heat | P5 · Science1 paper‹› | P5 ; Science ; 🔒 Show me how ; ✅ 5/11 | 3 pages · 23 Dec 2026 | Open, Delete
+        Drill | P5 · Mathematics1 paper‹› | 📌 Set by Mr Chung ; 🔒 Show me how ; P5 ; Mathematics ; ✨ Not opened yet | 3 pages · Not started yet | Start it
+  ..   signed in as u8afhiX7BEqIKbhtzcflaZIcAbbq / kid5cvoe@example.com
+  ..   Dina tomorrow
+        Ratio | P6 · Mathematics1 paper‹› | 📌 Set by Mr Chung ; 🔒 Show me how ; P6 ; Mathematics ; ✨ Not opened yet | 6 pages · Not started yet | Start it
+        Drill | P5 · Mathematics1 paper‹› | P5 ; Mathematics ; 🔒 Show me how ; ✅ 5/11 | 3 pages · 23 Dec 2026 | Open, Delete
+  ..   --- mistakes redone
+  ..   Bryan Practise this / Q8 / Drill / P5 / Mathematics / 0/2 / Added today, 7:56 AM / ⬜ Skipped / 📗 Fractions of a set / A box holds 24 marbles. How many are red? / You went past this one / You left this blank and answered questions after it, so it is here to try agai
+  ..   buttons ["📗 Fractions of a set","Whiteboard","✓ I can do this now","Remove"]
+  ..   Caius Practise this / Q8 / Heat / P5 / Science / 0/2 / Added today, 7:56 AM / ⬜ Skipped / 📗 Fractions of a set / A box holds 24 marbles. How many are red? / You went past this one / You left this blank and answered questions after it, so it is here to try again. / 
+  ..   buttons ["📗 Fractions of a set","Whiteboard","✓ I can do this now","Remove"]
+  ..   Dina Practise this / Q8 / Drill / P5 / Mathematics / 0/2 / Added today, 7:56 AM / ⬜ Skipped / 📗 Fractions of a set / A box holds 24 marbles. How many are red? / You went past this one / You left this blank and answered questions after it, so it is here to try agai
+  ..   buttons ["📗 Fractions of a set","Whiteboard","✓ I can do this now","Remove"]
+  ..   --- a new pupil
+  ..   ["Dina Lim (P6 Mathematics) kid5cvoe@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 12 | 59% | — | 1 | Dec 23, 07:57 AM","Caius Tan (P5 Mathematics) kidev25i@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 12 | 59% | — | 1 | Dec 23, 07:56 AM","Bryan Koh (P5 Maths & Science) kid01f49@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 12 | 59% | — | 1 | Dec 23, 07:56 AM","李明 Li Ming (P5 Maths & Science) | Centre student | Added by hand | — | — | — | — | — | never"]
+  ..   found ["李明 Li Ming (P5 Maths & Science) | Centre student | Added by hand | — | — | — | — | — | never"]
+  ok   access: his table is Bryan’s papers
+  ok   access: his list is Bryan’s book
+  ok   access: his table is Caius’s papers
+  ok   access: his list is Caius’s book
+  ok   access: his table is Dina’s papers
+  ok   access: his list is Dina’s book
+  ok   no answer was ever on the screen of Bryan
+  ok   no answer was ever on the screen of Caius
+  ok   no answer was ever on the screen of Dina
+  ok   no script errors
+  (60 s)
+
+######## c-lesson.mjs
+
+=== c-lesson.mjs :: lessonA
+  ..   signed in as pQVgpYwjxPJOooayeynmSxQ0r2Dd / chungzhikai@gmail.com
+  ..   signed in as zjE85RJrg6OgDluYYlo2EJmbdYHE / kidmxx2g@example.com
+  ..   signed in as k1Am2D0qO5eoooQpRLREPYva1WIC / kidbhrrd@example.com
+  ..   signed in as FC5WnRKCdppYckGGDuQhsdtVIf56 / kiduf5hd@example.com
+  ..   signed in as 82PEvLY2yiJxw85ZUckH4Eu1X6qq / kidjp0mq@example.com
+  ..   signed in as s6IIYcdUfkk8nhlscR3tHDGyBZHS / kidinc6t@example.com
+  ..   signed in as jBe6Cur1CvLgMRCK0AW6tJaXge4o / kid0qpag@example.com
+  ..   signed in as zjE85RJrg6OgDluYYlo2EJmbdYHE / kidmxx2g@example.com
+  ..   signed in as jBe6Cur1CvLgMRCK0AW6tJaXge4o / kid0qpag@example.com
+  ..   signed in as s6IIYcdUfkk8nhlscR3tHDGyBZHS / kidinc6t@example.com
+  ..   signed in as FC5WnRKCdppYckGGDuQhsdtVIf56 / kiduf5hd@example.com
+  ..   signed in as s6IIYcdUfkk8nhlscR3tHDGyBZHS / kidinc6t@example.com
+  ..   signed in as jBe6Cur1CvLgMRCK0AW6tJaXge4o / kid0qpag@example.com
+  ..   signed in as FC5WnRKCdppYckGGDuQhsdtVIf56 / kiduf5hd@example.com
+  ..   signed in as 82PEvLY2yiJxw85ZUckH4Eu1X6qq / kidjp0mq@example.com
+  ..   signed in as s6IIYcdUfkk8nhlscR3tHDGyBZHS / kidinc6t@example.com
+  ..   signed in as 82PEvLY2yiJxw85ZUckH4Eu1X6qq / kidjp0mq@example.com
+  ..   signed in as zjE85RJrg6OgDluYYlo2EJmbdYHE / kidmxx2g@example.com
+  ..   signed in as jBe6Cur1CvLgMRCK0AW6tJaXge4o / kid0qpag@example.com
+  ..   signed in as 82PEvLY2yiJxw85ZUckH4Eu1X6qq / kidjp0mq@example.com
+  ..   signed in as 82PEvLY2yiJxw85ZUckH4Eu1X6qq / kidjp0mq@example.com
+  ..   signed in as jBe6Cur1CvLgMRCK0AW6tJaXge4o / kid0qpag@example.com
+  ..   signed in as zjE85RJrg6OgDluYYlo2EJmbdYHE / kidmxx2g@example.com
+  ..   signed in as 82PEvLY2yiJxw85ZUckH4Eu1X6qq / kidjp0mq@example.com
+  ..   signed in as FC5WnRKCdppYckGGDuQhsdtVIf56 / kiduf5hd@example.com
+  ..   signed in as 82PEvLY2yiJxw85ZUckH4Eu1X6qq / kidjp0mq@example.com
+  ..   signed in as s6IIYcdUfkk8nhlscR3tHDGyBZHS / kidinc6t@example.com
+  ..   signed in as k1Am2D0qO5eoooQpRLREPYva1WIC / kidbhrrd@example.com
+  ..   signed in as k1Am2D0qO5eoooQpRLREPYva1WIC / kidbhrrd@example.com
+  ..   signed in as s6IIYcdUfkk8nhlscR3tHDGyBZHS / kidinc6t@example.com
+  ..   signed in as 82PEvLY2yiJxw85ZUckH4Eu1X6qq / kidjp0mq@example.com
+        6 Aisha home 
+        6 Dina watch -
+        6 CHUNG join2 -
+        6 Eva call -
+        6 Bryan home 
+        6 Farid watch -
+        7 Caius open WA1
+        8 Bryan hint -
+        8 CHUNG level Heat 1
+        9 Caius write WA1 0→1
+        9 Farid write WA1
+        9 Dina call -
+        9 Eva write WA1
+        11 Bryan write Heat
+        12 Caius reload 
+        12 Aisha offline 4 s
+        12 CHUNG level Drill 3
+        12 Farid home 
+        13 Dina hint -
+        14 Bryan write Heat 0→1
+        15 Caius home 
+        15 Dina watch -
+        15 Eva offline 4 s
+        15 Farid watch -
+        16 Aisha write WA1
+        16 Bryan write Heat 1→2
+        16 CHUNG key page 5 is a key
+        17 Caius mark -
+        18 Aisha write WA1 0→1
+        18 Bryan write Heat 2→3
+        19 Eva watch -
+        19 Caius watch -
+        19 CHUNG rename Drill v14
+        19 Farid call -
+        20 Dina offline 4 s
+        21 Bryan hint Heat
+        22 Aisha open Heat
+        22 Eva watch -
+        22 Caius open WA1
+        22 CHUNG join3 -
+        23 Farid mark -
+        24 Bryan write Heat 3→3
+        25 CHUNG join -
+        25 Aisha open Drill
+        25 Dina open WA1
+        26 Eva home 
+        26 Caius hint WA1
+        27 Bryan write Heat 3→3
+        27 Farid write Heat
+        28 Eva write Heat
+        28 Dina home 
+        29 Bryan call Heat
+        29 Aisha call Drill v14
+        30 CHUNG key page 5 is a question
+        32 Eva call Heat
+        32 Dina write Heat
+        33 Caius offline 4 s
+        33 Farid offline 4 s
+        34 Aisha mark Drill v14
+        35 Dina write Heat 0→1
+        35 Eva mark Heat
+        36 Bryan offline 4 s
+        36 Farid write Heat 0→1
+        37 Caius write WA1 1→2
+        37 Bryan call -waiting
+        38 Eva open WA1
+        39 Aisha reload 
+        39 Farid open WA1
+        39 Dina reload 
+        40 Caius watch -
+        40 Bryan write Heat 3→3
+        40 CHUNG off Drill off and on
+        41 Eva open WA1
+        42 Dina home 
+        42 Bryan call -waiting
+        42 Caius write WA1 2→3
+        43 Farid reload 
+        44 Dina write Heat
+        45 Eva open WA1
+        45 Caius write WA1 3→4
+        45 Aisha write WA1
+        45 Bryan open Heat
+        45 Dina write Heat 1→2
+        46 Eva call -waiting
+        46 Farid mark -
+        48 Eva hint WA1
+        49 CHUNG off Heat off and on
+        49 Bryan write Heat 3→4
+        49 Farid call -
+        49 Caius write WA1 4→5
+        49 Aisha mark WA1
+        49 Dina reload 
+        50 Eva write WA1 0→1
+        51 Farid home 
+        51 Bryan mark Heat
+        52 Aisha hint -
+        52 Farid home 
+        53 Eva hint WA1
+        53 Dina write WA1
+        53 Caius mark WA1
+        54 Aisha watch -
+        54 CHUNG key page 5 is a key
+        54 Farid watch -
+        55 Dina mark WA1
+        55 Caius watch -
+        56 Eva mark WA1
+        56 Aisha write WA1 1→2
+        58 Bryan offline 4 s
+        58 Farid write WA1
+        59 Eva write WA1 1→2
+        61 Eva watch -
+        61 Dina offline 4 s
+        62 Aisha home 
+        62 Caius write WA1 5→6
+        62 CHUNG key page 5 is a question
+        63 Eva call -waiting
+        63 Farid write WA1 0→0
+        64 Dina mark WA1
+        67 Farid write WA1 0→1
+        68 Caius offline 4 s
+        69 Dina write WA1 0→1
+        69 CHUNG join Bryan Koh / P5 Science · Heat · page 2 / ● Live · 🎤 Bryan Koh can be heard / ✏️
+        70 Dina watch -
+        71 Aisha write Heat
+        71 Farid watch -
+        72 Eva open WA1
+        72 Caius write WA1 6→7
+        73 Dina watch -
+        74 Eva watch -
+        74 Farid call WA1
+        75 CHUNG key page 5 is a key
+        76 Aisha call Heat
+        77 Dina write WA1 1→2
+        78 Farid home 
+        79 Dina hint WA1
+        79 Aisha home 
+        81 CHUNG key page 5 is a question
+        81 Farid home 
+        82 Dina write WA1 2→3
+        83 Eva open WA1
+        85 CHUNG rename Drill v21
+        86 Eva home 
+        86 Dina open Heat
+        87 Aisha write WA1
+        88 Eva mark -
+        89 Farid write WA1
+        90 Dina watch -
+        91 Eva watch -
+        92 Bryan mark !! locator.click: Timeout 30000ms exceeded. Call log: - waiting for locator('.markChoiceBtn').first() - locator resolved to <button disabled type="button" class="btn markChoiceBtn btnPrimary" aria-label="Mark remaining questions. Every question is already marked — nothing is left to mark.">…</button> - attempting click action 2 × waiting for element to be visible, enabled and stable - element is not enabled - retrying click action - waiting 20ms 2 × waiting for element to be visible, enabled and stable - element is not enabled - retrying click action - waiting 100ms 49 × waiting for element to be visible, enabled and stable {"view":"ws","name":"Heat","id":"mcTpnS1Jnlwq4UCBudf5","open":"","call":"","busy":false,"n":4}
+        92 Farid write WA1 1→2
+        92 CHUNG join2 Eva Ng / P5 Science · not on a worksheet just now / ● Live · 🎤 Eva Ng can be he
+        92 Aisha reload 
+        92 Dina home 
+        93 Eva watch -
+        94 Aisha mark -
+        94 Farid mark WA1
+        95 Dina write Drill
+        95 Bryan watch -
+        96 Eva write Heat
+        96 Dina call Drill v21
+        98 Aisha home 
+        98 Farid reload 
+        98 Bryan call Heat
+        99 Dina hint Drill v21
+        99 Eva reload 
+        99 CHUNG join2 
+        100 Aisha mark -
+        100 Farid hint -
+        101 Bryan hint Heat
+        102 Eva call -
+        102 Bryan watch -
+        105 Eva hint -
+        105 Bryan write Heat 4→4
+        105 Dina reload 
+        106 Caius mark !! locator.click: Timeout 30000ms exceeded. Call log: - waiting for locator('.markChoiceBtn').first() - locator resolved to <button disabled type="button" class="btn markChoiceBtn btnPrimary" aria-label="Mark remaining questions. Every question is already marked — nothing is left to mark.">…</button> - attempting click action 2 × waiting for element to be visible, enabled and stable - element is not enabled - retrying click action - waiting 20ms 2 × waiting for element to be visible, enabled and stable - element is not enabled - retrying click action - waiting 100ms 7 × waiting for element to be visible, enabled and stable {"view":"ws","name":"WA1","id":"noiKxdwtQvOc3UaIogrf","open":"","call":"","busy":false,"n":7}
+        106 Farid offline 4 s
+        106 CHUNG video Heat true
+        107 Aisha open WA1
+        107 Eva watch -
+        108 Farid home 
+        108 CHUNG rename WA1 v35
+        108 Dina write Drill
+        109 Farid watch -
+        109 Caius write WA1 v35 7→8
+        110 Aisha write WA1 v35 2→3
+        110 Dina watch -
+        112 Farid hint -
+        112 Eva reload 
+        112 Bryan offline 4 s
+        113 Caius reload 
+        113 Aisha home 
+        114 Dina hint Drill v21
+        114 Eva call -
+        115 Farid write Heat
+        115 CHUNG join3 Bryan Koh / P5 Science · Heat · page 1 / ● Live · 🎤 Bryan Koh can be heard / ✏️
+        115 Bryan write Heat 4→4
+        116 Dina open WA1
+        117 Aisha reload 
+        118 Aisha call -
+        118 Bryan watch watched
+        119 Dina write WA1 v35 3→4
+        119 Caius offline 4 s
+        119 Farid watch watched
+        119 Eva write WA1
+        120 Caius watch -
+        121 Dina hint WA1 v35
+        122 Eva write WA1 v35 2→3
+        122 Bryan write Heat 4→5
+        122 Caius write WA1
+        123 Farid watch watched
+        123 CHUNG off Drill off and on
+        124 Dina call WA1 v35
+        124 Aisha offline 4 s
+        125 Caius write WA1 v35 8→9
+        125 Eva reload 
+        126 Bryan watch watched
+        126 CHUNG rename WA1 v81
+        127 Dina open Drill
+        127 Aisha home 
+        128 Aisha call -
+        129 Caius watch -
+        129 CHUNG level Drill 3
+        129 Farid offline 4 s
+        129 Dina write Drill v21 0→1
+        129 Eva reload 
+        130 Bryan write Heat 5→6
+        130 Caius write WA1 v81 9→10
+        131 CHUNG rename Heat v54
+        132 Eva watch -
+        133 Caius hint WA1 v81
+        133 Aisha reload 
+        133 Dina hint Drill v21
+        134 Bryan watch watched
+        134 Caius write WA1 v81 10→11
+        134 Farid offline 4 s
+        135 Eva watch -
+        136 Bryan hint Heat v54
+        137 Farid call Heat v54
+        137 Aisha write Drill
+        138 Eva hint -
+        139 Caius reload 
+        139 CHUNG join3 Dina Lim / P5 Maths · Drill v21 · page 1 of 3 / ● Live · 🔇 Dina Lim’s microphon
+        139 Farid open Heat
+        140 Eva home 
+        141 Aisha open WA1
+        141 Dina offline 4 s
+        143 Eva reload 
+        144 Aisha hint WA1 v81
+        144 Farid reload 
+        146 Caius offline 4 s
+        146 Farid call -
+        146 CHUNG join3 
+        147 Aisha home 
+        147 Dina offline 4 s
+        147 Eva write Heat
+        148 CHUNG join -
+        148 Bryan mark !! locator.click: Timeout 8000ms exceeded. Call log: - waiting for locator('#buddyFoot .footRow .btnPrimary')  {"view":"ws","name":"Heat v54","id":"mcTpnS1Jnlwq4UCBudf5","open":"","call":"","busy":false,"n":6}
+        149 Dina hint Drill v21
+        149 Farid write WA1
+        149 Caius hint -
+        150 Aisha call -
+        150 Eva home 
+        151 Farid write WA1 v81 2→3
+        151 CHUNG join3 -
+        151 Bryan watch watched
+        151 Aisha mark -
+        152 Caius hint -
+        152 CHUNG join2 -
+        153 Farid open Drill
+        154 Eva reload 
+        155 Dina reload 
+        155 CHUNG join2 -
+        155 Caius mark -
+        155 Eva watch -
+        155 Bryan reload 
+        156 Farid open Heat
+        157 Eva mark -
+        157 CHUNG join -
+        158 Aisha offline 4 s
+        158 Bryan reload 
+        158 Farid open Heat
+        158 Caius open Drill
+        159 Dina reload 
+        159 CHUNG level WA1 3
+        159 Bryan watch -
+        161 Aisha write Drill
+        161 Dina call -
+        162 Caius watch -
+        163 CHUNG join -
+        163 Bryan write Drill
+        163 Eva offline 4 s
+        163 Farid offline 4 s
+        163 Aisha watch -
+        164 Dina write WA1
+        165 Eva watch -
+        165 Caius mark Drill v21
+        166 CHUNG join2 -
+        166 Farid home 
+        166 Bryan open WA1
+        167 Aisha write Drill v21 0→1
+        167 CHUNG join2 -
+        168 Caius write Drill v21 0→1
+        168 Eva reload 
+        169 Aisha home 
+        169 Farid mark -
+        169 Bryan mark WA1 v81
+        170 Dina offline 4 s
+        174 CHUNG video Heat true
+  ok   Aisha is not left in a call
+  ok   Aisha has all the ink of WA1 v81
+  ok   Aisha has all the ink of Drill v21
+  ok   Aisha’s microphone is off
+  ok   Bryan is not left in a call
+  ok   Bryan’s open paper is the class’s
+  ok   Bryan has all the ink of Heat v54
+  ok   Bryan’s microphone is off
+  ok   Caius is not left in a call
+  ok   Caius’s open paper is the class’s
+  ok   Caius has all the ink of WA1 v81
+  ok   Caius has all the ink of Drill v21
+  ok   Caius’s microphone is off
+  ok   Dina is not left in a call
+  ok   Dina’s open paper is the class’s
+  ok   Dina has all the ink of Heat
+  ok   Dina has all the ink of WA1 v81
+  ok   Dina has all the ink of Drill v21
+  ok   Dina’s microphone is off
+  ok   Eva is not left in a call
+  ok   Eva has all the ink of WA1 v35
+  ok   Eva’s microphone is off
+  ok   Farid is not left in a call
+  ok   Farid has all the ink of Heat v54
+  ok   Farid has all the ink of WA1 v81
+  ok   Farid’s microphone is off
+  ok   his microphone and camera are off
+  ..   signed in as 82PEvLY2yiJxw85ZUckH4Eu1X6qq / kidjp0mq@example.com
+  ..   signed in as FC5WnRKCdppYckGGDuQhsdtVIf56 / kiduf5hd@example.com
+  ..   signed in as jBe6Cur1CvLgMRCK0AW6tJaXge4o / kid0qpag@example.com
+  ..   signed in as zjE85RJrg6OgDluYYlo2EJmbdYHE / kidmxx2g@example.com
+  ..   signed in as k1Am2D0qO5eoooQpRLREPYva1WIC / kidbhrrd@example.com
+  ..   signed in as s6IIYcdUfkk8nhlscR3tHDGyBZHS / kidinc6t@example.com
+  ok   Aisha’s shelf has the three papers by their names
+  ok   Bryan’s shelf has the three papers by their names
+  ok   Caius’s shelf has the three papers by their names
+  ok   Dina’s shelf has the three papers by their names
+  ok   Eva’s shelf has the three papers by their names
+  ok   Farid’s shelf has the three papers by their names
+  ok   Aisha: the questions in his table are those on the papers
+  ok   Bryan: the questions in his table are those on the papers
+  ok   Caius: the questions in his table are those on the papers
+  ok   Dina: the questions in his table are those on the papers
+  ok   Eva: the questions in his table are those on the papers
+  ok   Farid: the questions in his table are those on the papers
+  ok   no answer was ever on the screen of Aisha
+  ok   no answer was ever on the screen of Bryan
+  ok   no answer was ever on the screen of Caius
+  ok   no answer was ever on the screen of Dina
+  ok   no answer was ever on the screen of Eva
+  ok   no answer was ever on the screen of Farid
+  ok   no script errors
+  (191 s)
+
+######## TOTAL 152 ok, 5 not ok, 0 threw
+######## a-weektwo.mjs
+
+=== a-weektwo.mjs :: changedUnderTheirHands
+(node:4733) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   signed in as U709J9UACcaeRM6Qn2VkR9TRxJ2F / chungzhikai@gmail.com
+  ..   his look [true,"adventure-enabled"]
+  ok   both reach the class
+  ..   his
+        P5 Maths Fractions Drill | P5 · Mathematics2 papers‹› | P5 ; Mathematics ; 📖 Fractions ; 🔒 Show me how ; 📌 Set for the class | 3 pages · 23 Dec 2026 | Open, 📌 Set — take it off, Level for the class, ✎ Rename, 🗂 Shelf, Delete
+        P5 Maths WA1 Two Papers | P5 · Mathematics2 papers‹› | P5 ; Mathematics ; 📖 Fractions ; 🔒 Show me how ; 📌 Set for the class | 6 pages · 23 Dec 2026 | Open, 📌 Set — take it off, Level for the class, ✎ Rename, 🗂 Shelf, Delete
+  ..   signed in as I24x7GGlasLwXKF1VJ77mcwP8ZMG / kidniek1@example.com
+  ..   signed in as 39xH40K7kWHIlhkxQo3ieRz5s2S9 / kidp0kxw@example.com
+  ..   signed in as 4MIJohTBtfWt5n4enW27GWaglqoV / kidhc27h@example.com
+  ..   signed in as N6AXqP2271snaoGeb5dxg9pzo4UW / kidk5dzf@example.com
+  ..   Caius [{"page":1,"pins":["Q1 · Try again · 0/2","Q2 · Correct · 2/2","Q3 · Partly right · 1/2","Q4 · Correct · 2/2"],"note":"Q1 · Try again · 0/2 × Look again. 💡 Get a hint Mark my work shows the full working. ‹ 1 of 4 ›"}]
+  ..   Dina [{"page":1,"pins":["Q1 · Try again · 0/2","Q2 · Correct · 2/2","Q3 · Partly right · 1/2","Q4 · Correct · 2/2"],"note":"Q1 · Try again · 0/2 × Look again. 💡 Get a hint Mark my work shows the full working. ‹ 1 of 4 ›"}]
+  ..   --- the level goes up to full answers and down to a nudge 42 s
+  ..   Caius [] Page changed. Move on again to update the feedback.
+  ..   Dina [] Page changed. Move on again to update the feedback.
+  ok   level Aisha: the open paper is the class’s
+  ok   level Bryan: the open paper is the class’s
+  ok   level Caius: the open paper is the class’s
+  ok   level Dina: the open paper is the class’s
+  ..   --- marking, and the paper is taken off in the middle 48 s
+  ok   all four are marked all the same
+  ..   said ["Getting “P5 Maths WA1 Two Papers” ready… | Opening “P5 Maths WA1 Two Papers”… | Opened “P5 Maths WA1 Two Papers”. | 💡 Mr Chung has set the help level to “Full answers”. | 💡 Mr Chung has set the help level to “Nudges only”. | 📕 9 questions added to your mistake book — 1 you skipped past.","Getting “P5 Maths WA1 Two Papers” ready… | Opening “P5 Maths WA1 Two Papers”… | Opened “P5 Maths WA1 Two Papers”. | 💡 Mr Chung has set the help level to “Full answers”. | 💡 Mr Chung has set the help level to “Nudges only”. | 📕 9 questions added to your mistake book — 1 you skipped past.","Getting “P5 Maths WA1 Two Papers” ready… | Opening “P5 Maths WA1 Two Papers”… | Opened “P5 Maths WA1 Two Papers”. | Page 1 marked | 💡 Mr Chung has set the help level to “Full answers”. | 💡 Mr Chung has set the help level to “Nudges only”. | 📕 9 questions added to your mistake book — 1 you skipped past.","Getting “P5 Maths WA1 Two Papers” ready… | Opening “P5 Maths WA1 Two Papers”… | Opened “P5 Maths WA1 Two Papers”. | Page 1 marked | 💡 Mr Chung has set the help level to “Full answers”. | 💡 Mr Chung has set the help level to “Nudges only”. | 📕 9 questions added to your mistake book — 1 you skipped past."]
+  ..   tallies [{"ok":6,"part":4,"wrong":4,"blank":2,"all":16,"book":9,"line":"16 / 28 marks on what you attempted · 4 more marks were there to be had"},{"ok":6,"part":4,"wrong":4,"blank":2,"all":16,"book":9,"line":"16 / 28 marks on what you attempted · 4 more marks were there to be had"},{"ok":6,"part":4,"wrong":4,"blank":2,"all":16,"book":9,"line":"16 / 28 marks on what you attempted · 4 more marks were there to be had"},{"ok":6,"part":4,"wrong":4,"blank":2,"all":16,"book":9,"line":"16 / 28 marks on what you attempted · 4 more marks were there to be had"}]
+  ..   --- home and set again 72 s
+  ..   Aisha
+        P5 Maths Fractions Drill | P5 · Mathematics1 paper‹› | 📌 Set by Mr Chung ; 🔒 Show me how ; P5 ; Mathematics ; 📖 Fractions ; ✨ Not opened yet | 3 pages · Not started yet | Start it
+        P5 Maths WA1 Two Papers | 🗄 Backup — papers taken off the class list1 paper‹› | P5 ; Mathematics ; 💡 Nudges only ; ✅ 6/14 | 4 pages · 23 Dec 2026 | Open, Help level, Delete
+  ..   Bryan
+        P5 Maths Fractions Drill | P5 · Mathematics1 paper‹› | 📌 Set by Mr Chung ; 🔒 Show me how ; P5 ; Mathematics ; 📖 Fractions ; ✨ Not opened yet | 3 pages · Not started yet | Start it
+        P5 Maths WA1 Two Papers | 🗄 Backup — papers taken off the class list1 paper‹› | P5 ; Mathematics ; 💡 Nudges only ; ✅ 6/14 | 4 pages · 23 Dec 2026 | Open, Help level, Delete
+  ..   Caius
+        P5 Maths Fractions Drill | P5 · Mathematics1 paper‹› | 📌 Set by Mr Chung ; 🔒 Show me how ; P5 ; Mathematics ; 📖 Fractions ; ✨ Not opened yet | 3 pages · Not started yet | Start it
+        P5 Maths WA1 Two Papers | 🗄 Backup — papers taken off the class list1 paper‹› | P5 ; Mathematics ; 💡 Nudges only ; ✅ 6/14 | 4 pages · 23 Dec 2026 | Open, Help level, Delete
+  ..   Dina
+        P5 Maths Fractions Drill | P5 · Mathematics1 paper‹› | 📌 Set by Mr Chung ; 🔒 Show me how ; P5 ; Mathematics ; 📖 Fractions ; ✨ Not opened yet | 3 pages · Not started yet | Start it
+        P5 Maths WA1 Two Papers | 🗄 Backup — papers taken off the class list1 paper‹› | P5 ; Mathematics ; 💡 Nudges only ; ✅ 6/14 | 4 pages · 23 Dec 2026 | Open, Help level, Delete
+  ok   Aisha has it once
+  ok   Bryan has it once
+  ok   Caius has it once
+  ok   Dina has it once
+  ok   Bryan’s marks are there
+  ok   Caius’s marks are there
+  ok   Dina’s marks are there
+  ok   Aisha’s marks are there
+  ..   copies ["P5 Maths WA1 Two Papers/I24x","P5 Maths WA1 Two Papers/4MIJ","P5 Maths WA1 Two Papers/N6AX","P5 Maths WA1 Two Papers/39xH"]
+  ..   --- the wrong page given back, and a new key, from the new look 94 s
+  ok   the key goes out
+  ..   ⏳ Reading the key… / 📌 This paper is set, and your students’ copies follow what you change here. Papers already marked keep their marks until the student presses Mark it again → Remark all. / 📎 Answer key PDF: right key.pdf
+  ..   note ["🔑 The answer key has changed since this was marked. Press ✅ Mark it again, then “Remark all questions”, to be marked with the new one.","🔑 The answer key has changed since this was marked. Press ✅ Mark it again, then “Remark all questions”, to be marked with the new one.","🔑 The answer key has changed since this was marked. Press ✅ Mark it again, then “Remark all questions”, to be marked with the new one.","🔑 The answer key has changed since this was marked. Press ✅ Mark it again, then “Remark all questions”, to be marked with the new one."]
+  ok   key Aisha: the open paper is the class’s
+  ok   key Bryan: the open paper is the class’s
+  ok   key Caius: the open paper is the class’s
+  ok   key Dina: the open paper is the class’s
+  ..   --- practise again 104 s
+  ..   asks Start this worksheet again?
+
+This clears everything you wrote on it, the marking and the answers, so you can do it as if it were new.
+
+Your mistake book keeps every question you got wrong. If you change your mind, ↶ Undo brings everything back until you leave this worksheet.
+  ..   asks Start this worksheet again?
+
+This clears everything you wrote on it, the marking and the answers, so you can do it as if it were new.
+
+Your mistake book keeps every question you got wrong. If you change your mind, ↶ Undo brings everything back until you leave this worksheet.
+  ..   Bryan 0 {"ok":0,"part":0,"wrong":0,"blank":0,"all":0,"book":9}
+  ..   Caius 0 {"ok":0,"part":0,"wrong":0,"blank":0,"all":0,"book":9}
+  ..   --- Dina talks to the live tutor, and calls him 124 s
+  ok   Live is on
+  ..   live ["idle","waiting"]
+  ok   linked
+  ok   week two: his list is Aisha’s book
+  ok   week two: his list is Bryan’s book
+  ok   week two: his list is Caius’s book
+  ok   week two: his list is Dina’s book
+  ..   ["Caius Tan (P5 Maths & Science) kidp0kxw@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 32 | 57% | — | 1 | Dec 23, 07:54 AM","Bryan Koh (P5 Maths & Science) kidniek1@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 32 | 57% | — | 1 | Dec 23, 07:54 AM","Dina Lim (P5 Maths & Science) kidk5dzf@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 16 | 57% | — | 1 | Dec 23, 07:53 AM","Aisha Rahman (P5 Maths & Science) kidhc27h@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 16 | 57% | — | 1 | Dec 23, 07:53 AM"]
+  ok   end: no microphone or camera is left on
+  ok   end: no microphone or camera is left on
+  ok   end: no microphone or camera is left on
+  ok   end: no microphone or camera is left on
+  ok   end: no microphone or camera is left on
+  ok   no answer was ever on the screen of Aisha
+  ok   no answer was ever on the screen of Bryan
+  ok   no answer was ever on the screen of Caius
+  ok   no answer was ever on the screen of Dina
+  ok   no script errors
+  ..   all 137 s
+  (137 s)
+
+######## b-storm.mjs
+
+=== b-storm.mjs :: newLookTogether
+  ..   signed in as rh5shNgEYRjgd7QVWmYusLaIwBPE / chungzhikai@gmail.com
+  ..   signed in as rh5shNgEYRjgd7QVWmYusLaIwBPE / chungzhikai@gmail.com
+  ..   signed in as rh5shNgEYRjgd7QVWmYusLaIwBPE / chungzhikai@gmail.com
+  ..   signed in as FCsI8z7ooOgEVO1ACtGla26PtVjj / kid13kqy@example.com
+  ..   signed in as RrANhWSvTa66YGwQkGfkgD9hDrVh / kid6b7r5@example.com
+  ..   signed in as uaPyHN1lmXpnn1Lpqe1vmhcYoNBZ / kidp25qb@example.com
+  ..   signed in as FCsI8z7ooOgEVO1ACtGla26PtVjj / kid13kqy@example.com
+  ..   signed in as RrANhWSvTa66YGwQkGfkgD9hDrVh / kid6b7r5@example.com
+  ..   signed in as uaPyHN1lmXpnn1Lpqe1vmhcYoNBZ / kidp25qb@example.com
+(node:4733) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [PassThrough]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:4733) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [PassThrough]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+  ..   signed in as uaPyHN1lmXpnn1Lpqe1vmhcYoNBZ / kidp25qb@example.com
+  ok   seed 82012 (72 s): nothing lost, nothing mixed up
+  ..   seed 82012 186 acts odd: 3/0:same(the same)@3637 22/1:same(the same)@12739 59/0:same(the same)@26725 69/0:same(the same){k0p1m0s0}@33523 70/0:same(the same)@33541 72/1:same(the same)@33668 96/1:same(the same)@42709 (left the app) 116/1:same(the same)@52964 121/0:same(the same)@56138 126/1:same(the same)@56819 133/1:same(the same)@59311 134/0:same(the same)@59423 149/1:same(the same)@65780 155/1:same(the same)@68394 161/1:same(the same)@69094 167/0:same(the same)@71041
+  ..     end | {"Apple":"12/10","Banana":"9/7","Cherry":"0/0","Durian":"0/0","Photo":"7/7","Mango S82012lju":"17/15","book uaPy":5,"book K22f":0} checks {"place":38,"kept":8,"newest":3,"took":0,"shelf":2,"book":4,"look":11,"joined":2,"tick":1}
+  ..   signed in as RrANhWSvTa66YGwQkGfkgD9hDrVh / kid6b7r5@example.com
+  ok   seed 82013 (92 s): nothing lost, nothing mixed up
+  ..   seed 82013 185 acts odd: 10/1:same(the same)@3866 16/0:same(the same)@9874 19/0:same(the same)@10412 23/1:same(the same)@10904 41/1:same(the same)@27279 42/1:same(the same)@27308 49/0:same(the same)@35954 73/0:same(the same)@49122 74/1:say(no lesson)@49131 80/0:same(the same)@51458 86/1:same(the same)@54953 108/1:same(the same)@66329 109/1:same(the same)@66341 110/1:same(the same)@66419 123/1:same(the same)@72595 130/1:same(the same)@76542 140/0:same(the same)@81240 142/0:same(the same)@81685 149/0:same(the same)@83199
+  ..     end | {"Apple":"0/0","Banana":"0/0","Cherry":"37/13","Durian":"0/0","Photo":"0/0","book RrAN":1,"book 6e1B":0} checks {"place":28,"kept":6,"newest":5,"took":0,"shelf":5,"book":1,"look":5,"joined":0,"tick":0}
+  ..   signed in as FCsI8z7ooOgEVO1ACtGla26PtVjj / kid13kqy@example.com
+  ok   seed 82011 (124 s): nothing lost, nothing mixed up
+  ..   seed 82011 198 acts odd: 4/1:mdel(no mistakes)@1208 9/0:same(the same)@4328 13/0:same(the same)@5396 16/0:tick(no mistakes){k0p1m0s0}@8461 21/1:tick(no mistakes)@10708 23/1:tick(no mistakes)@10866 52/1:same(the same)@28961 101/1:same(the same){k0p1m0s0}@59647 118/1:same(the same)@81523 138/1:same(the same)@107808 151/1:same(the same)@109670 (left the app)
+  ..     end | {"Apple":"16/10","Banana":"3/3","Cherry":"0/0","Durian":"0/0","Photo":"0/0","Mango S82011z2p":"3/3","book FCsI":8,"book WpmI":0,"board":" 1"} checks {"place":40,"kept":11,"newest":3,"took":1,"shelf":1,"book":4,"look":5,"joined":0,"tick":6}
+  (152 s)
+
+=== b-storm.mjs :: safariCalm
+  ..   signed in as Kf59g1U2JzMKZlLQQbqoRB7kibI7 / chungzhikai@gmail.com
+  ..   signed in as Kf59g1U2JzMKZlLQQbqoRB7kibI7 / chungzhikai@gmail.com
+  ..   signed in as Kf59g1U2JzMKZlLQQbqoRB7kibI7 / chungzhikai@gmail.com
+  ..   signed in as uyEaJikkPsJ1CvlzpAOdENckdjrR / kidozmz3@example.com
+  ..   signed in as 8dIvo4RHhS7Y6mVh0PkWfXS3GGvf / kidmdyq9@example.com
+  ..   signed in as ZXegihbrW3728kz6yos2vBp8TuF4 / kiddeuh6@example.com
+  ..   signed in as uyEaJikkPsJ1CvlzpAOdENckdjrR / kidozmz3@example.com
+  ..   signed in as ZXegihbrW3728kz6yos2vBp8TuF4 / kiddeuh6@example.com
+  ..   signed in as 8dIvo4RHhS7Y6mVh0PkWfXS3GGvf / kidmdyq9@example.com
+(node:4733) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [PassThrough]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:4733) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [PassThrough]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+  ..   signed in as ZXegihbrW3728kz6yos2vBp8TuF4 / kiddeuh6@example.com
+  ok   seed 82022 (97 s): nothing lost, nothing mixed up
+  ..   seed 82022 154 acts odd: 11/0:tick(no mistakes)@7953 36/1:tick(no mistakes)@26260 59/1:same(the same)@38298 69/1:say(no lesson)@40957 74/1:say(no lesson)@42628 84/1:same(the same)@47435 91/1:same(the same)@58156 95/0:say(no lesson)@60516 110/0:tick(no mistakes)@73441
+  ..     end | {"Apple":"4/3","Banana":"4/4","Cherry":"2/2","Durian":"1/1","Photo":"1/1","Elder":"0/0","Mango S82022bzt":"10/8","book ZXeg":7,"book HMaO":0,"board":" 16"} checks {"place":43,"kept":17,"newest":2,"took":0,"shelf":4,"book":1,"look":4,"joined":0,"tick":0}
+  ..   signed in as uyEaJikkPsJ1CvlzpAOdENckdjrR / kidozmz3@example.com
+  ..   signed in as 8dIvo4RHhS7Y6mVh0PkWfXS3GGvf / kidmdyq9@example.com
+  ok   seed 82021 (136 s): nothing lost, nothing mixed up
+  ..   seed 82021 161 acts odd: 21/0:say(no lesson)@11534 34/1:look(not read)@30811 50/1:same(the same)@46409 (left the app) 82/0:look(nowhere)@92409 95/1:look(nowhere)@98106 141/1:same(the same)@135428
+  ..     end | {"Apple":"5/5","Banana":"10/7","Cherry":"4/4","Durian":"0/0","Photo":"3/3","Elder":"10/8","Up30S82021qm4":"1/1","Up36S82021qm4":"0/0","Up13S82021qm4":"0/0","book uyEa":4,"book fWj7":0,"board":" 7"} checks {"place":51,"kept":15,"newest":3,"took":0,"shelf":2,"book":2,"look":2,"joined":0,"tick":0}
+  ok   seed 82023 (179 s): nothing lost, nothing mixed up
+  ..   seed 82023 165 acts odd: 33/1:same(the same)@34130 48/0:say(no lesson)@63226 (left the app) 96/0:same(alone)@127957 98/1:same(alone)@128242 121/0:same(alone)@155511 127/1:tick(no mistakes)@169701
+  ..     end | {"Apple":"2/2","Banana":"1/1","Cherry":"2/2","Durian":"3/2","Photo":"2/2","Elder":"0/0","Mango S82023q5x":"13/11","Up17S82023q5x":"0/0","book 8dIv":2,"book Wfrv":2,"board":" 3"} checks {"place":45,"kept":16,"newest":3,"took":0,"shelf":0,"book":1,"look":1,"joined":0,"tick":0}
+  (289 s)
+
+######## TOTAL 41 ok, 0 not ok, 0 threw
+2 shards reported
+[picture] qa/out/51280001081/0-a1-his-shelf.jpg
+[picture] qa/out/51280001081/1-a2-hint-Aisha.jpg
+[picture] qa/out/51280001081/2-a2-hint-Bryan.jpg
+[picture] qa/out/51280001081/3-a2-hint-Gopal.jpg
+[picture] qa/out/51280001081/4-a3-asigo-Caius.jpg
+[picture] qa/out/51280001081/5-a3-asigo-Dina.jpg
+[picture] qa/out/51280001081/6-a3-asigo-Gopal.jpg
+[picture] qa/out/51280001081/7-a4-room.jpg
+[picture] qa/out/51280001081/8-a4-dina.jpg
+[picture] qa/out/51280001081/9-a5-dina-after.jpg
+[picture] qa/out/51280001081/10-a6-marks-Caius.jpg
+[picture] qa/out/51280001081/10-a6-marks-Bryan.jpg
+[picture] qa/out/51280001081/10-a6-marks-Hui.jpg
+[picture] qa/out/51280001081/10-a6-marks-Gopal.jpg
+[picture] qa/out/51280001081/10-a6-marks-Dina.jpg
+[picture] qa/out/51280001081/10-a6-marks-Aisha.jpg
+[picture] qa/out/51280001081/16-a7-people.jpg
+[picture] qa/out/51280001081/17-b0-aisha-home.jpg
+[picture] qa/out/51280001081/18-b0-gopal-home.jpg
+[picture] qa/out/51280001081/19-b1-his-phone.jpg
+[picture] qa/out/51280001081/20-b2-bryan-sent.jpg
+[picture] qa/out/51280001081/21-b3-his-phone-answer.jpg
+[picture] qa/out/51280001081/22-b4-caius-new-look.jpg
+[picture] qa/out/51280001081/23-b5-bryan-watched.jpg
+[picture] qa/out/51280001081/24-c0-caius-home.jpg
+[picture] qa/out/51280001081/25-stuck-Caius-Wednesday.jpg
+[picture] qa/out/51280001081/26-c1-key.jpg
+[picture] qa/out/51280001081/27-c2-aisha.jpg
+[picture] qa/out/51280001081/28-c2-caius.jpg
+[picture] qa/out/51280001081/29-stuck-Caius-watches.jpg
+[picture] qa/out/51280001081/30-c3-watch-Aisha.jpg
+[picture] qa/out/51280001081/31-stuck-Caius-marks-again.jpg
+[picture] qa/out/51280001081/32-c4-dina.jpg
+[picture] qa/out/51280001081/33-c5-people.jpg
+[picture] qa/out/51280001081/34-d1-book-Bryan.jpg
+[picture] qa/out/51280001081/34-d1-book-Caius.jpg
+[picture] qa/out/51280001081/34-d1-book-Gopal.jpg
+[picture] qa/out/51280001081/37-d1-book-Hui.jpg
+[picture] qa/out/51280001081/38-d1-book-Dina.jpg
+[picture] qa/out/51280001081/38-d1-book-Aisha.jpg
+[picture] qa/out/51280001081/40-d2-class.jpg
+[picture] qa/out/51280001081/41-d3-dina.jpg
+[picture] qa/out/51280001081/42-d4-log.jpg
+[picture] qa/out/51280001081/43-p0-edit-Caius.jpg
+[picture] qa/out/51280001081/44-p1-after-Caius.jpg
+[picture] qa/out/51280001081/45-p0-edit-Dina.jpg
+[picture] qa/out/51280001081/46-p1-after-Dina.jpg
+[picture] qa/out/51280001081/47-p2-now-0.jpg
+[picture] qa/out/51280001081/48-p2-now-1.jpg
+[picture] qa/out/51280001081/49-p2-now-2.jpg
+[picture] qa/out/51280001081/50-p2-now-3.jpg
+[picture] qa/out/51280001081/51-p3-Bryan.jpg
+[picture] qa/out/51280001081/52-p3-Caius.jpg
+[picture] qa/out/51280001081/53-p3-Dina.jpg
+[picture] qa/out/51280001081/54-p4-book-Bryan.jpg
+[picture] qa/out/51280001081/55-p4-book-Caius.jpg
+[picture] qa/out/51280001081/56-p4-book-Dina.jpg
+[picture] qa/out/51280001081/57-p6-added.jpg
+[picture] qa/out/51280001081/58-p7-search.jpg
+[picture] qa/out/51280001081/59-stuck-mark-Bryan.jpg
+[picture] qa/out/51280001081/60-stuck-mark-Caius.jpg
+[picture] qa/out/51280001081/61-stuck-mark-Bryan.jpg
+[picture] qa/out/51280001081/62-end-8103-0.jpg
+[picture] qa/out/51280001081/63-end-8103-1.jpg
+[picture] qa/out/51280001081/64-end-8103-2.jpg
+[picture] qa/out/51280001081/65-end-8103-3.jpg
+[picture] qa/out/51280001081/66-end-8103-4.jpg
+[picture] qa/out/51280001081/67-end-8103-5.jpg
+[picture] qa/out/51280001081/68-end-8103-6.jpg
+[picture] qa/out/51280001081/0-g0-his-home.jpg
+[picture] qa/out/51280001081/1-g1-his-shelf.jpg
+[picture] qa/out/51280001081/2-g2-Caius.jpg
+[picture] qa/out/51280001081/3-g2-Dina.jpg
+[picture] qa/out/51280001081/4-g3-caius-full.jpg
+[picture] qa/out/51280001081/5-g4-off-0.jpg
+[picture] qa/out/51280001081/6-g4-off-1.jpg
+[picture] qa/out/51280001081/7-g4-off-2.jpg
+[picture] qa/out/51280001081/8-g4-off-3.jpg
+[picture] qa/out/51280001081/9-g4-off-4.jpg
+[picture] qa/out/51280001081/10-g5-dina-home.jpg
+[picture] qa/out/51280001081/11-g6-his-paper.jpg
+[picture] qa/out/51280001081/12-g7-key-window.jpg
+[picture] qa/out/51280001081/13-g8-key-attached.jpg
+[picture] qa/out/51280001081/14-g9-dina-note.jpg
+[picture] qa/out/51280001081/15-h0-again-Bryan.jpg
+[picture] qa/out/51280001081/15-h0-again-Caius.jpg
+[picture] qa/out/51280001081/17-h1-live.jpg
+[picture] qa/out/51280001081/18-h2-live-and-call.jpg
+[picture] qa/out/51280001081/19-h3-his-room.jpg
+[picture] qa/out/51280001081/20-h3-caius.jpg
+[picture] qa/out/51280001081/21-h4-people.jpg
+[picture] qa/out/51280001081/22-h5-class.jpg
+[picture] qa/out/51280001081/23-h6-bryan.jpg
