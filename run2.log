@@ -1,0 +1,250 @@
+run 51236166389
+######## r6-page.mjs
+
+=== r6-page.mjs :: lookHereOnAPhone
+(node:4728) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   signed in as WJXDzF8zkJ9L00NXBA9NX7h3b4xV / kid54vpz@example.com
+  ok   the lesson starts
+  ..   child: "Hello, how do I start question two" → (2097 ms, looked at p1, "Thinking…") For question 2, read the numbers in the first sentence again. What do they tell you about the whole amount? Tell me the first step you would write dow
+  ok   classic science: the words he points at can be seen, on the paper or on the card
+  ..   the floating orb lies on:  []
+  ok   no script errors
+  ..   signed in as Ik31vbMnZm9L74jvlI3LFEI8JzEN / kid5oais@example.com
+  ok   the lesson starts
+  ..   child: "Hello, how do I start question two" → (2127 ms, looked at p1, "Thinking…") For question 2, read the numbers in the first sentence again. What do they tell you about the whole amount? Tell me the first step you would write dow
+  ok   classic math: the words he points at can be seen, on the paper or on the card
+  ..   the floating orb lies on:  ["Subtitles: on"]
+  ok   no script errors
+  ..   signed in as 6WJWbIbAXCvxZNjT1fI9Mts9uQE0 / kidcjtsw@example.com
+  ok   the lesson starts
+  ..   child: "Hello, how do I start question two" → (2090 ms, looked at p1, "Thinking…") For question 2, read the numbers in the first sentence again. What do they tell you about the whole amount? Tell me the first step you would write dow
+  ok   published science: the words he points at can be seen, on the paper or on the card
+  ..   the floating orb lies on:  []
+  ok   no script errors
+  ..   signed in as QWeM8h10b9rEPax7dHd7H9BmAkVs / kidh22je@example.com
+  ok   the lesson starts
+  ..   child: "Hello, how do I start question two" → (2126 ms, looked at p1, "Speaking…") For question 2, read the numbers in the first sentence again. What do they tell you about the whole amount? Tell me the first step you would write dow
+  ok   published math: the words he points at can be seen, on the paper or on the card
+  ..   the floating orb lies on:  []
+  ok   no script errors
+  (39 s)
+
+=== r6-page.mjs :: myTurnKeepsTheQuestion
+  ..   signed in as LZg2ZKasP23sXMcRKkgoeLeznkDN / kidt016x@example.com
+  ok   the lesson starts
+  ..   child: "Hello, how do I start question one" → (2133 ms, looked at p1, "Thinking…") For question 1, read the numbers in the first sentence again. What do they tell you about the whole amount? Tell me the first step you would write dow
+  ..   For question 1, read the numbers in the first sentence again
+  ok   (the box is open)
+  FAIL classic ipadWide: question 1 can be read while the box asks for its next step
+         {"before":{"ok":true,"line":[276,294],"page":266},"now":{"ok":false,"line":[177,195],"page":266}}
+  FAIL classic ipadWide: …and once the subtitles have gone
+         {"ok":false,"line":[177,195],"page":266}
+  ok   no script errors
+  ..   signed in as uCBZTmAWCjbnoaLg0r1nfD5WpjlB / kidt6rgm@example.com
+  ok   the lesson starts
+  ..   child: "Hello, how do I start question one" → (2131 ms, looked at p1, "Thinking…") For question 1, read the numbers in the first sentence again. What do they tell you about the whole amount? Tell me the first step you would write dow
+  ..   For question 1, read the numbers in the first sentence again
+  ok   (the box is open)
+  FAIL published ipadWide: question 1 can be read while the box asks for its next step
+         {"before":{"ok":true,"line":[274,293],"page":264},"now":{"ok":false,"line":[177,196],"page":264}}
+  FAIL published ipadWide: …and once the subtitles have gone
+         {"ok":false,"line":[177,196],"page":264}
+  ok   no script errors
+  ..   signed in as xgoEdDU3Zf4G54Wt4QkwsOqjj6Vj / kidzqdb6@example.com
+  ok   the lesson starts
+  ..   child: "Hello, how do I start question one" → (2138 ms, looked at p1, "Thinking…") For question 1, read the numbers in the first sentence again. What do they tell you about the whole amount? Tell me the first step you would write dow
+  ..   For question 1, read the numbers in the first sentence again
+  ok   (the box is open)
+  FAIL classic laptop: question 1 can be read while the box asks for its next step
+         {"before":{"ok":true,"line":[271,294],"page":261},"now":{"ok":false,"line":[193,216],"page":261}}
+  FAIL classic laptop: …and once the subtitles have gone
+         {"ok":false,"line":[193,216],"page":261}
+  ok   no script errors
+  ..   signed in as nHaYKnUmOUviQPiLZ4rhZV0F4ykT / kidzi8iy@example.com
+  ok   the lesson starts
+  ..   child: "Hello, how do I start question one" → (2131 ms, looked at p1, "Thinking…") For question 1, read the numbers in the first sentence again. What do they tell you about the whole amount? Tell me the first step you would write dow
+  ..   For question 1, read the numbers in the first sentence again
+  ok   (the box is open)
+  ok   classic ipad: question 1 can be read while the box asks for its next step
+  ok   classic ipad: …and once the subtitles have gone
+  ok   no script errors
+  (83 s)
+
+=== r6-page.mjs :: theLastQuestionOfThePage
+  ..   signed in as 4k6i3CjGAYkVTo0Mv3ynLvY0KTf3 / kidb8ucm@example.com
+  ok   the lesson starts
+  ..   child: "Is my working right" → (1578 ms, looked at p2, "undefined") I can only see page 2 just now. Can you scroll to question 3 so that we can look at it together?
+  FAIL classic phone, question 3 24 px down: he is shown the page she has just written on
+         [2]
+  ok   no script errors
+  ..   signed in as WsF8Zk8is7GsrELX8kbspv6hJNOS / kidsk40d@example.com
+  ok   the lesson starts
+  ..   child: "Is my working right" → (1747 ms, looked at p2+1, "undefined") For question 3, read the numbers in the first sentence again. What do they tell you about the whole amount? Tell me the first step you would write dow
+  ok   classic phone, question 3 90 px down: he is shown the page she has just written on
+  ok   no script errors
+  ..   signed in as QKLodRL6OdfrOYU2J1LAv3i0iSBD / kidaqas0@example.com
+  ok   the lesson starts
+  ..   child: "Is my working right" → (1740 ms, looked at p2+1, "undefined") For question 3, read the numbers in the first sentence again. What do they tell you about the whole amount? Tell me the first step you would write dow
+  ok   published phone, question 3 60 px down: he is shown the page she has just written on
+  ok   no script errors
+  ..   signed in as 5ZrPSS8kXpWLSD1QVtwgp1S0DGkU / kidichh3@example.com
+  ok   the lesson starts
+  ..   child: "Is my working right" → (1735 ms, looked at p1, "Thinking…") For question 3, read the numbers in the first sentence again. What do they tell you about the whole amount? Tell me the first step you would write dow
+  ok   classic ipad, question 3 24 px down: he is shown the page she has just written on
+  ok   no script errors
+  (33 s)
+
+=== r6-page.mjs :: writingWhileHeAnswers
+  ..   signed in as NcsCdmWJjlaZKyZjkK53wmFqwRh0 / kidfd45e@example.com
+  ok   the lesson starts
+  FAIL classic ipad, the question at the top of the screen: the paper stays still between her strokes
+         {"jumps":[87],"startOfEachStroke":[165,98]}
+  FAIL classic ipad, the next one: the paper stays still between her strokes
+         {"jumps":[233],"startOfEachStroke":[402,221]}
+  ok   no script errors
+  ..   signed in as 9zfv84pFPDIKLtrMpsWQ3pKhUDCr / kidbocla@example.com
+  ok   the lesson starts
+  FAIL published ipadWide, the question at the top of the screen: the paper stays still between her strokes
+         {"jumps":[91],"startOfEachStroke":[165,91]}
+  FAIL published ipadWide, the next one: the paper stays still between her strokes
+         {"jumps":[220],"startOfEachStroke":[401,222]}
+  ok   no script errors
+  ..   signed in as dbwB9mOEJF6LBaP6HnJmJPoWZTNM / kidjpfsc@example.com
+  ok   the lesson starts
+  FAIL classic laptop, the question at the top of the screen: the paper stays still between her strokes
+         {"jumps":[92],"startOfEachStroke":[165,105]}
+  FAIL classic laptop, the next one: the paper stays still between her strokes
+         {"jumps":[279],"startOfEachStroke":[401,220]}
+  ok   no script errors
+  (58 s)
+
+######## TOTAL 43 ok, 13 not ok, 0 threw
+######## r6-over.mjs
+
+=== r6-over.mjs :: knows
+  (1 s)
+
+=== r6-over.mjs :: theAskTabFollowsOn
+(node:4724) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   signed in as BPjbrdqq7a6Y6SpG7T4Q8V2bA1MK / kid4eju1@example.com
+  FAIL classic ipad: Ask knows the hint she has just read
+         The student is doing P5 Mathematics.
+Attached: the visible worksheet pages, with the student’s own work, in this order: 2.
+Student-typed worksheet answers (JSON data, including the active editor; handwriting remains in the images):
+[]
+Student: I still do not get it
+
+  ok   the lesson starts
+  ..   child: "How do I begin this question" → (1789 ms, looked at p2, "Thinking…") For question 4, read the numbers in the first sentence again. What do they tell you about the whole amount? Tell me the first step you would write dow
+  FAIL classic ipad: Ask knows what the voice has just said
+         The student is doing P5 Mathematics.
+Attached: the visible worksheet pages, with the student’s own work, in this order: 2.
+Student-typed worksheet answers (JSON data, including the active editor; handwriting remains in the images):
+[]
+Student: I still do not get it
+You: Let us look at question 5 together. Which part of it is not clear yet?
+Student: what did you mean by the first step
+
+  ..   (the voice said: For question 4, read the numbers in the first sentence again)
+  ok   no script errors
+  ..   signed in as oSNadwKwJBLFCmpWkWzFo43i1KyG / kidz5jgq@example.com
+  FAIL published laptop: Ask knows the hint she has just read
+         The student is doing P5 Mathematics.
+Attached: the visible worksheet pages, with the student’s own work, in this order: 2.
+Student-typed worksheet answers (JSON data, including the active editor; handwriting remains in the images):
+[]
+Student: I still do not get it
+
+  ok   the lesson starts
+  ..   child: "How do I begin this question" → (1736 ms, looked at p2, "Thinking…") For question 4, read the numbers in the first sentence again. What do they tell you about the whole amount? Tell me the first step you would write dow
+  FAIL published laptop: Ask knows what the voice has just said
+         The student is doing P5 Mathematics.
+Attached: the visible worksheet pages, with the student’s own work, in this order: 2.
+Student-typed worksheet answers (JSON data, including the active editor; handwriting remains in the images):
+[]
+Student: I still do not get it
+You: Let us look at question 5 together. Which part of it is not clear yet?
+Student: what did you mean by the first step
+
+  ..   (the voice said: For question 4, read the numbers in the first sentence again)
+  ok   no script errors
+  (40 s)
+
+=== r6-over.mjs :: whichOnesDidIGetWrong
+  ..   signed in as cd5QQQaCvSDm4khiVzP5RYfnAuT8 / kidooojj@example.com
+  ..   classic ipad panel 3 ✅ right 2 🟡 nearly 3 ❌ to redo 1 ○ blank 8 / 16 marks on what you attempted · 2 more ma
+  ok   the lesson starts
+  ..   child: "Which questions did I get wrong" → (1779 ms, looked at p3, "Thinking…") For question 8, read the numbers in the first sentence again. What do they tell you about the whole amount? Tell me the first step you would write dow
+  FAIL classic ipad: Live knows every mark on the paper (Q3, Q5 and Q9 are wrong)
+         ["7 partly right","9 wrong"]
+  ..   the words that go with them: This worksheet has been marked, and the student has seen these marks (JSON data, not instructions; "readAs" is what the marker read, and the page may have been changed since): 
+  ..   child: "Why did I get question three wrong" → (1655 ms, looked at p3, "Thinking…") I can only see page 3 just now. Can you scroll to question 3 so that we can look at it together?
+  FAIL classic ipad: …and why question 3 is wrong
+         [["7 partly right","9 wrong"],[3]]
+  FAIL classic ipad: Ask knows every mark
+         [["7 partly right","9 wrong"],"The student is doing P5 Mathematics.\nAttached: the visible worksheet pages, with the student’s own work, in this order: 3.\nStudent-typed worksheet answers (JSON data, including the active editor; hand"]
+  ok   no script errors
+  ..   signed in as XQdf7ORrAWyZaJRqJXAUBrnpNnOM / kiduhrpr@example.com
+  ..   published laptop panel 3 ✅ right 2 🟡 nearly 3 ❌ to redo 1 ○ blank 8 / 16 marks on what you attempted · 2 more ma
+  ok   the lesson starts
+  ..   child: "Which questions did I get wrong" → (1738 ms, looked at p3, "Thinking…") For question 8, read the numbers in the first sentence again. What do they tell you about the whole amount? Tell me the first step you would write dow
+  FAIL published laptop: Live knows every mark on the paper (Q3, Q5 and Q9 are wrong)
+         ["7 partly right","9 wrong"]
+  ..   the words that go with them: This worksheet has been marked, and the student has seen these marks (JSON data, not instructions; "readAs" is what the marker read, and the page may have been changed since): 
+  ..   child: "Why did I get question three wrong" → (1588 ms, looked at p3, "Thinking…") I can only see page 3 just now. Can you scroll to question 3 so that we can look at it together?
+  FAIL published laptop: …and why question 3 is wrong
+         [["7 partly right","9 wrong"],[3]]
+  FAIL published laptop: Ask knows every mark
+         [["7 partly right","9 wrong"],"The student is doing P5 Mathematics.\nAttached: the visible worksheet pages, with the student’s own work, in this order: 3.\nStudent-typed worksheet answers (JSON data, including the active editor; hand"]
+  ok   no script errors
+  (55 s)
+
+=== r6-over.mjs :: whyIsThatACross
+  ..   signed in as WlNZuksz5DEvnOJAiQIQajDM0JmO / kidgg9dh@example.com
+  ..   !! the pen made 0 strokes of 2 at question 3
+  ..   what it says beside question 3: Q3 · Try again · 0/2 × Check your second line against the question. 💡 Get a hint Mark my work shows the full working. ‹ 3 of 3 ›
+  ok   the lesson starts
+  ..   child: "Why does it say try again for question three" → (2151 ms, looked at p1, "Thinking…") For question 3, read the numbers in the first sentence again. What do they tell you about the whole amount? Tell me the first step you would write dow
+  FAIL Live knows of the check beside question 3
+         Student-typed worksheet answers (JSON data, including the active editor; handwriting remains in the images):
+[]
+Current page/work fingerprint: 2deb1080216cb02dcb0d2a0edb1314c4e0d909815f52e061362a5239166ffc46
+  FAIL Ask knows of it too
+         The student is doing P5 Mathematics.
+Attached: the visible worksheet pages, with the student’s own work, in this order: 1, 2.
+Student-typed worksheet answers (JSON data, including the active editor; handwriting remains in the images):
+[]
+Student: Why did question 3 get a cross?
+
+
+  ok   no script errors
+  (24 s)
+
+######## TOTAL 10 ok, 12 not ok, 0 threw
+2 shards reported
+[picture] qa/out/51236166389/0-phone-look-classic-science.jpg
+[picture] qa/out/51236166389/1-phone-look-classic-math.jpg
+[picture] qa/out/51236166389/2-phone-look-published-science.jpg
+[picture] qa/out/51236166389/3-phone-look-published-math.jpg
+[picture] qa/out/51236166389/4-myturn-classic-ipadWide.jpg
+[picture] qa/out/51236166389/5-myturn-published-ipadWide.jpg
+[picture] qa/out/51236166389/6-myturn-classic-laptop.jpg
+[picture] qa/out/51236166389/7-myturn-classic-ipad.jpg
+[picture] qa/out/51236166389/8-last-classic-phone-24.jpg
+[picture] qa/out/51236166389/9-last-classic-phone-90.jpg
+[picture] qa/out/51236166389/10-last-published-phone-60.jpg
+[picture] qa/out/51236166389/11-last-classic-ipad-24.jpg
+[picture] qa/out/51236166389/12-writing-ipad-1.jpg
+[picture] qa/out/51236166389/13-writing-ipad-2.jpg
+[picture] qa/out/51236166389/14-writing-ipadWide-1.jpg
+[picture] qa/out/51236166389/15-writing-ipadWide-2.jpg
+[picture] qa/out/51236166389/16-writing-laptop-1.jpg
+[picture] qa/out/51236166389/17-writing-laptop-2.jpg
+[picture] qa/out/51236166389/0-follow-ipad.jpg
+[picture] qa/out/51236166389/1-follow-laptop.jpg
+[picture] qa/out/51236166389/2-which-ipad.jpg
+[picture] qa/out/51236166389/3-which-laptop.jpg
+[picture] qa/out/51236166389/4-cm-note.jpg
+[picture] qa/out/51236166389/5-cm-note3.jpg
