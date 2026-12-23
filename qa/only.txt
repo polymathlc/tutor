@@ -1,3 +1,4 @@
 b-family:firstEveningWithGoogle
-c-both
-d-probe
+c-both:deskAndBusSafari
+c-both:deskAndBusAndroid
+e-proofs
