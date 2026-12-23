@@ -1,0 +1,689 @@
+run 51282232927
+######## a-proofs.mjs
+
+=== a-proofs.mjs :: theAnswerCardInTheNewLook
+(node:4624) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   signed in as On4uyGugn4pD1kEQYG1tuwLD1CU9 / chungzhikai@gmail.com
+  ..   signed in as s0CJTvOFAjN3fBniz8vCSYoST20v / kidl7t7o@example.com
+  ..   signed in as NyW7p9tUvEp3vDVkTIj0D26eF2Bw / kiduzw6i@example.com
+  ..   signed in as tVNFU9zoXAF6A3NGbMLvTcwIxKSP / kidehrjt@example.com
+  ..   signed in as PzksZZ11S34ulVfXJ40B9MHejIRU / kidq9658@example.com
+  ok   ipad: the card is there
+  ok   phone: the card is there
+  ok   laptop: the card is there
+  ok   ipadWide: the card is there
+  FAIL phone (published, 1): the last paper can be opened with the card up
+         {"free":false,"over":"consultReply","button":[707,751],"card":[645,834,10,380],"high":844}
+  ok   no script errors
+  FAIL ipad (published, 1): the last paper can be opened with the card up
+         {"free":false,"over":"consultReply","button":[1036,1080],"card":[973,1162,18,348],"high":1180}
+  ok   no script errors
+  FAIL laptop (published, 1): the last paper can be opened with the card up
+         {"free":false,"over":"consultNote","button":[627,667],"card":[583,750,18,348],"high":768}
+  ok   no script errors
+  FAIL ipadWide (published, 1): the last paper can be opened with the card up
+         {"free":false,"over":"consultReply","button":[675,719],"card":[613,802,18,348],"high":820}
+  ok   no script errors
+  (5 s)
+
+=== a-proofs.mjs :: theAnswerCardOverTheLastPaper
+  ..   signed in as cSDlB0vWDLX1hxroWneH4ewjhjEe / chungzhikai@gmail.com
+  ..   signed in as yfwLTjLnZxGBOmudBDtJjlDfX4Qg / kidecj76@example.com
+  ..   signed in as nSt1V82iz9oFwN5StPpC0bq7VCZV / kid77mz4@example.com
+  ..   signed in as d2QWeW6k8sUawfNY0de0JN56uiEq / kid52byy@example.com
+  ..   signed in as M665PIKrQi9t2cmdazLytyr0hry9 / kidkgry9@example.com
+  ok   phone: the card is there
+  ok   ipad: the card is there
+  ok   laptop: the card is there
+  ok   ipadWide: the card is there
+  FAIL phone (classic, 1): the last paper can be opened with the card up
+         {"free":false,"over":"consultReply","button":[707,751],"card":[645,834,10,380],"high":844}
+  ok   no script errors
+  FAIL ipad (classic, 1): the last paper can be opened with the card up
+         {"free":false,"over":"consultReply","button":[1035,1079],"card":[973,1162,18,348],"high":1180}
+  ok   no script errors
+  FAIL laptop (classic, 1): the last paper can be opened with the card up
+         {"free":false,"over":"consultNote","button":[627,667],"card":[583,750,18,348],"high":768}
+  ok   no script errors
+  FAIL ipadWide (classic, 1): the last paper can be opened with the card up
+         {"free":false,"over":"consultReply","button":[675,719],"card":[613,802,18,348],"high":820}
+  ok   no script errors
+  (4 s)
+
+=== a-proofs.mjs :: twoAnswersOverTheLastPaper
+  ..   signed in as JkifZWP7AdyEQHBq3ajZ7HiegESF / chungzhikai@gmail.com
+  ..   signed in as kQVGhrWaI4qbyDrgBIylfFejreXW / kidalyc9@example.com
+  ..   signed in as 1re78NOVEpffckxDeriUxiWstfLn / kid25dz7@example.com
+  ..   signed in as rVowLqq4uzgJFMAvP6jWPfRbfI9u / kidwv99j@example.com
+  ..   signed in as solaD8QFwYLUplJQU576i9rstnOQ / kidzpkec@example.com
+  ok   ipadWide: the card is there
+  ok   ipad: the card is there
+  ok   phone: the card is there
+  ok   laptop: the card is there
+  FAIL ipadWide (classic, 2): the last paper can be opened with the card up
+         {"free":false,"over":"consultRow","button":[675,719],"card":[563,802,18,348],"high":820}
+  ok   no script errors
+  FAIL ipad (classic, 2): the last paper can be opened with the card up
+         {"free":false,"over":"consultRow","button":[1035,1079],"card":[923,1162,18,348],"high":1180}
+  ok   no script errors
+  FAIL phone (classic, 2): the last paper can be opened with the card up
+         {"free":false,"over":"consultRow","button":[707,751],"card":[595,834,10,380],"high":844}
+  ok   no script errors
+  FAIL laptop (classic, 2): the last paper can be opened with the card up
+         {"free":false,"over":"btn btnSm btnGhost","button":[627,667],"card":[544,750,18,348],"high":768}
+  ok   no script errors
+  (4 s)
+
+######## b-storm.mjs
+
+=== b-storm.mjs :: badLineClassic
+  ..   signed in as G7OhiVrTpv6w5X5mrskWoAt1gRrl / chungzhikai@gmail.com
+  ..   signed in as G7OhiVrTpv6w5X5mrskWoAt1gRrl / chungzhikai@gmail.com
+  ..   signed in as G7OhiVrTpv6w5X5mrskWoAt1gRrl / chungzhikai@gmail.com
+  ..   signed in as GYRH2sWUm08attiJhhoO32S1MWOV / kidnmaw9@example.com
+  ..   signed in as eMNNrnpGiYOdgPjhrHRhmMfePdS0 / kidrzzqx@example.com
+  ..   signed in as q10QHa3hAFX6ExgSjEvsaEIFxLII / kidmtvlh@example.com
+  ..   signed in as GYRH2sWUm08attiJhhoO32S1MWOV / kidnmaw9@example.com
+  ..   signed in as eMNNrnpGiYOdgPjhrHRhmMfePdS0 / kidrzzqx@example.com
+  ..   signed in as q10QHa3hAFX6ExgSjEvsaEIFxLII / kidmtvlh@example.com
+  ..   signed in as GYRH2sWUm08attiJhhoO32S1MWOV / kidnmaw9@example.com
+  ok   seed 83003 (103 s): nothing lost, nothing mixed up
+  ..   seed 83003 181 acts odd: 4/0:tick(no mistakes)@1265 20/0:tick(no mistakes)@15592 22/0:same(the same)@15747 27/1:say(no lesson)@20972 56/1:same(the same)@34840 59/1:same(the same)@35799 76/1:same(alone)@40286 110/0:look(busy){k0p1m0s0}@83136 126/0:mdel(no mistakes)@87248 128/0:same(alone)@87316 130/1:tick(no mistakes)@87432 155/0:say(no lesson)@100152
+  ..     end | {"Apple":"0/0","Banana":"3/3","Cherry":"1/1","Durian":"14/0","Photo":"2/1","Elder":"0/0","book GYRH":0,"book jT1I":2,"board":" 5"} checks {"place":38,"kept":12,"newest":1,"took":0,"shelf":2,"book":2,"look":4,"joined":0,"tick":2}
+  ..   signed in as q10QHa3hAFX6ExgSjEvsaEIFxLII / kidmtvlh@example.com
+  ok   seed 83002 (90 s): nothing lost, nothing mixed up
+  ..   seed 83002 178 acts odd: 27/0:say(no lesson)@10441 (left the app) 72/1:same(the same)@52278 74/0:same(the same)@52752 92/1:tick(no mistakes){k0p2m0s0}@59628 96/0:same(the same)@63534 99/1:same(the same)@64467 103/1:draw(covered by HEADER in app)@65555 108/1:pencil(covered by HEADER in app)@67185 109/1:type(covered by HEADER in app)@67351 141/1:draw(the stroke is not there)@82119 142/1:same(the same)@82142 146/0:tick(no mistakes)@82349 154/1:tick(no mistakes)@85430
+  ..     end | {"Apple":"0/0","Banana":"2/2","Cherry":"1/1","Durian":"0/0","Photo":"10/7","Elder":"2/2","Up3S83002zwv":"1/1","Mango S83002zwv":"10/6","book q10Q":5,"book j1rF":0,"board":" 6"} checks {"place":52,"kept":17,"newest":6,"took":0,"shelf":2,"book":2,"look":2,"joined":0,"tick":2}
+  !! THREW Error: scenario ran past 330000 ms
+    at Timeout._onTimeout (file:///home/runner/work/tutor/tutor/qa/run.mjs:26:89)
+    at listOnTimeout (node:internal/timers:585:17)
+    at process.processTimers (node:internal/timers:521:7)
+  FAIL seed 83001 (118 s): nothing lost, nothing mixed up
+         THE DRIVER THREW ×2 [{"kind":"THE DRIVER THREW","step":99,"op":"tJoin","dev":"T","why":"locator.click: Timeout 1500ms exceeded.\nCall log:\n  - waiting for locator('.consultAlert').filter({ hasText: '83001' }).locator('button').filter({ hasText: 'Join' }).first()\n    - locator resolved to <button type=\"button\" class=\"btn btnSm btnPrimary\" title=\"Join this consult now\" aria-label=\"Join this consult now\">Join</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"cRoomMain\">…</div> from <div role=\"dialog\" id=\"consultRoom\" aria-modal=\"true\" class=\"consultRoom\" aria-label=\"Consult\">…</div> subtree intercepts pointer events\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"cRoomMain\">…</div> from <div role=\"dialog\" id=\"consultRoom\" aria-modal=\"true\" class=\"consultRoom\" aria-label=\"Consult\">…</div> subtree intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    3 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"cRoomMain\">…</div> from <div role=\"dialog\" id=\"consultRoom\" aria-modal=\"true\" class=\"consultRoom\" aria-label=\"Consult\">…</div> subtree intercepts pointer"},{"kind":"THE DRIVER THREW","step":108,"op":"tJoin","dev":"T","why":"locator.click: Timeout 1500ms exceeded.\nCall log:\n  - waiting for locator('.consultAlert').filter({ hasText: '83001' }).locator('button').filter({ hasText: 'Join' }).first()\n    - locator resolved to <button type=\"button\" class=\"btn btnSm btnPrimary\" title=\"Join this consult now\" aria-label=\"Join this consult now\">Join</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is not stable\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"cRoomMain\">…</div> from <div role=\"dialog\" id=\"consultRoom\" aria-modal=\"true\" class=\"consultRoom\" aria-label=\"Consult\">…</div> subtree intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    - waiting for element to be visible, enabled and stable\n  - element was detached from the DOM, retrying\n    - locator resolved to <button type=\"button\" class=\"btn btnSm btnPrimary\" title=\"Join this consult now\" aria-label=\"Join this consult now\">Join</button>\n  - attempting click action\n    2 × waiting for element to be visible, enabled and stable\n      - element is not stable\n    - retrying click action\n    - waiting 20ms\n    2 × waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n "}]
+         NEVER SAVED ×4 [{"kind":"NEVER SAVED","doc":"Durian","dev":0,"state":[false,true,0,false,"✓ Saved","Opened “Durian”."]},{"kind":"NEVER SAVED","doc":"Apple","dev":0,"state":[false,true,0,false,"✓ Saved","Opened “Apple”."]},{"kind":"NEVER SAVED","doc":"Banana","dev":0,"state":[false,true,0,false,"✓ Saved","Opened “Banana”."]},{"kind":"NEVER SAVED","doc":"Cherry","dev":0,"state":[false,true,0,false,"✓ Saved","Opened “Cherry”."]}]
+         THE END THREW ×1 [{"kind":"THE END THREW","why":"page.evaluate: Target page, context or browser has been closed\n    at visit (/home/runner/work/tutor/tutor/qa/storm-kit.mjs:245:82)\n    at async live (/home/runner/work/tutor/tutor/qa/storm-kit.mjs:249:267)\n    at async file:///home/runner/work/tutor/tutor/qa/storm-kit.mjs:280:137\n    at async Object.assign.limit (/home/runner/work/tutor/tutor/qa/storm-kit.mjs:280:84)"}]
+  ..   seed 83001 177 acts odd: 7/0:say(no lesson)@3694 28/1:look(nowhere)@11035 32/1:look(nowhere)@19201 41/0:same(the same)@21038 70/1:say(no lesson)@76006 80/T:tJoin(joined)@77913 99/T:tJoin(THREW locator.click: Timeout 1500ms exceeded.)@84043 108/T:tJoin(THREW locator.click: Timeout 1500ms exceeded.)@87052 148/0:same(the same)@98306 149/0:look(busy)@107320
+  ..     end [1 {"lit":0,"live":"idle","call":"","view":"home","toast":""}] 
+  ..     LOG 0/T:tSet@392 1/T:tSet@891 2/1:turn{k0p0m0s0}@916 3/T:tJoin(nobody asks)@953 4/1:upload@1679 5/1:maths@3587 6/0:draw(no paper){k0p0m0s0}@3685 7/0:say(no lesson)@3694 8/1:open@3969 9/1:look@4225 10/T:tSet(is set)@4343 11/1:again@4578 12/1:pencil@4736 13/1:book{k0p1m0s0}@4951 14/0:half@5025 15/1:board@5321 16/1:mark@5537 17/0:start@6100 18/1:erase@6261 19/0:tick@6267 20/0:book@9285 21/0:pause@9325 22/1:speak@9362 23/T:tEnd@10085 24/0:half@10210 (open) 25/0:mark@10982 26/0:slow@10996 27/0:undo@11006 28/1:look(nowhere)@11035 29/1:same@19056 30/0:refuse@19102 31/1:maths@19152 32/1:look(nowhere)@19201 33/T:tLevel@19436 34/0:turn@19668 35/0:draw@19781 36/1:ok@19869 37/1:half@19943 38/1:reload@20279   … n(nobody asks)@953 4/1:upload@1679 5/1:maths@3587 6/0:draw(no paper){k0p0m0s0}@3685 7/0:say(no lesson)@3694 8/1:open@3969 9/1:look@4225 10/T:tSet(is set)@4343 11/1:again@4578 12/1:pencil@4736 13/1:book{k0p1m0s0}@4951 14/0:half@5025 15/1:board@5321 16/1:mark@5537 17/0:start@6100 18/1:erase@6261 19/0:tick@6267 20/0:book@9285 21/0:pause@9325 22/1:speak@9362 23/T:tEnd@10085 24/0:half@10210 (open) 25/0:mark@10982 26/0:slow@10996 27/0:undo@11006 28/1:look(nowhere)@11035 29/1:same@19056 30/0:refuse@19102 31/1:maths@19152 32/1:look(nowhere)@19201 33/T:tLevel@19436 34/0:turn@19668 35/0:draw@19781 36/1:ok@19869 37/1:half@19943 38/1:reload@20279 39/0:mark@20878 40/1:ok@21016 41/0:same(the same)@21038 42/0:turn@21285 43/1:hide@21310 (open) 44/1:call@21935 45/1:bk@22928 46/0:mark@23493 47/1:look@24604 48/0:refuse@24796 49/0:start@25289 50/1:same@33335 51/0:board{k1p1m0s0}@37433 52/0:finger(no paper)@37476 (open) 53/0:erase@42002 54/T:tLevel@42384 55/1:turn@42554 56/0:offline@42601 (open) 57/1:type@42891 (open) 58/0:finger(no paper)@47404 59/0:ok@47437 (open) 60/0:draw@49070 61/0:ok@49138 62/T:tName@49242 63/0:draw@49354 64/0:hide{k1p0m0s0}@49525 65/1:pause@74542 66/1:mark@75615 67/0:slow{k0p0m0s0}@75655 68/1:pencil@75900 69/0:ok@75932 70/1:say(no lesson)@76006 71/0:draw@76110 72/0:upload@76326 73/0:ok@76337 (open) 74/0:more@76652 75/1:more@76724 76/0:hide@76745 77/1:home{k1p1m0s0}@76852 78/0:ok@76923 79/1:look{k0p1m0s0}@77257 80/T:tJoin(joined)@77913 81/0:draw@78120 82/0:draw@78237 83/0:redo@78243 (open) 84/1:undo@78545 85/0:start@78606 86/0:draw{k0p1m0s0}@78937 87/0:call@79581 88/0:undo@79757 89/1:open@80085 90/1:erase@80357 91/1:draw@80458 92/0:pencil@80625 93/1:type@81412 94/1:draw@81872 95/1:open@82140 96/1:again@82326 97/1:draw@82472 98/0:refuse@82487 99/T:tJoin(THREW locator.click: Timeout 1500ms exceeded.)@84043 100/1:board@84669 101/1:dead@84735 102/1:callEnd@84829 103/0:finger@85054 104/0:half@85139 105/0:more@85203 106/1:look@85352 107/1:turn@85475 108/T:tJoin(THREW locator.click: Timeout 1500ms exceeded.)@87052 109/1:maths@87148 110/0:more@87185 111/1:more(no paper)@87201 112/1:open{k1p1m0s0}@87274 113/1:erase@87288 114/1:ok@87553 115/0:tick@87670 116/1:open{k0p1m0s0}@87691 117/T:tSet(is set)@87709 118/1:draw@87948 119/1:shelf@88253 120/0:photo@88840 121/0:book{k0p2m0s0}@89120 122/0:tick@89384 (open) 123/1:finger@89710 124/T:tSet(is set)@89737 (open) 125/0:erase{k1p2m1s0}@94310 126/0:more(no paper)@94414 127/0:window@94529 128/0:offline@94575 129/0:hide@94704 130/T:tSet(is set)@94780 131/1:book@95055 132/0:finger(no paper)@95124 (open) 133/1:type@95684 134/1:ask@95732 135/0:turn@95792 136/1:draw@95935 137/1:turn@96230 138/1:fwd@96273 139/1:draw@96518 140/0:draw(no paper)@96567 141/1:pencil@96627 142/1:open{k1p1m0s0}@96685 143/0:finger(no paper)@96798 144/T:tOff@97709 145/1:hide{k0p2m0s0}@97784 146/1:reload@98211 147/0:ok{k1p2m1s1}@98276 148/0:same(the same)@98306 149/0:look(busy)@107320 150/0:tick@107815 (open) 151/1:finger@108307 152/1:board@108605 (open) 153/0:undo@108942 154/0:board@109388 155/0:start@115446 156/0:maths@115476 157/0:board@115833 158/T:tEnd@116754 159/T:tKey@117045 160/0:zoom@117173 161/0:home@117299 [0 {"lit":0,"live":"idle","call":"","view":"home","toast":""}] [1 {"lit":0,"live":"idle","call":"","view":"home","toast":""}]
+  (330 s)
+
+=== b-storm.mjs :: badLineNewLook
+  ..   signed in as lJaHVq44klMPFD3vidP8SNR2t9mi / chungzhikai@gmail.com
+  ..   signed in as lJaHVq44klMPFD3vidP8SNR2t9mi / chungzhikai@gmail.com
+  ..   signed in as lJaHVq44klMPFD3vidP8SNR2t9mi / chungzhikai@gmail.com
+  ..   signed in as VceS7MGChzks8SZ0NaqMT71ZQvg8 / kidj67jq@example.com
+  ..   signed in as x2C8CdgULuNJbiEJ7Kt7HlbxaJic / kidum394@example.com
+  ..   signed in as lnZcHKkAGwhBlujF1KQc9bqUALPx / kiddmp53@example.com
+  ..   signed in as VceS7MGChzks8SZ0NaqMT71ZQvg8 / kidj67jq@example.com
+  ..   signed in as lnZcHKkAGwhBlujF1KQc9bqUALPx / kiddmp53@example.com
+  ..   signed in as x2C8CdgULuNJbiEJ7Kt7HlbxaJic / kidum394@example.com
+(node:4624) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [PassThrough]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:4624) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [PassThrough]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:4624) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [PassThrough]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:4624) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [PassThrough]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+  ..   signed in as VceS7MGChzks8SZ0NaqMT71ZQvg8 / kidj67jq@example.com
+  ..   signed in as lnZcHKkAGwhBlujF1KQc9bqUALPx / kiddmp53@example.com
+  ok   seed 83012 (103 s): nothing lost, nothing mixed up
+  ..   seed 83012 184 acts odd: 10/0:tick(no mistakes)@4952 12/0:photo(no picture yet (2235643))@5888 31/1:tick(no mistakes)@13034 37/0:tick(no mistakes){k1p2m0s0}@17693 44/1:same(the same)@20343 45/1:tick(no mistakes)@20421 46/0:tick(no mistakes)@20488 47/1:say(no lesson)@20493 64/0:same(the same)@26082 70/0:live(no lesson: connecting Connecting your live tutor…)@37503 80/0:same(alone)@41672 89/1:draw(covered by mthTitle in mthPad)@45202 118/1:erase(the eraser left it)@60031 121/0:same(alone)@60349 130/0:draw(covered by mthTitle in mthPad)@70164 131/0:same(alone)@70298 132/1:same(alone)@70383 138/T:tJoin(joined)@88712 (left the app)
+  ..     end | {"Apple":"8/4","Banana":"2/2","Cherry":"2/1","Durian":"6/5","Photo":"1/1","Mango S83012929":"11/11","book lnZc":5,"book QSlo":2,"board":" 4"} checks {"place":43,"kept":20,"newest":1,"took":0,"shelf":2,"book":2,"look":5,"joined":0,"tick":0}
+  ok   seed 83013 (98 s): nothing lost, nothing mixed up
+  ..   seed 83013 182 acts odd: (left the app) 46/1:same(the same)@30715 52/0:same(the same)@37226 64/1:same(the same)@50029 81/1:same(the same)@66091 103/0:draw(covered by HEADER in app)@76443 112/1:say(no lesson)@80565 114/0:hint(covered by HEADER in app)@81022 148/1:same(the same)@87846 (left the app) 156/1:say(no lesson)@95883
+  ..     end | {"Apple":"0/0","Banana":"5/4","Cherry":"1/1","Durian":"0/0","Photo":"13/10","Mango S83013bdp":"2/2","Nectar S83013bdp":"0/0","book VceS":6,"book u9Nv":0,"board":" 11"} checks {"place":46,"kept":9,"newest":3,"took":1,"shelf":4,"book":1,"look":0,"joined":0,"tick":0}
+  ..   signed in as x2C8CdgULuNJbiEJ7Kt7HlbxaJic / kidum394@example.com
+  ok   seed 83011 (111 s): nothing lost, nothing mixed up
+  ..   seed 83011 181 acts odd: 18/0:tick(no mistakes){k0p2m0s0}@6433 21/1:tick(no mistakes)@6811 27/0:tick(no mistakes)@11286 34/1:same(the same)@14602 48/1:paste(no picture yet (2202))@22643 73/1:open(empty shelf)@41540 80/1:tick(no mistakes)@44068 81/0:same(the same)@44160 98/1:same(the same)@61932 112/1:same(the same)@84309 (left the app) 123/0:same(the same)@91865 124/1:same(the same)@91917 134/0:same(the same)@96790 137/0:paste(no picture yet (2204))@97030 149/1:tick(no mistakes)@105515
+  ..     end | {"Apple":"1/1","Banana":"2/2","Cherry":"3/3","Durian":"0/0","Photo":"7/7","Mango S83011cs1":"9/5","Nectar S83011cs1":"2/1","book x2C8":1,"book Z3LJ":0,"board":" 2"} checks {"place":45,"kept":19,"newest":2,"took":0,"shelf":4,"book":3,"look":3,"joined":0,"tick":0}
+  (144 s)
+
+######## TOTAL 29 ok, 13 not ok, 1 threw
+######## a-second.mjs
+
+=== a-second.mjs :: thursdayOnTheIpad
+(node:4448) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   signed in as xX0m702UfaXMc7HG8cB1tiQiM7xv / chungzhikai@gmail.com
+  ..   signed in as Ef5zyKVJW0BxxnJHNfAscOG0cz9f / kidv0651@example.com
+  ..   signed in as SDdsCwJCsP5VmVZ2B0Arfy8xrW77 / kid4sakp@example.com
+  ..   signed in as MONKbixuR1gPxJjO3MwRz2F1EBxj / kid8xasd@example.com
+  ..   signed in as JEnCVc42EClvHuZUNuxjml8XBzs7 / kidwkk5v@example.com
+  ..   signed in as fxKDWe6GyTELiWFyIU6ooQjMdg0r / kidmi2l2@example.com
+  ..   signed in as HUikS1ZErV9tqFgWx7tlI7Ap4T7g / kidakl3n@example.com
+  ..   --- a video, deleted, made again
+  ok   recording
+  ok   all four have it
+  ..   he is asked Delete the video solution “Q1 · worked solution · 0:02”?
+
+It goes from this worksheet and from every student’s copy of it, and the recording itself is deleted — it cannot be brought back. Export it as a 1080p video first if you want to keep a copy.
+  ok   it is gone for all
+  ok   again
+  ok   all four have the new one
+  ..   --- the summary
+  ..   📝 Summary — the video solutions in words
+✕
+
+Every video on this worksheet is written up below, each with a link to watch it. Send it to a parent or a student by email.
+
+✓ All written
+Q1
+worked solution (voice) · 0:03 · page 1
+Look at how many beads there are altogether. What could you do to share them equally?
+What was said, word for word
+▶ Watch
+🎬 Recording
+↻ Write again
+✎ Edit
+🗑
+📧 Email the summary
+To (up to 10 addresses, separated by commas)
+A line from you at the top (optional)
+📧 Send
+✉
+  ..   --- three leave questions; one is answered twice
+  ok   sent
+  ok   sent
+  ok   sent
+  ok   Caius hears “For Caius”
+  ok   Dina hears “For Dina”
+  ok   Gopal hears “For Gopal”
+  FAIL STEP answer again
+         page.click: Timeout 30000ms exceeded. / Call log: /   - waiting for locator('#moreBtn')
+  ..   said ["Setting it…","📌 Set at “Show me how”, locked. It is on every P5 Mathematics student’s shelf. The key went with it (12 answers).","Setting it…","📌 Set at “Show me how”, locked. It is on every P5 Mathematics student’s shelf.","Setting it…","📌 Set at “Show me how”, locked. It is on every P6 Mathematics student’s shelf. The key went with it (12 answers).","Opening “WA1”…","Opened “WA1”.","Worked solution saved for Q1. Every student with this worksheet can watch it now.","Video solution deleted.","Worked solution saved for Q1. Every student with this worksheet can watch it now.","Asked them to show you the question — it will come to you here to answer.","Asked them to show you the question — it will come to you here to answer.","Asked them to show you the question — it will come to you here to answer.","📨 Sent — Caius Tan is told in whichever app they open, and it stays in their list of answers.","📨 Sent — Dina Lim is told in whichever app they open, and it stays in their list of answers.","📨 Sent — Gopal Nair is told in whichever app they open, and it stays in their list of answers."]
+  FAIL STEP Dina hears again
+         locator.click: Timeout 15000ms exceeded. / Call log: /   - waiting for locator('.consultReply button').filter({ hasText: '▶ Watch' }).first()
+  ..   said ["Getting “WA1” ready…","Opening “WA1”…","Opened “WA1”.","🎬 Mr Chung has added a video solution to this worksheet — tap ▶ on the page to watch.","Page 1 marked","🎬 Mr Chung has added a video solution to this worksheet — tap ▶ on the page to watch.","Sent. Mr Chung will record you an answer — it comes back here."]
+  ..   --- Drill was for P6: ✎ Rename moves it
+  ..   ["📨 Sent — Gopal Nair is told in whichever app they open, and it stays in their list of answers.","🎓 It is a P6 Mathematics paper now, on every such student’s shelf."]
+  ..   signed in as Ef5zyKVJW0BxxnJHNfAscOG0cz9f / kidv0651@example.com
+  ..   signed in as MONKbixuR1gPxJjO3MwRz2F1EBxj / kid8xasd@example.com
+  ok   Bryan (P5) has no Drill
+  ok   Hui Min (P6) has it
+  ..   --- all mark, one after the other hears the bell
+  ok   Bryan is marked
+  ok   Caius is marked
+  ok   Gopal is marked
+{"result":{"permit":true},"id":119,"status":"ok"}
+{"result":{"permit":true},"id":120,"status":"ok"}
+  ok   Hui is marked
+  ok   Aisha is marked
+  ok   Dina is marked
+  ok   Thursday Aisha: the open paper is the class’s
+  ok   Thursday Bryan: the open paper is the class’s
+  ok   Thursday Caius: the open paper is the class’s
+  ok   Thursday Dina: the open paper is the class’s
+  ok   Thursday Gopal: the open paper is the class’s
+  ok   Thursday Hui: the open paper is the class’s
+  !! THREW page.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('#moreBtn')
+
+    at header (/home/runner/work/tutor/tutor/qa/r7c-kit.mjs:15:90)
+    at async people (/home/runner/work/tutor/tutor/qa/r7c-kit.mjs:16:43)
+    at async agree (/home/runner/work/tutor/tutor/qa/r8-kit.mjs:30:3)
+    at async thursdayOnTheIpad (/home/runner/work/tutor/tutor/qa/scenarios/a-second.mjs:19:324)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  (178 s)
+
+######## c-lesson.mjs
+
+=== c-lesson.mjs :: lessonB
+  ..   signed in as 5MYCd9KVNDdbuvq7unmTJjYGVLXB / chungzhikai@gmail.com
+  ..   signed in as b9qKj89eEoYdIRI6vdB7vj5EGNss / kid18sf9@example.com
+  ..   signed in as r3F3nwrkSkJrwUU5sYkE20NIXcaD / kidez29b@example.com
+  ..   signed in as E1XKte3aBSxCBethqjVVbIpxPs9R / kidyb7l2@example.com
+  ..   signed in as uM9wP9izu3aQG3XIY0rx1oxCOazM / kidnn3he@example.com
+  ..   signed in as vMsjX1secHdY9UHH7NY4YuP2tpSJ / kidg82ck@example.com
+  ..   signed in as 8vH20VfkRYTwLT6SbQ2s8Sc04Ow7 / kidaa4mx@example.com
+  ..   signed in as E1XKte3aBSxCBethqjVVbIpxPs9R / kidyb7l2@example.com
+  ..   signed in as r3F3nwrkSkJrwUU5sYkE20NIXcaD / kidez29b@example.com
+  ..   signed in as b9qKj89eEoYdIRI6vdB7vj5EGNss / kid18sf9@example.com
+  ..   signed in as E1XKte3aBSxCBethqjVVbIpxPs9R / kidyb7l2@example.com
+  ..   signed in as vMsjX1secHdY9UHH7NY4YuP2tpSJ / kidg82ck@example.com
+  ..   signed in as r3F3nwrkSkJrwUU5sYkE20NIXcaD / kidez29b@example.com
+  ..   signed in as r3F3nwrkSkJrwUU5sYkE20NIXcaD / kidez29b@example.com
+  ..   signed in as E1XKte3aBSxCBethqjVVbIpxPs9R / kidyb7l2@example.com
+  ..   signed in as r3F3nwrkSkJrwUU5sYkE20NIXcaD / kidez29b@example.com
+  ..   signed in as r3F3nwrkSkJrwUU5sYkE20NIXcaD / kidez29b@example.com
+  ..   signed in as r3F3nwrkSkJrwUU5sYkE20NIXcaD / kidez29b@example.com
+  ..   signed in as uM9wP9izu3aQG3XIY0rx1oxCOazM / kidnn3he@example.com
+  ..   signed in as r3F3nwrkSkJrwUU5sYkE20NIXcaD / kidez29b@example.com
+  ..   signed in as r3F3nwrkSkJrwUU5sYkE20NIXcaD / kidez29b@example.com
+  ..   signed in as b9qKj89eEoYdIRI6vdB7vj5EGNss / kid18sf9@example.com
+  ..   signed in as 8vH20VfkRYTwLT6SbQ2s8Sc04Ow7 / kidaa4mx@example.com
+  ..   signed in as r3F3nwrkSkJrwUU5sYkE20NIXcaD / kidez29b@example.com
+  ..   signed in as r3F3nwrkSkJrwUU5sYkE20NIXcaD / kidez29b@example.com
+  ..   signed in as 8vH20VfkRYTwLT6SbQ2s8Sc04Ow7 / kidaa4mx@example.com
+  ..   signed in as uM9wP9izu3aQG3XIY0rx1oxCOazM / kidnn3he@example.com
+  ..   signed in as vMsjX1secHdY9UHH7NY4YuP2tpSJ / kidg82ck@example.com
+  ..   signed in as vMsjX1secHdY9UHH7NY4YuP2tpSJ / kidg82ck@example.com
+  ..   signed in as r3F3nwrkSkJrwUU5sYkE20NIXcaD / kidez29b@example.com
+        5 Dina home 
+        5 Eva home 
+        5 Caius mark -
+        5 CHUNG level WA1 0
+        6 Aisha open WA1
+        6 Dina home 
+        6 Farid write WA1
+        7 Bryan open Heat
+        7 CHUNG level Heat 3
+        8 Caius watch -
+        8 Eva write Drill
+        10 CHUNG rename Heat v81
+        10 Aisha home 
+        10 Bryan watch -
+        10 Farid reload 
+        11 Dina write Drill
+        11 Eva write Drill 0→1
+        11 Caius call -
+        11 Aisha call -
+        12 Bryan home 
+        13 Farid hint -
+        13 Eva call Drill
+        14 Aisha call -
+        14 Caius home 
+        15 Dina open WA1
+        15 Farid open Heat
+        16 Eva write Drill 1→2
+        17 Bryan write Heat
+        17 Caius hint -
+        17 Eva watch -
+        18 CHUNG join2 Eva Ng / P5 Maths · Drill · page 2 of 3 / ● Live · 🎤 Eva Ng can be heard / ✏️ /
+        18 Aisha write Drill
+        18 Dina hint WA1
+        19 Caius home 
+        19 Bryan write Heat v81 0→1
+        19 Farid hint Heat v81
+        21 CHUNG join3 -
+        21 Eva write Drill 2→3
+        21 Farid call Heat v81
+        21 Caius home 
+        22 Dina write WA1 0→1
+        22 Bryan call Heat v81
+        22 Aisha open Drill
+        23 Farid mark Heat v81
+        23 Caius watch -
+        25 Dina hint WA1
+        25 Bryan reload 
+        25 Caius watch -
+        25 Eva reload 
+        25 Farid home 
+        26 Aisha call Drill
+        27 Caius call -
+        28 Aisha watch -
+        28 Bryan hint -
+        29 Farid hint -
+        29 Eva hint -
+        30 Aisha hint Drill
+        30 CHUNG off Heat off and on
+        30 Caius home 
+        31 Dina offline 4 s
+        31 Farid write Drill
+        31 Aisha hint Drill
+        32 Caius watch -
+        32 Bryan write WA1
+        34 Eva write Drill
+        34 Farid reload 
+        35 Caius write WA1
+        35 Aisha hint Drill
+        36 Bryan write WA1 0→1
+        37 Eva write Drill 3→4
+        37 Aisha write Drill 0→1
+        37 CHUNG video WA1 true
+        37 Caius write WA1 0→1
+        38 Farid write WA1
+        39 Dina offline 4 s
+        39 Aisha write Drill 1→2
+        39 Bryan write WA1 1→2
+        40 CHUNG level Drill 0
+        40 Eva write Drill 4→5
+        41 Caius write WA1 1→2
+        41 Bryan open WA1
+        42 Farid hint WA1
+        42 Dina call WA1
+        43 Aisha reload 
+        43 CHUNG level Drill 0
+        44 Bryan reload 
+        44 Dina mark WA1
+        44 Farid call WA1
+        46 Farid call -waiting
+        46 Aisha write Heat
+        47 Eva offline 4 s
+        47 Bryan reload 
+        48 Aisha hint Heat v81
+        48 Farid write WA1 0→1
+        48 Caius offline 4 s
+        48 Dina open Drill
+        50 CHUNG video WA1 true
+        50 Caius call WA1
+        51 Dina write Drill 0→1
+        51 Eva write Drill 5→6
+        51 Bryan mark -
+        52 Farid reload 
+        53 Dina write Drill 1→2
+        54 Aisha open Heat
+        55 Eva home 
+        55 Bryan reload 
+        56 Farid write WA1
+        56 CHUNG join2 Dina Lim / P5 Maths · Drill · page 1 of 3 / ● Live · 🔇 Dina Lim’s microphone is
+        56 Aisha home 
+        57 Bryan watch -
+        57 Dina watch -
+        57 Caius offline 4 s
+        57 Eva write Drill
+        59 Aisha hint -
+        60 Farid watch watched
+        60 Dina write Drill 2→3
+        61 Caius write WA1 2→3
+        61 Eva watch -
+        61 Aisha hint -
+        62 Farid write WA1 1→2
+        63 Eva mark Drill
+        63 Bryan offline 4 s
+        63 Dina write Drill 3→4
+        64 Farid home 
+        64 Caius write WA1 3→4
+        65 CHUNG off Heat off and on
+        66 Bryan call -
+        66 Eva hint -
+        66 Aisha write Drill
+        67 Farid mark -
+        68 Dina mark Drill
+        69 Bryan home 
+        69 Dina hint -
+        69 Caius watch watched
+        69 CHUNG level Heat 2
+        70 Farid watch -
+        70 Aisha write Drill 2→3
+        70 Dina watch -
+        71 Eva open Drill
+        72 Farid hint -
+        72 Bryan reload 
+        73 Aisha mark Drill
+        73 Caius write WA1 4→5
+        73 Dina watch -
+        75 Caius call -waiting
+        75 Eva write Drill 6→7
+        75 CHUNG video WA1 true
+        75 Aisha write Drill 3→4
+        77 Eva write Drill 7→8
+        78 Aisha call Drill
+        78 Bryan offline 4 s
+        79 CHUNG rename WA1 v33
+        79 Caius write WA1 5→6
+        79 Farid offline 4 s
+        79 Dina offline 4 s
+        79 Eva write Drill 8→9
+        80 Bryan home 
+        81 Aisha write Drill 4→5
+        81 Caius home 
+        83 Dina call Drill
+        83 Farid write WA1
+        83 CHUNG key page 5 is a key
+        84 Eva write Drill 9→10
+        84 Bryan reload 
+        84 Caius mark -
+        84 Aisha write Drill 5→6
+        86 Dina watch -
+        86 Bryan mark -
+        86 Aisha watch -
+        87 Eva watch -
+        87 CHUNG rename WA1 v45
+        88 Caius reload 
+        88 Bryan hint -
+        88 Dina watch -
+        88 Aisha watch -
+        89 Farid offline 4 s
+        89 Eva call Drill
+        90 CHUNG rename WA1 v99
+        91 Caius open Drill
+        91 Aisha write Drill 6→7
+        91 Dina hint Drill
+        91 Bryan write Heat
+        94 Eva open Heat
+        94 Farid watch watched
+        94 Caius open Heat
+        94 Bryan watch -
+        95 Aisha write Drill 7→8
+        96 Caius mark Heat v81
+        97 CHUNG join Aisha Rahman / P5 Maths · Drill · page 2 of 3 / ● Live · 🔇 Aisha Rahman’s micro
+        97 Farid call WA1 v99
+        97 Eva write Heat v81 0→1
+        98 Dina offline 4 s
+        99 Bryan reload 
+        99 Farid home 
+        100 Caius write Heat v81 0→1
+        100 Aisha open WA1
+        100 Dina write Drill 4→5
+        101 Eva write Heat v81 1→2
+        102 CHUNG key page 5 is a question
+        102 Caius write Heat v81 1→2
+        102 Bryan reload 
+        103 Farid write WA1
+        104 Aisha write WA1 v99 0→1
+        104 Eva watch -
+        104 Bryan watch -
+        105 Caius call Heat v81
+        106 Bryan hint -
+        106 Dina offline 4 s
+        106 Farid call -waiting
+        107 Aisha hint WA1 v99
+        108 Eva reload 
+        108 Bryan write WA1
+        108 Farid home 
+        109 CHUNG video WA1 true
+        110 Eva write Heat
+        111 Caius offline 4 s
+        111 Dina reload 
+        111 Aisha watch watched
+        111 Bryan open WA1
+        114 CHUNG key page 5 is a key
+        114 Dina write WA1
+        114 Eva open Heat
+        114 Farid offline 4 s
+        115 Aisha write WA1 v99 1→2
+        115 Caius open Heat
+        117 Farid write Heat
+        118 Dina mark WA1 v99
+        118 Bryan watch !! locator.click: Timeout 4000ms exceeded. Call log: - waiting for locator('.vidPill').first() - locator resolved to <div class="vidPill" data-vid="amxzuokns0">…</div> - attempting click action 2 × waiting for element to be visible, enabled and stable - element is visible, enabled and stable - scrolling into view if needed - done scrolling - <button type="button" class="vidPillGo" title="Watch the video solution" aria-label="Watch: Q1 · worked solution · 0:02">…</button> from <div class="vidPill" data-vid="amxzuoujp2">…</div> subtree intercepts pointer events - retrying click action - waiting 20ms 2 × waiting for element to be visible, enabled and stable - element is visible, enabled and stable {"view":"ws","name":"WA1 v99","id":"YMgId6MI9cMFWceOhf7u","open":"","call":"","busy":false,"n":2}
+        119 Aisha watch watched
+        119 Caius write Heat v81 2→3
+        120 Farid watch -
+        120 Eva offline 4 s
+        121 Dina watch watched
+        122 CHUNG join3 Farid Osman / P5 Science · Heat v81 · page 1 / ● Live · 🎤 Farid Osman can be he
+        122 Aisha hint WA1 v99
+        123 Dina write WA1 v99 1→2
+        123 Caius write Heat v81 3→4
+        123 Farid write Heat v81 0→1
+        123 Eva open WA1
+        125 Aisha watch watched
+        126 Bryan watch !! locator.click: Timeout 4000ms exceeded. Call log: - waiting for locator('.vidPill').first() - locator resolved to <div class="vidPill" data-vid="amxzuokns0">…</div> - attempting click action 2 × waiting for element to be visible, enabled and stable - element is visible, enabled and stable - scrolling into view if needed - done scrolling - <button type="button" class="vidPillGo" title="Watch the video solution" aria-label="Watch: Q1 · worked solution · 0:02">…</button> from <div class="vidPill" data-vid="amxzuoujp2">…</div> subtree intercepts pointer events - retrying click action - waiting 20ms 2 × waiting for element to be visible, enabled and stable - element is visible, enabled and stable {"view":"ws","name":"WA1 v99","id":"YMgId6MI9cMFWceOhf7u","open":"","call":"","busy":false,"n":2}
+        126 CHUNG key page 5 is a question
+        127 Farid watch -
+        128 Eva watch watched
+        129 Caius offline 4 s
+        130 Bryan open Drill
+        130 Farid write Heat v81 1→2
+        131 Aisha watch watched
+        132 Caius call -live
+        132 Eva write WA1 v99 0→1
+        132 Bryan reload 
+        132 Aisha write WA1 v99 2→3
+        133 Farid watch -
+        133 Dina open WA1
+        134 CHUNG join Caius Tan / P5 Science · Heat v81 · page 1 / ● Live · 🎤 Caius Tan can be heard 
+        134 Bryan call -
+        135 Caius write Heat v81 4→5
+        136 CHUNG join3 -
+        137 Dina home 
+        137 Farid write Heat v81 2→3
+        137 Eva watch watched
+        138 Bryan open WA1
+        138 Aisha offline 4 s
+        138 Farid write Heat v81 3→4
+        139 Caius write Heat v81 5→6
+        140 Bryan reload 
+        141 Dina reload 
+        141 Caius write Heat v81 6→7
+        141 Eva open Drill
+        141 Farid watch -
+        142 Aisha write WA1 v99 3→4
+        143 Bryan write WA1
+        143 CHUNG video WA1 true
+        144 Eva write Drill 10→11
+        145 Dina watch -
+        145 CHUNG join2 -
+        145 Caius write Heat v81 7→8
+        145 Eva watch -
+        145 Bryan hint WA1 v99
+        147 CHUNG join3 -
+        147 Caius write Heat v81 8→9
+        147 Aisha offline 4 s
+        147 Farid offline 4 s
+        148 Eva hint Drill
+        148 Dina write Heat
+        148 Bryan open Drill
+        149 CHUNG rename Heat v16
+        150 Farid call Heat v16
+        151 Eva home 
+        151 Caius reload 
+        151 Dina write Heat v16 0→1
+        151 Bryan watch -
+        153 CHUNG rename Heat v27
+        153 Aisha offline 4 s
+        153 Bryan write Drill 0→1
+        153 Dina watch -
+        154 Eva watch -
+        154 Caius write WA1
+        155 CHUNG level Drill 2
+        156 Eva open Drill
+        156 Dina call Heat v27
+        157 Caius write WA1 v99 6→7
+        157 Bryan hint Drill
+        158 Caius write WA1 v99 7→8
+        160 Bryan home 
+        160 Dina hint Heat v27
+        160 Eva write Drill 11→12
+        160 Aisha offline 4 s
+        162 CHUNG join2 Farid Osman / P5 Science · Heat v27 · page 2 / ● Live · 🎤 Farid Osman can be he
+        163 Eva write Drill 12→13
+        163 Dina watch -
+        164 Bryan write Heat
+        165 Aisha reload 
+        166 Caius offline 4 s
+        166 Eva watch -
+        167 Bryan open Heat
+        168 Eva write Drill 13→14
+        168 Aisha reload 
+        169 Dina open WA1
+        170 Bryan reload 
+        170 CHUNG join3 Dina Lim / P5 Maths · WA1 v99 · page 5 / ● Live · 🔇 Dina Lim’s microphone is of
+        171 Caius offline 4 s
+        184 Farid mark !! locator.click: Timeout 30000ms exceeded. Call log: - waiting for locator('.markChoiceBtn').first() - locator resolved to <button disabled type="button" class="btn markChoiceBtn btnPrimary" aria-label="Mark remaining questions. Every question is already marked — nothing is left to mark.">…</button> - attempting click action 2 × waiting for element to be visible, enabled and stable - element is not enabled - retrying click action - waiting 20ms 2 × waiting for element to be visible, enabled and stable - element is not enabled - retrying click action - waiting 100ms 56 × waiting for element to be visible, enabled and stable {"view":"ws","name":"Heat v27","id":"SOOxChmL13bVliS3mcVJ","open":"","call":"","busy":false,"n":4}
+  ok   Aisha is not left in a call
+  ok   Aisha has all the ink of Drill
+  ok   Aisha has all the ink of WA1 v99
+  ok   Aisha’s microphone is off
+  ok   Bryan is not left in a call
+  ok   Bryan has all the ink of Heat v81
+  ok   Bryan has all the ink of WA1 v99
+  ok   Bryan has all the ink of Drill
+  ok   Bryan’s microphone is off
+  ok   Caius is not left in a call
+  ok   Caius’s open paper is the class’s
+  ok   Caius has all the ink of WA1 v99
+  ok   Caius has all the ink of Heat v16
+  ok   Caius’s microphone is off
+  ok   Dina is not left in a call
+  ok   Dina’s open paper is the class’s
+  ok   Dina has all the ink of WA1 v99
+  ok   Dina has all the ink of Drill
+  ok   Dina has all the ink of Heat v27
+  ok   Dina’s microphone is off
+  ok   Eva is not left in a call
+  ok   Eva’s open paper is the class’s
+  ok   Eva has all the ink of Drill
+  ok   Eva has all the ink of Heat v81
+  ok   Eva has all the ink of WA1 v99
+  ok   Eva’s microphone is off
+  ok   Farid is not left in a call
+  ok   Farid’s open paper is the class’s
+  ok   Farid has all the ink of WA1 v99
+  ok   Farid has all the ink of Heat v27
+  ok   Farid’s microphone is off
+  ok   his microphone and camera are off
+  ..   signed in as r3F3nwrkSkJrwUU5sYkE20NIXcaD / kidez29b@example.com
+  ..   signed in as vMsjX1secHdY9UHH7NY4YuP2tpSJ / kidg82ck@example.com
+  ..   signed in as uM9wP9izu3aQG3XIY0rx1oxCOazM / kidnn3he@example.com
+  ..   signed in as E1XKte3aBSxCBethqjVVbIpxPs9R / kidyb7l2@example.com
+  ..   signed in as b9qKj89eEoYdIRI6vdB7vj5EGNss / kid18sf9@example.com
+  ..   signed in as 8vH20VfkRYTwLT6SbQ2s8Sc04Ow7 / kidaa4mx@example.com
+  ok   Aisha’s shelf has the three papers by their names
+  ok   Bryan’s shelf has the three papers by their names
+  ok   Caius’s shelf has the three papers by their names
+  ok   Dina’s shelf has the three papers by their names
+  ok   Eva’s shelf has the three papers by their names
+  ok   Farid’s shelf has the three papers by their names
+  ok   Aisha: the questions in his table are those on the papers
+  ok   Bryan: the questions in his table are those on the papers
+  ok   Caius: the questions in his table are those on the papers
+  ok   Dina: the questions in his table are those on the papers
+  ok   Eva: the questions in his table are those on the papers
+  ok   Farid: the questions in his table are those on the papers
+  ok   no answer was ever on the screen of Aisha
+  ok   no answer was ever on the screen of Bryan
+  ok   no answer was ever on the screen of Caius
+  ok   no answer was ever on the screen of Dina
+  ok   no answer was ever on the screen of Eva
+  ok   no answer was ever on the screen of Farid
+  ok   no script errors
+  (200 s)
+
+######## TOTAL 76 ok, 2 not ok, 1 threw
+2 shards reported
+[picture] qa/out/51282232927/0-cover-published-1-phone.jpg
+[picture] qa/out/51282232927/0-cover-published-1-ipad.jpg
+[picture] qa/out/51282232927/2-cover-published-1-laptop.jpg
+[picture] qa/out/51282232927/2-cover-published-1-ipadWide.jpg
+[picture] qa/out/51282232927/4-cover-classic-1-phone.jpg
+[picture] qa/out/51282232927/5-cover-classic-1-ipad.jpg
+[picture] qa/out/51282232927/6-cover-classic-1-laptop.jpg
+[picture] qa/out/51282232927/7-cover-classic-1-ipadWide.jpg
+[picture] qa/out/51282232927/8-cover-classic-2-ipadWide.jpg
+[picture] qa/out/51282232927/9-cover-classic-2-ipad.jpg
+[picture] qa/out/51282232927/10-cover-classic-2-phone.jpg
+[picture] qa/out/51282232927/11-cover-classic-2-laptop.jpg
+[picture] qa/out/51282232927/12-T-83001-99.jpg
+[picture] qa/out/51282232927/13-T-83001-108.jpg
+[picture] qa/out/51282232927/14-threw-badLineClassic-0.jpg
+[picture] qa/out/51282232927/15-threw-badLineClassic-4.jpg
+[picture] qa/out/51282232927/16-threw-badLineClassic-7.jpg
+[picture] qa/out/51282232927/0-q0-his-ipad.jpg
+[picture] qa/out/51282232927/1-q1-window.jpg
+[picture] qa/out/51282232927/2-q1-recording.jpg
+[picture] qa/out/51282232927/3-q2-menu.jpg
+[picture] qa/out/51282232927/4-q3-summary.jpg
+[picture] qa/out/51282232927/5-q4-three.jpg
+[picture] qa/out/51282232927/6-q5-open.jpg
+[picture] qa/out/51282232927/7-q5-recording.jpg
+[picture] qa/out/51282232927/8-q5-review.jpg
+[picture] qa/out/51282232927/9-q6-Caius.jpg
+[picture] qa/out/51282232927/10-q6-Dina.jpg
+[picture] qa/out/51282232927/11-q6-Gopal.jpg
+[picture] qa/out/51282232927/12-stuck-answer-again.jpg
+[picture] qa/out/51282232927/13-stuck-Dina-hears-again.jpg
+[picture] qa/out/51282232927/14-threw-thursdayOnTheIpad-0.jpg
+[picture] qa/out/51282232927/15-threw-thursdayOnTheIpad-1.jpg
+[picture] qa/out/51282232927/16-threw-thursdayOnTheIpad-2.jpg
+[picture] qa/out/51282232927/17-threw-thursdayOnTheIpad-3.jpg
+[picture] qa/out/51282232927/18-threw-thursdayOnTheIpad-4.jpg
+[picture] qa/out/51282232927/19-threw-thursdayOnTheIpad-5.jpg
+[picture] qa/out/51282232927/20-threw-thursdayOnTheIpad-6.jpg
+[picture] qa/out/51282232927/21-stuck-mark-Farid.jpg
+[picture] qa/out/51282232927/22-end-8117-0.jpg
+[picture] qa/out/51282232927/23-end-8117-1.jpg
+[picture] qa/out/51282232927/24-end-8117-2.jpg
+[picture] qa/out/51282232927/25-end-8117-3.jpg
+[picture] qa/out/51282232927/26-end-8117-4.jpg
+[picture] qa/out/51282232927/27-end-8117-5.jpg
+[picture] qa/out/51282232927/28-end-8117-6.jpg
