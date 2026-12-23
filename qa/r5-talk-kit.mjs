@@ -77,3 +77,8 @@ export async function lesson(lab, page, tag, { wps = 4.5 } = {}) {
   return L;
 }
 export const show = (lab, page, n, y = 60) => page.evaluate(([i, b]) => { const a = document.getElementById('viewerArea'), v = a.getBoundingClientRect(); a.scrollTop += pages[i - 1].wrap.getBoundingClientRect().top + b * scale - v.top - 20; }, [n, y]);
+/* Questions spread over the whole page, as on a real paper. */
+export const tall = { name: 'P5 Maths Paper 2', level: 'P5', pages: [1, 2, 3].map(p => [0, 1, 2, 3].map(i => q(p * 4 - 3 + i, ['A baker shares 72 tarts equally among 3 boxes. How many tarts are in each box?', 'Mrs Lim bought 6 pens and 4 files for $26. Find the cost of a pen.', 'A tank holds 24 litres when it is 3/5 full. How much does it hold when full?', 'The average of 4 numbers is 35. Three of them are 28, 40 and 33. Find the fourth.'][i] + ' [' + 'ABC'[p - 1] + (i + 1) + ']', 3, 190)).join('')) };
+PAPERS.tall = tall;
+/* The hints prepared ahead for one page: three steps for every question. */
+export const packFor = labels => ({ questions: labels.map(l => ({ label: String(l), summary: 'Question ' + l, responses: ['nudge', 'concepts', 'method'].map((level, i) => ({ level, kind: 'hint', text: 'Question ' + l + ', step ' + (i + 1) + ' of the prepared hints for you to try now.', when: 'Working on question ' + l })) })) });
