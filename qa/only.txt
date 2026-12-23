@@ -1,0 +1,6 @@
+ipad-long
+ipad-up
+ipad-proofs:thePrizeCardLetsThePaperBeRead
+ipad-proofs:aNewPaperOpensAtItsFirstPage
+ipad-proofs:aShortPaperAfterALongOne
+ipad-proofs:theChipSaysHowLongAgo
