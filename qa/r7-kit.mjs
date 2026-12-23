@@ -1,0 +1,29 @@
+/* Round 7, the class: keys in the middle of a paper, and a watcher that sees every answer that is ever on a pupil's screen. Not a scenario file. */
+import * as R from './r7c-kit.mjs';
+import { row } from './help-marking.mjs';
+/* title, level, subject, which of its pages are questions (q) and which are the key (k). The number of pages tells one from another. */
+export const P7 = {
+  MID: ['P5 Maths WA1 Two Papers', 'P5', 'math', 'qqkqqk'], END: ['P5 Science Heat', 'P5', 'science', 'qqqk'], LONG: ['P6 Maths Ratio', 'P6', 'math', 'qqqqqqkk'], NONE: ['P5 Maths Fractions Drill', 'P5', 'math', 'qqq'] };
+export const keysOf = s => [...s].map((c, i) => c === 'k' ? i + 1 : 0).filter(Boolean);
+export const pdf7 = (lab, code) => { let n = 0; return lab.pdf([...P7[code][3]].map((c, i) => c === 'k' ? `<h2>Answer Key</h2>` + Array.from({ length: 10 }, (_, j) => `<p>${j + 1}) ANS${j + 1}</p>`).join('') : `<h2>PAPER ${code} sheet ${++n}</h2>` + [1, 2, 3, 4].map(q => `<p style="margin:18px 0 120px"><b>${(n - 1) * 4 + q})</b> A box holds ${n * 10 + q} marbles. How many are red? <span style="float:right">(2)</span></p>`).join(''))); };
+const by = n => Object.values(P7).find(p => p[3].length === n);
+/* An ordinary AI: 3 s to answer, 6 s to mark a page. Each page: q1 wrong, q2 right, q3 half, q4 right. `lab.bad(page,q)` changes a verdict. */
+export function ai7(lab, { first = 2500, mark = 6000 } = {}) {
+  const chat = lab.ai.chat; lab.ai.times.chatFirst = first; lab.asked = []; lab.said7 = [];
+  lab.ai.chat = async (b, e) => { const all = b.messages.map(m => typeof m.content === 'string' ? m.content : (m.content || []).map(x => x.text || '').join('\n')).join('\n'); lab.said7.push(all);
+    const whole = Number(/ of an? (\d+)-page paper/.exec(all)?.[1]), m = /original page (\d+) of (\d+)/.exec(all), pg = Number(/picture is page (\d+)/.exec(all)?.[1] || 0);
+    if (whole) { const p = by(whole); return p ? JSON.stringify({ school: '', exam: false, subject: p[2], level: p[1], title: p[0], topic: 'Fractions', keyPages: keysOf(p[3]) }) : chat(b, e); }
+    if (m) { const p = by(Number(m[2])); return JSON.stringify({ kind: p && p[3][m[1] - 1] === 'k' ? 'key' : 'question', confidence: 0.98 }); }
+    if (/transcribing the ANSWER KEY/.test(all)) return JSON.stringify({ rows: Array.from({ length: 12 }, (_, i) => ({ number: String(i + 1), answer: 'ANS' + (i + 1), working: 'because ANS' + (i + 1), marks: '2' })) });
+    if (pg) { lab.asked.push({ pg, all }); await lab.wait(mark); return JSON.stringify({ questions: [1, 2, 3, 4].map(q => { const v = lab.bad?.(pg, q, all) || ['', 'wrong', 'correct', 'partial', 'correct'][q]; return row(pg, q, { number: String((pg - 1) * 4 + q), question: 'A box holds ' + (pg * 10 + q) + ' marbles. How many are red?', answer: 'ANS' + q, studentAnswer: v === 'correct' ? 'ok' : 'no', verdict: v, marks: { correct: 2, partial: 1, wrong: 0 }[v] + '/2', topic: 'Fractions of a set', objective: 'Fractions of a set', explanation: 'It is ANS' + q, feedback: 'Look again.' }); }) }); }
+    return chat(b, e); };
+}
+/* Put into every pupil's page: ten times a second, is a page of the key painted on the screen, or an answer in words before anything is marked? */
+export const watch = () => { window.__leaks = []; const KEYS = { 6: [3, 6], 4: [4], 8: [7, 8] }; const once = {}; const say = s => { if (!once[s]) { once[s] = 1; window.__leaks.push(s); } };
+  setInterval(() => { try { if (typeof view === 'undefined') return; if (view === 'ws' && typeof pages !== 'undefined' && pages.length) { const k = KEYS[pages.length] || []; for (const p of pages) if (k.includes(p.num) && p.wrap && p.wrap.getClientRects().length && getComputedStyle(p.wrap).visibility !== 'hidden' && p.canvas && p.canvas.width > 50 && p.canvas.getClientRects().length) say('page ' + p.num + ' of ' + pages.length + ' was on the screen; pending ' + wsKey.scanPending + ' keys ' + wsKey.pages.join()); }
+    if (!marking.items.length && (typeof mistakes === 'undefined' || !mistakes.length)) { const t = document.body.innerText; if (/ANS\d/.test(t)) say('words: ' + t.slice(Math.max(0, t.search(/ANS\d/) - 80), t.search(/ANS\d/) + 40)); } } catch (e) { /* the page is still loading */ } }, 100); };
+export const leaks = async (lab, Ps, names) => { for (const [i, P] of Ps.entries()) { const l = P.isClosed() ? [] : await P.evaluate(() => window.__leaks); lab.ok('no answer was ever on the screen of ' + (names?.[i] || i), !l.length, l); } };
+export const EIGHT = [['Aisha Rahman', 'P5', 'both', 'ipad', 'webkit'], ['Bryan Koh', 'P5', 'both', 'phone'], ['Caius Tan', 'P5', 'both', 'laptop'], ['Dina Lim', 'P5', 'both', 'ipadWide', 'webkit'], ['Eva Ng', 'P5', 'both', 'ipad'], ['Farid Osman', 'P5', 'both', 'ipadWide'], ['Gopal Nair', 'P6', 'math', 'phone'], ['Hui Min Lee', 'P6', 'math', 'ipad']];
+export async function eight(lab, who = EIGHT, o = {}) { const kids = await Promise.all(who.map(([name, level, subject]) => lab.student({ name, level, subject }))), Ps = []; for (let i = 0; i < who.length; i += 4) Ps.push(...await Promise.all(who.slice(i, i + 4).map((w, j) => R.open(lab, kids[i + j], { size: w[3], engine: w[4] || 'chromium', init: watch, ...o })))); return { kids, Ps }; }
+/* A set paper of the teacher's, ready made, with its key found. */
+export async function ready7(lab, code, name) { const s = P7[code], k = keysOf(s[3]); return lab.worksheet(lab.TEACHER, { name: name || s[0], level: s[1], subject: s[2], pdf: await pdf7(lab, code), pageCount: s[3].length, body: R.K.keyed ? undefined : { annotations: [], hints: [], marking: { items: [] }, chat: [], key: { pages: k, rows: k.length ? Array.from({ length: 12 }, (_, i) => ({ number: String(i + 1), answer: 'ANS' + (i + 1), working: '', marks: '2' })) : [], path: '', name: '', scanned: true, shared: false, scanVersion: 2, scanCursor: 0, scanFound: [], scanPending: false, scanHoldFrom: 1, manualShown: [] } }, extra: { keyPages: k } }); }
