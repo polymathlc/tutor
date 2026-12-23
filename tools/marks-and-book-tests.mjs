@@ -26,7 +26,7 @@ const S = { console, wsMeta: { subject: 'math' }, mistakes: [], localStorage: {
 vm.createContext(S);
 vm.runInContext([fn('_mkStr'), part('var MARK_VERDICTS = {', '/* "Q7" for a question'), fn('markQNo'), 'var MARK_TOTAL_MAX = 100;', fn('_markPair'), fn('markCarriesOn'),
   fn('markQText'), fn('markSameQuestion'), fn('markSameWords'), fn('markAlike'), fn('markTwin'), fn('markDedupe'), fn('markPairs'), fn('markItemCopy'), fn('markKeepMarked'), fn('markSheetIs'), fn('markSheetMoved'), fn('markNewlyMarked'),
-  fn('textHash'), fn('mistakeKey'), fn('mistakeKeys'), fn('mistSameAnswer'), fn('mistakePatch'), fn('mistakeCopies'), fn('mistakeIsFor'),
+  fn('textHash'), fn('mistakeKey'), fn('mistakeKeys'), fn('markOptLabel'), fn('mistOption'), fn('mistakeFacts'), fn('mistSameAnswer'), fn('mistakePatch'), fn('mistakeCopies'), fn('mistakeIsFor'),
   part('var MIST_OWED_KEY', 'function mistOwedSoon')].join('\n'), S);
 const plain = v => JSON.parse(JSON.stringify(v));
 const it = (number, question, x = {}) => ({ number, question, page: 1, endPage: 1, marked: true, verdict: 'wrong', studentAnswer: 'x', answer: '', ...x });
@@ -101,6 +101,26 @@ test('skipped then answered says what was written; answered then blank keeps it'
   assert.equal(patch(had(), had({ skipped: true, verdict: '', studentAnswer: '' })), null);
   assert.equal(patch(had(), had({ studentAnswer: '(left blank)' })), null);
   assert.ok(!('answer' in patch(had(), had({ answer: '', studentAnswer: '5' }))), 'an answer it had is never written over with nothing');
+});
+const opts = [['1', 'iron nail'], ['2', 'steel spoon'], ['3', 'cobalt bar']].map(([label, text]) => ({ label, text })), mcq = (option, answer, x = {}) => had({ type: 'mcq', options: opts, option, answer, studentAnswer: '(1)', ...x });
+test('the right option, the options and the topic follow the marks, sorted or not', () => {
+  assert.deepEqual(patch(mcq('2', '(2) steel spoon'), mcq('3', '(3) cobalt bar')), { answer: '(3) cobalt bar', option: '3' });
+  assert.deepEqual(patch(mcq('2', '(3) cobalt bar'), mcq('', '(3) cobalt bar')), { option: '3' }, 'one that was left behind is put right');
+  assert.deepEqual(patch(mcq('2', '(2) steel spoon', { cleared: true, sortedBy: 'pupil' }), mcq('3', '(3) cobalt bar')), { answer: '(3) cobalt bar', option: '3' }, 'and stays sorted');
+  assert.deepEqual(patch(had({ type: 'open', options: [] }), mcq('3', '(3) cobalt bar', { studentAnswer: had().studentAnswer })), { answer: '(3) cobalt bar', options: opts, type: 'mcq', option: '3' });
+  assert.deepEqual(patch(had({ topic: 'Vocabulary', lo: 'x', sylTopic: 'y' }), had({ topic: 'Synonyms' })), { topic: 'Synonyms', lo: '', sylTopic: '' });
+  assert.equal(patch(had({ topic: 'Vocabulary' }), had()), null, 'a reading with no topic leaves the one it had');
+  assert.deepEqual(patch(had({ topic: 'A' }), had({ topic: 'B', studentAnswer: '(left blank)', explanation: 'Look first at…' })), { topic: 'B' }, 'a blank says nothing of the answer');
+  for (const [option, answer, right] of [['2', '(3) cobalt bar', '3'], ['(3)', '(3) cobalt bar', '(3)'], ['2', 'cobalt bar', '2'], ['2', '(7) none', '2'], ['', '（1）', '1']]) assert.equal(S.mistOption(mcq(option, answer)), right, option + ' ' + answer);
+  assert.equal(S.mistOption({ type: 'open', option: '', answer: '(3) x', options: [] }), '');
+});
+test('taken out by the child, it stays out until a new go at the paper gets it wrong', () => {
+  const out = had({ removed: true, cleared: true, sortedBy: 'pupil', key: 'k1' });
+  assert.equal(patch(out, had()), null); assert.equal(patch(out, had({ studentAnswer: '9', answer: '25' })), null, 'however it is read');
+  assert.equal(patch(out, had({ attempt: 2, skipped: true, verdict: '', studentAnswer: '' })), null, 'a blank is not wrong');
+  const back = patch(out, had({ attempt: 2, blocks: [], createdAt: 'now', key: 'k2' })); assert.deepEqual([back.removed, back.cleared, back.attempt, back.createdAt, back.key, back.sortedBy], [false, false, 2, 'now', 'k1', '']);
+  assert.equal(patch(had({ removed: true, cleared: true, skipped: true, studentAnswer: '' }), had()).removed, false, 'one that was only skipped, and is now answered wrongly');
+  assert.deepEqual(patch(had(), had({ attempt: 2 })), { attempt: 2 }, 'the go it was last wrong on is kept, so removing it now means this one');
 });
 test('a book that holds a question twice has both sorted, and never another section’s', () => {
   const rows = [A1, { ...A1, id: 'copy' }]; assert.equal(S.mistakeCopies(rows, [0], [A1], 0).length, 1);

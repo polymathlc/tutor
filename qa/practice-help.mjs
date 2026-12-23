@@ -10,7 +10,7 @@ export async function mistake(lab, uid, { id, pic, ago = 0, ...rest } = {}) {
   const ref = lab.db.collection('users').doc(uid).collection('mistakes').doc(id);
   const doc = { key: 'wsold|1|' + id, docId: 'wsold', docName: 'Division practice', level: 'P5', subject: 'math', page: 1, number: '1',
     question: '3 equal groups contain 72 beads. How many beads are in each group?', type: 'open', options: [], option: '', studentAnswer: '72 / 3 = 23', answer: '24 beads', explanation: '72 divided by 3 is 24.',
-    feedback: '', verdict: 'wrong', skipped: false, marks: '1/2', topic: 'Division', lo: '', sylTopic: '', tag: '', tagWhy: '', keyed: false, blocks: [], imagePath: '', shot: '', cropV: 3, cleared: false,
+    feedback: '', verdict: 'wrong', skipped: false, marks: '1/2', topic: 'Division', lo: '', sylTopic: '', tag: '', tagWhy: '', keyed: false, blocks: [], imagePath: '', shot: '', cropV: 4, cleared: false,
     createdAt: lab.Timestamp.fromMillis(Date.now() - ago * 60000), ...rest };
   if (pic) {
     doc.imagePath = 'tutor-mistakes/' + uid + '/' + id + '.jpg'; doc.shot = 'question';
@@ -19,7 +19,10 @@ export async function mistake(lab, uid, { id, pic, ago = 0, ...rest } = {}) {
   await ref.set(doc); return id;
 }
 export const mcq = (lab, uid, i) => mistake(lab, uid, { id: 'q' + i, number: String(i + 1), ago: i, type: 'mcq', question: 'Which is the largest number? (' + i + ')', options: [{ label: '1', text: '12' }, { label: '2', text: '21' }, { label: '3', text: '20' }, { label: '4', text: '19' }], option: '2', answer: '(2) 21', studentAnswer: '(1) 12' });
-export const book = async (lab, uid) => (await lab.db.collection('users').doc(uid).collection('mistakes').get()).docs.map(d => ({ id: d.id, ...d.data() }));
+// The book as the pupil has it: one they took out leaves a note behind (`removed`), which `taken` answers.
+const rows = async (lab, uid) => (await lab.db.collection('users').doc(uid).collection('mistakes').get()).docs.map(d => ({ id: d.id, ...d.data() }));
+export const book = async (lab, uid) => (await rows(lab, uid)).filter(m => !m.removed);
+export const taken = async (lab, uid) => (await rows(lab, uid)).filter(m => m.removed);
 export const cleared = async (lab, uid, id) => { for (let i = 0; i < 40; i++) { if ((await book(lab, uid)).find(m => m.id === id)?.cleared) return true; await lab.wait(150); } return false; };
 export const openBook = async (lab, page, n) => { await page.click('#mistakesBtn'); return lab.until(page, k => view === 'mistake' && mistakes.length >= k && document.querySelectorAll('#mistList .mistCard').length >= k, n); };
 export const btn = (page, text, root = '') => page.locator(root + ' button', { hasText: text }).first();
