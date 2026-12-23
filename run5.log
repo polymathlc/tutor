@@ -1,0 +1,116 @@
+run 51238362509
+######## g-closed.mjs
+
+=== g-closed.mjs :: shutWhenTheMarksAreUp
+(node:4687) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   signed in as sK5wv0AoNA3pZbnZbKexzYjYVTWn / chungzhikai@gmail.com
+  ..   signed in as 17rEEeQa0CAZw7DTojxp1Ga9xLfK / kid9l78t@example.com
+  ..   signed in as 49Y2iNLYhnxpX3wxYypqsnV9Ve45 / kid4js6u@example.com
+  ..   signed in as 8Z6osNIj2bDpNaNMrHvEx1ZRxd1V / kidb5j2c@example.com
+  ..   signed in as CptUsiEUts9dP0rccF6MhHrfcvkJ / kid0wgz9@example.com
+  ..   signed in as GmbDIzjSlZ0yaAHWp4Cj8U0i7P93 / kidqimxf@example.com
+  ..   Eva (chromium, 300 ms), shut {"paper":4,"unread":[2,3],"book":2,"his":0}
+  FAIL Eva (chromium, 300 ms): the paper’s marks are saved
+         {"paper":4,"unread":[2,3],"book":2,"his":0}
+  ..   Dina (chromium, 1000 ms), shut {"paper":4,"unread":[2,3],"book":6,"his":2,"asked":12,"marked":1}
+  FAIL Dina (chromium, 1000 ms): the paper’s marks are saved
+         {"paper":4,"unread":[2,3],"book":6,"his":2,"asked":12,"marked":1}
+  ..   signed in as 49Y2iNLYhnxpX3wxYypqsnV9Ve45 / kid4js6u@example.com
+  ..   Caius (chromium, 2500 ms), shut {"paper":4,"unread":[2,3],"book":8,"his":8,"asked":12,"marked":1}
+  FAIL Caius (chromium, 2500 ms): the paper’s marks are saved
+         {"paper":4,"unread":[2,3],"book":8,"his":8,"asked":12,"marked":1}
+  ..   signed in as 8Z6osNIj2bDpNaNMrHvEx1ZRxd1V / kidb5j2c@example.com
+  ..   signed in as 17rEEeQa0CAZw7DTojxp1Ga9xLfK / kid9l78t@example.com
+  ..   Eva (chromium, 300 ms), the phone says 📄 Pages 2 and 3 are not marked yet / Everything else is marked. Their questions are not in your score until they are read. / ▶ Carry on marking / 1 / ✅ right / 1 / 🟡 nearly / 1 / ❌ to redo / 1 / ○ blank / 3 / 6 marks on what you attempted · 2 more marks were there to be had / 1 out of 3 right — 1 question still blank, with a place to start below. Go and try them, then tap 💡 if you get stuck. / 📊 My report / 📐 Ob
+  ..   Dina (chromium, 1000 ms), the phone says 📄 Pages 2 and 3 are not marked yet / Everything else is marked. Their questions are not in your score until they are read. / ▶ Carry on marking / 1 / ✅ right / 1 / 🟡 nearly / 1 / ❌ to redo / 1 / ○ blank / 3 / 6 marks on what you attempted · 2 more marks were there to be had / 1 out of 3 right — 1 question still blank, with a place to start below. Go and try them, then tap 💡 if you get stuck. / 📊 My report / 📐 Ob
+  ..   Caius (chromium, 2500 ms), the phone says 📄 Pages 2 and 3 are not marked yet / Everything else is marked. Their questions are not in your score until they are read. / ▶ Carry on marking / 1 / ✅ right / 1 / 🟡 nearly / 1 / ❌ to redo / 1 / ○ blank / 3 / 6 marks on what you attempted · 2 more marks were there to be had / 1 out of 3 right — 1 question still blank, with a place to start below. Go and try them, then tap 💡 if you get stuck. / 📊 My report / 📐 Ob
+  ..   Aisha (webkit, 300 ms), shut {"paper":4,"unread":[2,3],"book":2,"his":0,"asked":12,"marked":1}
+  FAIL Aisha (webkit, 300 ms): the paper’s marks are saved
+         {"paper":4,"unread":[2,3],"book":2,"his":0,"asked":12,"marked":1}
+  ..   signed in as CptUsiEUts9dP0rccF6MhHrfcvkJ / kid0wgz9@example.com
+  ..   Hui (webkit, 1000 ms), shut {"paper":4,"unread":[2,3],"book":5,"his":2}
+  FAIL Hui (webkit, 1000 ms): the paper’s marks are saved
+         {"paper":4,"unread":[2,3],"book":5,"his":2}
+  ..   signed in as GmbDIzjSlZ0yaAHWp4Cj8U0i7P93 / kidqimxf@example.com
+  ..   Aisha (webkit, 300 ms), the phone says 📄 Pages 2 and 3 are not marked yet / Everything else is marked. Their questions are not in your score until they are read. / ▶ Carry on marking / 1 / ✅ right / 1 / 🟡 nearly / 1 / ❌ to redo / 1 / ○ blank / 3 / 6 marks on what you attempted · 2 more marks were there to be had / 1 out of 3 right — 1 question still blank, with a place to start below. Go and try them, then tap 💡 if you get stuck. / 📊 My report / 📐 Ob
+  ..   Hui (webkit, 1000 ms), the phone says 📄 Pages 2 and 3 are not marked yet / Everything else is marked. Their questions are not in your score until they are read. / ▶ Carry on marking / 1 / ✅ right / 1 / 🟡 nearly / 1 / ❌ to redo / 1 / ○ blank / 3 / 6 marks on what you attempted · 2 more marks were there to be had / 1 out of 3 right — 1 question still blank, with a place to start below. Go and try them, then tap 💡 if you get stuck. / 📊 My report / 📐 Ob
+  ..   Eva (chromium, 300 ms), marked again on the phone {"paper":12,"unread":[],"book":8,"his":8,"asked":12,"marked":1}
+  ok   Eva (chromium, 300 ms): twelve questions are twelve in his list
+  ..   signed in as 49Y2iNLYhnxpX3wxYypqsnV9Ve45 / kid4js6u@example.com
+  ..   Caius (chromium, 2500 ms), marked again on the phone {"paper":12,"unread":[],"book":8,"his":8,"asked":24,"marked":2}
+  FAIL Caius (chromium, 2500 ms): twelve questions are twelve in his list
+         {"paper":12,"unread":[],"book":8,"his":8,"asked":24,"marked":2}
+  ..   signed in as 17rEEeQa0CAZw7DTojxp1Ga9xLfK / kid9l78t@example.com
+{"result":{"permit":true},"id":217,"status":"ok"}
+{"result":{"permit":true},"id":218,"status":"ok"}
+  ..   Eva (chromium, 300 ms), on the iPad again 12 {"paper":12,"unread":[],"book":8,"his":8,"asked":12,"marked":1}
+  ok   Eva (chromium, 300 ms): all is there in the end
+  ok   no script errors
+  ..   Aisha (webkit, 300 ms), marked again on the phone {"paper":12,"unread":[],"book":8,"his":8,"asked":24,"marked":2}
+  FAIL Aisha (webkit, 300 ms): twelve questions are twelve in his list
+         {"paper":12,"unread":[],"book":8,"his":8,"asked":24,"marked":2}
+  ..   Caius (chromium, 2500 ms), on the iPad again 12 {"paper":12,"unread":[],"book":8,"his":8,"asked":24,"marked":2}
+  ok   Caius (chromium, 2500 ms): all is there in the end
+  ok   no script errors
+  ..   signed in as CptUsiEUts9dP0rccF6MhHrfcvkJ / kid0wgz9@example.com
+  ..   Dina (chromium, 1000 ms), marked again on the phone {"paper":12,"unread":[],"book":8,"his":8,"asked":24,"marked":2}
+  FAIL Dina (chromium, 1000 ms): twelve questions are twelve in his list
+         {"paper":12,"unread":[],"book":8,"his":8,"asked":24,"marked":2}
+  ..   signed in as 8Z6osNIj2bDpNaNMrHvEx1ZRxd1V / kidb5j2c@example.com
+  ..   Hui (webkit, 1000 ms), marked again on the phone {"paper":12,"unread":[],"book":8,"his":8,"asked":12,"marked":1}
+  ok   Hui (webkit, 1000 ms): twelve questions are twelve in his list
+  ..   signed in as GmbDIzjSlZ0yaAHWp4Cj8U0i7P93 / kidqimxf@example.com
+  ..   Aisha (webkit, 300 ms), on the iPad again 12 {"paper":12,"unread":[],"book":8,"his":8,"asked":24,"marked":2}
+  ok   Aisha (webkit, 300 ms): all is there in the end
+  ok   no script errors
+  ..   Dina (chromium, 1000 ms), on the iPad again 12 {"paper":12,"unread":[],"book":8,"his":8,"asked":24,"marked":2}
+  ok   Dina (chromium, 1000 ms): all is there in the end
+  ok   no script errors
+  ..   Hui (webkit, 1000 ms), on the iPad again 12 {"paper":12,"unread":[],"book":8,"his":8,"asked":12,"marked":1}
+  ok   Hui (webkit, 1000 ms): all is there in the end
+  ok   no script errors
+  (89 s)
+
+######## TOTAL 12 ok, 8 not ok, 0 threw
+######## d-words.mjs
+
+=== d-words.mjs :: aPaperWithNoKeySaysItHasOne
+(node:4625) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   signed in as 86mh7lVLDJHTJ7Pnj1VvY9EAiq3n / chungzhikai@gmail.com
+  ..   the class’s record [] 0 
+  ..   signed in as jl5ZZICNVTBSPKsWfn1G3FdolFcO / kid1f231@example.com
+  FAIL a paper with no answer key does not say that it has Mr Chung’s
+         {"text":"Mr Chung’s answer key","title":"That answer key is Mr Chung’s — Chung GPT marks and hints with it, and it is not part of your worksheet.","hidden":false,"key":false}
+  ok   no script errors
+  (17 s)
+
+=== d-words.mjs :: thePlacesThatAreNamed
+  ..   signed in as rhC9jkLQeGIY3MVXL42n0uft7HaV / chungzhikai@gmail.com
+  ..   signed in as YNGxB7wJgCxAh9Eudh5q5sUtASdZ / kid97cea@example.com
+  FAIL the set window says who gets the paper
+         Every signed-in student sees it on their home screen and gets their own copy to write on. Its answer key goes with it — for their buddy, never for them.
+  ..   signed in as YNGxB7wJgCxAh9Eudh5q5sUtASdZ / kid97cea@example.com
+  FAIL on the shelf, the box does not say that the paper is open
+         It is open now. It will close, and you will go back to your worksheets.
+  FAIL a pupil is sent to a place that is on the screen
+         {"s":"Deleted your copy. The paper is still in 📌 Set for you.","home":false}
+  FAIL and so is the teacher
+         {"said":"To withdraw it from the class, use “Take off the list” in 📌 Set for you.","section":"▸\n📌 Set for the class\n1 paper"}
+  ok   no script errors
+  (10 s)
+
+######## TOTAL 2 ok, 5 not ok, 0 threw
+2 shards reported
+[picture] qa/out/51238362509/0-x1-Eva.jpg
+[picture] qa/out/51238362509/1-x1-Dina.jpg
+[picture] qa/out/51238362509/2-x1-Caius.jpg
+[picture] qa/out/51238362509/3-x1-Aisha.jpg
+[picture] qa/out/51238362509/4-x1-Hui.jpg
+[picture] qa/out/51238362509/0-w4-no-key.jpg
+[picture] qa/out/51238362509/1-w1-pupil-delete.jpg
+
+real	2m55.463s
+user	0m2.126s
+sys	0m0.822s
