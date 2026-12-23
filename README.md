@@ -17,6 +17,20 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.114.1 — The confirming round, and the last small faults
+
+Two new testers played two ordinary weeks each, one as pupils and families, one as the teacher with six pupils, and 24 random runs on top. No
+saved work was lost and no answer reached a pupil. They found six small faults, and a review of v1.114.0 found five more in the new parts.
+
+**Pupils.** Typing an answer on the page is no longer cut in half when “Check my step” comes back. **✨ New questions** writes algebra for an
+algebra mistake, and for Secondary 1. Leaving a live lesson says at once that the microphone is off. The “Mr Chung answered your question” card no
+longer hides the last paper's button. Rewards still being counted no longer show a yellow warning.
+
+**Brothers and sisters.** A paper given to the right child on another device takes its mistakes along, also when the iPad was marking it at that
+moment. If the line drops half-way, choosing the child once more finishes it.
+
+**Marking.** Writing added while a parent marked the paper on another device is marked when ✅ is pressed.
+
 ## v1.114.0 — The seventh round of testing, fixed
 
 Three new testers: two families for ten days, a teacher's week with eight pupils, and thirty evenings of learning. No saved work was lost, no

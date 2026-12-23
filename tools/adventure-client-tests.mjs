@@ -196,7 +196,8 @@ test('an in-flight server verification conflict is retained for retry, then dedu
     if (++attempts === 1) return { status: 409, data: { error: { code: 'already_checking', message: 'Already checking.' } } };
     return { ...h.snapshot(0, 'math', { xp: 15 }), award: { xp: 0, reason: 'already_rewarded', duplicate: true } };
   };
-  h.api.marked([task], h.api.capture()); await until(() => h.last()?.error === 'Already checking.');
+  h.api.marked([task], h.api.capture()); await until(() => attempts === 1 && h.last()?.loading === false);
+  assert.equal(h.last().error, '', 'nothing yellow for an answer that is on its way');
   assert.match(h.nodes.get('adventureRewardStatus').textContent, /waiting to sync/);
   await h.action('refresh'); assert.equal(attempts, 2); assert.equal(h.celebrations.length, 0);
   assert.equal(h.last().profile.lifetimeXp, 15);
