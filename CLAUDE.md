@@ -8,6 +8,7 @@ Guidance for Claude when working in this repo.
 - **`paperGive`** moves a paper, its marks and its mistakes to another child on the same sign-in (paper first, then mistakes and the mirror).
 - **Every new place that assembles marks must call `markHoldBlanks` before `markApplyBlanks`**: below "Full answers" a blank keeps its answer hidden.
 - **A marking already made on another device is shown, not made again**; newer ink here is still marked, and only the difference is counted.
+  Newer is newer than `marking.from`, when that run BEGAN: it saw nothing written while it ran.
 - **`metaTake`** brings a help level, name or child changed on another device to the open paper.
 - **`wsKey.was`** is what the key said when the paper was marked. Only `keyFollow` writes it, `keyWasCarry` moves it on after a partial marking.
 - `usageFlush()` runs before the save at the end of a marking. A recorded answer is seen when it was heard to 90%.
