@@ -1,0 +1,620 @@
+run 51214452797
+######## r5t-answers.mjs
+
+=== r5t-answers.mjs :: aCallHeMissed
+(node:4947) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   signed in as tNKaO5cOPSsl90BpB99WRBGhijXx / kidt6hte@example.com
+  ..   signed in as 2r1Ta6kC00semq4oqwCCbIh9P1FD / chungzhikai@gmail.com
+  ..   button Consults
+  ..   To do (0) Answered (0) Calls (1) All (1) || Nothing is waiting for you — every call and question has been dealt with.
+  FAIL it does not say that every call has been dealt with
+         To do (0) Answered (0) Calls (1) All (1) || Nothing is waiting for you — every call and question has been dealt with.
+  ..   To do (0) Answered (0) Calls (1) All (1) || Bryan Koh / Missed call / Yesterday 11:04 pm / Bryan paper · P5 Maths · in Study Buddy / 🗑 Delete
+  ok   no script errors
+  (10 s)
+
+=== r5t-answers.mjs :: aRecordedAnswerIsNotLostWithTheTab
+  ..   signed in as 8koKzrzReWDI6s3OHCc5LJuZdFYV / chungzhikai@gmail.com
+  FAIL while he is recording, closing the tab asks first
+  FAIL when it is recorded and not sent, closing the tab asks first
+  ..   signed in as 8koKzrzReWDI6s3OHCc5LJuZdFYV / chungzhikai@gmail.com
+  FAIL the browser really asked before the reload
+         0
+  ..   what is left of it WRITE ON IT
+↶ Undo
+Clear
+📷 Camera: off
+A NOTE WITH IT (OPTIONAL)
+⏺ Record
+0:00
+Write and talk it through — ⏺ records the page, your writing, your voice and (if on) your camera.
+  ok   no script errors
+  (7 s)
+
+=== r5t-answers.mjs :: aTermOfMistakes
+  ..   signed in as RJ1GphhGjCOoHvLT0oHg0cxRE1Ct / chungzhikai@gmail.com
+  ..   {"heads":["Fractions of a set — 240 questions, 40 students"],"first":"480 questions across 6 topics. Biggest topic first, and newest first inside each one.","last":"Showing the newest 240 of 480.","rows":240,"algebra":false}
+  FAIL every topic has at least its heading
+         ["Fractions of a set — 240 questions, 40 students"]
+  FAIL “the newest” are the newest
+         Showing the newest 240 of 480.
+  ok   no script errors
+  (4 s)
+
+=== r5t-answers.mjs :: closedWhileItIsSent
+  ..   signed in as ze4VFVra5R19XUKrdUycZwjwJUrV / chungzhikai@gmail.com
+  ..   status Sending… 0%
+  ..   asked 0 said  status question
+  FAIL he is told that it did not go
+         [0,"","question"]
+  ok   no script errors
+  (16 s)
+
+=== r5t-answers.mjs :: whatIsOnTheScreen
+  ..   signed in as IZvLYQkK5wYcjNl7YYBrPbfw7nTX / chungzhikai@gmail.com
+  ..   signed in as IZvLYQkK5wYcjNl7YYBrPbfw7nTX / chungzhikai@gmail.com
+  ..   signed in as IZvLYQkK5wYcjNl7YYBrPbfw7nTX / chungzhikai@gmail.com
+  ..   signed in as IZvLYQkK5wYcjNl7YYBrPbfw7nTX / chungzhikai@gmail.com
+  ..   ipad: header buttons under the card ["installAppBtn","appsBtn","moreBtn","signOutBtn"]
+  ..   phone: header buttons under the card ["mistakesBtn","installAppBtn","appsBtn","moreBtn","signOutBtn"]
+  ..   laptop: header buttons under the card ["installAppBtn","appsBtn","signOutBtn"]
+  ..   ipadWide: header buttons under the card ["appsBtn","moreBtn","signOutBtn"]
+  FAIL ipad: Send can be seen when the recording is over
+         {"top":1297,"bottom":1337,"high":1180,"seen":false}
+  ok   no script errors
+  FAIL laptop: Send can be seen when the recording is over
+         {"top":740,"bottom":769,"high":768,"seen":false}
+  ok   no script errors
+  FAIL phone: Send can be seen when the recording is over
+         {"top":1018,"bottom":1058,"high":844,"seen":false}
+  ok   no script errors
+  ok   ipadWide: Send can be seen when the recording is over
+  ok   no script errors
+  (6 s)
+
+######## r5t-lesson.mjs
+
+=== r5t-lesson.mjs :: aTuesdayLesson
+  ..   signed in as c7NiwBquk17j6fRjG0jfYPa5a8ho / chungzhikai@gmail.com
+  ..   --- sets two papers
+  ..   said Uploading “p5_wa1”… | Checking the pages — they will show in a moment…
+  ..   said Uploading “p5_wa1”… | Checking the pages — they will show in a moment… | ✨ Chung GPT read the paper: P5 · Mathematics · “P5 Maths WA1 Whole Numbers” · topic Whole Numbers | Ready — write your answers on it, and tap 💡 when you get stuck. | 🔑 12 answers read from the key — Chung GPT has them now. | Setting it… | 📌 Set at “Show me how”, locked. It is on every P5 Mathematics student’s shelf. The key went with it (12 answers).
+  ..   his shelf
+        P5 Maths WA1 Whole Numbers | P5 · Mathematics1 paper‹› | P5 ; Mathematics ; 📖 Whole Numbers ; 🔒 Show me how ; 📌 Set for the class | 4 pages · 23 Dec 2026 | Open, 📌 Set — take it off, Level for the class, ✎ Rename, 🗂 Shelf, Delete
+        P6 Maths Ratio Revision | P6 · Mathematics1 paper‹› | P6 ; Mathematics ; 📖 Ratio ; 🔒 Show me how ; 📌 Set for the class | 6 pages · 23 Dec 2026 | Open, 📌 Set — take it off, Level for the class, ✎ Rename, 🗂 Shelf, Delete
+  ..   --- pupils arrive
+  ..   signed in as Ev5MQukb8SF8uEAHbRZWKn2xuIqP / kidlfry0@example.com
+  ..   signed in as VlCBq9K8zhTFbbIIOTusGxeH6SJs / kidphs7l@example.com
+  ..   signed in as kMs2VEFi3QZsZAXljGUD6Y6aK1iq / kidbs4dt@example.com
+  ..   signed in as 3TP0eEVcvaUdWRmPVcV9qWz2fQRv / kidi4ajt@example.com
+  ..   signed in as elCJ4WnAV1SiqhgJmV1AYS8PhiiF / kidszlur@example.com
+  ..   signed in as kP6XusigMSPDMHU6QnfFAIC0uuUE / kidrdgy6@example.com
+  ..   signed in as yfsOTTNnYN6k6SO3OXVOpdyzsWAp / kidhpk5n@example.com
+  ..   signed in as 9d4REiriw4U6sg8Qd72IUnb9Y0Oh / kid6cmlk@example.com
+  ..   --- he records a video on the P5 paper
+  ..   said ["📌 Set at “Show me how”, locked. It is on every P6 Mathematics student’s shelf. The key went with it (12 answers).","Opening “P5 Maths WA1 Whole Numbers”…","Opened “P5 Maths WA1 Whole Numbers”.","Worked solution saved for Q1. Every student with this worksheet can watch it now."]
+  ..   --- Aisha calls; Bryan calls while he is with her; Caius leaves a question
+  ..   room 🙋 Bryan Koh is also asking
+Join
+  ok   Bryan has him
+  ..   --- he answers Caius
+  ..   log To do (2) Answered (0) Calls (2) All (3) || Aisha Rahman / Calling now / Today 1:06 am / P5 Maths WA1 Whole Numbers · P5 Maths · in Study Buddy / Join / 🗑 Delete  ##  Caius Tan / Question waiting / Today 1:06 am / P5 Maths WA1 Whole Numbers · page 1 · P5 Maths · in Study Buddy / “Why must I divide by 5 first?” / 📝 Answer / 🗑 Delete
+  ok   the answer is sent
+  ..   said ["Opened “P5 Maths WA1 Whole Numbers”.","Worked solution saved for Q1. Every student with this worksheet can watch it now.","📨 Sent — Caius Tan is told in whichever app they open, and it stays in their list of answers."]
+  ..   player [[null,0,null],[null,0,null],[null,0,null],[4.3152,1.429675,null]]
+  ..   --- Dina calls and gives up; Gopal calls and nobody comes
+  ..   log To do (1) Answered (1) Calls (4) All (5) || Aisha Rahman / Calling now / Today 1:06 am / P5 Maths WA1 Whole Numbers · P5 Maths · in Study Buddy / Join / 🗑 Delete
+  ..   log all To do (1) Answered (1) Calls (4) All (5) || Aisha Rahman / Calling now / Today 1:06 am / P5 Maths WA1 Whole Numbers · P5 Maths · in Study Buddy / Join / 🗑 Delete  ##  Gopal Nair / Cancelled / Today 1:06 am / P6 Maths Ratio Revision · P6 Maths · in Study Buddy / 🗑 Delete  ##  Dina Lim / Cancelled / Today 1:06 am / P5 Maths WA1 Whole Numbers · P5 Maths · in Study Buddy / 🗑 Delete  ##  Caius Tan / Answered / Today 1:06 am / P5 Maths WA1 Whole Numbers · page 1 · P5 Maths · in Study Buddy / “Why must I divide by 5 first?” / Your note: Try question 3 again. / ▶ Watch / 📝 Answer again / 🗑 Delete  ##  Bryan Koh / Talked on a call / Today 1:06 am / P5 Maths WA1 Whole Numbers · P5 Maths · in Study Buddy / 🗑 Delete
+  ..   --- marks
+{"result":{"permit":true},"id":83,"status":"ok"}
+{"result":{"permit":true},"id":84,"status":"ok"}
+  ok   Aisha Rahman is marked
+  ok   Bryan Koh is marked
+  ok   Caius Tan is marked
+  ok   Dina Lim is marked
+  ok   Eva Ng is marked
+  ok   Farid Osman is marked
+  ok   Gopal Nair is marked
+  ok   Hui Min Lee is marked
+  ..   people ["Hui Min Lee (P6 Mathematics) kidszlur@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 20 | 63% | — | 1 | Dec 23, 01:06 AM","Farid Osman (P6 Mathematics) kidrdgy6@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 20 | 63% | — | 1 | Dec 23, 01:06 AM","Gopal Nair (P6 Mathematics) kidhpk5n@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 20 | 63% | — | 1 | Dec 23, 01:06 AM","Aisha Rahman (P5 Mathematics) kidi4ajt@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 12 | 63% | — | 1 | Dec 23, 01:06 AM","Dina Lim (P5 Mathematics) kidlfry0@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 12 | 63% | 1 / 0 | 1 | Dec 23, 01:06 AM","Bryan Koh (P5 Mathematics) kidphs7l@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 12 | 63% | — | 1 | Dec 23, 01:06 AM","Caius Tan (P5 Mathematics) kidbs4dt@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 12 | 63% | — | 1 | Dec 23, 01:06 AM","Eva Ng (P5 Mathematics) kid6cmlk@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 12 | 63% | — | 1 | Dec 23, 01:06 AM"]
+  ..   class 60 questions across 5 topics. Biggest topic first, and newest first inside each one.
+
+Fractions of a set — 16 questions, 7 students
+Hui Min Lee (P6 Mathematics)
+Q16
+P6 Maths Ratio Revision
+P6
+Mathematics
+0/2
+❌ Not quite
+today, 1:06 AM
+Question 16. A box holds 44 marbles. 5/5 of them are red. How many marbles are red?
+They put: 24
+The answer: 16 marbles
+Farid Osman (P6 Mathematics)
+Q19
+P6 Maths Ratio Revision
+P6
+Mathematics
+0/2
+❌ Not quite
+today, 1:06 AM
+Question 19. A box holds 38 marbles. 4/5 of them are red. How many marbles are red?
+They put: 25
+The answer: 15 marbles
+Hui Min Lee (P6 Mathematics)
+Q6
+P6 Maths Ratio Revision
+P6
+Mathematics
+1/2
+🟡 Almost
+today, 1:06 AM
+Question 6. A box holds 28 marbles. 3/5 of them are red. How many marbles are red?
+They put: 22
+The answer: 14 marbles
+Aisha Rahman (P5 Mathematics)
+Q11
+P5 Maths WA1 Whole Numbers
+P5
+Mathematics
+0/2
+❌ Not quite
+today, 1:06 AM
+Question 11. A box holds 36 marbles. 4/5 of them are red. How many marbles are red?
+They put: 29
+The answer: 15 marbles
+Gopal Nair (P6 Mathematics)
+Q18
+P6 Maths Ratio Revision
+P6
+Mathematics
+0/2
+❌ Not quite
+today, 1:06 AM
+Question 18. A box holds 31 marbles. 3/5 of them are red. How many marbles are red?
+They put: 26
+The answer: 14 marbles
+Farid Osman (P6 Mathematics)
+Q13
+P6 Maths Ratio Revision
+P6
+Mathematics
+1/2
+🟡 Almost
+today, 1:06 AM
+Question 13. A box holds 23 marbles. 2/5 of them are red. How many marbles are red?
+They put: 21
+The answer: 13 marbles
+Aisha Rahman (P5 Mathematics)
+Q8
+
+  ..   headings ["Fractions of a set — 16 questions, 7 students","Percentage — 14 questions, 7 students","Ratio — 11 questions, 8 students","Area of a triangle — 10 questions, 5 students","Volume — 9 questions, 6 students"]
+  ..   bryan parent: Parent Tan · kidphs7l@example.com · enrolled — free
+Student access
+Bryan Koh
+P5 · Mathematics
+Edit access
+Practise as Bryan Koh
+Weekly league membership
+
+Approve each learner for their level and subject. Students choose whether to appear, using a private adventure alias.
+
+Bryan Koh
+Approve · Mathematics · P5
+1
+Worksheets
+1
+Marked
+12
+Questions
+63%
+Right
+0
+Hints
+0
+Extra help taken
+0
+Questions asked
+0
+Mistakes practised
+0
+Got right on the retry
+0
+Sorted
+0
+Sheets printed
+0
+Papers printed
+0
+Done again
+0
+Keyword checks
+0
+Every keyword filled in
+1
+Days used
+6 correct
+3 partly right
+3 wrong
+15 / 24 marks across everything they have attempted
+What they have been doing
+Dec 23, 01:06 AM
+Marked a worksheet — P5 Maths WA1 Whole Numbers
+Dec 23, 01:06 AM
+Asked for a consult — P5 Maths WA1 Whole Numbers
+Dec 23, 01:05 AM
+Started a set worksheet — P5 Maths WA1 Whole Numbers
+Dec 23, 01:05 AM
+Signed in
+📕 What they got wrong (6)
+
+Newest first — the question as it was printed, what they put, and when.
+
+Q8
+P5 Maths WA1 Whole Numbers
+P5
+Mathematics
+0/2
+❌ Not quite
+today, 1:06 AM
+Question 8. A box holds 42 marbles. 5/5 of them are red. How many marbles are red?
+They put: 26
+The answer: 16 marbles
+Q10
+P5 Maths WA1 Whole Numbers
+P5
+Mathematics
+1/2
+🟡 Almost
+today, 1:06 AM
+Question 10. A box holds 29 marbles. 3/5 of them are red. How many marbles are red?
+They put: 20
+The answer: 14 marbles
+Q12
+P5 Maths WA1 Whole Numbers
+P5
+Mathematics
+0/2
+❌ Not quite
+today, 1:06 AM
+Question 12. A box holds 43 marbles. 5/5 of them are red. How many marbles are red?
+They put: 20
+The answer: 16 marbles
+Q6
+P5 Maths WA1 Whole Numbers
+P5
+Mathematics
+1/2
+🟡 Almost
+today, 1:06 AM
+Question 6. A box holds 28 marbles. 3/5 of them are red. How many marbles are red?
+They put: 26
+The answer: 14 marbles
+Q1
+P5 Maths WA1
+  ok   no script errors
+  (101 s)
+
+######## TOTAL 20 ok, 10 not ok, 0 threw
+######## r5t-care.mjs
+
+=== r5t-care.mjs :: anIpadLentToAPupil
+(node:5458) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   signed in as OxzUv2OPWQJsajDkOqLHd4xhTGQf / chungzhikai@gmail.com
+  ok   Jolene is in
+  ..   Jolene
+  !! THREW locator.click: Timeout 8000ms exceeded.
+Call log:
+  - waiting for locator('#wsList .wsCard').filter({ has: locator('h3').filter({ hasText: 'Ratio Rev' }) }).first().locator('button').filter({ hasText: 'Start it' }).first()
+
+    at tap (/home/runner/work/tutor/tutor/qa/help-teacher.mjs:8:96)
+    at anIpadLentToAPupil (/home/runner/work/tutor/tutor/qa/scenarios/r5t-care.mjs:6:338)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  (39 s)
+
+=== r5t-care.mjs :: movedWhileSheWorks
+  ..   signed in as enTQJoJWQTymIxyKFjn5WyzGuqPz / chungzhikai@gmail.com
+  ..   signed in as zf16FQ66VE2SJ3Zuh8du2zbKX72o / kidr8d35@example.com
+  ..   signed in as YtW1HyAMVxTgdMQDKXZNBIkGGTnx / kidgxsio@example.com
+  ..   said ["Aisha Rahman’s access has been saved."]
+  ..   ["Aisha Rahman (P6 Mathematics) kidgxsio@example.com | Parent Tan | 🎓 Enrolled — free | 1 | — | — | — | 1 | Dec 23, 01:06 AM","Bryan Koh (P5 Mathematics) kidr8d35@example.com | Parent Tan | 🎓 Enrolled — free | — | — | — | — | 1 | Dec 23, 01:05 AM"]
+  ..   said ["Bryan Koh’s access has been saved."]
+  ..   ["Aisha Rahman (P6 Mathematics) kidgxsio@example.com | Parent Tan | 🎓 Enrolled — free | 1 | — | — | — | 1 | Dec 23, 01:06 AM","Bryan Koh (P5 Maths & Science) kidr8d35@example.com | Parent Tan | 🎓 Enrolled — free | — | — | — | — | 1 | Dec 23, 01:05 AM"]
+  ..   Aisha {"name":"WA1 Whole Numbers","title":"WA1 Whole Numbers","pages":"1,2,3","seen":"1,2,3","level":"method","locked":true,"rows":1,"pending":false,"videos":0} Getting “WA1 Whole Numbers” ready… | Opening “WA1 Whole Numbers”… | Opened “WA1 Whole Numbers”.
+  ok   her paper is marked
+  ..   Aisha
+        Ratio Revision | P6 · Mathematics1 paper‹› | 📌 Set by Mr Chung ; 🔒 Show me how ; P6 ; Mathematics ; ✨ Not opened yet | 3 pages · Not started yet | Start it
+        WA1 Whole Numbers | P5 · Mathematics1 paper‹› | P5 ; Mathematics ; 🔒 Show me how ; ✅ 6/12 | 3 pages · 23 Dec 2026 | Open, Delete
+  ..   Bryan, not touched
+        WA1 Whole Numbers | P5 · Mathematics1 paper‹› | 📌 Set by Mr Chung ; 🔒 Show me how ; P5 ; Mathematics ; ✨ Not opened yet | 3 pages · Not started yet | Start it
+  ..   Bryan, back on the app
+        Water Cycle | P5 · Science1 paper‹› | 📌 Set by Mr Chung ; 🔒 Show me how ; P5 ; Science ; ✨ Not opened yet | 3 pages · Not started yet | Start it
+        WA1 Whole Numbers | P5 · Mathematics1 paper‹› | 📌 Set by Mr Chung ; 🔒 Show me how ; P5 ; Mathematics ; ✨ Not opened yet | 3 pages · Not started yet | Start it
+  ..   signed in as zf16FQ66VE2SJ3Zuh8du2zbKX72o / kidr8d35@example.com
+  ..   Bryan, reloaded
+        Water Cycle | P5 · Science1 paper‹› | 📌 Set by Mr Chung ; 🔒 Show me how ; P5 ; Science ; ✨ Not opened yet | 3 pages · Not started yet | Start it
+        WA1 Whole Numbers | P5 · Mathematics1 paper‹› | 📌 Set by Mr Chung ; 🔒 Show me how ; P5 ; Mathematics ; ✨ Not opened yet | 3 pages · Not started yet | Start it
+  ..   Bryan 
+  ..   signed in as YtW1HyAMVxTgdMQDKXZNBIkGGTnx / kidgxsio@example.com
+  ..   Aisha, reloaded
+        Ratio Revision | P6 · Mathematics1 paper‹› | 📌 Set by Mr Chung ; 🔒 Show me how ; P6 ; Mathematics ; ✨ Not opened yet | 3 pages · Not started yet | Start it
+        WA1 Whole Numbers | P5 · Mathematics1 paper‹› | P5 ; Mathematics ; 🔒 Show me how ; ✅ 6/12 | 3 pages · 23 Dec 2026 | Open, Delete
+  ok   no script errors
+  (78 s)
+
+=== r5t-care.mjs :: teachingFromTheIpad
+  ..   signed in as KPi9LXp016So7khq1WfqrDj563l1 / chungzhikai@gmail.com
+  ..   signed in as ghWrtwdruWrHyp5alghYL8kRs7Dq / kidqdq8z@example.com
+  ok   linked
+  ..   ink 1
+  ..   summary 📝 Summary — the video solutions in words
+✕
+
+0 of 1 video written up. Press ✍️ Write to turn a video into words — it listens to the recording and writes down what you explained.
+
+✍️ Write all 1 missing
+Q1
+worked solution (voice) · 0:04 · page 1
+
+Not written up yet.
+
+▶ Watch
+🎬 Recording
+✍️ Write
+📧 Email the summary
+To (up to 10 addresses, separated by commas)
+A line from you at the top (optional)
+📧 Send
+✉️ Mail app
+📋 Copy
+  ..   summary 📝 Summary — the video solutions in words
+✕
+
+Every video on this worksheet is written up below, each with a link to watch it. Send it to a parent or a student by email.
+
+✓ All written
+Q1
+worked solution (voice) · 0:04 · page 1
+Look at how many beads there are altogether. What could you do to share them equally?
+What was said, word for word
+▶ Watch
+🎬 Recording
+↻ Write again
+✎ Edit
+🗑
+📧 Email the summary
+To (up to 10 addresses, separated by commas)
+A line from you at the top (optional)
+📧 Send
+✉️ Mail app
+📋 Copy
+  ok   no script errors
+  (26 s)
+
+######## r5t-second.mjs
+
+=== r5t-second.mjs :: theNextDay
+  ..   signed in as LldIAjOYrRsN4XdcKPqJH48U0ljX / chungzhikai@gmail.com
+  ..   signed in as lxiZwCkIEvA7cxds6KQOk118MZpc / kid2r9c0@example.com
+  ..   signed in as JOgKhyrYHYxwdbWg2uMod2zPKjWm / kid65d9n@example.com
+  ..   signed in as 9b8ITl8UIaksjiwgIBbRRHKuv40W / kidvg1w4@example.com
+  ..   signed in as 0kNIyK8dsmlW6Xn89Sj0V9vBPsed / kiddui20@example.com
+  ok   Farid Osman marked
+  ok   Bryan Koh marked
+  ok   Aisha Rahman marked
+{"result":{"permit":true},"id":94,"status":"ok"}
+{"result":{"permit":true},"id":95,"status":"ok"}
+  ok   Hui Min Lee marked
+  ..   --- Tuesday morning, iPad
+  ..   signed in as LldIAjOYrRsN4XdcKPqJH48U0ljX / chungzhikai@gmail.com
+  ..   log To do (1) Answered (0) Calls (1) All (2) || Farid Osman / Question waiting / Yesterday 10:43 am / Ratio Revision · page 3 · P6 Maths · in Study Buddy / “I do not know which ratio to simplify in question 2.” / 📝 Answer / 🗑 Delete
+  ..   all To do (1) Answered (0) Calls (1) All (2) || Farid Osman / Question waiting / Yesterday 10:43 am / Ratio Revision · page 3 · P6 Maths · in Study Buddy / “I do not know which ratio to simplify in question 2.” / 📝 Answer / 🗑 Delete  ##  Bryan Koh / Missed call / Yesterday 10:43 am / WA1 Whole Numbers · P5 Maths · in Study Buddy / 🗑 Delete
+  ..   people ["Hui Min Lee (P6 Mathematics) kiddui20@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 12 | 63% | — | 1 | Dec 22, 10:43 AM","Farid Osman (P6 Mathematics) kidvg1w4@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 12 | 63% | — | 1 | Dec 22, 10:43 AM","Bryan Koh (P5 Mathematics) kid2r9c0@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 12 | 63% | — | 1 | Dec 22, 10:43 AM","Aisha Rahman (P5 Mathematics) kid65d9n@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 12 | 63% | — | 1 | Dec 22, 10:43 AM"]
+  ..   class 24 questions across 5 topics. Biggest topic first, and newest first inside each one.
+
+Area of a triangle — 8 questions, 4 students
+Hui Min Lee (P6 Mathematics)
+Q7
+Ratio Revision
+P6
+Mathematics
+0/2
+❌ Not quite
+yesterday, 10:43 AM
+Question 7. A box holds 35 marbles. 4/5 of them are red. How many marbles are red?
+They put: 23
+The answer: 15 marbles
+Aisha Rahman (P5 Mathematics)
+Q11
+WA1 Whole Numbers
+P5
+Mathematics
+1/2
+🟡 Almost
+yesterday, 10:43 AM
+Question 11. A box holds 36 marbles. 4/5 of them are red. How many marbles are red?
+They put: 21
+The answer: 15 marbles
+Bryan Koh (P5 Mathematics)
+Q10
+WA1 Whole Numbers
+P5
+Mathematics
+1/2
+🟡 Almost
+yesterday, 10:43 AM
+Question 10. A box holds 29 marbles. 3/5 of them are red. How many marbles are red?
+They put: 22
+The answer: 14 marbles
+Bryan Koh (P5 Mathematics)
+Q8
+WA1 Whole Numbers
+P5
+Mathematics
+1/2
+🟡 Almost
+yesterday, 10:43 AM
+Question 8. A box holds 42 marbles. 5/5 of them are red. How many marbles are red?
+They put: 20
+The answer: 16 marbles
+Hui Min Lee (P6 Mathematics)
+Q2
+Ratio Revision
+P6
+Mathematics
+0/2
+❌ Not quite
+yesterday, 10:43 AM
+Question 2. A box holds 27 marbles. 3/5 of them are red. How many marbles are red?
+They put: 26
+The
+  ..   --- adds a pupil, moves one up, practises as one
+  ..   added Add centre student
+
+Create an account for practice at the centre. The student does not need a Gmail address.
+
+Jolene Teo has been added to your students.
+
+P6 · Science
+
+Done
+Practise as Jolene Teo
+  ..   people ["Hui Min Lee (P6 Mathematics) kiddui20@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 12 | 63% | — | 1 | Dec 22, 10:43 AM","Farid Osman (P6 Mathematics) kidvg1w4@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 12 | 63% | — | 1 | Dec 22, 10:43 AM","Bryan Koh (P5 Mathematics) kid2r9c0@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 12 | 63% | — | 1 | Dec 22, 10:43 AM","Aisha Rahman (P5 Mathematics) kid65d9n@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 12 | 63% | — | 1 | Dec 22, 10:43 AM","Jolene Teo (P6 Science) | Centre student | Added by hand | — | — | — | — | — | never"]
+  ..   said ["Aisha Rahman’s access has been saved."]
+  ..   --- answers the question that was left
+  ..   --- the phone
+  ..   signed in as LldIAjOYrRsN4XdcKPqJH48U0ljX / chungzhikai@gmail.com
+  !! THREW page.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('#moreBtn')
+    - locator resolved to <button id="moreBtn" title="More" type="button" aria-label="More" class="btn hasNews" aria-expanded="false" aria-controls="morePanel">…</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <b>Farid Osman left a question</b> from <div role="alert" id="consultAlerts" class="consultAlerts">…</div> subtree intercepts pointer events
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <b>Farid Osman left a question</b> from <div role="alert" id="consultAlerts" class="consultAlerts">…</div> subtree intercepts pointer events
+    - retrying click action
+      - waiting 100ms
+    58 × waiting for element to be visible, enabled and stable
+       - element is visible, enabled and stable
+       - scrolling into view if needed
+       - done scrolling
+       - <b>Farid Osman left a question</b> from <div role="alert" id="consultAlerts" class="consultAlerts">…</div> subtree intercepts pointer events
+     - retrying click action
+       - waiting 500ms
+
+    at header (/home/runner/work/tutor/tutor/qa/r5t-kit.mjs:15:90)
+    at async log (/home/runner/work/tutor/tutor/qa/r5t-kit.mjs:18:40)
+    at async theNextDay (/home/runner/work/tutor/tutor/qa/scenarios/r5t-second.mjs:18:139)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  (99 s)
+
+######## TOTAL 9 ok, 0 not ok, 2 threw
+2 shards reported
+[picture] qa/out/51214452797/0-k1-home.jpg
+[picture] qa/out/51214452797/1-k2-todo.jpg
+[picture] qa/out/51214452797/2-k3-calls.jpg
+[picture] qa/out/51214452797/3-i01-after-reload.jpg
+[picture] qa/out/51214452797/4-l1-people.jpg
+[picture] qa/out/51214452797/5-l2-class.jpg
+[picture] qa/out/51214452797/6-l3-class-end.jpg
+[picture] qa/out/51214452797/7-i02-sending.jpg
+[picture] qa/out/51214452797/8-i03-closed.jpg
+[picture] qa/out/51214452797/9-j1-ipad.jpg
+[picture] qa/out/51214452797/9-j1-phone.jpg
+[picture] qa/out/51214452797/9-j1-laptop.jpg
+[picture] qa/out/51214452797/9-j1-ipadWide.jpg
+[picture] qa/out/51214452797/13-j2-ipad.jpg
+[picture] qa/out/51214452797/13-j2-phone.jpg
+[picture] qa/out/51214452797/13-j2-laptop.jpg
+[picture] qa/out/51214452797/13-j2-ipadWide.jpg
+[picture] qa/out/51214452797/17-j3-ipad.jpg
+[picture] qa/out/51214452797/17-j3-laptop.jpg
+[picture] qa/out/51214452797/17-j3-phone.jpg
+[picture] qa/out/51214452797/19-j3-ipadWide.jpg
+[picture] qa/out/51214452797/21-a00-empty-home.jpg
+[picture] qa/out/51214452797/22-a01-upload.jpg
+[picture] qa/out/51214452797/23-a02-just-uploaded.jpg
+[picture] qa/out/51214452797/24-a03-set.jpg
+[picture] qa/out/51214452797/25-a04-home.jpg
+[picture] qa/out/51214452797/26-b01-his-paper.jpg
+[picture] qa/out/51214452797/27-b02-window.jpg
+[picture] qa/out/51214452797/28-b02-recording.jpg
+[picture] qa/out/51214452797/29-b03-stopped.jpg
+[picture] qa/out/51214452797/30-b04-saved.jpg
+[picture] qa/out/51214452797/31-b05-caius-sees-video.jpg
+[picture] qa/out/51214452797/32-c01-aisha-rings.jpg
+[picture] qa/out/51214452797/33-c02-room.jpg
+[picture] qa/out/51214452797/34-c02-aisha.jpg
+[picture] qa/out/51214452797/35-c03-caius-form.jpg
+[picture] qa/out/51214452797/36-c04-room-asking.jpg
+[picture] qa/out/51214452797/37-c05-bryan.jpg
+[picture] qa/out/51214452797/38-c05-aisha-after.jpg
+[picture] qa/out/51214452797/39-c06-after-calls.jpg
+[picture] qa/out/51214452797/40-d01-log.jpg
+[picture] qa/out/51214452797/41-d02-open.jpg
+[picture] qa/out/51214452797/42-d02-recording.jpg
+[picture] qa/out/51214452797/43-d02-review.jpg
+[picture] qa/out/51214452797/44-d03-sent.jpg
+[picture] qa/out/51214452797/45-d04-caius-card.jpg
+[picture] qa/out/51214452797/46-d05-caius-watches.jpg
+[picture] qa/out/51214452797/47-e01-hidden.jpg
+[picture] qa/out/51214452797/48-e02-gopal-waits.jpg
+[picture] qa/out/51214452797/49-e03-log-todo.jpg
+[picture] qa/out/51214452797/50-e04-log-all.jpg
+[picture] qa/out/51214452797/51-f01-aisha-marked.jpg
+[picture] qa/out/51214452797/52-f01-bryan-marked.jpg
+[picture] qa/out/51214452797/53-f02-people.jpg
+[picture] qa/out/51214452797/54-f03-class.jpg
+[picture] qa/out/51214452797/55-f04-bryan.jpg
+[picture] qa/out/51214452797/0-m00-nobody.jpg
+[picture] qa/out/51214452797/1-m01-practise-window.jpg
+[picture] qa/out/51214452797/2-m02-jolene-home.jpg
+[picture] qa/out/51214452797/3-threw-anIpadLentToAPupil-0.jpg
+[picture] qa/out/51214452797/4-n0-Aisha.jpg
+[picture] qa/out/51214452797/5-n1-Aisha.jpg
+[picture] qa/out/51214452797/6-n0-Bryan.jpg
+[picture] qa/out/51214452797/7-n1-Bryan.jpg
+[picture] qa/out/51214452797/8-n2-aisha.jpg
+[picture] qa/out/51214452797/9-n3-aisha-home.jpg
+[picture] qa/out/51214452797/10-n4-bryan.jpg
+[picture] qa/out/51214452797/11-o0-set-window.jpg
+[picture] qa/out/51214452797/12-o1-set.jpg
+[picture] qa/out/51214452797/13-o2-paper.jpg
+[picture] qa/out/51214452797/14-o3-window.jpg
+[picture] qa/out/51214452797/15-o3-recording.jpg
+[picture] qa/out/51214452797/16-o4-call-in-recording.jpg
+[picture] qa/out/51214452797/17-o5-saved.jpg
+[picture] qa/out/51214452797/18-o6-room-ipad.jpg
+[picture] qa/out/51214452797/19-o7-pupil-sees-ink.jpg
+[picture] qa/out/51214452797/20-o8-pupil-after.jpg
+[picture] qa/out/51214452797/21-o9-after.jpg
+[picture] qa/out/51214452797/22-p1-summary.jpg
+[picture] qa/out/51214452797/23-p2-summary-written.jpg
+[picture] qa/out/51214452797/24-g01-morning.jpg
+[picture] qa/out/51214452797/25-g02-log.jpg
+[picture] qa/out/51214452797/26-g03-log-all.jpg
+[picture] qa/out/51214452797/27-g04-people.jpg
+[picture] qa/out/51214452797/28-g05-class.jpg
+[picture] qa/out/51214452797/29-g06-add.jpg
+[picture] qa/out/51214452797/30-g07-added.jpg
+[picture] qa/out/51214452797/31-g08-people.jpg
+[picture] qa/out/51214452797/32-g09-aisha.jpg
+[picture] qa/out/51214452797/33-g10-edit.jpg
+[picture] qa/out/51214452797/34-g11-after-edit.jpg
+[picture] qa/out/51214452797/35-g12-practise.jpg
+[picture] qa/out/51214452797/36-g13-answer.jpg
+[picture] qa/out/51214452797/37-h01-home.jpg
+[picture] qa/out/51214452797/38-threw-theNextDay-5.jpg
+[picture] qa/out/51214452797/39-threw-theNextDay-6.jpg
