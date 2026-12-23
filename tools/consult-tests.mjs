@@ -809,6 +809,6 @@ test('the header button is one per account, wired to the right window', () => {
   const fn = SRC.slice(SRC.indexOf('function logButtonFor'), SRC.indexOf('function onButton'));
   assert.match(fn, /admin\(\)\) return practice\(\) \? '' : 'teacher'/, 'the teacher practising as a student sees neither');
   assert.match(fn, /CA\.openLog\(/);
-  assert.match(fn, /CA\.openLibrary\(\)/);
+  assert.match(fn, /CA\.openLibrary\(\{ another: forAnother, openWorksheet: openAsked \}\)/, 'it is told whose question is a brother’s or sister’s');
   assert.match(SRC, /consultAlertAll/, 'the pop-up stack names where the hidden ones went');
 });

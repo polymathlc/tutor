@@ -32,7 +32,7 @@ export async function typingAQuestionIsNotInterrupted(lab) {
 
 export async function notNowMeansNobodyIsCalled(lab) {
   await lab.teacher(); const { P } = await pupil(lab, { init: () => { const g = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); window.__mics = []; navigator.mediaDevices.getUserMedia = async c => { if (window.__hold) await new Promise(r => { window.__allow = r; }); const s = await g(c); window.__mics.push(s); return s; }; } });
-  await P.evaluate(() => { window.__hold = true; }); await P.click('#consultBtn'); await pb(P, 'Ask for help').click(); await lab.until(P, () => window.__allow); await pb(P, 'Not now').click(); await P.evaluate(() => { window.__hold = false; window.__allow(); });
+  await P.evaluate(() => { window.__hold = true; }); await P.click('#consultBtn'); await pb(P, 'Ask for help').click(); await lab.until(P, () => window.__allow); await pb(P, 'Cancel').click(); await P.evaluate(() => { window.__hold = false; window.__allow(); });
   lab.ok('the microphone allowed afterwards is turned off again', await lab.until(P, () => window.__mics.length === 1 && window.__mics[0].getTracks().every(t => t.readyState === 'ended'))); await lab.wait(600); lab.ok('nobody was called or emailed', !(await consults(lab)).length && !await mails(lab), await consults(lab));
   await P.click('#consultBtn'); await pb(P, 'Ask for help').click(); lab.ok('asking for real still works', await lab.until(P, () => TutorConsult.state().student.status === 'waiting' && TutorConsult.state().student.mic)); quiet(lab, P);
 }
