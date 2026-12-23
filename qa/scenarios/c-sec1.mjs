@@ -33,7 +33,7 @@ export async function weiJieTwoWeeks(lab) {
   await pho.step('types on the phone', async () => { const r = await pho.typeIn(P.own1, 1, '10'); await F.keyboard.press('Escape'); await saved(lab, F); return r; });
   await pho.step('hint on the phone', () => pho.hint(P.own1, 1));
   await pho.step('the page again', async () => { await pho.fold(); await lab.wait(600); return seen(F, '#saveBtn'); });
-  await lap.step('the laptop has it', async () => { await lock(lab, L, 800); await lab.wait(2500); const s = await lap.shelf(); const r = await lap.open(P.own1); return { s, r, t: await L.evaluate(() => annotations.filter(a => a.type === 'text').map(a => a.text)) }; });
+  await lap.step('the laptop has it', async () => { await lab.wait(9000); await lock(lab, L, 800); await lab.wait(2500); const s = await lap.shelf(); const r = await lap.open(P.own1); return { s, r, t: await L.evaluate(() => annotations.filter(a => a.type === 'text').map(a => a.text)) }; });
   await lap.step('finishes and marks', async () => { const r = await lap.typeIn(P.own1, 2, '-5, -3, 0, 2'); await L.keyboard.press('Escape'); await saved(lab, L); return { r, m: await lap.mark() }; });
   await pho.step('the phone, same paper still open', async () => { await look(pho, 2); return { t: await F.evaluate(() => [view, annotations.length, marking.items.length]), m: (await pho.pane('marking'), await seen(F, '#pane-marking')).slice(0, 400) }; });
   /* THURSDAY: science set; wifi */
@@ -59,10 +59,10 @@ export async function weiJieTwoWeeks(lab) {
   /* FRIDAY: progress, on both */
   await both(11, 'Friday, week 2', false);
   await lap.step('my progress', async () => { await lap.hit('#progressBtn'); await lab.wait(1500); return (await seen(L, '#progressModal')).slice(0, 900); });
-  await lap.step('printed', () => printed(lab, L, () => lap.press('Print', '#progressModal'), 'L-progress-printed'), false);
-  await pho.step('my progress on the phone', async () => { await look(pho, 11); await lap.press('Done', '#progressModal'); await pho.hit('#progressBtn'); await lab.wait(2000); const s = (await seen(F, '#progressModal')).slice(0, 700); await lab.shot(F, 'F-progress'); await pho.press('Done', '#progressModal'); return s; });
+  await lap.step('printed', () => printed(lab, L, () => lap.hit('#progPrint'), 'L-progress-printed'), false);
+  await pho.step('my progress on the phone', async () => { await look(pho, 11); await L.evaluate(() => 0); await pho.hit('#progressBtn'); await lab.wait(2000); const s = (await seen(F, '#progressModal')).slice(0, 700); await lab.shot(F, 'F-progress'); await pho.press('Done', '#progressModal'); return s; });
   await pho.step('the league on the phone', async () => { const s = await league(lab, pho); await lab.shot(F, 'F-league'); await shut(pho); return s; });
-  await lap.step('signs out on the laptop', async () => { await lap.header('#signOutBtn'); const t = await wait(lab, L, () => !currentUser); await lab.wait(700); return t; });
+  await lap.step('signs out on the laptop', async () => { await lap.press('Done', '#progressModal'); await lap.header('#signOutBtn'); const t = await wait(lab, L, () => !currentUser); await lab.wait(700); return t; });
   lab.note('BOOK', await db(lab, kid.uid)); lab.note('PAPERS', await papers(lab, kid.uid)); end(lab, L, 'laptop'); end(lab, F, 'phone'); lab.ok('no step got stuck', !lap.d.bad && !pho.d.bad, [lap.d.bad, pho.d.bad]);
 }
 const page_ = p => p;

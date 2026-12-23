@@ -46,7 +46,7 @@ export async function aisyahTwoWeeks(lab) {
   await step('carries on', async () => { const r = await me.open(P.magnet); return { ...r, texts: await page.evaluate(() => annotations.filter(a => a.type === 'text').map(a => a.text)), ink: await me.ink() }; });
   await step('page 2 and marks', async () => { await me.tool('.toolBtn[data-tool="pen"]'); await me.write(P.magnet, 4); await saved(lab, page); return me.mark(); });
   await step('the report for Mum', async () => { await me.press('My report', '#pane-marking'); await lab.wait(800); return (await seen(page, '#reportModal')).slice(0, 900); });
-  await step('Mum prints it', () => printed(lab, page, () => me.press('Print', '#reportModal'), 'A-report-printed'), false);
+  await step('Mum prints it', () => printed(lab, page, () => me.hit('#repPrint'), 'A-report-printed'), false);
   await step('done, home', async () => { await me.press('Done', '#reportModal'); await me.home(); return me.shelf(); });
   lab.note('BOOK', await db(lab, kid.uid)); lab.note('PAPERS', await papers(lab, kid.uid)); end(lab, page, 'Aisyah week 1');
   /* WEEK 2, MONDAY: a whiteboard to draw a plant */
@@ -61,6 +61,7 @@ export async function aisyahTwoWeeks(lab) {
   /* TUESDAY: a topic from the tracker, quick practice */
   await day(lab, me, 8, 'Tuesday, week 2', false);
   await step('practises one topic', async () => { await me.book(); await me.hit(page.locator('#lotHost .lot-btnPrimary').first()); await lab.wait(800); return me.practise(() => false); });
+  await step('shuts the topic', async () => { const w = await seen(page, '#lotFocus'); const x = page.locator('#lotFocus button[aria-label*="lose"]').first(); if (await x.isVisible()) await me.hit(x); await lab.wait(500); return w.slice(0, 300); });
   await step('new questions', async () => { const b = page.locator('#lotHost .lot-btnGhost').first(); if (!await b.count()) return 'none'; await me.hit(b); await lab.wait(6000); return (await seen(page, '.lpBack.open')).slice(0, 700); });
   await step('closes it', async () => { await me.hit(page.locator('.lpBack.open button:visible', { hasText: /✕|Close|Done/ }).first()); await lab.wait(500); await me.home(); return page.evaluate(() => view); }, false);
   /* WEDNESDAY: the first paper once more */
@@ -73,8 +74,8 @@ export async function aisyahTwoWeeks(lab) {
   /* THURSDAY: Mum looks */
   await day(lab, me, 10, 'Thursday, week 2', true);
   await step('my progress', async () => { await me.hit('#progressBtn'); await lab.wait(1500); return (await seen(page, '#progressModal')).slice(0, 900); });
-  await step('printed for the parent', () => printed(lab, page, () => me.press('Print', '#progressModal'), 'A-progress-printed'), false);
-  await step('and the mistakes as a sheet', async () => { await me.press('Done', '#progressModal'); await me.book(); lab.note(await seen(page, '#mistTools')); const b = btn(page, /Print|worksheet|PDF/i, '#mistTools'); return printed(lab, page, async () => { await me.hit(b); await lab.wait(900); const y = page.locator('.modalBack.open button:visible', { hasText: /Print/ }).first(); if (await y.count()) { await lab.shot(page, 'A-mist-print-ask'); await me.hit(y); } }, 'A-mistakes-printed'); });
+  await step('printed for the parent', () => printed(lab, page, () => me.hit('#progPrint'), 'A-progress-printed'), false);
+  await step('and the mistakes as a sheet', async () => { await me.press('Done', '#progressModal'); await me.book(); lab.note(await seen(page, '#mistTools')); const b = btn(page, /Worksheet from/, '#mistTools'); return printed(lab, page, async () => { await me.hit(b); await lab.wait(900); const y = page.locator('.modalBack.open button:visible', { hasText: /Print/ }).first(); if (await y.count()) { await lab.shot(page, 'A-mist-print-ask'); await me.hit(y); } }, 'A-mistakes-printed'); });
   await step('collection', async () => { await me.home(); await me.press('My collection', '#adventureHome'); await lab.wait(1000); const s = (await seen(page, '.adv-dialog,[class*=adv-][role=dialog]')).slice(0, 600); await lab.shot(page, 'A-collection'); await shut(me); return s; });
   await step('signs out', async () => { await me.header('#signOutBtn'); const t = await wait(lab, page, () => !currentUser); await lab.wait(800); return t; });
   lab.note('BOOK', await db(lab, kid.uid)); lab.note('PAPERS', await papers(lab, kid.uid)); end(lab, page, 'Aisyah'); lab.ok('no step got stuck', !me.d.bad, me.d.bad + ' steps');

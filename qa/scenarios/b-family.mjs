@@ -69,7 +69,7 @@ export async function nadiaAndIrfan(lab) {
   await step('Irfan’s progress', async () => { await be(I); await me.hit('#progressBtn'); await lab.wait(1500); return (await seen(page, '#progressModal')).slice(0, 700); });
   await step('science too', async () => { const b = btn(page, 'Science', '#progressModal'); if (!await b.count()) return 'no button'; await me.hit(b); await lab.wait(600); return (await seen(page, '#progressModal')).slice(0, 600); });
   await step('Nadia’s progress', async () => { await me.press('Done', '#progressModal'); await be(N); await me.hit('#progressBtn'); await lab.wait(1500); return (await seen(page, '#progressModal')).slice(0, 700); });
-  await step('printed', () => printed(lab, page, () => me.press('Print', '#progressModal'), 'B-progress-printed'), false);
+  await step('printed', () => printed(lab, page, () => me.hit('#progPrint'), 'B-progress-printed'), false);
   await step('Nadia’s collection', async () => { await me.press('Done', '#progressModal'); await me.press('My collection', '#adventureHome'); await lab.wait(1000); const s = (await seen(page, '.adv-dialog,[class*=adv-][role=dialog]')).slice(0, 500); await lab.shot(page, 'B-collection'); await shut(me); return s; });
   lab.note('BOOK', await db(lab, kid.uid)); lab.note('PAPERS', await papers(lab, kid.uid)); end(lab, page, 'family'); lab.ok('no step got stuck', !me.d.bad, me.d.bad + ' steps');
 }
