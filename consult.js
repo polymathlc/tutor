@@ -2618,6 +2618,10 @@
       R.root = null;
       return;
     }
+    // It does not come up under a pen: what the child wrote next landed on the card (`handBusy`).
+    clearTimeout(R.wait);
+    var busy = !R.root && onWorksheet() && typeof global.handBusy === 'function' ? global.handBusy() : 0;
+    if (busy) { R.wait = setTimeout(renderReplies, busy); return; }
     if (!R.root || !R.root.isConnected) {
       R.root = el('div', 'consultReplies');
       R.root.setAttribute('role', 'region');
