@@ -47,7 +47,7 @@ export function brains(lab, subject) {
     return old(b, e);
   };
   // As the service does it: what the page hands over is spoken, and comes back as words and sound.
-  let n = 0; const speaker = setInterval(async () => { const list = lab.voice.heard?.('session.commentary.append') || []; while (n < list.length) { const x = list[n++]; if (!x.content) continue; try { await lab.voice.talk(true); for (const s of x.content.match(/.{1,40}(?:\s|$)/g) || []) { await lab.voice.send({ type: 'session.output_transcript.delta', delta: s, start_ms: Date.now() - lab.voice.calls.at(-1).at, end_ms: Date.now() - lab.voice.calls.at(-1).at + 300 }, x.id); await lab.wait(350); } await lab.voice.talk(false); } catch { /* the call is over */ } } }, 100);
+  let n = 0, busy = false; const speaker = setInterval(async () => { if (busy) return; busy = true; try { const list = lab.voice.heard?.('session.commentary.append') || []; while (n < list.length) { const x = list[n++]; if (!x.content) continue; await lab.voice.talk(true); for (const s of x.content.match(/.{1,40}(?:\s|$)/g) || []) { const t0 = Date.now() - lab.voice.calls.at(-1).at; await lab.voice.send({ type: 'session.output_transcript.delta', delta: s, start_ms: t0, end_ms: t0 + 300 }, x.id); await lab.wait(350); } await lab.voice.talk(false); } } catch { /* the call is over */ } busy = false; }, 100);
   lab.hush = () => clearInterval(speaker);
 }
 export function markRow(subject, q, [verdict, got]) {
