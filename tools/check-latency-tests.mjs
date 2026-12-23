@@ -200,7 +200,10 @@ if (tutor) {
     const h = harness();
     const key = { pages: [3], rows: [], path: '', reading: false };
     Object.assign(h.c, { wsKey: key, wsEpoch: 1, currentUser: { uid: 'fixture' }, currentDocId: 'fixture-doc', pdfDoc: {}, aiAvailable: () => true, keyScanRequired: () => false, keyScanJob: null,
-      renderKeyChip() {}, toast() {}, setDirty() {}, keyReadOwnPages: read, keyReadPdfAt: async () => [] });
+      renderKeyChip() {}, toast() {}, setDirty() {}, keyReadOwnPages: read, keyReadPdfAt: async () => [],
+      marking: { items: [], runAt: null, running: false } });
+    // What a marked paper remembers of the key it was marked with (`keyFollow` writes it down).
+    vm.runInContext(cut('function markNumClean(', '/* "Q7" for a question') + cut('function keyWords(', '// One line at the head of the marks.') + cut('function keyHasAnything(', 'function pageIsKey('), h.c);
     vm.runInContext(cut('var keyReadJob = null;', '/* ---- A key that came as its own PDF'), h.c);
     return { ...h, key };
   }
@@ -297,6 +300,20 @@ if (tutor) {
     copy(); assert.equal(h.c.keyFollow(back, null, true), 0); assert.deepEqual(pages(), [4]); assert.deepEqual([...h.key.manualShown], [2]); assert.equal(h.key.scanFound.length, 0);
     h.c.keyFollow({ ...back, keyPages: [2, 4], keyShown: [] }, null, true); assert.deepEqual(pages(), [2, 4], 'ticked again'); assert.equal(h.key.manualShown.length, 0);
     Object.assign(h.key, { pages: [2] }); h.c.keyFollow({ ...back, keyPages: [] }, null, true); assert.equal(h.key.rows.length, 0, 'there is no key any more, and no answers of one');
+  });
+  test('a marked copy knows that the key has changed since, until it is marked again', async () => {
+    const h = keyHarness(async () => []); h.c.setDirty = () => {}; h.c.assignmentFor = () => null; vm.runInContext(cut('function keyPagesFromAssignment(', 'function guidanceRule('), h.c);
+    const rows = (...a) => a.map((x, i) => ({ number: String(i + 1), answer: x })), set = keyRows => h.c.keyFollow({ keyPages: [], keyPath: '', keyRows }), moved = () => h.c.keyMovedSince();
+    const fresh = () => { Object.assign(h.key, { pages: [], path: '', rows: rows('48 g', '3/4'), was: null }); h.c.marking = { items: [], runAt: 100, running: false }; };
+    fresh(); set(rows('48 g', '3/4')); assert.equal(h.key.was, null, 'nothing changed, nothing is written down'); assert.equal(moved(), false);
+    set(rows('48G', '3/4', '7')); assert.equal(moved(), false, 'read again, with a row more, it is the same key');
+    set(rows('50 g', '3/4')); assert.equal(moved(), true); set(rows('48 g', '3/4')); assert.equal(moved(), false, 'put back as it was');
+    fresh(); h.c.keyFollow({ keyPages: [], keyPath: 'new.pdf', keyRows: [] }); assert.equal(moved(), false, 'the new file is still being read');
+    h.c.keyFollow({ keyPages: [], keyPath: 'new.pdf', keyRows: rows('50 g', '3/4') }); assert.equal(moved(), true, 'the answers of before the file went are the ones compared');
+    h.c.marking.running = true; assert.equal(moved(), false); h.c.marking = { items: [], runAt: 200, running: false }; assert.equal(moved(), false, 'all marked again');
+    fresh(); set(rows('50 g', '3/4')); h.c.marking = { items: [], runAt: 300, running: false }; h.c.keyWasCarry(100); assert.equal(moved(), true, 'only what was left was marked: the kept marks are the old key’s');
+    fresh(); h.c.marking.runAt = null; set(rows('50 g')); assert.equal(h.key.was, null, 'nothing is marked yet');
+    fresh(); h.key.rows = []; set(rows('50 g')); assert.equal(moved(), true, 'marked with no key at all, and now there is one');
   });
   test('a copy still waiting on its own check takes over the one the teacher has finished', async () => {
     const h = keyHarness(async () => []); let saves = 0, stopped = 0; h.c.setDirty = () => { saves++; };

@@ -10657,7 +10657,48 @@ function keyReset() {
   keyScanJob = null;
   wsKey = { pages: [], rows: [], path: '', name: '', scanned: false, reading: false, shared: false,
     scanVersion: 0, scanCursor: 0, scanFound: [], scanPending: true, scanHoldFrom: 1, manualShown: [],
-    scanOpen: false, scanOffline: false, scanUnsure: [], scanUnchecked: null, textFlagged: null, textMaybe: [], wholeKey: false };
+    scanOpen: false, scanOffline: false, scanUnsure: [], scanUnchecked: null, textFlagged: null, textMaybe: [], wholeKey: false, was: null };
+}
+/* 🔑 THE MARKS ARE OF THE KEY AS IT WAS. He puts a wrong key right, the copies follow it
+   (`keyFollow`), and nobody said that a paper already marked still had the old key's marks.
+   `was` is what the key said when the marking `runAt` was made, written down when the
+   class's record changes it, and saved with the key. A newer marking makes it nothing by itself. */
+function keyWords(rows) {
+  var by = {};
+  (rows || []).forEach(function (r) {
+    var n = r && markNumKey(r.number), a = String((r && r.answer) || '').toLowerCase().replace(/\s+/g, '');
+    if (n) by[n] = by[n] === undefined ? a : by[n] + '|' + a;
+  });
+  return by;
+}
+function keyWasKeep(rows) {
+  if (!marking.runAt || (wsKey.was && wsKey.was.runAt === marking.runAt)) return;
+  wsKey.was = { runAt: marking.runAt, said: keyWords(rows) };
+}
+// ✅ Mark remaining, and pages read again: the marks that were kept are still the old key's.
+function keyWasCarry(from) {
+  if (wsKey.was && from && wsKey.was.runAt === from) wsKey.was = Object.assign({}, wsKey.was, { runAt: marking.runAt });
+}
+/* Only a question both keys answer can say that the key is another one: a key read again
+   with a row more or less is the same key. None in common, or none left at all, is a change. */
+function keyMovedSince() {
+  var was = wsKey.was;
+  if (!was || !marking.runAt || marking.running || was.runAt !== marking.runAt) return false;
+  var had = Object.keys(was.said || {});
+  if (!wsKey.rows.length) return !!had.length && !keyHasAnything();
+  var now = keyWords(wsKey.rows), both = had.filter(function (n) { return now[n] !== undefined; });
+  return !both.length || both.some(function (n) { return now[n] !== was.said[n]; });
+}
+// One line at the head of the marks. Put in and taken out by itself, so the cards under it are not built again.
+function keyMovedShow() {
+  var sum = $('markSummary'), old = $('keyMovedNote'), on = keyMovedSince();
+  if (old && !on) old.remove();
+  if (!sum || old || !on) return;
+  var n = document.createElement('div');
+  n.id = 'keyMovedNote';
+  n.className = 'buddyNudge';
+  n.textContent = '🔑 The answer key has changed since this was marked. Press ✅ Mark it again, then “Remark all questions”, to be marked with the new one.';
+  sum.insertBefore(n, sum.firstChild);
 }
 function keyHasAnything() { return !!(wsKey.rows.length || wsKey.pages.length || wsKey.path); }
 function pageIsKey(n) { return wsKey.pages.indexOf(n) !== -1; }
@@ -11950,7 +11991,7 @@ function renderKeyModal() {
         'aim its hints — the help level still decides how much of one you are told.'
       : (wsKey.reading ? ''
         : 'No answers have been read yet. Tick the key pages in the list below, or attach the key as its own PDF.'));
-    if (assignments.some(function (a) { return a.id === currentDocId; })) bits.push('📌 This paper is set, and your students’ copies follow what you change here.');
+    if (assignments.some(function (a) { return a.id === currentDocId; })) bits.push('📌 This paper is set, and your students’ copies follow what you change here. Papers already marked keep their marks until the student presses <b>Mark it again → Remark all</b>.');
     if (wsKey.path) bits.push('📎 Answer key PDF: <b>' + escHtml(wsKey.name || 'attached') + '</b>');
     st.innerHTML = bits.filter(Boolean).join('<br>');
   }
@@ -18022,6 +18063,7 @@ async function runMarking(opts) {
     var aheadPages = targets.filter(function (p) { return result.state[p.num] === 'ahead'; }).length;
     if (aheadPages) console.info('⏩ ' + aheadPages + ' page(s) were marked ahead and reused');
     marking.runAt = Date.now();
+    if (only || keepMarks) keyWasCarry(prior.runAt);
     finished = true;
     /* A RE-READ OF SOME PAGES IS A REPAIR, NOT A SECOND SITTING: the paper
        was counted, and the adventure paid out, when it was marked. What is
@@ -18067,6 +18109,8 @@ async function runMarking(opts) {
     _markFiling = epoch;
     var sheet = markSheetNow();
     mistOwe(sheet);          // written down before anything is waited for, so a closed tab costs nothing
+    // The teacher's table goes up now as well, not after its own pause: an app closed on the finished marks is not heard from again.
+    usageFlush();
     // …and the marks go up now, not after auto-save's pause: a tab closed in those seconds left a paper half marked,
     // and marked again it was in the teacher's totals twice.
     if (typeof performSave === 'function') performSave(true).catch(saveCrashed);
@@ -29061,6 +29105,7 @@ function renderMarking() {
   if (strip) sum.appendChild(strip);
 
   markCardsInto(list);
+  keyMovedShow();
   renderMarkFoot();
   syncMarkPins();
 }
@@ -36450,7 +36495,8 @@ function bodyNow() {
            scanCursor: wsKey.scanCursor || 0, scanFound: wsKey.scanFound || [], scanPending: !!wsKey.scanPending,
            scanHoldFrom: wsKey.scanHoldFrom || 1, manualShown: wsKey.manualShown || [],
            scanOpen: !!wsKey.scanOpen, scanUnsure: wsKey.scanUnsure || [],
-           scanUnchecked: wsKey.scanUnchecked == null ? null : wsKey.scanUnchecked, wholeKey: !!wsKey.wholeKey }
+           scanUnchecked: wsKey.scanUnchecked == null ? null : wsKey.scanUnchecked, wholeKey: !!wsKey.wholeKey,
+           was: wsKey.was || undefined }      // left out when there is none, so that a key saved before v1.114 is still the same key
   };
 }
 /* 🛟 The marking a save writes: never one half done (see `marking.safe` in
@@ -37978,6 +38024,7 @@ function applyKeyBody(k, w) {
   wsKey.scanUnsure = Array.isArray(k.scanUnsure) ? k.scanUnsure.filter(function (n) { return Number.isInteger(n) && n >= 1; }) : [];
   wsKey.scanUnchecked = Number.isInteger(k.scanUnchecked) ? k.scanUnchecked : null;
   wsKey.wholeKey = !!k.wholeKey;
+  wsKey.was = k.was && k.was.runAt && k.was.said ? k.was : null;
 }
 
 /* The pages a saved marking says nobody read. One saved in the MIDDLE of a run
@@ -40627,7 +40674,7 @@ var keyLiveEpoch = -1;        // the open paper (`wsEpoch`) whose class record h
    the shelf read earlier only ever hides, for he may have ticked the page again. */
 function keyFollow(a, w, live) {
   if (!a) return 0;
-  var added = 0, changed = false;
+  var added = 0, changed = false, rowsWere = wsKey.rows;
   if (live && Array.isArray(a.keyPages) && Array.isArray(a.keyShown)) {
     var back = wsKey.pages.filter(function (n) { return a.keyShown.indexOf(n) >= 0 && a.keyPages.indexOf(n) < 0; });
     if (back.length) {
@@ -40672,7 +40719,7 @@ function keyFollow(a, w, live) {
   if (Array.isArray(a.keyRows) && a.keyRows.length && said(a.keyRows) !== said(wsKey.rows)) { wsKey.rows = a.keyRows.slice(); changed = true; }
   // The copy is written back so the next open does not have to work it out
   // again — and so the page count and the marking read it too.
-  if (added || changed) setDirty(true);
+  if (added || changed) { keyWasKeep(rowsWere); setDirty(true); }
   return added;
 }
 /* The level of the open paper has just moved. What is already on the screen was drawn
@@ -40729,6 +40776,7 @@ function assignmentLive(id, data, live) {
     renderMarking();
     toast('📄 ' + setterName() + ' has put page' + (back.length === 1 ? ' ' : 's ') + markPageList(back) + ' back on your worksheet.', 5000);
   }
+  keyMovedShow();
   var rule = guidanceRule(worksheets.find(function (x) { return x.id === currentDocId; }) ||
     { assignmentId: id, guidance: wsMeta.guidance, guidanceLocked: wsMeta.guidanceLocked });
   var level = rule.locked ? rule.level : wsMeta.guidance;
@@ -46525,7 +46573,7 @@ function lessonExportPanel(ctx, job, state) {
     y += 10;
     lessonExportWrap(ctx, job.subtitle, w, 2).forEach(function (line) { y += 32; ctx.fillText(line, x, y); });
   }
-  var chip = 'Page ' + state.view.page + ' of ' + job.infos.length;
+  var chip = 'Page ' + state.view.page + (job.whole ? ' of ' + job.infos.length : '');
   ctx.font = 'bold 20px ' + LESSON_EXPORT_FONT;
   var tw = ctx.measureText(chip).width;
   y += 26;
@@ -46724,6 +46772,7 @@ async function lessonExportPrepare(job) {
   // The pages the teacher could see: an answer-key page is hidden on every
   // screen of this app, and it is not put in the video either.
   job.infos = studentPages().map(function (p) { return { num: p.num, baseW: p.baseW, baseH: p.baseH }; });
+  job.whole = job.infos.length === pages.length;      // with pages hidden the numbers have gaps: "Page 5 of 4"
   job.stack = lessonExportStack(job.infos);
   // The note cards and pictures, painted once, exactly as the replay shows them.
   var backgrounds = lessonValidateBackgrounds(manifest.backgrounds, pages);
