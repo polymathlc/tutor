@@ -247,7 +247,8 @@
           if (e.status === 400 || e.status === 422 || (e.status === 409 && e.code !== 'already_checking')) done(entry);
           // The server's own trouble with one answer must not hold up those behind it.
           else if (e.status) { pending = pending.filter(function (p) { return p !== entry; }); pending.push(entry); }
-          state = Object.assign({}, state || {}, { loading: false, error: e.message }); paint(); break;
+          // "Already being checked" is no trouble: the app was closed on it, and it is counted in a moment.
+          state = Object.assign({}, state || {}, { loading: false, error: e.code === 'already_checking' ? '' : e.message }); paint(); break;
         }
       }
     } finally {

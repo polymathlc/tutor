@@ -450,3 +450,20 @@ test('✍️ two parts of a key are both looked at, and a power, a root or π is
     assert.equal(LP.answerMatches(key, given), true, given + ' for ' + key);
   }
 });
+
+test('an algebra mistake is practised with algebra, and is not asked for twice', async () => {
+  const m = LP.fromMistake(book({ question: 'Expand 4(2x − 3).', answer: '8x − 12', topic: 'Expansion' }));
+  assert.ok(LP.algebraFits(m, { sub: 'math', level: 'P6' }));
+  assert.ok(LP.algebraFits(LP.fromMistake(book()), { sub: 'math', level: 'S1' }));
+  assert.ok(LP.algebraFits(LP.fromMistake(book()), { sub: 'math', level: 'P6', topic: 'Algebra' }));
+  assert.ok(!LP.algebraFits(LP.fromMistake(book()), { sub: 'math', level: 'P6', topic: 'Fractions' }));
+  assert.ok(!LP.algebraFits(m, { sub: 'science' }));
+  const prompt = LP.practicePrompt(m, { sub: 'math', level: 'S1' });
+  assert.doesNotMatch(prompt, /NEVER use algebra|model drawing|units and parts/i);
+  const asks = [];
+  const p = await LP.makePractice(m, { sub: 'math', level: 'S1' }, async (q, o) => { asks.push(o.system);
+    return JSON.stringify({ question: 'Expand 5(3x − 2).', answer: '15x − 10', working: ['5 × 3x = 15x', '5(3x − 2) = 15x − 10'] }); }, JSON.parse);
+  assert.equal(asks.length, 1);
+  assert.match(asks[0], /secondary-school/);
+  assert.equal(p.algebra, false);
+});

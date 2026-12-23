@@ -415,9 +415,21 @@
   var SYSTEM = 'You write practice questions for Singapore primary-school pupils, following the MOE syllabus. ' +
     'You reply with ONE JSON object and nothing else — no markdown fences, no notes.';
 
+  /* 🔤 MAY THIS QUESTION USE ALGEBRA? The skill missed IS algebra (P6 Algebra), or
+     the pupil is in secondary school. Told "never algebra", the model could not
+     write "Expand 5(3x − 2)" at all, and a right working was asked for twice. */
+  function isSecondary(level) { return /^\s*s(?:ec(?:ondary)?)?\s*[1-5]\b/i.test(String(level || '')); }
+  function algebraFits(m, ctx) {
+    ctx = ctx || {};
+    if (!isMath(ctx.sub || (m && m.sub))) return false;
+    if (isSecondary(ctx.level)) return true;
+    if (/\balgebra/i.test([ctx.topic, ctx.objective, m && m.topic].join(' '))) return true;
+    return looksAlgebraic(((m && m.q) || '') + '\n' + ((m && m.ans) || ''));
+  }
+
   function practicePrompt(m, ctx, strict) {
     ctx = ctx || {};
-    var math = isMath(ctx.sub || m.sub);
+    var math = isMath(ctx.sub || m.sub), letters = algebraFits(m, ctx);
     var lines = [];
     lines.push('A pupil got this ' + (subjectWord(ctx.sub || m.sub) || '') + ' question wrong. Write ONE NEW practice question ' +
       'that tests exactly the same skill, so they can practise it again.');
@@ -456,10 +468,12 @@
     lines.push('- If the original is multiple-choice, give exactly 4 options and say which one is correct. Otherwise give an empty options list.');
     if (math) {
       lines.push('- Choose numbers that work out cleanly at this level, and work the answer out twice before you reply.');
-      lines.push('- WORKING: primary-school methods ONLY — model drawing with units and parts, the unitary method, before-and-after, working backwards, ' +
+      if (letters) lines.push('- WORKING: the method taught at this level for this skill. Letters may stand for numbers, as they do in the original question.');
+      else lines.push('- WORKING: primary-school methods ONLY — model drawing with units and parts, the unitary method, before-and-after, working backwards, ' +
         'listing or a table, guess and check, ratio as units, "fraction of the remainder". ' +
         'NEVER use algebra: no letters standing for unknowns (no x, y, n, a), no "let … be", no equation with an unknown to solve, no simultaneous equations.');
-      lines.push('- Write each working step as ONE short line of words and arithmetic, the way a Singapore teacher writes it on the board, e.g. ' +
+      if (letters) lines.push('- Write each working step as ONE short line, the way a Singapore teacher writes it on the board. Use × and ÷, never * or /.');
+      else lines.push('- Write each working step as ONE short line of words and arithmetic, the way a Singapore teacher writes it on the board, e.g. ' +
         '"5 units = 40", "1 unit = 40 ÷ 5 = 8", "Ali had 3 units = 3 × 8 = 24 stickers". Use × and ÷, never * or /.');
       if (strict) {
         lines.push('- YOUR LAST REPLY USED ALGEBRA. Do it again with units and parts or the unitary method — not one letter may stand for a number.');
@@ -471,7 +485,7 @@
     lines.push('Return ONLY this JSON:');
     lines.push('{"question":"<the full new question' + (nf > 0 ? ', with [[FIG 1]] where the figure goes' : '') + '>","options":["<option 1>","<option 2>","<option 3>","<option 4>"] or [],' +
       '"correctOption":<0-based index of the correct option, or -1>,"answer":"<the final answer, with units>",' +
-      '"working":["<step 1>","<step 2>","…"],"method":"<' + (math ? 'the method, e.g. Model drawing, Unitary method, Working backwards' : 'the idea it tests') + '>"}');
+      '"working":["<step 1>","<step 2>","…"],"method":"<' + (math ? (letters ? 'the method, e.g. Expansion, Substitution' : 'the method, e.g. Model drawing, Unitary method, Working backwards') : 'the idea it tests') + '>"}');
     return lines.join('\n');
   }
 
@@ -670,7 +684,7 @@
     while (tries < 2) {
       tries++;
       var askOpts = {
-        system: SYSTEM, json: true, maxOutputTokens: 1800, thinkingLevel: 'low',
+        system: isSecondary(ctx.level) ? SYSTEM.replace('primary-school', 'secondary-school') : SYSTEM, json: true, maxOutputTokens: 1800, thinkingLevel: 'low',
         timeoutMs: 70000, routeTimeoutMs: 35000, keepOnTimeout: true, lane: 'bg'
       };
       /* 🖼 The figures ride along as pictures when the host could read
@@ -680,6 +694,7 @@
       var obj = null;
       try { obj = typeof parse === 'function' ? parse(raw) : JSON.parse(String(raw || '')); } catch (e) { obj = null; }
       var p = cleanPractice(obj, ctx.figs);
+      if (p && p.algebra && algebraFits(m, ctx)) p.algebra = false;      // nothing to warn of
       if (p && !(isMath(ctx.sub || m.sub) && p.algebra)) return p;
       if (p) { last = p; strict = true; }
     }
@@ -2146,6 +2161,7 @@
     matches: matches,
     sortGroups: sortGroups,
     practicePrompt: practicePrompt,
+    algebraFits: algebraFits,
     looksAlgebraic: looksAlgebraic,
     cleanPractice: cleanPractice,
     makePractice: makePractice,

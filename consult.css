@@ -673,6 +673,9 @@ audio.consultReplyMedia { background: transparent; }
   body.consultPicking .pageWrap { outline: none !important; }
 }
 
+/* 🎬 Room at the end of the page for the answer card (`repliesRoom`). */
+#homeView::after, #mistakeView::after { content: ""; display: block; height: var(--replies-room, 0px); }
+
 /* 📚 The archive's header button (v1.66.0): a count lights it up. */
 #consultLogBtn.consultOn {
   border-color: var(--accent);

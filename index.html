@@ -13719,7 +13719,12 @@ function mthRender() {
   box.hidden = false;
   box.classList.add('on');
   floatBoxLayout();
-  if (mthPad.refocus && !mthPad.busy) { mthPad.refocus = false; boxFocus(mthPad.input); }
+  if (mthPad.refocus && !mthPad.busy) {
+    mthPad.refocus = false;
+    // …unless the pupil is typing somewhere else by now: half an answer begun on the page went into this box.
+    var at = doc.activeElement;
+    if (!editingId && (!at || at === doc.body || box.contains(at))) boxFocus(mthPad.input);
+  }
 }
 
 /* ---- ✏️ The working line ---- */
@@ -18297,7 +18302,7 @@ async function runMarking(opts) {
       /* 📐 …and its marks by learning objective (v1.78.0), for Ans Key's
          objective table. Fired and forgotten: it never rejects. */
       if (!stale()) loSheetSync();
-    } finally { if (_markFiling === epoch) _markFiling = false; }
+    } finally { if (_markFiling === epoch) _markFiling = false; mistFollowRun(); }
   } catch (e) {
     if (!stale()) {
       tell('Marking stopped. ' + aiFailText(e) + (!finished && prior.items.length ? ' The marks you had are kept.' : ''), 6000);
@@ -27910,6 +27915,8 @@ function showView(v) {
   if (v !== 'ws') lessonLeaveWs();
   if (v !== 'ws') placeKeep();       // 📍 where it was read is remembered
   if (v !== 'ws' && typeof voice !== 'undefined' && voice.on) cancelVoice();   // 🎤 never left listening behind another screen
+  // (Said in place of "your tutor can hear you", which closing the panel had put up a moment before.)
+  if (v !== 'ws' && (liveTutor.phase === 'live' || liveTutor.phase === 'connecting')) toast('Your live lesson has ended and the microphone is off.', 5000);
   if (v !== 'ws') { stopLiveTutor(); liveTutor.transcript = []; kwQuizClose(); mthClose(); tutorMarksClear(); }
   if (v !== 'ws') fastTutorReset();
   if (v !== 'ws' && typeof closeModelStudio === 'function') closeModelStudio();   // ✏️ the model suite is the worksheet's
@@ -30108,7 +30115,7 @@ async function lpOpen(groups, opts) {
     doc: document,
     title: opts.title,
     subtitle: opts.subtitle || ('Each mistake is written again as a fresh question on the same skill, with the answer and the ' +
-      (diagLadder(subject) ? 'working (model drawing and units, never algebra)' : 'key points') +
+      (diagLadder(subject) ? 'working, the way it is taught at this level' : 'key points') +
       '. Try it first, then open the answer.'),
     name: st && st.name ? st.name : '',
     sub: subject,
@@ -30193,7 +30200,7 @@ function lpCellOpen(pick) {
     title: '✏️ ' + pick.title + ' — ' + pick.sheet,
     subtitle: 'The questions this paper asked on ' + (pick.groups.length > 1 ? 'these objectives' : 'this objective') +
       (pick.qs.length ? ' (' + pick.qs.map(function (q) { return 'Q' + q.n; }).join(', ') + ')' : '') +
-      ', each one you missed with its figure, and a fresh practice question on the same skill with the answer and working (model drawing and units, never algebra).',
+      ', each one you missed with its figure, and a fresh practice question on the same skill with the answer and working (the way it is taught at this level).',
     emptyText: 'Nothing was missed here — every question this paper asked on it was right. 🎉'
   });
 }
@@ -37381,7 +37388,11 @@ function metaTake(d, was) {
     if (row) row[k] = d[k];
     taken.push(k);
   });
-  if (d.child) wsMeta.child = paperChildNow(d);        // 👤 given to a brother or sister over there
+  if (d.child) {                                       // 👤 given to a brother or sister over there
+    var whose = paperChild();
+    wsMeta.child = paperChildNow(d);
+    if (whose && whose !== paperChild()) mistFollowSoon(wsMeta.child);
+  }
   if (taken.indexOf('guidance') >= 0) {
     helpLevelMoved();
     toast('💡 The help level is now “' + guidanceLabel(wsMeta.guidance) + '”.', 5000);
@@ -42075,6 +42086,34 @@ function paperLooksLike(level, now, kids) {
   var who = kids.filter(function (k) { return k.level === level; });
   return who.length === 1 ? who[0].name : '';
 }
+/* The questions of a paper go where the paper went: those still owed to the book, then those in it. */
+async function mistFollow(uid, id, word) {
+  mistOwedList(uid).forEach(function (s) { if (s.docId === id) { s.child = word.child; if (word.level) s.level = word.level; mistOwe(s); } });
+  // The whole book on the server is asked: a long one is not all here.
+  var snap = await mistakesCollRef().where('docId', '==', id).get({ source: 'server' }), list = [];
+  snap.forEach(function (d) { if (d.data().child !== word.child || (word.level && d.data().level !== word.level)) list.push(Object.assign({ id: d.id }, word)); });
+  if (!currentUser || currentUser.uid !== uid) return;
+  if (list.length) await mistakesWriteOwner(list);
+  mistakeMirrorSync();
+}
+/* 👤 GIVEN AWAY ON ANOTHER DEVICE WHILE THIS ONE WAS MARKING IT (v1.114.1). What this
+   run filed is under the name the paper had when it began, and the other device moved
+   only what was in the book by then. So this device moves its own, once its run is over. */
+var _mistFollow = null;
+function mistFollowSoon(name) {
+  if (!currentUser || !currentDocId || !name) return;
+  var word = { child: name };
+  if (!wsMeta.assignmentId && wsMeta.level) word.level = wsMeta.level;
+  _mistFollow = { uid: currentUser.uid, id: currentDocId, word: word };
+  if (!whoseBusy(currentDocId)) mistFollowRun();
+}
+function mistFollowRun() {
+  var f = _mistFollow;
+  _mistFollow = null;
+  if (!f || !currentUser || currentUser.uid !== f.uid) return;
+  mistFollow(f.uid, f.id, f.word).then(function () { if (view === 'mistake') renderMistakes(); },
+    function (e) { console.warn('the questions could not follow the paper', e); });
+}
 async function paperGive(id, name) {
   var kid = whoseKids().filter(function (k) { return k.name === name; })[0], uid = currentUser && currentUser.uid;
   var w = worksheets.find(function (x) { return x && x.id === id; }) || (ownSheets || []).find(function (x) { return x && x.id === id; });
@@ -42105,16 +42144,11 @@ async function paperGive(id, name) {
     // (Not in `wsSync`: a save on its way would take the old level for one chosen here, and put it back.)
     if (word.level) wsMeta.level = word.level;
   }
-  mistOwedList(uid).forEach(function (s) { if (s.docId === id) { s.child = name; if (word.level) s.level = word.level; mistOwe(s); } });
   _mineOf.all = null;
   worksheets = worksheets.filter(canSeeWorksheet);
   renderWorksheets();
   try {
-    // The whole book on the server is asked: a long one is not all here.
-    var snap = await mistakesCollRef().where('docId', '==', id).get({ source: 'server' }), list = [];
-    snap.forEach(function (d) { if (d.data().child !== name || (word.level && d.data().level !== word.level)) list.push(Object.assign({ id: d.id }, word)); });
-    if (list.length) await mistakesWriteOwner(list);
-    mistakeMirrorSync();
+    await mistFollow(uid, id, word);
   } catch (e) {
     console.warn('the questions of that paper could not all be given over', e);
     toast('The paper is ' + name + '’s now, but its questions in the mistake book could not be moved. Please choose ' + name + ' for it once more.', 7000);
