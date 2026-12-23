@@ -179,7 +179,7 @@ export async function startLab() {
       },
       say: text => { const at = Date.now() - (lab.voice.calls.at(-1)?.at || Date.now()); return lab.voice.send({ type: 'session.output_transcript.delta', delta: text, start_ms: at, end_ms: at + 200 }); },
       // sound from the tutor, so the page's orb has something to hear
-      talk: on => voicePage.evaluate(([i, o]) => calls[i]?.gain && (calls[i].gain.gain.value = o ? 0.4 : 0), [last(), on]),
+      talk: (on, id = last()) => voicePage.evaluate(([i, o]) => calls[i]?.gain && (calls[i].gain.gain.value = o ? 0.4 : 0), [id, on]),
       drop: () => voicePage.evaluate(i => calls[i]?.pc.close(), last()),
       heard: (type, since = 0) => lab.voice.events.filter(e => e.type === type && e.at >= since)
     });
