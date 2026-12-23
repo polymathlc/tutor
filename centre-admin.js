@@ -141,15 +141,19 @@
     var subjectLabel = node('label', 'Subject access'); subjectLabel.htmlFor = 'centreStudentSubject';
     var subject = node('select'); subject.id = 'centreStudentSubject'; subject.required = true;
     var help = node('p', 'Primary 3 students have access to Science.', 'centreFieldHelp'); help.id = 'centreSubjectHelp'; subject.setAttribute('aria-describedby', help.id);
-    function fillSubjects(wanted) {
+    /* No subject is chosen for him: Science stood there first, and a new Maths pupil
+       got it when nobody looked. Only Primary 3 has it by itself. */
+    var picked = student.subject || '';
+    function fillSubjects() {
       subject.replaceChildren();
+      if (level.value !== 'P3') { var none = node('option', 'Choose subjects'); none.value = ''; subject.appendChild(none); }
       SUBJECTS.filter(function (s) { return level.value !== 'P3' || s.value === 'science'; }).forEach(function (s) { var opt = node('option', s.label); opt.value = s.value; subject.appendChild(opt); });
-      if (level.value !== 'P3' && SUBJECTS.some(function (s) { return s.value === wanted; })) subject.value = wanted;
-      else subject.value = 'science';
+      subject.value = level.value === 'P3' ? 'science' : SUBJECTS.some(function (s) { return s.value === picked; }) ? picked : '';
       help.hidden = level.value !== 'P3';
     }
-    fillSubjects(student.subject);
-    level.addEventListener('change', function () { fillSubjects(subject.value); });
+    fillSubjects();
+    subject.addEventListener('change', function () { picked = subject.value; });
+    level.addEventListener('change', fillSubjects);
     [nameLabel, name, levelLabel, level, subjectLabel, subject, help].forEach(function (el) { form.appendChild(el); });
     view.body.appendChild(form);
     return { form: form, first: name, nameLabel: nameLabel, level: level, read: function () { return cleanStudent({ name: name.value, level: level.value, subject: subject.value }); } };
@@ -205,11 +209,10 @@
       setBusy(view, true, 'Saving access…');
       try {
         await api('updateStudent', { targetUid: targetUid, studentIndex: index, student: st, expectedStudent: cleanStudent(expected) });
-        var refreshed = await refreshRoster();
-        if (onSaved) await onSaved();
-        var row = refreshed && Array.isArray(global._peopleRows) && global._peopleRows.find(function (entry) { return entry.id === targetUid; });
-        var title = document.getElementById('personTitle');
-        if (row && title) title.textContent = row.students && row.students.length ? row.students.join(', ') : (row.name || row.email || 'This account');
+        var refreshed = await refreshRoster(), row = refreshed && Array.isArray(global._peopleRows) && global._peopleRows.find(function (entry) { return entry.id === targetUid; });
+        // The whole window goes by the level: its title, the league, what may be practised. Drawn again as when it is opened.
+        if (row && typeof global.openPersonUsage === 'function' && document.querySelector('#personModal.open')) global.openPersonUsage(targetUid);
+        else if (onSaved) await onSaved();
         setBusy(view, false); closeModal();
         note(st.name + '’s access has been saved.' + (refreshed ? '' : ' Reopen Students to refresh the list.'));
       } catch (e) { setBusy(view, false, message(e)); }
@@ -356,6 +359,8 @@
     leaving = true;
     try {
       await settleWork();
+      // The counts, the mistakes and a call that still rings, as Sign out does: they are lost with the account.
+      if (typeof global.accountSettles === 'function') await global.accountSettles();
       closeAdminDialogs(); closeModal(true);
       if (expired) { try { global.sessionStorage.setItem(OVER_KEY, '1'); } catch (_) {} }
       await global.auth.signOut();

@@ -1325,6 +1325,9 @@
     padding: 12px 14px; margin-bottom: 10px; background: var(--bg-soft);
   }
   .mmRow.done { opacity: .6; }
+  .mmMore { margin-bottom: 6px; }
+  .mmBar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .mmBar select { flex: 1 1 150px; width: auto; min-width: 0; }
   .mmHead { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; margin-bottom: 7px; }
   .mmWho { font-weight: 700; font-size: 0.78rem; }
   .mmQ { font-size: 0.9rem; line-height: 1.55; }
@@ -19435,10 +19438,9 @@ var SYLLABUS = {
     ] },  ],
   /* MATHS — the Maths app's MOE_SYLLABUS, P1 to P6 (P1 and P2 since v1.78.0,
      for a P3 paper's fall-back years). An objective's id is the
-     entry's `code` plus its own number ('P5.FR' + '2.6'). A few objectives
-     read short ("properties of", "perimeter of") because the syllabus PDF
-     lists what follows as sub-bullets that app never carried; they are kept
-     as written so the ids and the wording stay that app's. */
+     entry's `code` plus its own number ('P5.FR' + '2.6'). Where the
+     syllabus lists what follows as sub-bullets ("perimeter of": …), they are
+     read on into the sentence: an objective is printed for a parent by itself. */
   math: [
     { level: 'P1', group: 'Number and Algebra', code: 'P1.WN', sub: 'Whole Numbers', topic: 'Numbers up to 100', los: [
       ['1.1', 'counting to tell the number of objects in a given set'],
@@ -19537,7 +19539,7 @@ var SYLLABUS = {
     { level: 'P2', group: 'Measurement and Geometry', code: 'P2.GEO', sub: 'Geometry', topic: '2D Shapes', los: [
       ['1.1', 'identifying, naming and describing 2D shapes'],
       ['1.2', 'identifying the basic shapes that make up a given figure'],
-      ['1.3', 'forming different 2D figures with'],
+      ['1.3', 'forming different 2D figures with rectangle, square, triangle, semicircle and quarter circle'],
       ['1.4', 'copying figures on dot grid or square grid'],
     ] },
     { level: 'P2', group: 'Measurement and Geometry', code: 'P2.GEO', sub: 'Geometry', topic: '3D Shapes', los: [
@@ -19597,7 +19599,7 @@ var SYLLABUS = {
     { level: 'P3', group: 'Measurement and Geometry', code: 'P3.AV', sub: 'Area and Volume', topic: 'Area and Perimeter', los: [
       ['1.1', 'concepts of area and perimeter of a plane figure'],
       ['1.2', 'measuring area in square units, cm² and m², excluding conversion between cm² and m²'],
-      ['1.3', 'perimeter of'],
+      ['1.3', 'perimeter of rectilinear figure, rectangle and square'],
       ['1.4', 'area of rectangle/square'],
     ] },
     { level: 'P3', group: 'Measurement and Geometry', code: 'P3.GEO', sub: 'Geometry', topic: 'Angles', los: [
@@ -19649,7 +19651,7 @@ var SYLLABUS = {
       ['1.3', 'dividing a whole number by a whole number with quotient as a decimal'],
       ['1.4', 'converting decimals to fractions'],
       ['1.5', 'converting fractions to decimals when the denominator is a factor of 10 or 100'],
-      ['1.6', 'rounding decimals to'],
+      ['1.6', 'rounding decimals to the nearest whole number, 1 decimal place and 2 decimal places'],
     ] },
     { level: 'P4', group: 'Number and Algebra', code: 'P4.DEC', sub: 'Decimals', topic: 'Addition and Subtraction', los: [
       ['2.1', 'adding and subtracting decimals (up to 2 decimal places)'],
@@ -19757,12 +19759,12 @@ var SYLLABUS = {
       ['1.4', 'finding unknown angles'],
     ] },
     { level: 'P5', group: 'Measurement and Geometry', code: 'P5.GEO', sub: 'Geometry', topic: 'Triangle', los: [
-      ['2.1', 'properties of'],
+      ['2.1', 'properties of isosceles triangle, equilateral triangle and right-angled triangle'],
       ['2.2', 'angle sum of a triangle'],
       ['2.3', 'finding unknown angles without additional construction of lines'],
     ] },
     { level: 'P5', group: 'Measurement and Geometry', code: 'P5.GEO', sub: 'Geometry', topic: 'Parallelogram, Rhombus and Trapezium', los: [
-      ['3.1', 'properties of'],
+      ['3.1', 'properties of parallelogram, rhombus and trapezium'],
       ['3.2', 'finding unknown angles without additional construction of lines'],
     ] },
     { level: 'P5', group: 'Statistics', code: 'P5.DA', sub: 'Data Analysis', topic: 'Average of a Set of Data', los: [
@@ -19791,14 +19793,14 @@ var SYLLABUS = {
     ] },
     { level: 'P6', group: 'Number and Algebra', code: 'P6.ALG', sub: 'Algebra', topic: 'Algebra', los: [
       ['1.1', 'using a letter to represent an unknown number'],
-      ['1.2', 'notation, representations and interpretation of simple algebraic expressions such as'],
+      ['1.2', 'notation, representations and interpretation of simple algebraic expressions such as a ± 3, a × 3 or 3a, a ÷ 3 or a/3'],
       ['1.3', 'simplifying simple linear expressions excluding brackets'],
       ['1.4', 'evaluating simple linear expressions by substitution'],
       ['1.5', 'solving simple linear equations involving whole number coefficient only in simple context'],
     ] },
     { level: 'P6', group: 'Measurement and Geometry', code: 'P6.AV', sub: 'Area and Volume', topic: 'Area and Circumference of Circle', los: [
       ['1.1', 'area and circumference of circle'],
-      ['1.2', 'finding the area and perimeter of'],
+      ['1.2', 'finding the area and perimeter of semicircle and quarter circle'],
       ['1.3', 'finding the area and perimeter of composite figures made up of square, rectangle, triangle, semicircle and quarter circle'],
     ] },
     { level: 'P6', group: 'Measurement and Geometry', code: 'P6.AV', sub: 'Area and Volume', topic: 'Volume of Cube and Cuboid', los: [
@@ -19809,10 +19811,10 @@ var SYLLABUS = {
       ['2.5', 'use of √ and ∛'],
     ] },
     { level: 'P6', group: 'Measurement and Geometry', code: 'P6.GEO', sub: 'Geometry', topic: 'Special Quadrilaterals', los: [
-      ['1.1', 'finding unknown angles, without additional construction of lines, in composite geometric figures involving'],
+      ['1.1', 'finding unknown angles, without additional construction of lines, in composite geometric figures involving square, rectangle, triangle, parallelogram, rhombus and trapezium'],
     ] },
     { level: 'P6', group: 'Measurement and Geometry', code: 'P6.GEO', sub: 'Geometry', topic: 'Nets', los: [
-      ['2.1', 'identifying and drawing 2D representations of'],
+      ['2.1', 'identifying and drawing 2D representations of cube, cuboid, cone, cylinder, prism and pyramid'],
       ['2.2', 'identifying the nets of 3D solids'],
       ['2.3', 'identifying the solid which can be formed by a given net'],
     ] },
@@ -19826,7 +19828,7 @@ var SYLLABUS = {
        it was. They are here to be NAMED, in the reports and the book. Take the
        word off a row to have the marking file under it. */
     { unasked: true, level: 'P4', group: 'Measurement and Geometry', code: 'P4.GEO', sub: 'Geometry', topic: 'Nets', los: [
-      ['4.1', 'identifying 2D representations of'],
+      ['4.1', 'identifying 2D representations of cube, cuboid, cone, cylinder, prism and pyramid'],
       ['4.2', 'drawing 2D representations of cube and cuboid'],
       ['4.3', 'identifying the nets of 3D solids'],
       ['4.4', 'identifying the solid which can be formed by a given net'],
@@ -21155,6 +21157,11 @@ function mistakeOptions(m) {
     return o && (o.label || o.text);
   });
 }
+/* The whole question cut out by its printed number has its choices in it. One the
+   student cut by hand (`saveCrop`) may not, nor one from before cuts went by number. */
+function mistakeShotHasOptions(m) {
+  return mistakeTier(m) === 'question' && Number(m.cropV) > 0 && !/-h[0-9a-z]+\.\w+$/.test(m.imageOrig || m.imagePath || '');
+}
 /* A block figure's download URL, cached on the block itself. Paths are what
    is stored (see `_mbUpload`), so this is the same resolve `mistakeImageUrl`
    does for the whole-page picture. */
@@ -21278,7 +21285,7 @@ async function loadMistakes(quiet) {
 var MIST_MIRROR_MAX = 150;   // rows on the profile — a Firestore document dies at ~1 MB
 var MIST_MIRROR_Q = 300;     // …so every field is clipped, hard
 var MIST_MIRROR_A = 160;
-var MIST_PANEL_MAX = 240;    // and what one panel will draw
+var MIST_PANEL_MAX = 240;    // and what one panel will draw at first
 var MIST_MIRROR_FIGS = 3;    // figures off ONE rebuilt question that travel
 var MIST_MIRROR_FILL = 20;   // pictures one sync will resolve for the first time
 var MIST_MIRROR_BYTES = 420000;  // the whole mirror, as JSON, hard
@@ -21454,35 +21461,54 @@ function mistWhenText(at, now) {
   return date + ', ' + time;
 }
 
-/* The WHOLE (capped) book, newest first, written as ONE field. It is
-   last-writer-wins on purpose, exactly like `tutorRecent`: the student's
-   own collection is the truth and this is the teacher's convenience, so a
-   row lost to two tabs racing costs a glance and never a mistake.
+/* The WHOLE (capped) book, newest first, written as ONE field: the student's
+   own collection is the truth and this is the teacher's convenience.
    Mirroring the whole book rather than appending to it is what makes it
    SELF-HEALING — a question sorted, deleted or set out again drops out or
-   updates on the next write, with nothing anywhere to remember. */
+   updates on the next write, with nothing anywhere to remember.
+   🐛 IT IS WRITTEN ONLY OVER WHAT THIS DEVICE LAST SAW THERE (v1.112). It used
+   to be written from this tab's memory whatever stood there: two children on
+   one sign-in, or one child on two devices, and one tick on a page opened
+   earlier took the other's whole paper off the teacher's list. When the copy
+   is not as this device left it, somebody else's book has moved on, and OURS is
+   read again before a word is written. */
 /* ⚠️ IT IS `async` AND EVERY CALLER FIRES AND FORGETS IT, so it may never
    REJECT: an unhandled rejection is a line in a console no student opens,
    which is exactly how 💾 the dead save went unnoticed for forty-eight
    versions. One guard on the ONE door rather than a `.catch` at each of the
-   four call sites — a call site added later would be the one that forgot. */
+   four call sites — a call site added later would be the one that forgot.
+   ONE AT A TIME: ticks in a row are one write now and one more at the end. */
+var _mirrorHad = null;          // { uid, says }: how the teacher's copy stood when this device last saw it
+var _mirrorRun = null, _mirrorMore = false, _mirrorTimer = 0, _mirrorTries = 0;
 async function mistakeMirrorSync() {
-  try { return await _mistakeMirrorWrite(); }
-  catch (e) { console.warn('mistake mirror: not recorded', e); return null; }
+  if (_mirrorRun) { _mirrorMore = true; return _mirrorRun; }
+  _mirrorRun = _mirrorGo();
+  return _mirrorRun;
 }
-async function _mistakeMirrorWrite() {
-  /* The teacher's own papers are not a student's book, and a teacher at
-     the top of their own roster is the fault 📈 usage already refuses to
-     make. */
-  if (!currentUser || !db || isAdmin(currentUser)) return null;
-  /* Never from a book that has not been read: the copy would be written empty
-     over the real one. It is written as soon as the book is (`loadMistakes`). */
-  if (!mistakesKnown()) { _mirrorWaits = true; return null; }
-  /* 🖼 The links for anything filed before they were kept. Bounded, paid
-     once, and wrapped: a picture link that could not be minted must cost
-     the picture and never the row it sits on. */
-  try { await mistakeMirrorFill(mistakes); } catch (e) { /* the rows still go */ }
-  if (!currentUser || !db) return null;   // signed out while we resolved
+async function _mirrorGo() {
+  var r = null;
+  try {
+    do { _mirrorMore = false; r = await _mistakeMirrorWrite(); } while (_mirrorMore);
+    _mirrorTries = 0;
+  } catch (e) {
+    console.warn('mistake mirror: not recorded', e);
+    r = null;
+    // No line just now. A few more goes; after those the next visit puts it right.
+    if (_mirrorTries++ < 5) {
+      clearTimeout(_mirrorTimer);
+      _mirrorTimer = setTimeout(function () { mistakeMirrorSync(); }, 30000);
+    }
+  }
+  _mirrorRun = null;
+  return r;
+}
+/* All a copy says, whatever order its fields come back in. */
+function mirrorSays(p) {
+  return JSON.stringify([Number(p && p.tutorMistakeCount) || 0].concat(mistakesOf(p).map(function (r) {
+    return Object.keys(r).sort().map(function (k) { return [k, r[k]]; });
+  })));
+}
+function mirrorRows() {
   var rows = [], bytes = 0;
   for (var i = 0; i < mistakes.length && rows.length < MIST_MIRROR_MAX; i++) {
     var row = mistakeMirrorRow(mistakes[i]);
@@ -21496,18 +21522,44 @@ async function _mistakeMirrorWrite() {
     if (bytes > MIST_MIRROR_BYTES) break;
     rows.push(row);
   }
-  /* A MERGE, ALWAYS. This document is the centre's roster and four apps
-     write namespaced fields on it; a plain set would take the level, the
-     subject and the onboarding answers off it — which is how a student
-     disappears from every list in every app at once. */
-  var write = peopleRef(currentUser.uid).set({
-    tutorMistakes: rows,
-    tutorMistakeCount: mistakes.length,
-    tutorMistakesAt: firebase.firestore.FieldValue.serverTimestamp()
-  }, { merge: true });
-  // Never a reason to interrupt a student. Worth knowing about, and nothing more.
-  if (write && write.catch) write.catch(function (e) { console.warn('mistake mirror: not recorded', e); });
-  return write;
+  return rows;
+}
+async function _mistakeMirrorWrite() {
+  for (var go = 0; go < 3; go++) {
+    /* The teacher's own papers are not a student's book, and a teacher at
+       the top of their own roster is the fault 📈 usage already refuses to
+       make. */
+    if (!currentUser || !db || isAdmin(currentUser)) return null;
+    /* Never from a book that has not been read: the copy would be written empty
+       over the real one. It is written as soon as the book is (`loadMistakes`). */
+    if (!mistakesKnown()) { _mirrorWaits = true; return null; }
+    var uid = currentUser.uid;
+    /* 🖼 The links for anything filed before they were kept. Bounded, paid
+       once, and wrapped: a picture link that could not be minted must cost
+       the picture and never the row it sits on. */
+    try { await mistakeMirrorFill(mistakes); } catch (e) { /* the rows still go */ }
+    if (!currentUser || currentUser.uid !== uid || !db) return null;   // signed out while we resolved
+    if (!mistakesKnown()) { _mirrorWaits = true; return null; }
+    /* A MERGE, ALWAYS. This document is the centre's roster and four apps
+       write namespaced fields on it; a plain set would take the level, the
+       subject and the onboarding answers off it — which is how a student
+       disappears from every list in every app at once. */
+    var copy = { tutorMistakes: mirrorRows(), tutorMistakeCount: mistakes.length };
+    var says = mirrorSays(copy), had = _mirrorHad && _mirrorHad.uid === uid ? _mirrorHad.says : null, there = '';
+    var put = await within(db.runTransaction(async function (tx) {
+      var ref = peopleRef(uid), snap = await tx.get(ref);
+      there = mirrorSays(snap.exists ? snap.data() : null);
+      if (there === says) return true;                       // nothing to say
+      if (there !== had && go < 2) return false;
+      tx.set(ref, Object.assign({ tutorMistakesAt: firebase.firestore.FieldValue.serverTimestamp() }, copy), { merge: true });
+      return true;
+    }), MIST_WRITE_MS);
+    if (put) { _mirrorHad = { uid: uid, says: says }; return true; }
+    // Somebody else wrote it. Their book is on the server before their copy is, so reading now finds it.
+    _mirrorHad = { uid: uid, says: there };
+    await loadMistakes(true);
+  }
+  return null;
 }
 
 /* =====================================================================
@@ -21684,31 +21736,13 @@ function loLocalSheets() {
   return out;
 }
 
-/* 🖼 THE CATCH-UP, so a book filed before the links were kept fills itself
-   in rather than waiting for the student to mark another paper. The mirror
-   is written when the book CHANGES — marked, sorted, deleted, set out again
-   — and none of those happens to a student who simply opens the app, so
-   without this the pictures of everything already in the book would arrive
-   only on the next marking run, which for a class at the end of a term is
-   never.
-
-   It asks first and writes NOTHING when there is nothing to mint: a sync on
-   every sign-in whether or not it had anything to do is a write a hundred
-   students make every morning for no reason. The resolve itself is bounded
-   by `MIST_MIRROR_FILL`, so a long book fills over a few visits. */
-function mistakeMirrorNeedsLinks() {
-  for (var i = 0; i < mistakes.length; i++) {
-    var m = mistakes[i];
-    if (!m || m._urlTried) continue;
-    if (m.imagePath && !m.imageUrl) return true;
-    if (!Array.isArray(m.figUrls) &&
-        mistakeBlocks(m).some(function (b) { return b.type === 'image'; })) return true;
-  }
-  return false;
-}
+/* 🖼 THE CATCH-UP, on every visit once the book is read: the teacher's copy
+   is held against the book and put right where they differ, whatever left it
+   so (a tab closed on the write, another device, a picture whose link was not
+   kept yet). It READS one row and writes NOTHING when they agree. The links
+   are bounded by `MIST_MIRROR_FILL`, so a long book fills over a few visits. */
 function mistakeMirrorCatchUp() {
   if (!currentUser || !db || isAdmin(currentUser)) return;
-  if (!mistakeMirrorNeedsLinks()) return;
   mistakeMirrorSync();   // it is guarded and never rejects
 }
 
@@ -21742,6 +21776,9 @@ async function setMistakeCleared(id, cleared) {
     // `sortedBy`: the student's own word on it, which marking a paper again respects.
     await mistakesCollRef().doc(id).update({ cleared: cleared, sortedBy: 'pupil' });
     m.sortedBy = 'pupil';
+    /* The book may have been read again while this was on its way, from before it landed. */
+    var now = mistakeById(id);
+    if (now && now !== m && !!now.cleared !== cleared) { now.cleared = cleared; now.sortedBy = 'pupil'; renderMistakes(); }
     if (cleared) usageNote('cleared', m.docName || '');
     mistakeMirrorSync();
   } catch (e) {
@@ -21767,6 +21804,8 @@ async function deleteMistake(id) {
     put(word);
     try { await mistakesCollRef().doc(id).update(word); }
     catch (e) { put(had); toast('That could not be removed, so it is still in your book. Please try again.'); return; }
+    var now = mistakeById(id);
+    if (now && now !== m) put(word);       // (read again meanwhile, from before it landed)
     mistakeMirrorSync();
     return;
   }
@@ -21790,6 +21829,7 @@ async function deleteMistake(id) {
     toast('That could not be removed, so it is still in your book. Please try again.');
     return;
   }
+  if (mistakeById(id)) { mistakes = mistakes.filter(function (x) { return x.id !== id; }); renderMistakes(); }   // (read again meanwhile)
   mistakeMirrorSync();
   /* The pictures go AFTER the question: the other way round, a refused delete
      leaves a question with nothing to look at. Every picture it owns, not only
@@ -30713,7 +30753,8 @@ function questionNodes(m, kind, opts) {
   /* `wordOpts`, not `opts`: a `var` of the same name as the parameter is the
      SAME binding, so it would quietly overwrite the caller's `{ noPic: true }`
      — and anything added below that read it would get `undefined`. */
-  var wordOpts = opts.noOpts ? [] : mistakeOptions(m);
+  // On paper the picture's own choices are enough; on screen they are also words that can be read large.
+  var wordOpts = opts.noOpts || (kind === 'sheet' && mistakeShotHasOptions(m)) ? [] : mistakeOptions(m);
   /* ▦ OPTIONS THAT WERE A TABLE ON THE PAPER (v1.84.0) — "None: F; lower
      only: H; …" four times over is read back into the table it was
      (`CerMcq.optionTable`) and drawn as one, with the option's number in
@@ -42143,60 +42184,37 @@ function usageStart(user) {
   // The teacher is not a student: their own list is a list of the people
   // they teach, and their own use of the app is not usage to report.
   _usageOn = !!(user && db && !isAdmin(user));
-  /* `past` is what the ROW already held and `recent` is this session's own.
-     They are kept apart on purpose — see `usageSeedRecent` for why the feed
-     was only ever one session long before v1.50.0. */
-  _usage = { inc: {}, recent: [], past: [], seeded: false, timer: null,
-             uid: user ? user.uid : '' };
-  if (_usageOn) usageSeedRecent(_usage);
+  // `recent` holds the lines not sent yet, and `day` the day this page has counted.
+  _usage = { inc: {}, recent: [], day: '', dayBusy: false, timer: null, uid: user ? user.uid : '' };
 }
 
-/* 🐛 THE FEED WAS WIPED ON EVERY SIGN-IN, and it looked exactly like an app
-   that records nothing. `tutorRecent` is written WHOLE (last-writer-wins,
-   deliberately — see the note at the top), and what was written was
-   `_usage.recent`, which starts EMPTY every session. So the first flush
-   after a sign-in replaced the whole history with the two or three events
-   that had happened since: a teacher opening a student who had marked four
-   papers last week saw "Signed in" and nothing else, for ever.
+/* 🐛 THE FEED IS ADDED TO, NEVER WRITTEN WHOLE. It was: first from an empty
+   list, so every sign-in wiped the history (v1.50.0), then from what the row
+   said when this page signed in, so a tab left open overnight put yesterday's
+   list back over all that another device had done since (v1.112). Now the new
+   lines alone go up, and the server adds them (`arrayUnion`) to whatever is there.
 
-   So the row's own list is READ BACK first and the session's events are
-   appended to it. The student can read their own profile — `onboardRequire`
-   already does, on every sign-in — so this needs no rules change.
-
-   ⚠️ A READ THAT FAILED MUST NOT WRITE THE FEED AT ALL. `seeded` is set only
-   by a read that really came back, and `usageFlush` writes `tutorRecent`
-   only when it is set. Losing a few lines out of a log is a lost line; a
-   log REPLACED by a fragment because a network blip made the history look
-   empty is the very bug this fixes, arriving through its own fix. The
-   counters are unaffected either way: they are increments and never need to
-   know what was there before. */
-function usageSeedRecent(u) {
-  var ref;
-  try { ref = peopleRef(u.uid); } catch (e) { return; }
-  if (!ref || !ref.get) return;
-  // From the server: this device's own unsent counters would read as a row
-  // with no history, and the next flush would write that over the real one.
-  ref.get({ source: 'server' }).then(function (snap) {
-    // A different account signed in while the read was in flight.
-    if (_usage !== u) return;
-    var d = (snap && snap.exists && snap.data()) || {};
-    var rows = Array.isArray(d.tutorRecent) ? d.tutorRecent : [];
-    u.past = rows.filter(function (r) { return r && typeof r === 'object'; })
-                 .slice(-USAGE_RECENT_MAX);
-    u.seeded = true;
-    // The day this account was last counted, or each visit is a day of its own.
-    u.day = String((d.tutorUsage || {}).lastDay || '');
-    // Anything that happened while the read was out is already in `recent`,
-    // so the next ordinary flush carries the whole thing. A feed is no reason
-    // to write; a DAY not yet counted, because the first flush went before this
-    // answer came, is one.
-    if (u.dayOwed && u.day !== usageDayKey()) {
-      clearTimeout(u.timer);
-      u.timer = setTimeout(function () { usageFlush(); }, USAGE_FLUSH_MS);
+   THE DAY IS COUNTED BY ASKING THE ROW, in one step with the writing: "days
+   used" went up with every visit when only this page's memory was asked, and
+   twice for one day when a page left open asked its memory of yesterday. Once a
+   day for each page; one that could not ask asks again with the next flush. The
+   list is cut to its length here too, since the row is in hand. */
+function usageDay(u, ref) {
+  var day = usageDayKey();
+  if (u.day === day || u.dayBusy) return null;
+  u.dayBusy = true;
+  return db.runTransaction(async function (tx) {
+    var snap = await tx.get(ref), d = (snap.exists && snap.data()) || {}, patch = {};
+    if (String((d.tutorUsage || {}).lastDay || '') !== day) {
+      patch.tutorUsage = { lastDay: day, activeDays: firebase.firestore.FieldValue.increment(1) };
     }
-  }).catch(function (e) {
-    if (_usage !== u) return;
-    console.warn('usage: the earlier feed could not be read — it is left alone', e);
+    if (Array.isArray(d.tutorRecent) && d.tutorRecent.length > USAGE_RECENT_MAX) {
+      patch.tutorRecent = usageRecent(d).reverse();
+    }
+    if (Object.keys(patch).length) tx.set(ref, patch, { merge: true });
+  }).then(function () { u.day = day; u.dayBusy = false; }, function (e) {
+    u.dayBusy = false;
+    console.warn('usage: the day could not be counted yet', e);
   });
 }
 function usageStop() {
@@ -42284,30 +42302,18 @@ function usageFlush(now) {
   keys.forEach(function (k) {
     usage[k] = firebase.firestore.FieldValue.increment(u.inc[k]);
   });
-  // One a day, whatever else happened: "active days" is what says whether
-  // the app is part of a week or was opened once.
-  // Counted only once the row has said which day was the last: "days used" went
-  // up with every visit, since only this page's own memory was asked.
-  var day = usageDayKey();
-  if (!u.seeded) u.dayOwed = true;
-  else if (u.day !== day) {
-    u.day = day;
-    usage.lastDay = day;
-    usage.activeDays = firebase.firestore.FieldValue.increment(1);
-  }
-  if (Object.keys(usage).length) patch.tutorUsage = usage;
-  /* The row's own history, then this session's. Only once the history has
-     really been read — see `usageSeedRecent`. */
-  if (u.seeded && u.recent.length) {
-    patch.tutorRecent = u.past.concat(u.recent).slice(-USAGE_RECENT_MAX);
-  }
+  if (keys.length) patch.tutorUsage = usage;
+  if (u.recent.length) patch.tutorRecent = firebase.firestore.FieldValue.arrayUnion.apply(null, u.recent);
   u.inc = {};
+  u.recent = [];
   var ref = peopleRef(u.uid);
   var write = ref.set(patch, { merge: true });
   // A usage record that cannot be written is never a reason to interrupt a
   // student mid-worksheet. It is worth knowing about, and nothing more.
-  if (write && write.catch) write.catch(function (e) { console.warn('usage: not recorded', e); });
-  return write;
+  if (write && write.catch) write = write.catch(function (e) { console.warn('usage: not recorded', e); });
+  // One a day, whatever else happened: "active days" is what says whether
+  // the app is part of a week or was opened once.
+  return Promise.all([write, usageDay(u, ref)]);
 }
 
 /* What is READ back out. `tutorUsage` may be missing entirely (an account
@@ -42828,12 +42834,17 @@ function mistMirrorGroups(rows) {
 
 /* EVERY student's book at once, grouped. It reuses the one-student window
    rather than adding a second: same shell, same Done button, same close
-   wiring — a second modal is a second one to remember to close. */
+   wiring — a second modal is a second one to remember to close.
+   EVERY TOPIC HAS ITS HEADING AND ITS TRUE COUNT; its questions are drawn a few
+   at a time, when they are asked for. It used to stop at 240 cards: after a few
+   weeks that was the two biggest topics, and nothing said the rest existed. */
+var CLASS_TOPIC_ROWS = 10;      // questions of one topic drawn at first, and with each press
 function openClassMistakes() {
   if (!isAdmin(currentUser)) return;    // hiding the button has never been the lock
-  var rows = [];
+  var rows = [], cut = false;
   (_peopleRows || []).forEach(function (r) {
     var who = r.students.length ? r.students.join(', ') : (r.name || r.email || 'somebody');
+    if (r.mistakeCount > r.mistakes.length) cut = true;
     r.mistakes.forEach(function (m) {
       var copy = {};
       Object.keys(m).forEach(function (k) { copy[k] = m[k]; });
@@ -42858,35 +42869,73 @@ function openClassMistakes() {
     return;
   }
 
-  var groups = mistMirrorGroups(rows);
-  var sum = document.createElement('p');
-  sum.className = 'sub';
-  sum.textContent = rows.length + ' question' + (rows.length === 1 ? '' : 's') + ' across ' +
-    groups.length + ' topic' + (groups.length === 1 ? '' : 's') +
-    '. Biggest topic first, and newest first inside each one.';
-  body.appendChild(sum);
-
+  /* All of it first, and three ways to narrow it. A question the student has done
+     again and sorted is no longer what they get wrong, so it waits to be asked for. */
+  var pick = { lvl: '', sub: '', done: '' }, list = document.createElement('div');
+  var bar = document.createElement('div');
+  bar.className = 'mmBar';
+  function chooser(key, label, items) {
+    var sel = document.createElement('select');
+    sel.setAttribute('aria-label', label);
+    sel.dataset.pick = key;
+    items.forEach(function (it) {
+      var o = document.createElement('option');
+      o.value = it[0]; o.textContent = it[1];
+      sel.appendChild(o);
+    });
+    sel.addEventListener('change', function () { pick[key] = sel.value; classMistakesDraw(list, rows, pick, cut); });
+    bar.appendChild(sel);
+  }
+  function there(k) { return function (v) { return rows.some(function (r) { return r[k] === v; }); }; }
+  chooser('lvl', 'Level', [['', 'All levels']].concat(LEVELS.filter(there('lvl')).map(function (l) { return [l, levelLabel(l)]; })));
+  chooser('sub', 'Subject', [['', 'All subjects']].concat(SUBJECTS.map(function (x) { return x.value; }).filter(there('sub')).map(function (v) { return [v, subjectLabel(v)]; })));
+  chooser('done', 'Which questions', [['', 'Still wrong'], ['all', 'Sorted ones too']]);
+  body.appendChild(bar);
+  body.appendChild(list);
+  classMistakesDraw(list, rows, pick, cut);
+  $('personModal').classList.add('open');
+}
+function classMistakesDraw(host, all, pick, cut) {
+  host.innerHTML = '';
+  function count(n) { return n + ' question' + (n === 1 ? '' : 's'); }
+  function line(text) {
+    var p = document.createElement('p');
+    p.className = 'sub';
+    p.textContent = text;
+    host.appendChild(p);
+  }
+  var asked = all.filter(function (r) { return (!pick.lvl || r.lvl === pick.lvl) && (!pick.sub || r.sub === pick.sub); });
+  var rows = pick.done ? asked : asked.filter(function (r) { return !r.done; });
+  var sorted = asked.length - rows.length, groups = mistMirrorGroups(rows);
+  line((rows.length ? count(rows.length) + ' across ' + groups.length + ' topic' + (groups.length === 1 ? '' : 's') +
+      '. Biggest topic first, and newest first inside each one.' : asked.length ? 'Nothing is left to sort here.' : 'Nothing here.') +
+    (sorted ? ' ' + sorted + ' more ' + (sorted === 1 ? 'has' : 'have') + ' been sorted since and ' + (sorted === 1 ? 'is' : 'are') + ' not counted.' : ''));
+  if (cut) line('Of a student with a very long book, only the newest ' + MIST_MIRROR_MAX + ' are here.');
   var drawn = 0;
   groups.forEach(function (g) {
-    if (drawn >= MIST_PANEL_MAX) return;
     var h = document.createElement('div');
     h.className = 'mmTopic';
-    h.textContent = g.label + ' — ' + g.rows.length + ' question' + (g.rows.length === 1 ? '' : 's') +
-      (g.students > 1 ? ', ' + g.students + ' students' : '');
-    body.appendChild(h);
-    g.rows.forEach(function (r) {
-      if (drawn >= MIST_PANEL_MAX) return;
-      body.appendChild(mistMirrorRowNode(r, r._who));
-      drawn++;
-    });
+    h.textContent = g.label + ' — ' + count(g.rows.length) + (g.students > 1 ? ', ' + g.students + ' students' : '');
+    host.appendChild(h);
+    var box = document.createElement('div'), more = document.createElement('button'), at = 0;
+    host.appendChild(box);
+    more.type = 'button';
+    more.className = 'btn btnSm mmMore';
+    function next() {
+      g.rows.slice(at, at + CLASS_TOPIC_ROWS).forEach(function (r) { box.appendChild(mistMirrorRowNode(r, r._who)); });
+      at = Math.min(g.rows.length, at + CLASS_TOPIC_ROWS);
+    }
+    function words() {
+      var left = g.rows.length - at;
+      if (!left) { more.remove(); return; }
+      more.textContent = at ? 'Show more (' + left + ' left)' : 'Show ' + (left === 1 ? 'it' : 'them');
+      if (!more.parentNode) host.insertBefore(more, box.nextSibling);
+    }
+    more.addEventListener('click', function () { next(); words(); });
+    // A very long list opens as headings after the first screens of it: hundreds of cards make an iPad crawl.
+    if (drawn < MIST_PANEL_MAX) { next(); drawn += at; }
+    words();
   });
-  if (drawn < rows.length) {
-    var more = document.createElement('p');
-    more.className = 'sub';
-    more.textContent = 'Showing the newest ' + drawn + ' of ' + rows.length + '.';
-    body.appendChild(more);
-  }
-  $('personModal').classList.add('open');
 }
 
 function peopleAsText() {
@@ -43025,11 +43074,7 @@ async function signOutProperly() {
     var saved = await leaveWorksheet(SIGN_OUT_WAIT_MS);
     if (!saved && !copyKept && currentDocId !== wsDeletedId &&
         !window.confirm('Your last writing could not be saved, and there is no room to keep it on this device. Sign out and lose it?')) return;
-    var owed = [sendStrays()];
-    if (typeof usageFlush === 'function') { owed.push(usageFlush(true)); _usageOn = false; }
-    // 🙋 A question to the teacher ends properly, not as a dropped line.
-    if (typeof TutorConsult !== 'undefined' && TutorConsult.endStudent && (TutorConsult.state().student.id || TutorConsult.state().student.calling)) owed.push(TutorConsult.endStudent('left'));
-    await within(Promise.all(owed.map(function (p) { return Promise.resolve(p).catch(function (e) { console.warn(e); }); })), 3000).catch(function () {});
+    await accountSettles();
     await auth.signOut();
     if (!saved && copyKept) toast('You are signed out. Your last writing could not be sent, so it is kept on this device: open the worksheet here again to put it back.', 9000);
   } finally {
@@ -43037,6 +43082,16 @@ async function signOutProperly() {
   }
 }
 var SIGN_OUT_WAIT_MS = 6000;
+/* What the account still owes beside the open worksheet: asked by Sign out and by
+   the end of centre practice (centre-admin.js), just before the account goes. */
+async function accountSettles() {
+  var owed = [sendStrays()];
+  if (typeof usageFlush === 'function') { owed.push(usageFlush(true)); _usageOn = false; }
+  if (_mirrorRun) owed.push(_mirrorRun);
+  // 🙋 A question to the teacher ends properly, not as a dropped line.
+  if (typeof TutorConsult !== 'undefined' && TutorConsult.endStudent && (TutorConsult.state().student.id || TutorConsult.state().student.calling)) owed.push(TutorConsult.endStudent('left'));
+  await within(Promise.all(owed.map(function (p) { return Promise.resolve(p).catch(function (e) { console.warn(e); }); })), 3000).catch(function () {});
+}
 
 
 /* =====================================================================
@@ -47343,6 +47398,7 @@ if (auth) auth.onAuthStateChanged(async function (user) {
   worksheets = [];
   mistReadFor = '';
   _mirrorWaits = false;
+  _mirrorHad = null;
   ownSheets = null;
   mistakes = [];
   mistUnread = false;

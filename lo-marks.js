@@ -186,7 +186,7 @@
         ['2D Shapes', [
           ['1.1', 'identifying, naming and describing 2D shapes'],
           ['1.2', 'identifying the basic shapes that make up a given figure'],
-          ['1.3', 'forming different 2D figures with'],
+          ['1.3', 'forming different 2D figures with rectangle, square, triangle, semicircle and quarter circle'],
           ['1.4', 'copying figures on dot grid or square grid'],
         ]],
         ['3D Shapes', [
@@ -260,7 +260,7 @@
         ['Area and Perimeter', [
           ['1.1', 'concepts of area and perimeter of a plane figure'],
           ['1.2', 'measuring area in square units, cm² and m², excluding conversion between cm² and m²'],
-          ['1.3', 'perimeter of'],
+          ['1.3', 'perimeter of rectilinear figure, rectangle and square'],
           ['1.4', 'area of rectangle/square'],
         ]],
       ]],
@@ -324,7 +324,7 @@
           ['1.3', 'dividing a whole number by a whole number with quotient as a decimal'],
           ['1.4', 'converting decimals to fractions'],
           ['1.5', 'converting fractions to decimals when the denominator is a factor of 10 or 100'],
-          ['1.6', 'rounding decimals to'],
+          ['1.6', 'rounding decimals to the nearest whole number, 1 decimal place and 2 decimal places'],
         ]],
         ['Addition and Subtraction', [
           ['2.1', 'adding and subtracting decimals (up to 2 decimal places)'],
@@ -367,7 +367,7 @@
           ['3.3', 'completing a symmetric figure with respect to a given line of symmetry on square grid'],
         ]],
         ['Nets', [
-          ['4.1', 'identifying 2D representations of'],
+          ['4.1', 'identifying 2D representations of cube, cuboid, cone, cylinder, prism and pyramid'],
           ['4.2', 'drawing 2D representations of cube and cuboid'],
           ['4.3', 'identifying the nets of 3D solids'],
           ['4.4', 'identifying the solid which can be formed by a given net'],
@@ -468,12 +468,12 @@
           ['1.4', 'finding unknown angles'],
         ]],
         ['Triangle', [
-          ['2.1', 'properties of'],
+          ['2.1', 'properties of isosceles triangle, equilateral triangle and right-angled triangle'],
           ['2.2', 'angle sum of a triangle'],
           ['2.3', 'finding unknown angles without additional construction of lines'],
         ]],
         ['Parallelogram, Rhombus and Trapezium', [
-          ['3.1', 'properties of'],
+          ['3.1', 'properties of parallelogram, rhombus and trapezium'],
           ['3.2', 'finding unknown angles without additional construction of lines'],
         ]],
       ]],
@@ -523,7 +523,7 @@
       ['ALG', 'Algebra', 'Number and Algebra', [
         ['Algebra', [
           ['1.1', 'using a letter to represent an unknown number'],
-          ['1.2', 'notation, representations and interpretation of simple algebraic expressions such as'],
+          ['1.2', 'notation, representations and interpretation of simple algebraic expressions such as a ± 3, a × 3 or 3a, a ÷ 3 or a/3'],
           ['1.3', 'simplifying simple linear expressions excluding brackets'],
           ['1.4', 'evaluating simple linear expressions by substitution'],
           ['1.5', 'solving simple linear equations involving whole number coefficient only in simple context'],
@@ -532,7 +532,7 @@
       ['AV', 'Area and Volume', 'Measurement and Geometry', [
         ['Area and Circumference of Circle', [
           ['1.1', 'area and circumference of circle'],
-          ['1.2', 'finding the area and perimeter of'],
+          ['1.2', 'finding the area and perimeter of semicircle and quarter circle'],
           ['1.3', 'finding the area and perimeter of composite figures made up of square, rectangle, triangle, semicircle and quarter circle'],
         ]],
         ['Volume of Cube and Cuboid', [
@@ -545,10 +545,10 @@
       ]],
       ['GEO', 'Geometry', 'Measurement and Geometry', [
         ['Special Quadrilaterals', [
-          ['1.1', 'finding unknown angles, without additional construction of lines, in composite geometric figures involving'],
+          ['1.1', 'finding unknown angles, without additional construction of lines, in composite geometric figures involving square, rectangle, triangle, parallelogram, rhombus and trapezium'],
         ]],
         ['Nets', [
-          ['2.1', 'identifying and drawing 2D representations of'],
+          ['2.1', 'identifying and drawing 2D representations of cube, cuboid, cone, cylinder, prism and pyramid'],
           ['2.2', 'identifying the nets of 3D solids'],
           ['2.3', 'identifying the solid which can be formed by a given net'],
         ]],

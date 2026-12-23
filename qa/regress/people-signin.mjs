@@ -141,7 +141,8 @@ async function practise(lab, release) {
 }
 export async function practiceFromThePrivatePreview(lab) {
   const { page, kid } = await practise(lab, 'owner'); lab.ok('the preview is not on the child’s screen', await page.evaluate(() => !interfaceRelease.enabled() && !studyMounted && !isAdmin(currentUser))); lab.ok('the teacher’s sign-in is not on the device', await page.evaluate(() => auth.currentUser.uid) === kid.uid);
-  await page.reload(); lab.ok('practice stays across a reload', await isIn(lab, page, kid.uid)); await page.click('#centrePracticeEnd'); lab.ok('and ends signed out', await isOut(lab, page)); lab.ok('with nothing of the preview', await page.evaluate(() => !interfaceRelease.enabled())); quiet(lab, page);
+  await page.reload(); lab.ok('practice stays across a reload', await isIn(lab, page, kid.uid)); await page.evaluate(() => { window.__before = 1; }); await page.click('#centrePracticeEnd'); lab.ok('and ends signed out', await lab.until(page, () => !window.__before) && await isOut(lab, page));      // (it opens itself again once it is signed out)
+  lab.ok('with nothing of the preview', await page.evaluate(() => !interfaceRelease.enabled())); quiet(lab, page);
 }
 export async function practiceTimeRunsOutAloud(lab) {
   const { page } = await practise(lab, 'classic'); await page.evaluate(() => { CentreAdmin.endPractice(true); });

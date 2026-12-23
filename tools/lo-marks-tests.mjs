@@ -327,6 +327,11 @@ test('the module is pure apart from drawing: no network, no model call, no stora
   assert.match(CSS, /\.lmTable/);
 });
 
+const STOPS = /\b(of|to|with|as|and|by|for|in|the|a|or|from|between|involving|including|using)$/;
+test('no objective stops in the middle of its sentence: it is printed for a parent by itself', () => {
+  assert.deepEqual(LM.catalogue().list.filter(e => STOPS.test(e.text)).map(e => e.id + ' ' + e.text), []);
+});
+
 test('the catalogue is the maths app\'s MOE_SYLLABUS, wherever polymathlc/math is checked out beside', () => {
   const parent = new URL('../../', import.meta.url);
   for (const path of ['math/index.html', 'polymathlc/math/index.html']) {
@@ -335,13 +340,17 @@ test('the catalogue is the maths app\'s MOE_SYLLABUS, wherever polymathlc/math i
     const m = /const MOE_SYLLABUS = (\[[\s\S]*?\n\]);/.exec(html);
     if (!m) continue;
     const tree = vm.runInNewContext('(' + m[1] + ')');
-    const theirs = {};
+    const theirs = {}, open = {};
     tree.forEach(L => L.strands.forEach(s => s.subs.forEach(sb => sb.topics.forEach(t => t.los.forEach(r => {
-      theirs[L.lv + '.' + sb.k + '.' + r[0]] = r[1];
+      // Their sub-bullets finish a sentence that stops at "of", "to" or "such as": here they are read on into it.
+      theirs[L.lv + '.' + sb.k + '.' + r[0]] = r[1]; if (STOPS.test(r[1])) open[L.lv + '.' + sb.k + '.' + r[0]] = r;
     })))));
     const ours = {};
     LM.catalogue().list.forEach(e => { ours[e.id] = e.text; });
-    for (const id of Object.keys(ours)) assert.equal(ours[id], theirs[id], id + ' differs from the maths app');
+    for (const id of Object.keys(ours)) {
+      if (!open[id]) { assert.equal(ours[id], theirs[id], id + ' differs from the maths app'); continue; }
+      assert.ok(ours[id].startsWith(theirs[id]) && (open[id][2] || []).every(x => ours[id].includes(x)), id + ' differs from the maths app');
+    }
     for (const id of Object.keys(theirs)) assert.ok(ours[id], id + ' is in the maths app but not here — append it');
   }
 });
