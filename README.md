@@ -17,6 +17,34 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.111.0 — The fourth round of testing, fixed
+
+Six new testers, whole stories and 36 long random runs. No writing, mark or mistake was lost or reached the wrong child in those
+runs. They found about 35 faults in rarer combinations, all fixed.
+
+**Brothers and sisters.** When a child moves up a level, their old mistakes stay under their name, as their papers do. What nobody can
+place is shown to every child on the sign-in. Start fresh deletes only what is plainly that child's, and says what it keeps.
+Each child has their own last whiteboard and Model Studio board. My report shows the child's name. An iPad left open notices when
+the class has moved up. A bad connection no longer brings the first questions back.
+
+**One thing talks or listens at a time.** A call with the teacher, the live tutor, a video solution, a recorded answer or a
+recording: whatever starts puts the others away and says so. The microphone goes off at once when a call is cancelled, when
+somebody signs out, or when the internet does not answer. A video solution no longer blocks the buttons of a call.
+
+**Help.** Ask and the live tutor know how the paper was marked. When the teacher lowers the help level, the working already on
+the screen follows. Closing the working box keeps the lines checked in it. The card that waits for the teacher folds to one line.
+
+**For the teacher.** The upload window starts afresh each time, so a paper no longer goes to the class of the last one. The
+laptop and the phone agree on names, shelves and classes. “Set all” never changes a paper the class already has. A set paper's
+card shows the class's help level. “Do not set it” stops a paper while its answer pages are checked.
+
+**Marks and practice.** When a paper is marked again its mistakes take the new right answer, option and topic. A sorted question
+answered wrongly goes back to “Still to redo”. A removed mistake stays out until a new go gets it wrong. An evening of old
+mistakes counts as a study day. The teacher's totals follow “Treat blanks as wrong”.
+
+**Mark as I go** (new look) never shows the answer beside “Try again”, checks every page left behind, uses the backups when ChatGPT
+is down, and says when a check failed.
+
 ## v1.110.0 — The third round of testing, fixed
 
 Eight new testers. No worksheet stroke was lost in forty rough runs. About 55 faults found, half as many as last time.

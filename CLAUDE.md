@@ -2,6 +2,25 @@
 
 Guidance for Claude when working in this repo.
 
+## 🧪 WHAT THE FOURTH ROUND OF TESTING CHANGED (v1.111.0)
+
+- **`soundTake(who)` is asked by whatever is about to talk or listen** (`soundMay`, `soundCallOn`). Never open a microphone or
+  start a player without it. In a call it refuses with a sentence.
+- **Consult**: "Calling…" from the press; `dropCall` and `takeBack` end a call whose write had no answer. Every way out stops the
+  microphone. What may be pressed over a playing video is the one list `LESSON_OVER_BOXES`.
+- **Mistakes carry `child` or `children`** as papers do, also on a sign-in with one child. `nameFamilyRecords` (server) names old ones
+  before a level changes. In doubt: every child sees it, and Start fresh keeps it. Never go by level to DELETE.
+- **`removed: true` on a mistake** is a note with no `createdAt` and no pictures. Only `fileMistakes` and Start fresh read it.
+- **`mistakeFacts`** is the one place that copies a question's facts onto its entry. `QB_V` is 4.
+- **`shelfPaperNow()`** reads the class's record before a rename, a move or a change of class. `pushWorksheet({onlyNew})` stops when
+  the paper is already set.
+- **Mark as I go** (`continuous-marking.js`): `look()` decides what is checked; `feedbackTells()` hides a pointer that gives the
+  answer; 40 checks a paper at most.
+- **`rosterRead`**: a row that holds only this device's waiting writes is not an answer.
+- `tools/check-syntax.mjs` refuses two top-level functions of one name: the later silently replaced the first (`wbIsMine`).
+- `psle-buddy.js`: `_v` in a kept sheet names the saves it has in it, so two windows saving in one instant are joined.
+- `consult-answer.js` changed and must be copied to Ans Key, cer and math.
+
 ## 🧪 WHAT THE THIRD ROUND OF TESTING CHANGED (v1.110.0)
 
 - **`child` on a worksheet** (`paperIsFor`, `paperCreate`): whose paper it is, on sign-ins with 2+ children. One child sees

@@ -14,6 +14,12 @@ try {
     fs.writeFileSync(file, script[2]);
     execFileSync(process.execPath, ['--check', file], { stdio: 'inherit' });
   }
+  // Two functions of one name at the top level: the later one silently takes over from the first.
+  for (const script of scripts) {
+    const names = [...script[2].matchAll(/^(?:async )?function\*? ([A-Za-z_$][\w$]*)/gm)].map(m => m[1]);
+    const twice = names.filter((n, i) => names.indexOf(n) !== i);
+    if (twice.length) throw new Error('Defined twice: ' + twice.join(', '));
+  }
   console.log(`${scripts.length} inline scripts passed syntax checks.`);
   for (const file of ['adventure.js', 'adventure-ui.js', 'functions/fast-tutor-intents.js', 'functions/learner-guidance.js', 'fast-tutor.js', 'tutor-focus.js', 'centre-admin.js', 'sample.js', 'functions/sample-materials-service.js', 'functions/sample-questions.js', 'consult.js', 'functions/consult-service.js', 'office-pass.js', 'lo-tracker.js', 'question-band.js', 'practice-draw.js', 'practice-size.js', 'teacher-voice.js', 'whiteboard.js']) {
     execFileSync(process.execPath, ['--check', fileURLToPath(new URL('../' + file, import.meta.url))], { stdio: 'inherit' });
