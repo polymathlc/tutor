@@ -1,3 +1,4 @@
 import { lane, onePaper } from '../r6-lanes.mjs';
-export const pairCalm = lane([14001, 14002, 14003], onePaper, { kids: 2, teacher: true });
-export const pairNewLook = lane([14011, 14012, 14013], onePaper, { release: 'published', kids: 1, sizes: ['ipadWide', 'phone'] });
+const duo = { ...onePaper, duo: 26, same: 6 };
+export const duoCalm = lane([15001, 15002, 15003], duo, { kids: 2, steps: 130 });
+export const duoSafari = lane([15021, 15022], duo, { engine: 'webkit', kids: 3, steps: 100, teacher: true });
