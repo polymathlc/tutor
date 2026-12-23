@@ -236,6 +236,11 @@ test('a stop the voice service does not confirm frees the account and keeps the 
   assert.equal(h.calls.find(call => call[0] === 'retire')[1].sessionId, 'live-opaque-1');
 });
 
+test('…and when that lesson is a brother’s or sister’s', async () => {
+  const h = harness({ repository: { async movedOn() { return 'sibling'; } } });
+  assert.deepEqual((await h.request({ action: 'stop', sessionId: 'live-opaque-1' })).body, { stopped: true, moved: true, sibling: true });
+});
+
 test('a stop says when the account has moved on to a newer lesson', async () => {
   const h = harness({ repository: { async movedOn(uid, id) { assert.deepEqual([uid, id], ['child', 'live-opaque-1']); return true; } } });
   assert.deepEqual((await h.request({ action: 'stop', sessionId: 'live-opaque-1' })).body, { stopped: true, moved: true });

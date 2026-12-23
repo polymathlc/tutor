@@ -5,6 +5,7 @@ const { CentreError, protectedIdentity, centreStudentKey } = require('./centre-a
 const { cleanStudent } = require('./centre-admin-service');
 // Audit records and creation receipts must be denied to every browser client.
 const AUDIT_COLLECTION = 'tutorCentreAdmin';
+const NAME_CHUNK = 400, NAME_WAIT_MS = 8000;      // the page gives the whole change 20 seconds
 const hash = value => createHash('sha256').update(value).digest('hex');
 const conflict = () => new CentreError(409, 'student_changed', 'This student changed in another session. Refresh the roster and try again.');
 function studentEntries(profile) {
@@ -34,24 +35,37 @@ function selectStudent(profile, index, expected) {
   if (!entry || centreStudentKey(entry.student) !== centreStudentKey(expected)) throw conflict();
   return entry;
 }
-// Whose paper each one is, going by the children's levels as they stand: `child` on a worksheet is the
-// name on the sign-in (see WHOSE PAPER IS IT in index.html). Only where there is no doubt. Where two are in
-// that level both see it today, and `children` says so: with one of them moved up, the level alone would make
-// it the other's, and at that one's move it would have been given their name for good.
-function papersToName(profile, papers) {
+// Whose paper and whose mistake each one is, going by the children's levels as they stand: `child` is the name
+// on the sign-in (see WHOSE PAPER IS IT in index.html). Where nobody can say, `children` holds everybody it may
+// be: they all see it and nobody's Start fresh deletes it. Left with a level alone it would be read, after the
+// move, as the sibling's who comes into that level. Answers the records that need a word, with it.
+//   two in its level        those two, or those of them who take its subject, as the shelf has it today;
+//   a level nobody is in    somebody was moved up before this was kept, so levels prove nothing: all of them.
+// With one child everything is theirs, and says so before a brother can be added.
+function recordsToName(profile, papers, mistakes = []) {
   const kids = studentEntries(profile).map(entry => entry.student);
-  const bare = papers.filter(paper => !paper.child && !paper.children && paper.level);
-  // A paper of a level nobody is in: somebody was moved up before this was kept, so levels prove nothing.
-  if (kids.length < 2 || bare.some(paper => !kids.some(kid => kid.level === paper.level))) return [];
-  return bare.flatMap(paper => {
-    const who = kids.filter(kid => kid.level === paper.level);
-    if (who.length > 1) {
-      // As the shelf shows it: those of them who take its subject, if any does.
-      const take = who.filter(kid => !paper.subject || kid.subject === paper.subject || (kid.subject === 'both' && /^(math|science)$/.test(paper.subject)));
-      return [{ ...paper, children: (take.length ? take : who).map(kid => kid.name) }];
-    }
-    return kids.filter(kid => kid.name === who[0].name).length === 1 ? [{ ...paper, child: who[0].name }] : [];
-  });
+  if (!kids.length) return { papers: [], mistakes: [] };
+  const names = list => [...new Set(list.map(kid => kid.name))], everybody = { children: names(kids) };
+  const bare = record => !record.child && !record.children?.length;
+  const shelf = new Map(papers.map(paper => [paper.id, paper]));
+  const strange = record => bare(record) && record.level && !kids.some(kid => kid.level === record.level);
+  const moved = papers.some(strange) || mistakes.some(mistake => !shelf.has(mistake.docId) && strange(mistake));
+  function who(record) {
+    if (kids.length === 1) return { child: kids[0].name };
+    if (moved) return everybody;
+    const could = kids.filter(kid => kid.level === record.level);
+    // Two children of one name: no name says which.
+    if (could.length === 1) return kids.filter(kid => kid.name === could[0].name).length === 1 ? { child: could[0].name } : everybody;
+    const take = could.filter(kid => !record.subject || kid.subject === record.subject || (kid.subject === 'both' && /^(math|science)$/.test(record.subject)));
+    return { children: names(take.length ? take : could) };
+  }
+  const named = papers.filter(paper => bare(paper) && (paper.level || kids.length === 1)).map(paper => ({ ...paper, ...who(paper) }));
+  named.forEach(paper => shelf.set(paper.id, paper));
+  return { papers: named, mistakes: mistakes.filter(bare).flatMap(mistake => {
+    const paper = shelf.get(mistake.docId);        // the paper's own word, while there is one
+    if (paper) return [{ ...mistake, ...(paper.child ? { child: paper.child } : paper.children?.length ? { children: paper.children } : everybody) }];
+    return mistake.level || kids.length === 1 ? [{ ...mistake, ...who(mistake) }] : [];
+  }) };
 }
 function rejectProtectedProfile(profile) {
   if (!profile) throw new CentreError(404, 'student_not_found', 'This account is no longer on the roster.');
@@ -111,15 +125,35 @@ function createCentreRepository(db, auth) {
       return result(targetUid, initial, 0);
     });
   }
-  /* THE LAST MOMENT THE OLD LEVELS ARE KNOWN. Two children on one sign-in share its worksheets, and papers from
-     before `child` go by level: moved up in January, the elder's would read as the younger one's. Never a reason
-     to refuse the teacher's change. */
-  async function nameFamilyPapers(targetUid, profile) {
-    try {
-      if (studentEntries(profile).length < 2) return;
-      const papers = (await db.collection('tutorWorksheets').where('ownerUid', '==', targetUid).select('level', 'subject', 'child', 'children').get()).docs;
-      await Promise.allSettled(papersToName(profile, papers.map(doc => ({ ref: doc.ref, ...doc.data() }))).map(paper => paper.ref.update(paper.child ? { child: paper.child } : { children: paper.children })));
-    } catch (error) { console.warn('centre_papers_not_named'); }
+  /* THE LAST MOMENT THE OLD LEVELS ARE KNOWN. Two children on one sign-in share its worksheets and its mistake
+     book, and what is from before `child` goes by level: moved up in January, the elder's would read as the younger
+     one's, whose Start fresh would then delete it. Never a reason to refuse the teacher's change, nor to hold it
+     for long: a book can be a thousand questions, so it is written in batches, and the change goes on after a while. */
+  async function nameFamilyRecords(targetUid, profile) {
+    const rows = snap => snap.docs.map(doc => ({ ...doc.data(), id: doc.id, ref: doc.ref }));
+    const word = record => record.child ? { child: record.child } : { children: record.children };
+    async function write(records) {
+      for (let i = 0; i < records.length; i += NAME_CHUNK) {
+        const part = records.slice(i, i + NAME_CHUNK), batch = db.batch();
+        part.forEach(record => batch.update(record.ref, word(record)));
+        // One that was deleted meanwhile refuses the whole batch: then each by itself.
+        try { await batch.commit(); }
+        catch { await Promise.allSettled(part.map(record => record.ref.update(word(record)))); }
+      }
+    }
+    let timer;
+    const work = (async () => {
+      const [papers, mistakes] = await Promise.all([
+        db.collection('tutorWorksheets').where('ownerUid', '==', targetUid).select('level', 'subject', 'child', 'children').get(),
+        db.collection('users').doc(targetUid).collection('mistakes').select('level', 'subject', 'child', 'children', 'docId').get()
+          .catch(() => { console.warn('centre_mistakes_not_read'); return { docs: [] }; })
+      ]);
+      const named = recordsToName(profile, rows(papers), rows(mistakes));
+      await write(named.papers);
+      await write(named.mistakes);
+    })().catch(() => { console.warn('centre_papers_not_named'); });
+    await Promise.race([work, new Promise(resolve => { timer = setTimeout(resolve, NAME_WAIT_MS); })]);
+    clearTimeout(timer);
   }
   async function updateStudent(actorUid, targetUid, index, student, expected, time) {
     const ref = profiles.doc(targetUid), auditRef = audit.doc('update_' + randomUUID());
@@ -128,7 +162,7 @@ function createCentreRepository(db, auth) {
     // starts; editing their roster must still work before that first visit.
     try { await safeAuth(targetUid, actorUid, initial); }
     catch (error) { if (error.code !== 'account_missing' || initial.managed !== true) throw error; }
-    if (selectStudent(initial, index, expected).student.level !== student.level) await nameFamilyPapers(targetUid, initial);
+    if (selectStudent(initial, index, expected).student.level !== student.level) await nameFamilyRecords(targetUid, initial);
     return db.runTransaction(async tx => {
       const snapshot = await tx.get(ref), profile = snapshot.data(); rejectProtectedProfile(profile);
       const entry = selectStudent(profile, index, expected);
@@ -167,4 +201,4 @@ function createCentreRepository(db, auth) {
   }
   return { createStudent, updateStudent, startPractice };
 }
-module.exports = { AUDIT_COLLECTION, studentEntries, selectStudent, papersToName, createCentreRepository };
+module.exports = { AUDIT_COLLECTION, studentEntries, selectStudent, recordsToName, createCentreRepository };

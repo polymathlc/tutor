@@ -3,7 +3,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createCentreService, validateBody, MAX_REQUEST_BYTES } = require('../centre-admin-service');
-const { createCentreRepository, papersToName, AUDIT_COLLECTION } = require('../centre-admin-repository');
+const { createCentreRepository, recordsToName, AUDIT_COLLECTION } = require('../centre-admin-repository');
 const { ADMIN_EMAIL, PRACTICE_SECONDS, centreStudentKey, isCentrePractice, isSupportedStudent, matchesCentreStudent } = require('../centre-auth');
 const { APP_ID } = require('../live-service');
 const student = { name: 'Ada', level: 'P5', subject: 'both' };
@@ -155,24 +155,62 @@ test('editing a child preserves siblings, account metadata, usage and onboarding
   assert.deepEqual(h.records.get('studentProfiles/parent').tutorOnboard.students[1], changed);
 });
 
-test('moving a child up a level names the family\'s old papers first, while the old levels still say whose they are', async () => {
-  const h = store(), papers = { old: { level: 'P5' }, hers: { level: 'P4' }, named: { level: 'P4', child: 'Ada' }, none: {} }, asked = [];
-  const plain = h.db.collection;
-  h.db.collection = name => name !== 'tutorWorksheets' ? plain(name) : { where: (...q) => { asked.push(q); return { select: () => ({ get: async () => ({ docs: Object.keys(papers).map(id => ({ data: () => clone(papers[id]),
-    ref: { update: async patch => { assert.equal(h.records.get('studentProfiles/parent').tutorOnboard.students[0].level, 'P5', 'before the level moves'); Object.assign(papers[id], patch); } } })) }) }) }; } };
+// The family's worksheets and mistake book beside `store()`'s profiles, with what is written to them.
+function withRecords(h, papers, mistakes, o = {}) {
+  const plain = h.db.collection, asked = [], sizes = [];
+  const docs = map => ({ docs: Object.keys(map).map(id => ({ id, data: () => clone(map[id]),
+    ref: { map, id, update: async patch => { if (!map[id] || o.gone === id) throw new Error('not-found'); o.before?.(); Object.assign(map[id], patch); } } })) });
+  const read = (name, map) => ({ select: (...fields) => ({ get: async () => { asked.push([name, ...fields]); if (o.fail === name) throw new Error('unavailable'); if (o.hang === name) return new Promise(() => {}); return docs(map); } }) });
+  h.db.collection = name => name === 'tutorWorksheets' ? { where: (...q) => { assert.deepEqual(q, ['ownerUid', '==', 'parent']); return read(name, papers); } }
+    : name === 'users' ? { doc: uid => { assert.equal(uid, 'parent'); return { collection: sub => read(sub, mistakes) }; } } : plain(name);
+  h.db.batch = () => { const list = []; return { update: (ref, patch) => list.push([ref, patch]),
+    commit: async () => { sizes.push(list.length); assert.ok(list.length <= 500); if (list.some(([ref]) => o.gone === ref.id)) throw new Error('not-found'); for (const [ref, patch] of list) await ref.update(patch); } }; };
+  return { asked, sizes };
+}
+const moveAda = h => h.repository.updateStudent('teacher', 'parent', 0, { ...student, level: 'P6' }, student, time);
+const levelOfAda = h => h.records.get('studentProfiles/parent').tutorOnboard.students[0].level;
+
+test('moving a child up a level names the family\'s old papers and mistakes first, while the old levels still say whose they are', async () => {
+  const h = store(), papers = { old: { level: 'P5' }, hers: { level: 'P4' }, named: { level: 'P4', child: 'Ada' }, none: {} };
+  const mistakes = { onShelf: { docId: 'old', level: 'P5', child: '' }, moved: { docId: 'named', level: 'P4' }, gone: { docId: 'x', level: 'P5' }, hersGone: { level: 'P4' }, theirs: { docId: 'x', level: 'P5', child: 'Grace' }, both: { docId: 'none' }, bare: {} };
+  const seen = withRecords(h, papers, mistakes, { before: () => assert.equal(levelOfAda(h), 'P5', 'before the level moves') });
   await h.repository.updateStudent('teacher', 'parent', 0, { ...student, subject: 'math' }, student, time);
-  assert.equal(asked.length, 0, 'a change of subject names nothing');
+  assert.equal(seen.asked.length, 0, 'a change of subject names nothing');
   await h.repository.updateStudent('teacher', 'parent', 0, { ...student, level: 'P6', subject: 'math' }, { ...student, subject: 'math' }, time);
-  assert.deepEqual(asked, [['ownerUid', '==', 'parent']]);
   assert.deepEqual(papers, { old: { level: 'P5', child: 'Ada' }, hers: { level: 'P4', child: 'Grace' }, named: { level: 'P4', child: 'Ada' }, none: {} });
-  assert.equal(h.records.get('studentProfiles/parent').tutorOnboard.students[0].level, 'P6');
-  const of = (students, list) => papersToName({ tutorOnboard: { students } }, list).map(p => p.child);
-  const both = (students, list) => papersToName({ tutorOnboard: { students } }, list).map(p => [p.child, p.children]);
-  assert.deepEqual(both([student, { ...second, level: 'P5' }], [{ level: 'P5' }]), [[undefined, ['Ada', 'Grace']]], 'two in one level: nobody can say, so it is kept for both');
-  assert.deepEqual(both([student, { ...second, level: 'P5' }], [{ level: 'P5', subject: 'math' }]), [[undefined, ['Ada']]], '…of those who take its subject, as the shelf has it');
+  assert.deepEqual(Object.fromEntries(Object.entries(mistakes).map(([id, m]) => [id, m.child || m.children])),
+    { onShelf: 'Ada', moved: 'Ada', gone: 'Ada', hersGone: 'Grace', theirs: 'Grace', both: ['Ada', 'Grace'], bare: undefined }, 'its paper\'s word, else its level\'s');
+  assert.equal(levelOfAda(h), 'P6');
+});
+
+test('a book of a thousand questions is named in batches, and nothing about it can stop the teacher\'s change', async () => {
+  const long = () => Object.fromEntries(Array.from({ length: 1003 }, (_, i) => ['m' + i, { level: 'P5' }]));
+  let h = store(), book = long(), seen = withRecords(h, {}, book, { gone: 'm7' }); await moveAda(h);
+  assert.deepEqual(seen.sizes, [400, 400, 203]); assert.equal(Object.values(book).filter(m => m.child === 'Ada').length, 1002, 'one deleted meanwhile costs only itself'); assert.equal(levelOfAda(h), 'P6');
+  h = store(); const papers = { a: { level: 'P5' } }; withRecords(h, papers, long(), { fail: 'mistakes' }); await moveAda(h);
+  assert.equal(papers.a.child, 'Ada', 'the papers are named though the book could not be read'); assert.equal(levelOfAda(h), 'P6');
+  h = store(); withRecords(h, {}, {}, { fail: 'tutorWorksheets' }); await moveAda(h); assert.equal(levelOfAda(h), 'P6');
+});
+
+test('a slow book does not hold the teacher\'s change up', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const h = store(); withRecords(h, {}, {}, { hang: 'mistakes' }); const moving = moveAda(h);
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+  await new Promise(resolve => setImmediate(resolve)); assert.equal(levelOfAda(h), 'P5'); t.mock.timers.tick(8000); await moving; assert.equal(levelOfAda(h), 'P6');
+});
+
+test('who an old paper or mistake belongs to: one child, those it may be, or everybody', () => {
+  const both = (students, papers, mistakes) => { const r = recordsToName({ tutorOnboard: { students } }, papers, mistakes); return (mistakes ? r.mistakes : r.papers).map(p => [p.child, p.children]); };
+  const pair = [student, { ...second, level: 'P5' }], all = [undefined, ['Ada', 'Grace']];
+  assert.deepEqual(both(pair, [{ level: 'P5' }]), [all], 'two in one level: nobody can say, so it is kept for both');
+  assert.deepEqual(both(pair, [{ level: 'P5', subject: 'math' }]), [[undefined, ['Ada']]], '…of those who take its subject, as the shelf has it');
+  assert.deepEqual(both(pair, [], [{ level: 'P5', subject: 'math' }]), [[undefined, ['Ada']]], 'a mistake whose paper is gone goes by the same rule');
   assert.deepEqual(both([{ ...student, level: 'P6' }, { ...second, level: 'P5' }], [{ level: 'P5', children: ['Ada', 'Grace'] }]), [], 'with one of them moved up it is not the other\'s');
-  assert.deepEqual(of([student, second], [{ level: 'P5' }, { level: 'P3' }]), [], 'somebody has been moved up before');
-  assert.deepEqual(of([student], [{ level: 'P5' }]), []);
+  // This used to name nothing at all, and at the next move the elder's went to a sibling by their level.
+  assert.deepEqual(both([student, second], [{ level: 'P5' }, { level: 'P3' }]), [all, all], 'a level nobody is in: somebody was moved before, so all of them keep all of it');
+  assert.deepEqual(both([student, second], [{ id: 'a', level: 'P5', child: 'Ada' }], [{ docId: 'a', level: 'P5' }, { docId: 'x', level: 'P3' }, { level: 'P4' }]), [['Ada', undefined], all, all], '…a mistake shows it too, and a paper with a name still speaks for its own');
+  assert.deepEqual(both([student, { ...student, level: 'P4' }], [{ level: 'P5' }]), [[undefined, ['Ada']]], 'two of one name: the name is no help, and both see it');
+  assert.deepEqual(both([student], [{ level: 'P5' }, { level: 'P3' }, {}]), [['Ada', undefined], ['Ada', undefined], ['Ada', undefined]], 'one child: all of it is theirs, before a brother is added');
 });
 
 test('legacy names and filtered blank entries preserve underlying roster positions', async () => {
