@@ -20,8 +20,8 @@ export const PAPERS = {
 };
 const pdfs = {};
 export async function sheet(lab, kid, subject, extra = {}) {
-  const P = PAPERS[subject]; pdfs[subject] = pdfs[subject] || await lab.pdf(P.pages.slice());
-  return lab.worksheet(kid, { name: P.name, level: P.level, subject, pdf: pdfs[subject], pageCount: P.pages.length, ...extra });
+  const P = PAPERS[subject]; if (subject === 'tall') extra = { subject: 'math', ...extra }; pdfs[subject] = pdfs[subject] || await lab.pdf(P.pages.slice());
+  return lab.worksheet(kid, { name: P.name, level: P.level, subject: extra.subject || subject, pdf: pdfs[subject], pageCount: P.pages.length, ...extra });
 }
 /* The teaching AI: each lesson has a list of replies, by subject. What it was asked is kept. */
 export function teacherAi(lab) {
@@ -64,19 +64,21 @@ export async function lesson(lab, page, tag, { wps = 4.5 } = {}) {
     for (let i = 0; i < w.length && L.on && !L.cut; i += step) { const at = Date.now() - L.at; await send({ type: 'session.output_transcript.delta', delta: (i ? '' : ' ') + w.slice(i, i + step).join(''), start_ms: at, end_ms: at + 500 }, L.id); await wait(step * 1000 / wps); }
     await lab.voice.talk(false, L.id).catch(() => {}); L.talking = false;
   }
-  (async () => { while (L.on) { await wait(80); if (!L.id) continue; const all = lab.voice.events.filter(e => e.id === L.id && e.type === 'session.commentary.append' && !e.__done); for (const e of all) { e.__done = true; L.heard.push({ t: e.at, text: e.content }); if (lab.voice.calls.find(c => c.id === L.id)) await readOut(e.content).catch(() => {}); } } })();
+  (async () => { while (L.on) { await wait(80); if (!L.id) continue; const all = lab.voice.events.filter(e => e.id === L.id && e.type === 'session.commentary.append' && !e.__done); for (const e of all) { e.__done = true; L.heard.push({ t: e.at, text: e.content }); await readOut(e.content).catch(() => {}); L.read = (L.read || 0) + 1; } } })();
   L.start = async () => { const ok = await (async () => { await page.locator('#liveStartBtn').click({ timeout: 8000 }); return lab.until(page, () => liveTutor.phase === 'live', null, 25000); })(); const c = lab.voice.calls.at(-1); L.id = c?.id; L.at = c?.at; await wait(500); return ok; };
   L.hello = (text = 'Hi! Which question would you like to work on?') => readOut(text);
   L.words = async (text, breaks) => { for (const piece of breaks || text.match(/(?:\S+\s*){1,3}/g) || [text]) { const at = Date.now() - L.at; await send({ type: 'session.input_transcript.delta', delta: ' ' + piece.trim(), start_ms: at - 300, end_ms: at }, L.id); await wait(350); } };
   L.say = async (text, { delegate = true, reply, breaks } = {}) => { L.mark = Date.now(); if (reply !== undefined) lab.T.next[L.subject] = reply; L.said = text; await L.words(text, breaks); if (delegate) { await wait(250); await send({ type: 'session.delegation.created', delegation: { id: 'd' + ++L.dlg + '_' + Math.random().toString(36).slice(2, 7), target: 'client' } }, L.id); } };
   // everything the tutor answers to the last thing said, read out to the end
-  L.answer = async (ms = 25000) => { const t = Date.now(); while (Date.now() - t < ms && !L.heard.some(h => h.t >= L.mark)) await wait(80); await lab.until(page, () => !liveTutor.working, null, 12000); await wait(400); while (L.talking && Date.now() - t < ms + 25000) await wait(100); await wait(300); return L.heard.filter(h => h.t >= L.mark).map(h => h.text).join(' ').replace(/\s+/g, ' '); };
+  L.answer = async (ms = 25000) => { const t = Date.now(); while (Date.now() - t < ms && !L.heard.some(h => h.t >= L.mark)) await wait(80); await lab.until(page, () => !liveTutor.working, null, 12000); await wait(400); while ((L.talking || (L.read || 0) < lab.voice.events.filter(e => e.id === L.id && e.type === 'session.commentary.append').length) && Date.now() - t < ms + 25000) await wait(100); await wait(300); return L.heard.filter(h => h.t >= L.mark).map(h => h.text).join(' ').replace(/\s+/g, ' '); };
   L.turn = async (text, reply, o = {}) => { await L.say(text, { ...o, reply }); if (o.during) await o.during(); const out = await L.answer(); const h = L.heard.find(x => x.t >= L.mark), a = lab.T.asked.filter(x => x.subject === L.subject && x.at >= L.mark).at(-1); lab.note(tag + ' ▸ child: ' + text + '\n         tutor (' + (h ? ((h.t - L.mark) / 1000).toFixed(1) + ' s from first word' : 'NOTHING') + '): ' + out + (a ? '\n         was shown pages ' + a.pages + ', asked: ' + a.ask : '\n         (no look at the page)')); return out; };
   L.dump = async () => { const s = await page.evaluate(() => window.__scr.splice(0)); let prev = {}; for (const x of s) { const d = Object.entries(x).filter(([k, v]) => k !== 't' && v !== prev[k]).map(([k, v]) => k + '=' + (v || '—')); prev = x; console.log('  ' + tag + ' ' + ((x.t - L.t0) / 1000).toFixed(1).padStart(6) + '  ' + d.join(' | ')); } };
   L.scr = () => page.evaluate(() => window.__scr.at(-1));
   return L;
 }
 export const show = (lab, page, n, y = 60) => page.evaluate(([i, b]) => { const a = document.getElementById('viewerArea'), v = a.getBoundingClientRect(); a.scrollTop += pages[i - 1].wrap.getBoundingClientRect().top + b * scale - v.top - 20; }, [n, y]);
+/* A picture named after the lesson. */
+export const camera = (lab, L) => n => lab.shot(L.page, L.tag + '-' + n);
 /* Questions spread over the whole page, as on a real paper. */
 export const tall = { name: 'P5 Maths Paper 2', level: 'P5', pages: [1, 2, 3].map(p => [0, 1, 2, 3].map(i => q(p * 4 - 3 + i, ['A baker shares 72 tarts equally among 3 boxes. How many tarts are in each box?', 'Mrs Lim bought 6 pens and 4 files for $26. Find the cost of a pen.', 'A tank holds 24 litres when it is 3/5 full. How much does it hold when full?', 'The average of 4 numbers is 35. Three of them are 28, 40 and 33. Find the fourth.'][i] + ' [' + 'ABC'[p - 1] + (i + 1) + ']', 3, 190)).join('')) };
 PAPERS.tall = tall;

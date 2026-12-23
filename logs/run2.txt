@@ -1,0 +1,172 @@
+run 51214025166
+######## a-fit.mjs
+
+=== a-fit.mjs :: cuttingIn
+(node:4672) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   signed in as gxweg9IO2ICTLbE1WMZVsJyT3TNW / kidbsjzj@example.com
+  ok   classic: the lesson starts
+  ..   classic, one after the other → A fresh look at: Can we do question two how do I start. What would you write first here? asked: Can we do question two how do I start number the page has: 2
+  ok   classic: (without the overlap it is question 2)
+  ok   no script errors
+  ..   signed in as J0VuOcuvgZE70R8InnQo1o9n24bf / kidy96c0@example.com
+  ok   classic: the lesson starts
+  ..   classic, overlapping → A fresh look at: how do I start. What would you write first here? asked: how do I start number the page has: 1
+  FAIL classic: she cuts in, and it is still question 2
+         A fresh look at: how do I start. What would you write first here?
+  ok   no script errors
+  ..   signed in as t86PA4MH6xttptC3V6rAml6wiPWJ / kidtunm6@example.com
+  ok   published: the lesson starts
+  ..   published, one after the other → A fresh look at: Can we do question two how do I start. What would you write first here? asked: Can we do question two how do I start number the page has: 2
+  ok   published: (without the overlap it is question 2)
+  ok   no script errors
+  ..   signed in as DUrc4z2EIz8jFonKqYQiWdnYQKLI / kidvxch2@example.com
+  ok   published: the lesson starts
+  ..   published, overlapping → A fresh look at: how do I start. What would you write first here? asked: how do I start number the page has: 1
+  FAIL published: she cuts in, and it is still question 2
+         A fresh look at: how do I start. What would you write first here?
+  ok   no script errors
+  (34 s)
+
+=== a-fit.mjs :: theNextStepOfTheOtherQuestion
+  ..   signed in as cTDvUSfeBcefHOZDBa65yzRSVwe1 / kids8o2k@example.com
+  ok   classic: the lesson starts
+  ok   (hints are ready)
+  ..   classic ▸  How do I start question one → Suppose the files cost the same as the pens. What would change in the bill?
+  FAIL classic: (question 1 is helped with)
+  ..   classic ▸  Now help me with the one about pens and files → Suppose the files cost the same as the pens. What would change in the bill?
+  ok   classic: (then the pens question, freshly)
+  ..   classic ▸  What should I do next → Suppose the files cost the same as the pens. What would change in the bill?
+  ok   classic: "what should I do next" is about the pens, not about question 1
+  ok   no script errors
+  ..   signed in as 3Gt6B0HVAKNnkEqrgRRf3C4fN6x3 / kid28orl@example.com
+  ok   published: the lesson starts
+  ok   (hints are ready)
+  ..   published ▸  How do I start question one → Suppose the files cost the same as the pens. What would change in the bill?
+  FAIL published: (question 1 is helped with)
+  ..   published ▸  Now help me with the one about pens and files → Suppose the files cost the same as the pens. What would change in the bill?
+  ok   published: (then the pens question, freshly)
+  ..   published ▸  What should I do next → Suppose the files cost the same as the pens. What would change in the bill?
+  ok   published: "what should I do next" is about the pens, not about question 1
+  ok   no script errors
+  (16 s)
+
+=== a-fit.mjs :: thePageBehindThePanel
+  ..   signed in as 31EP9SyLmZP6AGbGooMn6OEVdzq6 / kidgaa9b@example.com
+  ok   classic: the lesson starts
+  ..   classic question at 0.45 of page 1. On her screen, by page:  {"1":391} the tutor was given pages [2,1]
+  FAIL classic, 45% down page 1: the tutor is shown the page she sees, first
+         {"sees":{"1":391},"given":[2,1]}
+  ..   classic question at 0.7 of page 1. On her screen, by page:  {"1":442,"2":136} the tutor was given pages [2]
+  FAIL classic, 70% down page 1: the tutor is shown the page she sees, first
+         {"sees":{"1":442,"2":136},"given":[2]}
+  ok   no script errors
+  ..   signed in as WKw1eykCzW9UWz0AIOIdJSqlUHMw / kidlecnl@example.com
+  ok   published: the lesson starts
+  ..   published question at 0.45 of page 1. On her screen, by page:  {"1":391} the tutor was given pages [2,1]
+  FAIL published, 45% down page 1: the tutor is shown the page she sees, first
+         {"sees":{"1":391},"given":[2,1]}
+  ..   published question at 0.7 of page 1. On her screen, by page:  {"1":442,"2":238} the tutor was given pages [2]
+  FAIL published, 70% down page 1: the tutor is shown the page she sees, first
+         {"sees":{"1":442,"2":238},"given":[2]}
+  ok   no script errors
+  (12 s)
+
+=== a-fit.mjs :: whatDoesTheHintMean
+  ..   signed in as utmh6edW9jId5zWB0at5JCsXXoRL / kidcos89@example.com
+  ok   (the hint is there)
+  ok   (the lesson starts)
+  FAIL the tutor knows the hint she means
+          of the question.\nKeep methods and notation appropriate to the worksheet level and the teacher's syllabus. Do not introduce unnecessary advanced methods or notation. Be respectful and encouraging; do not talk down to the student or assume an exact age or date of birth.\nIf the student is confused, simplify the vocabulary and reduce the step size; do not reveal more of the answer. These language guidelines never raise the allowed help ceiling or override the teacher's restrictions.","page":1,"attachedPages":[1],"currentStudentWork":"Student-typed worksheet answers (JSON data, including the active editor; handwriting remains in the images):\n[]\nCurrent page/work fingerprint: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945","recentConversation":[{"role":"user","text":" I do not understand the hint you gave me"}],"studentRequest":"I do not understand the hint you gave me"}
+  FAIL and what was said in Ask
+  ok   no script errors
+  (6 s)
+
+######## TOTAL 27 ok, 10 not ok, 0 threw
+######## b-look.mjs
+
+=== b-look.mjs :: chineseNote
+(node:4635) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   signed in as MNPzlGC0fMZ6fvdoGlYgm7jX0RAN / kidprdk6@example.com
+  ok   classic: the lesson starts
+  FAIL the words stay inside their box
+         [57,-75]
+  FAIL a short Chinese quotation is highlighted
+         {"seen":false,"why":"nothing is highlighted","card":"Look here · Page 1 · 第1题 小明每天早上都 Find these words on page 1. Show page ×"}
+  ok   no script errors
+  (6 s)
+
+=== b-look.mjs :: lookHere
+  ..   signed in as ozPQsPvNCTDo7hGCbIFMRuDorQ6F / kidm14f7@example.com
+  ok   classic: the lesson starts
+  FAIL classic laptop: the words it says are highlighted can be seen
+         {"seen":false,"share":"0/9","over":["above the page"],"line":[171,194],"page":261,"says":"Look here · Page 1 · 2 Mrs Lim bought 6 pens and 4 files for $26 These words are highlighted on the worksheet. Show page"}
+  FAIL classic laptop: …and after "Show page" they can
+         {"seen":false,"share":"0/9","over":["above the page"],"line":[171,194],"page":261,"says":"Look here · Page 1 · 2 Mrs Lim bought 6 pens and 4 files for $26 These words are highlighted on the worksheet. Show page"}
+  ok   no script errors
+  ..   signed in as l97roxP8JRbmWsq4XSvNOURmhb8X / kid5cpa6@example.com
+  ok   classic: the lesson starts
+  FAIL classic ipad: the words it says are highlighted can be seen
+         {"seen":false,"share":"0/9","over":["above the page"],"line":[184,203],"page":262,"says":"Look here · Page 1 · 2 Mrs Lim bought 6 pens and 4 files for $26 These words are highlighted on the worksheet. Show page"}
+  FAIL classic ipad: …and after "Show page" they can
+         {"seen":false,"share":"0/9","over":["above the page"],"line":[231,250],"page":262,"says":"Look here · Page 1 · 2 Mrs Lim bought 6 pens and 4 files for $26 These words are highlighted on the worksheet. Show page"}
+  ok   no script errors
+  ..   signed in as 4NyyfeYarGodA0lZrGz6JHjV9Z7R / kidj5z1b@example.com
+  ok   classic: the lesson starts
+  FAIL classic ipadWide: the words it says are highlighted can be seen
+         {"seen":false,"share":"0/9","over":["above the page"],"line":[185,203],"page":266,"says":"Look here · Page 1 · 2 Mrs Lim bought 6 pens and 4 files for $26 These words are highlighted on the worksheet. Show page"}
+  ok   classic ipadWide: …and after "Show page" they can
+  ok   no script errors
+  ..   signed in as uABmBWo4f1d67YiXjYtc1LIugriu / kid8vqag@example.com
+  ok   published: the lesson starts
+  FAIL published ipad: the words it says are highlighted can be seen
+         {"seen":false,"share":"0/9","over":["above the page"],"line":[176,196],"page":255,"says":"Look here · Page 1 · 2 Mrs Lim bought 6 pens and 4 files for $26 These words are highlighted on the worksheet. Show page"}
+  FAIL published ipad: …and after "Show page" they can
+         {"seen":false,"share":"0/9","over":["above the page"],"line":[225,245],"page":255,"says":"Look here · Page 1 · 2 Mrs Lim bought 6 pens and 4 files for $26 These words are highlighted on the worksheet. Show page"}
+  ok   no script errors
+  ..   signed in as c7loKUkTY60b0ZYCO4QbGke8M8Pg / kidvls0k@example.com
+  ok   classic: the lesson starts
+  FAIL classic phone: the words it says are highlighted can be seen
+         {"seen":false,"share":"0/9","over":["above the page"],"line":[157,165],"page":253,"says":"Look here · Page 1 · 2 Mrs Lim bought 6 pens and 4 files for $26 These words are highlighted on the worksheet. Show page"}
+  ok   classic phone: …and after "Show page" they can
+  ok   no script errors
+  (34 s)
+
+=== b-look.mjs :: roomLeft
+  ..   signed in as lbnzfdrvoY5o49fD339OL1kRJAIU / kidsuzde@example.com
+  ok   classic: the lesson starts
+  ..   classic iPad upright, lesson on: 48% of the screen, 571 px
+  ..   classic …with its card, box and subtitles: 20% of the screen, 514 px
+  ..   status live | Listening — ask a question or interrupt at any time.
+  ok   no script errors
+  ..   signed in as bCpdXPsJPuP3AgNTYJ381KHH9nYC / kid1rzj1@example.com
+  ok   published: the lesson starts
+  ..   published iPad upright, lesson on: 49% of the screen, 575 px
+  ..   published …with its card, box and subtitles: 19% of the screen, 518 px
+  ..   status live | Listening — ask a question or interrupt at any time.
+  ok   no script errors
+  (10 s)
+
+######## TOTAL 18 ok, 10 not ok, 0 threw
+2 shards reported
+[picture] qa/out/51214025166/0-other-classic.jpg
+[picture] qa/out/51214025166/1-other-published.jpg
+[picture] qa/out/51214025166/2-behind-classic.jpg
+[picture] qa/out/51214025166/3-behind-published.jpg
+[picture] qa/out/51214025166/0-cn-note.jpg
+[picture] qa/out/51214025166/1-look-classic-laptop-0before.jpg
+[picture] qa/out/51214025166/2-look-classic-laptop-1.jpg
+[picture] qa/out/51214025166/3-look-classic-laptop-2show.jpg
+[picture] qa/out/51214025166/4-look-classic-ipad-0before.jpg
+[picture] qa/out/51214025166/5-look-classic-ipad-1.jpg
+[picture] qa/out/51214025166/6-look-classic-ipad-2show.jpg
+[picture] qa/out/51214025166/7-look-classic-ipadWide-0before.jpg
+[picture] qa/out/51214025166/8-look-classic-ipadWide-1.jpg
+[picture] qa/out/51214025166/9-look-classic-ipadWide-2show.jpg
+[picture] qa/out/51214025166/10-look-published-ipad-0before.jpg
+[picture] qa/out/51214025166/11-look-published-ipad-1.jpg
+[picture] qa/out/51214025166/12-look-published-ipad-2show.jpg
+[picture] qa/out/51214025166/13-look-classic-phone-0before.jpg
+[picture] qa/out/51214025166/14-look-classic-phone-1.jpg
+[picture] qa/out/51214025166/15-look-classic-phone-2show.jpg
