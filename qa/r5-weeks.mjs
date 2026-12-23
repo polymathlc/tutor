@@ -2,7 +2,7 @@
    and when the day is over the server's own stamps are moved back to it, so the last visit, and the teacher, are at today's date. */
 import { wire, makePaper, los, seat, answer, roll, rng, readPaper, checkPaper, bookAfter, uidOf, tok, sums, listOf, ledger, addTo, sorted, session, checkHome, touch, settle } from './r4-life.mjs';
 import { press, choose } from './help-marking.mjs';
-export { rng, answer, roll, sums, listOf, ledger, tok, uidOf, checkHome, session, sorted };
+export { los, rng, answer, roll, sums, listOf, ledger, tok, uidOf, checkHome, session, sorted };
 export const DAY = 86400000, G = n => String(Math.round(n * 100) / 100);
 export function setup(lab, { mark = 3500 } = {}) {
   const W = wire(lab); W.markWait = mark; lab.known = true;
@@ -18,7 +18,7 @@ export function setup(lab, { mark = 3500 } = {}) {
   };
   return W;
 }
-const init = off => ({ content: `(() => { const off = ${off}, R = Date; if (!off) return; class D extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } } window.Date = D; })();` });
+const init = off => ({ content: `(() => { window.__off = ${off}; const R = Date, o = () => window.__off || 0; class D extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + o()); } static now() { return R.now() + o(); } } window.Date = D; })();` });
 /* A person at a device. who: the child, for the stand-in marker (two children on one sign-in mark at once). */
 export async function device(lab, kid, who, { engine = 'chromium', size = 'ipadWide' } = {}) {
   const [width, height] = lab.SIZES[size]; let b = lab.browser; if (engine === 'webkit') { const p = await lab.page({ engine, signIn: false }); b = p.context().browser(); await p.context().close(); }
@@ -29,7 +29,7 @@ export async function visit(lab, D, ago) {
   const t0 = Date.now(), off = -ago * DAY; lab.W.shiftOf[D.kid.uid] = off; const old = D.page;
   D.off = off; D.req = {}; 
   const p = await lab.page({ user: D.kid, context: D.context, init: init(off), signIn: false });
-  await p.route(lab.api + '/**', r => r.continue({ url: r.request().url() + '?who=' + encodeURIComponent(D.who) }).catch(() => {}));
+  await p.route(lab.api + '/**', r => r.continue({ url: r.request().url() + '?who=' + encodeURIComponent(D.now || D.who) }).catch(() => {}));
   p.on('request', r => { const u = r.url(), k = /:8080/.test(u) ? 'db' : /:9199/.test(u) ? 'files' : u.startsWith(lab.api) ? u.split('/').pop().split('?')[0] : ''; if (k) D.req[k] = (D.req[k] || 0) + 1; });
   p.on('dialog', d => d.accept().catch(() => {})); await lab.signIn(p); if (old && !old.isClosed()) await old.close(); D.page = p; D.t = { start: Date.now() - t0 };
   await lab.until(p, () => worksheets && assignmentsLoaded !== undefined, null, 15000); await asChild(lab, p, D.who); return p;
@@ -72,13 +72,26 @@ export async function open(lab, D, P, state, fresh) {
 export async function mark(lab, D, P, state, was, how) {
   const page = D.page, A = D.A, tag = `${D.who} · ${P.name}${how ? ' · ' + how : ''}`; wire2(D, P, state, lab.W, was ? 1 : 0); await page.evaluate(() => openBuddy('marking')); const t = Date.now();
   if (how) await choose(page, how); else await press(page); await lab.until(page, () => marking.running, null, 8000); await settle(lab, page); D.t.mark = Date.now() - t; 
-  const d = await readPaper(page), s = checkPaper(lab, tag, P, state, d); addTo(A.usage, s, how === 'Remark all' ? null : was); Object.assign(A.book, bookAfter(P, state, Object.fromEntries(Object.entries(A.book).filter(([u]) => P.qs.some(q => q.uid === u)))));
-  const T = A.totals[P.subject] = A.totals[P.subject] || { papers: 0, got: 0, att: 0, tot: 0 }; if (P.sum) { T.got -= P.sum.got; T.att -= P.sum.att; T.tot -= P.sum.tot; } else { T.papers++; A.papers = (A.papers || []).concat(P); }
-  T.got += s.got; T.att += s.att; T.tot += s.tot; P.sum = s; P.day = new Date(Date.now() + D.off); A.scores[P.name] = s.correct + '/' + (s.n - s.blank); await checkMine(lab, tag, D);
+  const d = await readPaper(page), s = tally(lab, tag, D, P, state, d, was, how); await checkMine(lab, tag, D);
   const r = await page.evaluate(() => { openReport(); const R = document.getElementById('reportBody'), o = { t: R.querySelector('.repTitle').innerText, w: R.querySelector('.repWhen').innerText, all: R.innerText }; closeReport(); return o; }), day = P.day.toLocaleDateString('en-SG', { timeZone: 'Asia/Singapore', day: 'numeric', month: 'long', year: 'numeric' });
   lab.ok(tag + ': the report names the child, the paper and the day', r.t === D.who + ' — ' + P.name && r.w.includes(day), [r.t, r.w, day]); return s;
 }
+/* What the marks say, written into the ledger. */
+export function tally(lab, tag, D, P, state, d, was, how) {
+  const A = D.A, s = checkPaper(lab, tag, P, state, d); addTo(A.usage, s, how === 'Remark all' ? null : was); Object.assign(A.book, bookAfter(P, state, Object.fromEntries(Object.entries(A.book).filter(([u]) => P.qs.some(q => q.uid === u)))));
+  const T = A.totals[P.subject] = A.totals[P.subject] || { papers: 0, got: 0, att: 0, tot: 0 }; if (P.sum) { T.got -= P.sum.got; T.att -= P.sum.att; T.tot -= P.sum.tot; } else { T.papers++; A.papers = (A.papers || []).concat(P); }
+  T.got += s.got; T.att += s.att; T.tot += s.tot; P.sum = s; P.day = new Date(Date.now() + D.off); A.scores[P.name] = s.correct + '/' + (s.n - s.blank); return s;
+}
 /* This child's own entries of the book, in the database. */
+export async function checkUse(lab, tag, kid, Ds, days) {
+  const u = {}; for (const D of Ds) for (const [k, v] of Object.entries(D.A.usage)) u[k] = (u[k] || 0) + v; let bad = [], got; for (let i = 0; i < 20; i++) { got = (await lab.db.collection('studentProfiles').doc(kid.uid).get()).data() || {}; bad = Object.entries({ ...u, ...(days ? { activeDays: days } : {}) }).filter(([k, v]) => Math.abs((got.tutorUsage?.[k] || 0) - v) > 0.01).map(([k, v]) => k + ' ' + (got.tutorUsage?.[k] || 0) + ' want ' + v); if (!bad.length) break; await lab.wait(300); }
+  return lab.ok(tag + ': the teacher’s totals', !bad.length, bad);
+}
+/* The teacher's list of mistakes against the children's own. */
+export async function checkCopy(lab, tag, kid, Ds) {
+  let bad; for (let i = 0; i < 15; i++) { bad = []; const M = (await lab.db.collection('studentProfiles').doc(kid.uid).get()).data().tutorMistakes || [], al = Ds.flatMap(D => Object.entries(D.A.book).map(([u, b]) => ({ u, b, D }))); if (M.length !== al.length) bad.push('the teacher has ' + M.length + ' of ' + al.length); for (const { u, b, D } of al) { const q = lab.W.all.get(u), r = M.find(x => [x.q, x.ans, x.mine].join(' ').includes(q.T)); if (!r) bad.push('missing ' + D.who + ' Q' + q.num); else if (!!r.done !== b.done) bad.push(D.who + ' Q' + q.num + ' done ' + r.done + ' want ' + b.done); } if (!bad.length) break; await lab.wait(300); }
+  return lab.ok(tag + ': the teacher’s list of mistakes is theirs', !bad.length, bad.slice(0, 14));
+}
 export async function checkMine(lab, tag, D) {
   const rows = (await lab.db.collection('users').doc(D.kid.uid).collection('mistakes').get()).docs.map(d => ({ id: d.id, ...d.data() })).filter(m => !m.removed && (!m.child || m.child === D.who)), bad = [], by = {}, want = D.A.book;
   for (const m of rows) { const u = uidOf(m) || '?' + m.number; if (by[u]) bad.push('twice ' + m.number + ' ' + u); by[u] = m; if (!m.child) bad.push('nobody’s: ' + m.docName + ' ' + m.number); }
@@ -93,7 +106,7 @@ export async function quick(lab, D, n) {
   const t = Date.now(); await page.click('#qpGo'); await lab.until(page, () => !!prac); D.t.prac = Date.now() - t; return drill(lab, D, 'quick');
 }
 export async function drill(lab, D, what, day = 0) {
-  const r = rng(D.n * 101 + 7), p = D.skill, did = await session(lab, D.page, () => r() < p), mine = did.every(d => D.A.papers.some(P => P.qs.includes(d.q))); lab.ok(`${D.who}: ${what}: only their own questions (${did.length})`, mine, did.map(d => d.q?.num)); sorted(D.A, did, D.n); await D.page.evaluate(() => usageFlush()); await lab.wait(300); await checkMine(lab, `${D.who} · after ${what}`, D); return did;
+  const r = rng(D.n * 101 + 7), p = D.skill, did = await session(lab, D.page, () => r() < p), mine = did.every(d => D.A.papers.some(P => P.qs.includes(d.q))); lab.ok(`${D.who}: ${what}: only their own questions (${did.length})`, mine, did.map(d => d.q?.num)); sorted(D.A, did, D.n); for (const x of did) if (x.v === 'wrong') { const b = D.A.book[x.q.uid]; if (b.done) b.done = false; } await D.page.evaluate(() => usageFlush()); await lab.wait(300); await checkMine(lab, `${D.who} · after ${what}`, D); return did;
 }
 export const pdfShot = async (lab, page, name) => { const file = lab.shots.length ? lab.shots[0][1].replace(/[^/]+$/, '') : '/tmp/'; const f = file + lab.shots.length + '-' + name + '.pdf'; await page.pdf({ path: f, format: 'A4' }); lab.shots.push([lab.shots.length + '-' + name, f]); };
 export const print = async (lab, D, sel, name) => { const page = D.page; await page.evaluate(() => { window.__printed = 0; window.print = () => { window.__printed++; }; }); await page.click(sel); await lab.until(page, () => window.__printed, null, 15000); if (D.engine === 'chromium') await pdfShot(lab, page, name); else { await page.emulateMedia({ media: 'print' }); await lab.shot(page, name, { full: true }); await page.emulateMedia({ media: null }); } await page.evaluate(() => window.dispatchEvent(new Event('afterprint'))); };

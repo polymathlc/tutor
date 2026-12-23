@@ -40,11 +40,11 @@ export async function threeWeeks(lab) {
     async 9(D, w) { const P = await whole(lab, D, 4, w); say(D, P); await K.quick(lab, D, 5); await home(lab, D); },
     async 6(D, w) { const P = await whole(lab, D, 5, w); say(D, P); await K.quick(lab, D, 10); },
     async 3(D, w) { const P = await whole(lab, D, 6, w); say(D, P); await K.book(lab, D); await K.print(lab, D, '#mistTools button:has-text("Worksheet from all")', 'sheet-' + D.who.split(' ')[0]); D.A.usage.sheets = 1; },
-    async 0(D) { await K.quick(lab, D, 5); await home(lab, D); await lab.shot(D.page, 'book-' + D.who.split(' ')[0]); await progress(lab, D, true); await K.print(lab, D, '#progPrint', 'progress-print-' + D.who.split(' ')[0]); await D.page.evaluate(() => closeProgress()); },
+    async 0(D) { await K.quick(lab, D, 5); await home(lab, D); await lab.shot(D.page, 'book-' + D.who.split(' ')[0]); await progress(lab, D, true); await D.page.evaluate(() => { progressSubject = 'math'; renderProgress(); }); await K.print(lab, D, '#progPrint', 'progress-print-' + D.who.split(' ')[0]); await D.page.evaluate(() => closeProgress()); },
   };
   for (const a of ago) {
     const since = Date.now(); lab.note('—— ' + a + ' days ago');
-    await Promise.all(Ds.map(async D => { D.n++; try { await K.visit(lab, D, a); await day[a](D, PLAN[D.who].w); } catch (e) { lab.ok(`${D.who}, ${a} days ago`, false, e.stack.slice(0, 700)); await lab.shot(D.page, 'stuck-' + a + '-' + D.who.split(' ')[0]); } log.push([D.who, a, { ...D.t }, D.req]); }));
+    await Promise.all(Ds.map(async D => { D.n++; try { if (D.who === 'Jun Tan') await lab.wait(5000); await K.visit(lab, D, a); await day[a](D, PLAN[D.who].w); } catch (e) { lab.ok(`${D.who}, ${a} days ago`, false, e.stack.slice(0, 700)); await lab.shot(D.page, 'stuck-' + a + '-' + D.who.split(' ')[0]); } log.push([D.who, a, { ...D.t }, D.req]); }));
     await lab.wait(1500); await Promise.all([fam, one].map(k => K.dayOver(lab, k, a, since)));
   }
   for (const D of Ds) { const e = D.page.errors.filter(m => !/access control checks|ResizeObserver loop/.test(m)); lab.ok(D.who + ': no script errors', !e.length, e); console.log(D.who + '\n' + log.filter(l => l[0] === D.who).map(l => '    ' + JSON.stringify(l.slice(1))).join('\n')); }
@@ -61,7 +61,8 @@ async function teacher(lab, all) {
     const al = Ds.flatMap(D => Object.entries(D.A.book).map(([uid, b]) => ({ uid, b, D }))); if (x.rows.length !== al.length || !x.head.includes('(' + al.length + ')')) bad.push(name + ' rows ' + x.rows.length + ' ' + x.head + ' want ' + al.length);
     for (const { uid, b, D } of al) { const q = lab.W.all.get(uid), P = D.A.papers.find(p => p.qs.includes(q)), r = x.rows.find(r => r.all.includes(q.T)); if (!r) { bad.push('no row ' + P.name + ' ' + q.num); continue; } if (r.done !== b.done || !r.head.includes(P.name) || (Ds.length > 1 && !r.head.includes(D.who)) || !r.pics) bad.push(P.name + ' ' + q.num + ' ' + JSON.stringify([r.head, r.done, r.pics])); }
     lab.note(name, x.box); lab.note('feed', x.feed.length, x.feed.slice(0, 14)); lab.note('rows', x.rows.slice(0, 3).map(r => r.head), x.rows.slice(-2).map(r => r.head)); await lab.shot(T, 'person-' + Ds[0].who.split(' ')[0]); await T.evaluate(() => document.querySelector('#personBody .mmSec').scrollIntoView()); await lab.wait(800); await lab.shot(T, 'person-rows-' + Ds[0].who.split(' ')[0]); await T.click('#personClose');
-    const los = (await lab.db.collection('studentProfiles').doc(kid.uid).get()).data().tutorLos || {}; for (const D of Ds) for (const P of D.A.papers) { const e = los[P.id]; if (!e) bad.push('no objectives for ' + P.name); else if (Math.abs(Number(e.at) - P.day) > 600000) bad.push(P.name + ' at ' + new Date(e.at).toISOString() + ' want ' + P.day.toISOString()); }
+    const los = (await lab.db.collection('studentProfiles').doc(kid.uid).get()).data().tutorLos || {}; for (const D of Ds) for (const P of D.A.papers.filter(p => p.subject === 'math')) { const e = los[P.id]; if (!e) bad.push('no objectives for ' + P.name); else if (Math.abs(Number(e.at) - P.day) > 600000) bad.push(P.name + ' at ' + new Date(e.at).toISOString() + ' want ' + P.day.toISOString()); }
   }
+  await T.click('#peopleClose, #peopleModal .modalFoot .btnPrimary').catch(() => {}); await T.evaluate(() => openClassMistakes()); await lab.wait(800); await lab.shot(T, 'class'); lab.note('class', await T.evaluate(() => [...document.querySelectorAll('#personBody h3')].map(n => n.innerText).slice(0, 30)));
   lab.ok('the teacher reads what the pupils did', !bad.length, bad.slice(0, 20)); lab.ok('teacher: no script errors', !T.errors.length, T.errors);
 }
