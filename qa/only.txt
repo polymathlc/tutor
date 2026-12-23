@@ -1,3 +1,4 @@
-a-week
-c-later
+c-later:thursdayPractice
 d-words
+e-friday
+b-midweek:aPageGivenBack
