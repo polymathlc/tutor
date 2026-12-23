@@ -8,7 +8,7 @@ const lesson = seed => async lab => {
   const r = rng(seed), any = a => a[Math.floor(r() * a.length)], T0 = Date.now(), end = T0 + 170000, log = [], say = (w, x) => { log.push(Math.round((Date.now() - T0) / 1000) + ' ' + w + ' ' + x); };
   await lab.teacher(); ai7(lab, { first: 1500, mark: 3000 }); const ids = { 'WA1': await ready7(lab, 'MID', 'WA1'), 'Heat': await ready7(lab, 'END', 'Heat'), 'Drill': await ready7(lab, 'NONE', 'Drill') };
   const T = await open(lab, lab.TEACHER, { size: 'laptop', init: spy }); for (const n of ['WA1', 'Heat', 'Drill']) { await reach(lab, T, n); await K.set(lab, T, n); }
-  const who = EIGHT.slice(0, 6).map(w => [...w.slice(0, 4)]), { kids, Ps } = await eight(lab, who, { init: both }), N = who.map(w => first(w[0])); const ink = kids.map(() => ({})), online = kids.map(() => true);
+  const who = EIGHT.slice(0, 6), { kids, Ps } = await eight(lab, who, { init: both }), N = who.map(w => first(w[0])); const ink = kids.map(() => ({})), online = kids.map(() => true);
   const where = P => P.evaluate(() => ({ view, name: docName, id: currentDocId, open: [...document.querySelectorAll('.modalBack.open')].map(m => m.id).join(), call: TutorConsult.state().student.status, busy: marking.running, n: annotations.length }));
   const home = async P => { if (await P.evaluate(() => view) === 'ws') { await P.click('#backBtn', { timeout: 5000 }); await lab.until(P, () => view === 'home', null, 8000); } };
   /* ---- a pupil ---- */
@@ -45,4 +45,4 @@ const lesson = seed => async lab => {
   await people(lab, T); const R = await rows(T); for (const [i, k] of kids.entries()) { const ws = (await lab.db.collection('tutorWorksheets').where('ownerUid', '==', k.uid).get()).docs; let q = 0; const cut = []; for (const d of ws) { const m = (await lab.saved(d.id)).body.marking; if (m.runAt) q += m.items.length; else if (m.items.length) cut.push(d.data().name + ' ' + m.items.length); } if (cut.length) lab.note(N[i], 'marking cut short, to carry on:', cut); const u = (await doc(lab, 'studentProfiles', k.uid)).tutorUsage || {}; lab.ok(N[i] + ': the questions in his table are those on the papers', (u.questions || 0) === q, { table: u.questions, papers: q, marked: u.marked, row: R.find(x => x.startsWith(who[i][0])) }); }
   await leaks(lab, Ps, N); errs(lab, T, ...Ps);
 };
-export const lessonOne = lesson(131); lessonOne.limit = 330000;
+export const lessonOne = lesson(211); lessonOne.limit = 330000;
