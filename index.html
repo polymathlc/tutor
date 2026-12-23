@@ -17682,6 +17682,7 @@ async function runMarking(opts) {
       _markLooking = true;
       try { await paperNewest(); } finally { _markLooking = false; }
       if (at !== wsEpoch) return;
+      if (annotations.length && marking.runAt) { openBuddy('marking'); return; }      // …and marked there: here are the marks
       if (annotations.length) return runMarking(opts);
     }
     toast('Write your answers on the worksheet first — at this help level Chung GPT marks what you wrote ' +
@@ -17865,7 +17866,7 @@ async function runMarking(opts) {
         marking.items = markAssemble(order, shown, keptFor(shown), foldCtx, { lost: gone });
         if (keepMarks) marking.items = markKeepMarked(marking.items, keepFrom);
         marking.items = markApplyBlanks(marking.items, markBlanksWrongOn());   // 📝 exam conditions
-        if (!prior.runAt && (only || !prior.items.length)) {   // 🛟 nothing finished to fall back on: keep what has landed
+        if (!prior.runAt && !marking.safe.runAt && (only || !prior.items.length)) {   // 🛟 nothing finished to fall back on: keep what has landed
           var sure = markAssemble(order, use, keptFor(use), foldCtx, { final: true, lost: gone });
           marking.safe = {
             items: markApplyBlanks(keepMarks ? markKeepMarked(sure, keepFrom) : sure, markBlanksWrongOn()), runAt: null,
@@ -21231,8 +21232,10 @@ async function loadMistakes(quiet) {
        stays, the page says what happened, and it is tried again by itself. */
     if (!quiet) console.warn('Mistake book could not be read', e);
     if (!currentUser || currentUser.uid !== uid || turn < _mistReadDone) return;
-    mistUnread = true;
     clearTimeout(_mistAgain);
+    // Nobody asked (`comeBack`): an iPad just woken has no wifi yet. Once more, before anything is said.
+    if (quiet === 'look') { _mistAgain = setTimeout(function () { if (currentUser && !document.hidden) loadMistakes(true); }, 5000); return; }
+    mistUnread = true;
     _mistAgain = setTimeout(function () { if (mistUnread && currentUser && navigator.onLine !== false) loadMistakes(true); }, 20000);
   }
   renderMistakes();
@@ -27535,7 +27538,7 @@ function comeBack() {
     if (calm && worksheetsLoaded) shelfRedraw();            // "just now" was yesterday
   } else if (view === 'mistake' && pupil && calm && mistakesKnown() && Date.now() - mistLookedAt >= LOOK_MS) {
     mistLookedAt = Date.now();
-    loadMistakes(true);
+    loadMistakes('look');
     if (Date.now() - _listRead.asked >= listLookMs()) listLook();
   }
 }
@@ -36664,6 +36667,7 @@ async function performSave(quiet) {
 function rowSaved(id, wrote) {
   try {
     var w = wrote && worksheets.find(function (x) { return x && x.id === id; });
+    if (_listGoing) _listRead.missed = _listSeq;      // that reading may have begun before this landed
     if (!w) return;
     var sum = function () { return JSON.stringify([w.score, w.diagnostic, w.attempts, w.name, w.level, w.subject, w.topic, w.keyAnswers]); };
     var was = sum();
@@ -36674,6 +36678,12 @@ function rowSaved(id, wrote) {
     if (view === 'mistake') renderLoTracker();
     if ($('progressModal').classList.contains('open')) renderProgress();
   } catch (e) { console.warn('the list could not be drawn again after a save', e); }
+}
+/* …AND WHAT WAS JUST READ of a paper marked on another device. ← does not read the shelf
+   again (`shelfAgain`), and the card went on saying what it said before. */
+function rowSeen(id, d) {
+  var w = worksheets.find(function (x) { return x && x.id === id; });
+  if (w) ['score', 'diagnostic', 'attempts', 'updatedAt'].forEach(function (k) { w[k] = d[k]; });
 }
 /* What is asked for while a write is in the air: wait, then save what is new. */
 function saveAfterFlight(quiet) {
@@ -36869,6 +36879,13 @@ function mergeIntoPage(theirs, d, raw) {
   if (m.fromThem.hints) hints = m.hints;
   if (m.fromThem.chat) chat = m.chat;
   if (m.fromThem.marking) applyMarkingBody(m.marking);
+  /* 🛟 Marked over there, while a run goes on here (it takes in the other devices as it begins):
+     those marks are what a save writes until the run is over, and what comes back if it fails or is left. */
+  var made = theirs.marking;
+  if (marking.running && marking.safe && made && Number(made.runAt) > Number(marking.safe.runAt || 0) &&
+      (syncHashes(wsSync) || {})['#marking'] !== itemHash(markingPlain(made))) {      // (the old marks, after ↻ Practise again here, are not new ones)
+    Object.assign(marking.safe, { items: markDedupe(made.items || []), runAt: made.runAt, unread: markUnreadFrom(made) });
+  }
   if (d.diagnostic) lastGoKeep(d);                 // marked and done again over there: those marks are on no page, only on the document
   if (m.fromThem.key) {
     applyKeyBody(m.key || {}, { sharedPdf: wsKey.shared });
@@ -37389,6 +37406,7 @@ async function refreshOpenPaper() {
     if (!snap.exists) { paperDeletedElsewhere(); return; }
     var d = snap.data() || {};
     if (!bodyMoved(d, base)) return;
+    rowSeen(id, d);
     var raw = await readBodyRaw(d);
     if (!still()) return;
     if (raw === base.json) { base.at = stampOf(d.updatedAt); return; }
@@ -37469,12 +37487,12 @@ function loadWorksheets(quiet) {
    its ink (7.5 MB for three weeks of them), so ← from a paper does not read it all again
    when it was read a short while ago: the save has already put the one row right
    (`rowSaved`), and what another device did comes with `comeBack`. */
-var _listGoing = null, _listRead = { who: '', at: 0, asked: 0 };
+var _listGoing = null, _listRead = { who: '', at: 0, asked: 0, missed: 0 };
 var LIST_FRESH_MS = 10 * 60000;
 function listWho() { return currentUser ? currentUser.uid + '|' + mistChildNow() + '|' + ((activeStudent() || {}).level || '') : ''; }
 function shelfAgain(left) {
   // Only one's own papers, all of them saved. The teacher's shelf also says what is set for the class.
-  if (left !== true || isAdmin(currentUser) || !worksheetsLoaded || listOffline || _listGoing || Object.keys(strays).length || workOnItsWay() ||
+  if (left !== true || isAdmin(currentUser) || !worksheetsLoaded || listOffline || _listGoing || Object.keys(strays).length || workOnItsWay() || _listRead.missed === _listSeq ||
       _listRead.who !== listWho() || Date.now() - _listRead.at > LIST_FRESH_MS) return loadWorksheets();
   worksheets.sort(newestFirst);
   worksheets.forEach(function (w) {
@@ -37890,6 +37908,7 @@ async function openWorksheet(id) {
     // must never be the reason a worksheet does not open. Written locally
     // too, so the shelf is right without waiting for a reload.
     w.lastOpenedAt = Date.now();
+    rowSeen(id, w);
     var mine = worksheets.find(function (x) { return x && x.id === id; });
     if (mine) mine.lastOpenedAt = w.lastOpenedAt;
     try {
