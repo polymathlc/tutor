@@ -87,6 +87,7 @@ test('the page chooses pictures and wording, never the prompt or the model', () 
 
 test('the prompts say what they have to', () => {
   assert.match(M.READ_SYSTEM, /NEVER write in an answer/);
+  assert.match(M.READ_SYSTEM, /Explain your answer in \(a\)[^\n]*set out that earlier part's wording too/);
   assert.match(M.READ_SYSTEM, /a wrong rectangle keeps somebody else's picture/);
   assert.match(M.refinePrompt('Name X.'), /ALREADY TYPED[^]*Name X\./);
   assert.match(M.comparePrompt('Name X.'), /left out at the edges/);
