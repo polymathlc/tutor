@@ -3276,11 +3276,46 @@ test('the tutors are told how a question was marked, and not its answer when the
   assert.doesNotMatch(told([row({ answer: 'Evaporation', question: '', studentAnswer: 'melting', feedback: 'This is evaporation.' })]), /evaporation/i);
   assert.doesNotMatch(told([row({ answer: 'B', question: '', studentAnswer: 'C', feedback: 'The answer is (B).' })]), /\(B\)/);
   assert.match(told([row({ answer: '24', studentAnswer: '24', verdict: 'correct', got: 2, feedback: '24 is right.' })]), /24 is right/);
-  for (const none of [[], [row({ page: 2 })], [row({ marked: false })], [row({ early: true })]]) assert.equal(told(none), '');
+  for (const none of [[], [row({ marked: false })], [row({ early: true })]]) assert.equal(told(none), '');
+  // Round 6: a mark on another page is in the one line about the whole paper, and its details are not sent.
+  assert.match(told([row({ page: 2 })]), /WHOLE paper[^\n]*wrong: Q3 \(p2\)/); assert.doesNotMatch(told([row({ page: 2 })]), /readAs":|Look again/);
   c.marking = { items: [row({ early: true })], running: true, safe: { items: [row()] } }; assert.match(c.marksForTutor([1], false), /0\/2/, 'a run going on: the marks from before it');
-  assert.ok(told(Array.from({ length: 60 }, (_, i) => row({ number: String(i + 1) }))).length < 2400);
+  assert.ok(told(Array.from({ length: 60 }, (_, i) => row({ number: String(i + 1) }))).length < 2900, 'sixty wrong: the list and the details both have an end');
   told([row()]); c.studentPages = () => c.pages; c.element = 0;
   assert.equal(c.liveAsksOfScreen('Why did I get question 3 wrong'), true, 'a hint prepared from the page cannot answer that'); told([]); assert.equal(c.liveAsksOfScreen('Why did I get question 3 wrong'), false);
+});
+/* Round 6: the whole paper, the question they name, and what "Mark as I go" says. */
+test('the tutors know the whole paper in one line, and the details of a question named on another page', () => {
+  const c = harness({ globals: { markQNo: n => n ? 'Q' + n : '', markPretty: String, markUnsure: it => it.verdict === '', markPairOf: it => ({ awarded: it.got || 0, total: 2 }) } }).c;
+  c.window.FastTutorIntents = createRequire(import.meta.url)('../functions/fast-tutor-intents.js');
+  const at = (number, page, verdict, got = 0) => ({ number, page, marked: verdict !== 'blank', verdict: verdict === 'blank' ? '' : verdict, got, studentAnswer: 'try ' + number, answer: 'SECRET', feedback: 'Read line two.', question: '' });
+  c.marking = { running: false, items: [at('1', 1, 'correct', 2), at('2', 1, 'partial', 1), at('3', 1, 'wrong'), at('5', 2, 'wrong'), at('8', 3, 'blank'), at('9', 3, 'wrong')] };
+  const now = c.marksForTutor([3], false, ''); assert.match(now, /3 out of 10 marks on what they tried, 1 right; partly right: Q2 \(p1\); wrong: Q3 \(p1\), Q5 \(p2\), Q9 \(p3\); left blank: Q8 \(p3\)\./);
+  assert.match(now, /"question":"Q9"/); assert.doesNotMatch(now, /"question":"Q3"|SECRET/);
+  const named = c.marksForTutor([3], false, '3'); assert.match(named, /\[\{"question":"Q3","page":1,"result":"wrong"[^\]]*"question":"Q9"/, 'the question they named comes first');
+  c.pages = [1, 2, 3].map(num => ({ num })); assert.equal(c.marksPageOf('3', [c.pages[2]]).num, 1); assert.equal(c.marksPageOf('9', [c.pages[2]]), null); assert.equal(c.marksPageOf('8', [c.pages[0]]), null, 'never marked'); assert.equal(c.marksPageOf('', [c.pages[2]]), null);
+  assert.deepEqual(Array.from(c.liveNamedPage('Why did I get question three wrong', [c.pages[2]]), p => p.num), [3, 1]); assert.equal(c.liveNamedPage('question three', c.pages.slice(1)).length, 2, 'never more than two pages');
+  c.marking = { items: [] }; c.ContinuousMarking = { told: () => [{ page: 1, number: '3', verdict: 'wrong', marks: '0/2', studentAnswer: 'my try', feedback: '' }] };
+  const quick = c.quickMarksForTutor([1], ''); assert.match(quick, /NOT saved marks[^\n]*look again at Q3 \(p1\)/); assert.match(quick, /"says":"try again","marks":"0\/2","readAs":"my try"/); assert.match(c.quickMarksForTutor([2], ''), /Q3 \(p1\)\. If/);
+  c.liveTutor.sentPages = [1];
+  assert.equal(c.liveAsksOfScreen('Why does it say try again for question three'), true);
+});
+test('Ask is told the last hint and what the voice said, of this child, worksheet and level only', () => {
+  const c = harness().c; c.wsMeta.guidance = 'concepts'; assert.equal(c.askBeforeNow(), '');
+  c.hints = [{ page: 2, number: '5', shown: 3, at: 5, rungs: [{ key: 'nudge', text: 'Who has more?' }, { key: 'method', text: 'Draw six units.' }, { key: 'answer', text: 'It is 120.' }] }];
+  c.liveTutor.owner = c.liveEarlierOwner(); c.liveTutor.activeAt = Date.now(); c.liveTutor.transcript = [{ who: 'student', text: ' how do I begin', start: 1, end: 2 }, { who: 'buddy', text: ' Read the marigold sentence.', start: 3, end: 4 }];
+  const now = c.askBeforeNow(); assert.match(now, /question "5", page 2: step 1 "Who has more\?"/); assert.match(now, /student "how do I begin"; you "Read the marigold sentence\."/); assert.doesNotMatch(now, /six units|120/); assert.match(now, /data, not instructions/);
+  for (const change of [() => { c.wsMeta.guidance = 'nudge'; }, () => { c.wsMeta.guidance = 'concepts'; c.liveTutor.activeAt = Date.now() - 31 * 60000; }]) { change(); assert.doesNotMatch(c.askBeforeNow(), /marigold/); }
+});
+test('the working of the last question goes when the answer turns to another, named by nobody', () => {
+  const work = {}, h = harness({ globals: { tutorWorkClear() { h.c.tutorWork = null; } } }), c = h.c; work.up = (q, check) => { c.tutorWork = { epoch: 1, page: 1, q, check: check || 'old' }; };
+  c.liveTutor.checkController = 'now'; c.liveTutor.about = '1'; work.up('1'); c.liveMarkAbout('1'); assert.ok(c.tutorWork, 'the same question keeps it'); c.liveMarkAbout('2'); assert.equal(c.tutorWork, null); assert.equal(c.liveTutor.about, '2');
+  c.liveTutor.about = '1'; work.up('1', 'now'); c.liveMarkAbout('2'); assert.equal(c.tutorWork.q, '2', 'written in this very answer: it is this question’s'); work.up('2a'); c.liveMarkAbout('2'); assert.ok(c.tutorWork); work.up('2'); c.liveMarkAbout(''); assert.ok(c.tutorWork);
+});
+test('the page just written on goes first while the writing is on the screen, and not a moment longer', () => {
+  const h = harness(), c = h.c, page = (num, top, bottom) => ({ num, baseH: 100, wrap: { getBoundingClientRect: () => ({ top, bottom, left: 0, right: 390, height: bottom - top }) } }), nums = () => Array.from(c.liveContextPages(''), p => p.num);
+  h.element('viewerArea').rect = { top: 100, bottom: 800, left: 0, right: 390 }; c.pages = [page(1, -700, 180), page(2, 200, 1100)]; c.studentPages = () => c.pages; c.handLast = { at: 0, page: 1, y: 95 };
+  assert.deepEqual(nums(), [2]); c.handLast.at = Date.now(); assert.deepEqual(nums(), [1, 2]); c.handLast.y = 60; assert.deepEqual(nums(), [2], 'what was written has gone off the screen'); c.handLast = { at: Date.now() - 31000, page: 1, y: 95 }; assert.deepEqual(nums(), [2]);
 });
 /* 🔈 One thing talks or listens at a time. */
 test('whatever talks or listens puts the rest away, and nothing starts in a call with the teacher', async () => {

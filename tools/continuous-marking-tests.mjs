@@ -257,3 +257,15 @@ test('a first half already marked is taken back when the next page says it goes 
   assert.equal(h.layers(1)[0].children.filter(el => el.className === 'cmPin').length, 1);
   assert.equal(h.layers(2)[0].children.filter(el => el.className === 'cmPin').length, 1);
 });
+
+/* Round 6: the tutors know what it says, its mark stands in place of the older one, and it says that the score is behind. */
+test('its notes are told to the tutors without a pointer that gives the answer, and the saved mark stands aside', async () => {
+  const h = harness(), drawn = []; Object.assign(h.c, { markNumKey: n => String(n || '').toLowerCase(), renderMarksOn: p => drawn.push(p.num) }); h.c.pages.forEach(p => { p.svg = {}; });
+  h.c.marking.items = [{ number: '3', page: 1, marked: true, verdict: 'wrong', marks: '0/2' }]; assert.equal(h.mode.told().length, 0);
+  h.toggle(true); h.c.annotations.push(ink(1)); h.mode.changed(); await h.go(2);
+  await h.resolve({ complete: true, rows: [{ ...row, number: '3', marks: '2/2' }, { ...row, number: '4', verdict: 'wrong', marks: '0/2', studentAnswer: '5', answer: '60', feedback: 'It is 60.' }] });
+  assert.equal(JSON.stringify(h.mode.told().map(x => [x.page, x.number, x.verdict, x.feedback])), JSON.stringify([[1, '3', 'correct', 'Great.'], [1, '4', 'wrong', '']]));
+  assert.equal(h.mode.covers(h.c.pages[0], { number: '3' }), true); assert.equal(h.mode.covers(h.c.pages[0], { number: '5' }), false); assert.ok(drawn.includes(1), 'the saved marks are drawn again without it');
+  assert.match(h.nodes.cmStatus.textContent, /Mark it again to update your score/);
+  h.c.annotations.push(ink(1)); assert.equal(h.mode.told().length, 0, 'the page has changed since'); h.toggle(false); assert.equal(h.mode.covers(h.c.pages[0], { number: '3' }), false);
+});

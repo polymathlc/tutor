@@ -197,7 +197,7 @@ export async function startLab() {
     return { status: 404, json: { error: { status: 'NOT_FOUND', message: name + ' is not in the lab' } } };
   }
   const api = createServer(async (req, res) => {
-    const chunks = []; for await (const c of req) chunks.push(c);
+    const chunks = []; try { for await (const c of req) chunks.push(c); } catch { return; /* the page was reloaded while it was sending */ }
     req.rawBody = Buffer.concat(chunks); try { req.body = JSON.parse(req.rawBody); } catch { req.body = {}; } if (/^text\/plain/i.test(req.headers['content-type'] || '')) req.body = req.rawBody.toString(); req.ip = '10.0.0.1';
     req.get = k => req.headers[k.toLowerCase()];
     res.status = c => { res.statusCode = c; return res; }; res.set = (k, v) => { res.setHeader(k, v); return res; };

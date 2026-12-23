@@ -288,6 +288,16 @@ if (tutor) {
     h.c.keyFollow({ keyPages: [], keyPath: '', keyRows: [] }); assert.deepEqual([...h.key.pages], [3, 5]); assert.equal(h.key.rows[0].answer, 'B');
     h.c.keyFollow({ keyPages: [5], keyPath: 'new.pdf', keyName: 'New', keyRows: [] }); assert.equal(h.key.path, 'new.pdf'); assert.equal(h.key.rows.length, 0, 'answers of a file that is no longer the key go');
   });
+  test('a page he gave back leaves the key of a copy, by his own word heard live and by nothing else', async () => {
+    const h = keyHarness(async () => []); h.c.setDirty = () => {}; h.c.assignmentFor = () => null; vm.runInContext(cut('function keyPagesFromAssignment(', 'function guidanceRule('), h.c);
+    const copy = () => Object.assign(h.key, { pages: [2, 4], rows: [{ number: '1', answer: 'A' }], path: '', scanFound: [2], manualShown: [] }), pages = () => [...h.key.pages];
+    const back = { keyPages: [4], keyShown: [2], keyPath: '', keyRows: [] };
+    copy(); h.c.keyFollow(back); assert.deepEqual(pages(), [2, 4], 'the list the shelf read earlier only hides');
+    for (const a of [{ keyPages: [4] }, { keyPages: [4], keyShown: [] }, { keyPages: [2, 4], keyShown: [2] }, { keyShown: [2] }, {}]) { copy(); h.c.keyFollow({ keyPath: '', keyRows: [], ...a }, null, true); assert.deepEqual(pages(), [2, 4], JSON.stringify(a)); }
+    copy(); assert.equal(h.c.keyFollow(back, null, true), 0); assert.deepEqual(pages(), [4]); assert.deepEqual([...h.key.manualShown], [2]); assert.equal(h.key.scanFound.length, 0);
+    h.c.keyFollow({ ...back, keyPages: [2, 4], keyShown: [] }, null, true); assert.deepEqual(pages(), [2, 4], 'ticked again'); assert.equal(h.key.manualShown.length, 0);
+    Object.assign(h.key, { pages: [2] }); h.c.keyFollow({ ...back, keyPages: [] }, null, true); assert.equal(h.key.rows.length, 0, 'there is no key any more, and no answers of one');
+  });
   test('a copy still waiting on its own check takes over the one the teacher has finished', async () => {
     const h = keyHarness(async () => []); let saves = 0, stopped = 0; h.c.setDirty = () => { saves++; };
     h.c.assignmentFor = w => w.a; vm.runInContext('var keyScanJob = null; var KEY_SCAN_VERSION = 2;' + cut('function keyPagesFromAssignment(', 'function guidanceRule('), h.c);

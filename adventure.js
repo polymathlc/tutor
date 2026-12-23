@@ -131,7 +131,7 @@
   if (global.addEventListener) global.addEventListener('focus', dayLook);
   if (global.document && global.document.addEventListener) global.document.addEventListener('visibilitychange', dayLook);
   /* `same`: the account is the same and only the child is not known yet. */
-  function reset(same) { generation++; pending = same === true ? ofThisAccount() : []; if (same !== true) restoredFor = ''; identity = ''; learner = ''; state = null; profileOwner = null; lastAward = ''; refreshPromise = null; selectedSubject = ''; acceptedSequence = 0; acceptedServerTime = 0; preferencePending = false; if (ui && ui.close) ui.close(); paint(); }
+  function reset(same) { generation++; pending = same === true ? ofThisAccount() : []; if (same !== true) restoredFor = ''; identity = ''; learner = ''; state = null; profileOwner = null; lastAward = ''; refreshPromise = null; selectedSubject = ''; acceptedSequence = 0; acceptedServerTime = 0; preferencePending = false; if (ui && ui.close) ui.close(); if (ui && ui.forget) ui.forget(); paint(); }
   function sync() {
     mount();
     var c = context(), next = key(c), host = document.getElementById('adventureHome'), bar = document.getElementById('adventureSubjectBar');
@@ -148,7 +148,7 @@
        thrown away here, rewards and all. A brother's or sister's wait under
        their own name (`nextReady`) until that child is chosen again. Only
        another account empties the queue. */
-    if (learner !== learnerIdentity(c)) { generation++; pending = ofThisAccount(); preferencePending = false; learner = learnerIdentity(c); }
+    if (learner !== learnerIdentity(c)) { generation++; pending = ofThisAccount(); preferencePending = false; learner = learnerIdentity(c); if (ui && ui.forget) ui.forget(); }
     refreshPromise = null; state = null; profileOwner = null; lastAward = ''; identity = next; selectedSubject = c.subject; acceptedSequence = 0; acceptedServerTime = 0;
     if (ui && ui.close) ui.close();
     var select = document.getElementById('adventureSubject');

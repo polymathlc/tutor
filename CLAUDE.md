@@ -2,6 +2,17 @@
 
 Guidance for Claude when working in this repo.
 
+## 🧪 WHAT THE SIXTH ROUND OF TESTING CHANGED (v1.113.0)
+
+- **Nothing moves the page unasked within 2 s of the last stroke, erase or typed letter** (`wsHoldStill`, `wsFoot`, `wsAreaMoved`). `#viewerArea` has
+  `overflow-anchor: none`, so the app alone corrects its scroll. New code that scrolls it or changes the height above it must ask first.
+- **`keyShown` on a set paper** is the pages the teacher unticked by hand. Only those come back to copies already begun, and only when his record is
+  heard live. No automatic check may write that list. This is the only path that can uncover an answer page.
+- **`marksForTutor`** always tells the whole paper in one line, then the rows for the pages on screen. The answer is never sent.
+- **A finished marking with a later `runAt` wins** while a run is being filed. "Mark remaining" and ↻ look at other devices first.
+- **`handLook`**: a touch on the shelf or the mistake book reads the shelf again, at most once a minute.
+- A whiteboard's saved view carries its screen size (`w`, `h`). `wbLeaveView` always moves `wb.epoch`.
+
 ## 🧪 WHAT THE FIFTH ROUND OF TESTING CHANGED (v1.112.0)
 
 - **`placeOpen()` must follow `showView('ws')`** for every paper newly loaded: the browser gives a hidden scroller its old offset back.

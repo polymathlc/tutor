@@ -13,7 +13,7 @@ export async function theClassFollowsTheTeacher(lab) {
   lab.ok('…off the screen too', await P.evaluate(() => getComputedStyle(pages[3].wrap).display === 'none'));
   await T.click('#keyClose'); lab.ok('…and its answers follow once they are read', await lab.until(P, () => wsKey.rows.length === 12, null, 20000), await P.evaluate(() => wsKey.rows.length));
   await T.locator('#keyChip').click(); await T.locator('#keyPageList input').nth(3).uncheck();
-  lab.ok('the teacher can show it again on their own copy', await shown(T) === '1,2,3,4'); await lab.wait(800); lab.ok('…a pupil’s copy only ever hides more', await shown(P) === '1,2,3', await shown(P));
+  lab.ok('the teacher can show it again on their own copy', await shown(T) === '1,2,3,4'); lab.ok('…and the pupil who has it open gets it back', await lab.until(P, () => studentPages().length === 4), await shown(P));
   await T.locator('#keyPageList input').nth(3).check(); await T.click('#keyClose'); await lab.until(T, () => wsKey.rows.length && !dirty && !savingNow, null, 20000); await T.click('#backBtn'); await reach(lab, T, 'Beads paper');
   await tap(T, 'Beads paper', 'Level for the class'); await T.locator('#pushGradeGrid > *').first().click(); const want = await T.evaluate(() => pushGrade); await T.click('#pushGo');
   lab.ok('a new class level reaches the copy that is open', await lab.until(P, w => wsMeta.guidance === w && wsMeta.guidanceLocked, want), await P.evaluate(() => wsMeta.guidance));

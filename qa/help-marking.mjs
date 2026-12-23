@@ -21,6 +21,7 @@ export async function start(lab, o = {}) {
 }
 export const press = page => page.click('#buddyFoot .footRow .btnPrimary');
 export const choose = async (page, words) => { await press(page); await page.click('.markChoiceBtn:has-text("' + words + '")'); };
-export const ended = (lab, page, ms = 60000) => lab.until(page, () => !marking.running && !(typeof _markFiling === 'number' ? _markFiling === wsEpoch : _markFiling), null, ms);
+// (↻ and ✅ Mark remaining look at the other devices first, for a moment: that is part of it.)
+export const ended = (lab, page, ms = 60000) => lab.until(page, () => !marking.running && !_markLooking && !(typeof _markFiling === 'number' ? _markFiling === wsEpoch : _markFiling), null, ms);
 export const said = page => page.evaluate(() => marking.items.map(i => i.number + ':' + (i.marked ? i.verdict : 'blank')).join(' '));
 export const until = async (fn, ms = 12000) => { for (const end = Date.now() + ms; Date.now() < end;) { const v = await fn(); if (v) return v; await new Promise(r => setTimeout(r, 200)); } return false; };

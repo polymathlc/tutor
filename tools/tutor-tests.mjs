@@ -647,8 +647,12 @@ ok('a key marked later reaches copies already started',
    /keyPagesFromAssignment\(w\);/.test(html));
 ok('…read live from the assignment, like the locked help level',
    /function keyPagesFromAssignment[\s\S]{0,200}assignmentFor\(w\)/.test(html));
-ok('…and it only ever ADDS a page, never un-hides one',
-   /function keyPagesFromAssignment[\s\S]{0,600}if \(wsKey\.pages\.indexOf\(n\) === -1\) \{ wsKey\.pages\.push\(n\)/.test(html) &&
+/* v1.113.0: a page he takes off the key BY HAND comes back to copies already begun, and only that: it is named in
+   `keyShown`, the record is heard live, and no check may write that list (check-latency-tests runs the rule itself). */
+ok('…and it only ADDS a page, but for one he gave back by hand, heard live',
+   /function keyFollow[\s\S]{0,2200}if \(wsKey\.pages\.indexOf\(n\) === -1\) \{\s*wsKey\.pages\.push\(n\)/.test(html) &&
+   /if \(live && Array\.isArray\(a\.keyPages\) && Array\.isArray\(a\.keyShown\)\)/.test(html) &&
+   /if \(page\) send\.keyShown = /.test(html) && (html.match(/\.keyShown = /g) || []).length === 1 && (html.match(/keyClassSync\(false, false, n, on\)/g) || []).length === 1 &&
    !/wsKey\.pages = a\.keyPages/.test(html),
    'one stale read putting the marking scheme back on screen is the worse fault');
 
@@ -3369,8 +3373,10 @@ ok('…and that ONE clear takes the finger, working and verified focus down',
    'a note about a step, left standing beside a question nobody is on any more');
 ok('…and nothing but that one function calls either half, bar the ✕ on the working',
    (html.match(/tutorPointClear\(\)/g) || []).length === 2 &&
-   (html.match(/tutorWorkClear\(\)/g) || []).length === 3 && /mthPad\.waiting = null; tutorWorkClear\(\); \}/.test(html),
-   'one declaration and one caller each — the shared clear — and the button that puts the note away');
+   (html.match(/tutorWorkClear\(\)/g) || []).length === 4 && /mthPad\.waiting = null; tutorWorkClear\(\); \}/.test(html) &&
+   // Round 6: "How about this one?" names no question, so the note of the last one goes when the answer says which it is.
+   /else if \(was && !liveSameQuestion\(was, now\)\) tutorWorkClear\(\);/.test(html),
+   'one declaration, the shared clear, the button that puts the note away, and the answer that turns to another question');
 
 /* THE TWO PRODUCERS. A hint carries its gesture in the JSON it already asks
    for; the live tutor opens its spoken reply with a marker. Both are told
@@ -4109,8 +4115,9 @@ ok('…and the flattened picture never draws it',
    'it would be composited into the very picture the marking run reads');
 ok('it can never swallow a stroke',
    /'pointer-events': 'none'/.test(WORK_SRC) && /\.tutorWork \{ pointer-events: none;/.test(html));
-ok('NOTHING here sets a timer',
-   !/setTimeout|setInterval/.test(WORK_SRC),
+// Round 6: one timer, and it takes nothing down: a page is not moved under a hand that writes, so the look waits for it.
+ok('NOTHING here sets a timer that takes it down',
+   !/setTimeout|setInterval/.test(WORK_SRC.replace('tutorLookTimer = setTimeout(function () { tutorWorkLook(false, held); }, wait);', '')),
    'it comes down when the tutor MOVES ON, which is what a pencil does');
 ok('the epoch is checked before it is painted',
    /w\.epoch === wsEpoch && w\.page === p\.num/.test(WORK_SRC));
