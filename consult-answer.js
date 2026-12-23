@@ -1318,10 +1318,19 @@
     var back = (B && B.win) || (L && L.win);
     if (back) { try { back.root.focus(); } catch (e) {} }
   }
+  /* Something else on the page may be talking or listening (Study Buddy's live tutor
+     answered the teacher's own video). The app puts it away here, or says why this may
+     not play now by giving `false`. An app that has nothing of the kind has no such function. */
+  function mayPlay() {
+    var f = hostEnv() ? envFn('soundTake') : (typeof global.soundTake === 'function' ? global.soundTake : null);
+    if (!f) return true;
+    try { return f('answer') !== false; } catch (e) { return true; }
+  }
   function play(row, onPlayed) {
     closePlayer();
     var rep = row && cleanReply(row.reply);
     if (!rep) { toast('That answer cannot be played.'); return false; }
+    if (!mayPlay()) return false;
     var root = el('div', 'caPlayBack');
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-label', teacherName() + '’s answer');
@@ -1343,7 +1352,7 @@
     media.preload = 'auto';
     media.src = rep.url;
     card.appendChild(media);
-    if (row.text) card.appendChild(el('p', 'caPlayQ', (row.mine ? 'You asked: “' : 'They asked: “') + row.text + '”'));
+    if (row.text) card.appendChild(el('p', 'caPlayQ', (row.mine ? 'You asked: “' : (row.asker ? row.asker + ' asked: “' : 'They asked: “')) + row.text + '”'));
     if (rep.note) card.appendChild(el('p', 'caPlayNote', rep.note));
     root.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Escape') closePlayer(); });
     root.addEventListener('click', function (e) { if (e.target === root) closePlayer(); });
@@ -1601,7 +1610,11 @@
     if (B) { try { B.win.root.focus(); } catch (e) {} return true; }
     var d = db();
     if (!d) { toast('Not connected yet — try again in a moment.'); return false; }
-    var s = { uid: u.uid, win: null, unsub: null, docs: [], loaded: false, failed: false, list: null, ask: null };
+    var s = { uid: u.uid, win: null, unsub: null, docs: [], loaded: false, failed: false, list: null, ask: null,
+      // An app where brothers and sisters share a sign-in says whose name is not the reader's,
+      // and may have its own way to open a worksheet that is open already.
+      another: typeof o.another === 'function' ? o.another : null,
+      opener: typeof o.openWorksheet === 'function' ? o.openWorksheet : null };
     B = s;
     var app = askApp(o);
     s.win = archiveWin('caLib', (app ? '🙋 Ask ' : '🎬 My answers from ') + teacherName(), closeLibrary);
@@ -1648,7 +1661,10 @@
     }
   }
   function libraryRowNode(r, s) {
-    r.mine = true;
+    var other = false;
+    try { other = !!(s.another && s.another(r.who)); } catch (e) { other = false; }
+    r.mine = !other;
+    r.asker = other ? r.who : '';
     var row = el('div', 'caLogRow' + (r.fresh ? ' caFresh' : ''));
     var top = el('div', 'caLogTop');
     top.appendChild(el('span', 'caLogWho', r.ws || (r.wsId ? 'Your worksheet' : 'Your question')));
@@ -1658,11 +1674,13 @@
     row.appendChild(top);
     var where = [r.page ? 'page ' + r.page : '', r.subj, r.appWord ? 'asked in ' + r.appWord : ''].filter(Boolean).join(' · ');
     if (where) row.appendChild(el('div', 'caLogWhere', where));
-    if (r.text) row.appendChild(el('div', 'caLogQ', 'You asked: “' + r.text + '”'));
+    if (r.text) row.appendChild(el('div', 'caLogQ', (other ? r.who + ' asked: “' : 'You asked: “') + r.text + '”'));
+    else if (other) row.appendChild(el('div', 'caLogWhere', r.who + '’s question'));
     if (r.reply && r.reply.note) row.appendChild(el('div', 'caLogNote', r.reply.note));
     var acts = el('div', 'caLogActs');
-    if (r.reply) acts.appendChild(btn('▶ Watch', 'btnPrimary', function () { play(r, function () { markSeen(s, r); }); }));
+    if (r.reply) acts.appendChild(btn('▶ Watch', 'btnPrimary', function () { play(r, function () { if (!other) markSeen(s, r); }); }));
     var openWs = r.wsId ? worksheetOpener() : null;
+    if (r.wsId && s.opener) openWs = function (id) { s.opener(id, r.page); };
     if (openWs) {
       acts.appendChild(btn('Open the worksheet', 'btnGhost', function () {
         closeLibrary();
