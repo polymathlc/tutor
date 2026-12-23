@@ -1,0 +1,70 @@
+/* =====================================================================
+   ✨ MISTAKE CLEAN — the picture's switch, the card's one line, and the bar
+   the book is sorted with (v1.107.0). See mistake-clean.js.
+   Colours come from premium.css's tokens, with the plain value behind each
+   so the file still reads if that one has not loaded.
+   ===================================================================== */
+@media screen {
+
+/* ---- Clean | Original ----
+   A sunken track with the chosen side raised on it. It sits directly under
+   the picture it belongs to, never on top of it: a label in the corner of a
+   diagram would be under the switch. */
+.mcSwitch {
+  display: inline-flex; align-self: flex-start; gap: 2px; padding: 3px;
+  border-radius: 12px; background: var(--ui-sunken, #F1F3F6);
+  margin: 2px 0 6px;
+}
+.mcSide {
+  font-family: var(--font); font-size: 14px; font-weight: 550; line-height: 1;
+  min-width: 88px; min-height: 44px; padding: 0 16px; cursor: pointer;
+  border: 0; border-radius: 9px; background: transparent; color: var(--ui-ink-2, #4A5768);
+  transition: background-color 140ms, color 140ms, box-shadow 140ms;
+}
+.mcSide:hover { color: var(--ui-ink, #16212F); }
+.mcSide.on { background: var(--ui-surface, #fff); color: var(--ui-ink, #16212F); font-weight: 650; box-shadow: 0 1px 2px rgba(22, 33, 47, .14); }
+.mcSide:focus-visible { outline: 2px solid var(--ui-accent, #5A41A5); outline-offset: 1px; }
+.mcSwitch.mcBusy { opacity: .6; pointer-events: none; }
+
+/* ---- The card's own line about it ---- */
+.mcNote {
+  margin: 4px 0 2px; font-size: 13.5px; line-height: 1.5; color: var(--ui-ink-3, #637082);
+}
+.mcNote.mcWorking::before {
+  content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -1px;
+  border-radius: 50%; border: 2px solid var(--ui-accent-line, #D9D1F1); border-top-color: var(--ui-accent, #5A41A5);
+  animation: mcTurn 900ms linear infinite;
+}
+@keyframes mcTurn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .mcNote.mcWorking::before { animation: none; }
+  .mcSide { transition: none; }
+}
+
+/* A redrawn picture is black on white whatever is round it. */
+.mistShot, .mqFig, .pracFig, .pracShot { background-color: #fff; }
+
+/* ---- Sorting and choosing ----
+   Every box the same width in a row, so four or eight of them read as one
+   control and not as a scatter. */
+.mistPickRow.mistBar { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 14px 12px; align-items: end; margin-top: 4px; }
+.mistBar .mistPickBox { min-width: 0; }
+.mistBar .mistPickBox select, .mistBar .mistPickBox input { width: 100%; box-sizing: border-box; border-radius: 12px; padding: 0 12px; }
+.mistBar .mistPickBox select {
+  -webkit-appearance: none; appearance: none; cursor: pointer; padding-right: 34px; text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%234A5768' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 13px center;
+}
+.mistBar .mistSearch { grid-column: span 2; }
+.mistBar #mistClearBtn { min-height: 44px; justify-self: start; }
+.chip.mistAdded { background: transparent; border: 1px solid var(--ui-line-strong, #CFD6DE); color: var(--ui-ink-2, #4A5768); }
+
+@media (max-width: 640px) {
+  .mistPickRow.mistBar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
+  .mistBar .mistSearch { grid-column: 1 / -1; }
+}
+
+#mistMoreBtn { display: block; margin: 8px auto 28px; min-height: 44px; }
+
+}
+@media print { .mcSwitch, .mcNote { display: none; } }
