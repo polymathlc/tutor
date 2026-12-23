@@ -12,6 +12,20 @@ export async function givenWhileHeWrites(lab) {
   await me.home(); await be(lab, me, Z); await me.book(); lab.ok('Zaid sees it on the iPad', await page.evaluate(() => myMistakes().length) === 1); await lab.shot(page, 'zaids-book'); end(lab, page, 'iPad'); end(lab, phone, 'Mum');
 }
 givenWhileHeWrites.limit = 120000;
+/* pupils-1, the other way: she chooses his name while the iPad is still marking it. */
+export async function givenWhileItIsMarked(lab) {
+  brain(lab, P.own4); lab.books = [P.own4]; game(lab); lab.ai.paper = { ...lab.ai.paper, level: '' };
+  const kid = await lab.student({ name: H, level: 'P6', subject: 'both', students: THREE }), page = await ipad(lab, kid), me = person(lab, page, 'G', 'pen'); await lab.wait(1000); await me.upload(P.own4, 'Angles homework'); const no = page.locator('#whoseAsk button:visible', { hasText: 'No' }); if (await no.count()) await me.hit(no); await me.write(P.own4, 1); await me.write(P.own4, 2); await saved(lab, page);
+  const phone = await ipad(lab, kid, { size: [390, 664] }), mum = person(lab, phone, 'M', 'touch'); await lab.wait(1200); await be(lab, mum, H); await mum.hit(mum.card('Angles').locator('button', { hasText: 'Whose paper' })); await lab.wait(500);
+  const m = me.mark(); await lab.wait(2500); await mum.press(/Zaid/, '#whoseModal'); await m; await lab.wait(3500); const b = await db(lab, kid.uid); lab.note(b, await papers(lab, kid.uid)); lab.ok('his mistake is his', b.startsWith('Zaid:'), b); end(lab, page, 'iPad');
+}
+givenWhileItIsMarked.limit = 120000;
+/* pupils-1, twins: nothing but the name differs. */
+export async function givenToHerTwin(lab) {
+  const A = 'Mira Lee', B = 'Noah Lee'; brain(lab, P.own4); lab.books = [P.own4]; game(lab); lab.ai.paper = { ...lab.ai.paper, level: '' }; const kid = await lab.student({ name: A, level: 'P4', subject: 'math', students: [{ name: A, level: 'P4', subject: 'math' }, { name: B, level: 'P4', subject: 'math' }] }), page = await ipad(lab, kid), me = person(lab, page, 'T', 'pen'); await lab.wait(1000); await me.upload(P.own4, 'Angles homework'); await me.write(P.own4, 1); await saved(lab, page);
+  const phone = await ipad(lab, kid, { size: [390, 664] }), mum = person(lab, phone, 'M', 'touch'); await lab.wait(1200); await be(lab, mum, A); await mum.hit(mum.card('Angles').locator('button', { hasText: 'Whose paper' })); await lab.wait(500); await mum.press(/Noah/, '#whoseModal'); await lab.wait(3000); await me.write(P.own4, 2); await me.mark(); await lab.wait(3000); const b = await db(lab, kid.uid); lab.ok('the question he got wrong is Noah’s', b.startsWith('Noah:'), [b, await papers(lab, kid.uid)]); end(lab, page, 'iPad');
+}
+givenToHerTwin.limit = 120000;
 /* pupils-2. She folds the panel of a lesson away and presses ← at once. The lesson ends; the message goes on saying that the tutor hears her. */
 async function stillOn(lab, size) {
   const M = K.make('math'); K.brains(lab, M); const kid = await lab.student({ level: 'P5' }); await K.sheet(lab, kid, M); const page = await lab.page({ user: kid, size });

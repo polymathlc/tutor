@@ -11,10 +11,4 @@ export async function aQuestionForMrChung(lab) {
   await step('goes on; home', async () => { await me.home(); return [await seen(page, '#consultPanel'), (await me.shelf()).slice(0, 200)]; }); await day(lab, me, 1, 'the next day', true);
   await step('My answers', async () => { await me.header('#moreBtn').catch(() => {}); await me.hit(page.locator('button:visible', { hasText: 'My answers' }).first()); await lab.wait(1500); return seen(page, '.modalBack.open,[role=dialog]').then(s => s.slice(0, 500)); }); end(lab, page, 'C'); lab.ok('no step got stuck', !me.d.bad);
 }
-export async function givenWhileItIsMarked(lab) {
-  brain(lab, P.own4); lab.books = [P.own4]; game(lab); lab.ai.paper = { ...lab.ai.paper, level: '' };
-  const kid = await lab.student({ name: H, level: 'P6', subject: 'both', students: THREE }), page = await ipad(lab, kid), me = person(lab, page, 'G', 'pen'); await lab.wait(1000); await me.upload(P.own4, 'Angles homework'); const no = page.locator('#whoseAsk button:visible', { hasText: 'No' }); if (await no.count()) await me.hit(no); await me.write(P.own4, 1); await me.write(P.own4, 2); await saved(lab, page);
-  const phone = await ipad(lab, kid, { size: [390, 664] }), mum = person(lab, phone, 'M', 'touch'); await lab.wait(1200); await be(lab, mum, H); await mum.hit(mum.card('Angles').locator('button', { hasText: 'Whose paper' })); await lab.wait(500);
-  const m = me.mark(); await lab.wait(2500); await mum.press(/Zaid/, '#whoseModal'); await m; await lab.wait(3500); const b = await db(lab, kid.uid); lab.note(b, await papers(lab, kid.uid)); lab.ok('his mistake is his', b.startsWith('Zaid:'), b); end(lab, page, 'iPad');
-}
-aQuestionForMrChung.limit = givenWhileItIsMarked.limit = 150000;
+aQuestionForMrChung.limit = 150000;
