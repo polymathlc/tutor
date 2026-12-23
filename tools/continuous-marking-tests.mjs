@@ -184,6 +184,15 @@ test('multiple attempts on a page have individual marks, without blank or split 
   assert.ok(h.layers(1)[0].hidden);
 });
 
+test('the first answer that is not right is opened by itself, and nothing when all are right', async () => {
+  const note = h => h.layers(1)[0].children.find(el => el.className === 'cmNote');
+  let h = harness(); h.toggle(true); await h.go(2);
+  await h.resolve({ rows: [row, { ...row, number: '3', verdict: 'wrong', marks: '0/2' }], complete: true });
+  assert.equal(note(h).hidden, false); assert.equal(note(h).dataset.result, 'wrong', 'the praise of question 2 does not lie over the cross of question 3');
+  h = harness(); h.toggle(true); await h.go(2); await h.resolve({ rows: [row, { ...row, number: '3' }], complete: true }); assert.equal(note(h).hidden, true);
+  note(h).focus = () => {}; h.layers(1)[0].children.find(el => el.className === 'cmPin').fire('click'); assert.equal(note(h).hidden, false, 'a tap on its tick opens it');
+});
+
 test('an unreadable key blocks marking, without calling the teaching model', async () => {
   const h = harness();
   h.c.keyEnsureReady = async () => { throw Object.assign(new Error('Key unavailable'), { code: 'ANSWER_KEY_NOT_READY' }); };

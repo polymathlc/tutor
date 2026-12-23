@@ -1676,13 +1676,13 @@ ok('the class-wide panel refuses anyone but the admin IN THE HANDLER',
 ok('the mirror is written after the book is reloaded',
    /await loadMistakes\(true\);[\s\S]{0,500}mistakeMirrorSync\(\);/.test(FILING));
 ok('…and again whenever the book CHANGES',
-   (html.match(/mistakeMirrorSync\(\);/g) || []).length === 10,
+   (html.match(/mistakeMirrorSync\(\);/g) || []).length === 11,
    'filed, sorted and removed — or the teacher reads a book that no longer exists — ' +
    'plus 🖼 the catch-up that mints the picture links for a book filed before they were kept, ' +
    'plus 🧹 Start fresh clearing one student of several, ' +
    'plus ✂️ old pictures cut again by their question number (v1.98.0), ' +
    'plus ✨ the clean-up line running dry (v1.107.0), plus the copy that waited for a book that could be read, ' +
-   'plus 👧👦 one taken out of one child’s book that stays in a sister’s, plus its own next go after a line that was down');
+   'plus 👧👦 one taken out of one child’s book that stays in a sister’s, plus its own next go after a line that was down, plus 👤 a paper given to the child who did it');
 /* 🖼 …and every visit puts the copy right where it differs: it used to ask only whether a picture
    link was missing, so a copy another device had written over stayed wrong for good. It writes nothing
    when they agree (above). */
@@ -4115,9 +4115,9 @@ ok('…and the flattened picture never draws it',
    'it would be composited into the very picture the marking run reads');
 ok('it can never swallow a stroke',
    /'pointer-events': 'none'/.test(WORK_SRC) && /\.tutorWork \{ pointer-events: none;/.test(html));
-// Round 6: one timer, and it takes nothing down: a page is not moved under a hand that writes, so the look waits for it.
+// Round 6 and 7: two timers, and they take nothing down: a page is not moved, and the chip does not come up, under a hand that writes.
 ok('NOTHING here sets a timer that takes it down',
-   !/setTimeout|setInterval/.test(WORK_SRC.replace('tutorLookTimer = setTimeout(function () { tutorWorkLook(false, held); }, wait);', '')),
+   !/setTimeout|setInterval/.test(WORK_SRC.replace('tutorLookTimer = setTimeout(function () { tutorWorkLook(false, held); }, wait);', '').replace('workStepTimer = setTimeout(renderWorkStep, busy);', '')),
    'it comes down when the tutor MOVES ON, which is what a pencil does');
 ok('the epoch is checked before it is painted',
    /w\.epoch === wsEpoch && w\.page === p\.num/.test(WORK_SRC));
@@ -4734,6 +4734,10 @@ ok('a P3 student stored as "both" does NOT get the maths worksheet the class was
   eq('a subject nobody in that level takes stays with the level', whose({ level: 'P5', subject: 'science' }), 'Jun');
   eq('two were in its level when one moved up: both, not the one left behind', whose({ children: ['Mei', 'Jun'], level: 'P5', subject: 'math' }), 'Mei,Jun');
   eq('…and a third child does not see it', [mei, jun, { name: 'Ann', level: 'P5', subject: 'math' }].filter((k, i, all) => S.paperIsFor({ children: ['Mei', 'Jun'], level: 'P5' }, k, all)).map(k => k.name).join(), 'Mei,Jun');
+  vm.runInContext(between('function paperLooksLike(', 'async function paperGive(', 'whose paper it looks like'), S);
+  eq('👤 a paper printed for the brother is asked about, once it is plain whose it is', [S.paperLooksLike('P4', 'Nadia', [{ name: 'Nadia', level: 'P6' }, { name: 'Irfan', level: 'P4' }]),
+    S.paperLooksLike('P6', 'Nadia', [{ name: 'Nadia', level: 'P6' }, { name: 'Irfan', level: 'P4' }]), S.paperLooksLike('P5', 'Nadia', [{ name: 'Nadia', level: 'P6' }, { name: 'Irfan', level: 'P4' }]),
+    S.paperLooksLike('P4', 'Nadia', [{ name: 'Nadia', level: 'P6' }, { name: 'Irfan', level: 'P4' }, { name: 'Idris', level: 'P4' }]), S.paperLooksLike('', 'Nadia', [{ name: 'Nadia', level: 'P6' }, { name: 'Irfan', level: 'P4' }])], ['Irfan', '', '', '', '']);
   ok('with one child everything is theirs', S.paperIsFor({ child: 'Somebody else', level: 'P1' }, mei, [mei]));
   const now = Date.UTC(2026, 11, 22), at = Date.UTC(2026, 8, 1), p = (id, level, o) => ({ id, level, createdAt: at, ...o });
   const named = (papers, k = kids, t = now) => S.papersToName(papers, k, t).map(x => x.id + ':' + x.child);
@@ -8566,7 +8570,7 @@ section('⚡ The run, end to end');
     aiWithDeadline: fn => fn(), loadTeachingNotes: async () => [], keyEnsureReady: async () => true, markRefsReady: async () => {}, markDropReferred: rows => rows,
     paperLevelEnsure: async () => '', loSheetSync: () => null, paperOfAnother: () => '',
     _markFields: S._markFields, markUnsure: S.markUnsure, MARK_SHEET_WORDS: S.MARK_SHEET_WORDS,
-    usageNote: (k) => usage.push(k), usageAdd: () => {},
+    usageNote: (k) => usage.push(k), usageAdd: () => {}, usageFlush: () => {}, keyWasCarry: () => {}, keyMovedShow: () => {},
     markTally: () => ({ correct: 0, partial: 0, wrong: 0, blank: 0 }), markMarkTally: () => ({ has: false }),
     setDirty: () => {}, scheduleRaster: () => {},
     $: () => ({ classList: { add() {}, remove() {} }, style: {} }),
@@ -8868,7 +8872,13 @@ section('⚡ The run, end to end');
     R.wsEpoch = 78;
     R.marking.items = [];
     ok('📝 another worksheet does not inherit the box', R.markBlanksWrongOn() === false);
-    ok('📝 the run applies it after every assembly', (RUN_SRC.match(/markApplyBlanks\(marking\.items, markBlanksWrongOn\(\)\)/g) || []).length === 3);
+    // 🔒 Round 7: a marker that answered a blank all the same does not get past the help level.
+    const deep = R.guidanceDepth; R.guidanceDepth = () => 3;
+    const held = R.markHoldBlanks([{ marked: true, verdict: 'wrong', answer: '8' }, { marked: false, answer: '7', explanation: 'It is 7.' }, { marked: true, blankWrong: true, answer: '9', explanation: 'x' }, { marked: false, answer: '', explanation: 'Look at the units.' }]);
+    ok('🔒 a blank has no answer and no working below the top level, in exam conditions too', held[1].answer === '' && !/7/.test(held[1].explanation) && held[2].answer === '' && held[2].explanation !== 'x');
+    ok('…what was answered keeps its answer, and a place to start stays', held[0].answer === '8' && held[3].explanation === 'Look at the units.');
+    R.guidanceDepth = deep; ok('…and “Full answers” still gives them', R.markHoldBlanks([{ marked: false, answer: '7' }])[0].answer === '7');
+    ok('📝 the run applies it after every assembly', (RUN_SRC.match(/markApplyBlanks\(markHoldBlanks\(marking\.items\), markBlanksWrongOn\(\)\)/g) || []).length === 3);
     ok('📝 the checkbox is in the marking foot and on the choice card',
        (html.match(/appendChild\(markBlanksToggleNode\(\)\)/g) || []).length === 2 && /Treat blanks as wrong \(exam conditions\)/.test(html));
   }

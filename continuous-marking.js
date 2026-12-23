@@ -541,7 +541,13 @@ function installContinuousMarking(root) {
     layer.append(note);
     p.wrap.append(layer);
     entry.show = function () { show(index, true); };
-    show(0, false);
+    /* The first one that is NOT right is opened by itself. The praise for a right answer lay
+       over the cross of the question below it; that one is a tap on its ✓ away. Nor does a
+       note come up on a page she is writing on again. */
+    var open = items.findIndex(function (item) { return item.verdict !== 'correct'; });
+    index = Math.max(0, open);
+    if (open < 0 || (typeof handBusy === 'function' && handBusy() && handLast.page === p.num)) note.hidden = true;
+    else show(open, false);
   }
 
   toggle.addEventListener('change', function () {

@@ -206,6 +206,21 @@ test('a question whose figure was not found is shown whole, redrawn whole, with 
   assert.equal(w.asks.filter(a => a.action === 'compare')[0].payload.wording, '', 'and the checker is not told that missing words are fine');
 });
 
+/* Round 7: "(b) Explain your answer in (a)." was practised without part (a). */
+test('a part that leans on an earlier part has it, or is shown as the whole question', async () => {
+  const lean = (n, t) => P.leansOut(n, t);
+  for (const [n, t] of [['4(b)', 'Two towels dried in the sun.\n(b) Explain your answer in (a).'], ['13b', 'Give a reason for your answer to part a.'], ['5(b)(ii)', 'Using your answer in (i), find x.'], ['2(ii)', 'Explain (i).'], ['4（b）', '根据（a）的答案，说明原因。'], ['4(c)', '(b) What dried first?\n(c) Compare (a) and (b).']]) assert.equal(lean(n, t), true, n + ' ' + t);
+  for (const [n, t] of [['4(b)', 'Two towels. (a) Which dried first? (b) Explain your answer in (a).'], ['5(b)(ii)', '(i) Find y.\n(ii) Using (i), find x.'], ['4(a)', 'Explain (a).'], ['7', 'Study part (a) of the diagram.'], ['4(b)', 'How much more water is needed?'], ['', 'Explain your answer in (a).']]) assert.equal(lean(n, t), false, n + ' ' + t);
+  const said = text => ({ ask: action => action === 'read' ? { engine: 'openai', result: { blocks: [{ type: 'text', text }], qbox: [1, 1, 9, 9], qpage: 1 } } : null });
+  let w = world(said('Two towels.\n(b) Explain your answer in (a).')); w.file('a', { number: '4(b)', question: 'Explain your answer in (a).' }); w.line.add(['a']); await settle();
+  assert.equal(w.store.a.blocks.length, 0); assert.equal(w.files[w.store.a.imageOrig], 'band:a', 'the cut by its printed number has every part');
+  w = world(said('Two towels.\n(a) Which dried first?\n(b) Explain your answer in (a).')); w.file('a', { number: '4(b)' }); w.line.add(['a']); await settle(); assert.equal(w.store.a.blocks.length, 1);
+  // A scan: the rectangle round "this question" may be the part alone, so the picture it has stays; and with none at all, the words are better than nothing.
+  const scan = { ...said('(b) Explain your answer in (a).'), source: () => ({ shots: [{ canvas: 'p' }], band: '' }) };
+  w = world(scan); w.file('a', { number: '4(b)', shot: 'page' }); w.line.add(['a']); await settle(); assert.equal(w.store.a.blocks.length, 0); assert.equal(w.store.a.imagePath, 'm/a.jpg'); assert.ok(!w.log.includes('crop whole'));
+  w = world(scan); w.file('a', { number: '4(b)', imagePath: '', shot: '' }); w.line.add(['a']); await settle(); assert.equal(w.store.a.blocks.length, 1);
+});
+
 test('a whole page is never handed to an image model', async () => {
   const w = world({ source: () => ({ shots: [{ canvas: 'p' }], band: '' }), ask: action => action === 'read' ? { engine: 'openai', result: { blocks: [{ type: 'text', text: 'Study the diagram below.' }], qbox: null, qpage: 1 } } : null });
   w.file('a', { shot: 'page' }); w.line.add(['a']); await settle();

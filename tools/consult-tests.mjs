@@ -192,6 +192,8 @@ test('how long ago, and the line a pop-up says', () => {
   assert.equal(P.consultAgo(3 * 60 * 60_000), '3 hours ago');
   assert.equal(P.consultAgo(-5), 'just now');
   assert.equal(P.consultSummary({ level: 'P5', subject: 'science', worksheetName: 'Heat', view: { page: 2 } }), 'P5 Science · Heat · page 2');
+  assert.equal(P.consultSummary({ level: 'P5', subject: 'science', worksheetName: 'Heat', view: { page: 2, title: 'WA1', level: 'P5', subject: 'math' } }), 'P5 Maths · WA1 · page 2', 'the paper on the screen now, whole');
+  assert.equal(P.consultSummary({ level: 'P5', subject: 'science', worksheetName: 'Heat', view: { page: 0 } }), 'P5 Science · Heat');
   assert.equal(P.consultSummary({}), '');
   assert.equal(P.consultSummary(null), '');
   assert.equal(P.subjectWord('math'), 'Maths');
@@ -242,10 +244,11 @@ test('the data channel accepts five shapes and nothing else', () => {
 
 test('a view is cleaned, compared and matched to a stroke', () => {
   const v = P.cleanView({ ws: 'w', page: 2.7, n: 5, aspect: 99, title: ' A\nB ' });
-  assert.deepEqual(here(v), { ws: 'w', page: 2, n: 5, aspect: 1.4142, title: 'A B', zoom: 0, box: null });
-  assert.deepEqual(here(P.cleanView(null)), { ws: '', page: 0, n: 0, aspect: 1.4142, title: '', zoom: 0, box: null });
+  assert.deepEqual(here(v), { ws: 'w', page: 2, n: 5, aspect: 1.4142, title: 'A B', level: '', subject: '', zoom: 0, box: null });
+  assert.deepEqual(here(P.cleanView(null)), { ws: '', page: 0, n: 0, aspect: 1.4142, title: '', level: '', subject: '', zoom: 0, box: null });
   assert.equal(P.sameView(v, { ...v }), true);
   assert.equal(P.sameView(v, { ...v, page: 3 }), false);
+  assert.equal(P.sameView(v, { ...v, subject: 'math' }), false, 'another paper, though it has the same name');
   assert.equal(P.sameView(null, v), false);
   assert.equal(P.strokeOnView({ ws: 'w', page: 2 }, v), true);
   assert.equal(P.strokeOnView({ ws: 'w', page: 1 }, v), false);

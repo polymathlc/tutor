@@ -328,13 +328,21 @@
   function consultSummary(data) {
     if (!data) return '';
     var bits = [];
-    var lvl = cleanText(data.level, 12), sub = cleanText(data.subject, 20);
-    if (lvl || sub) bits.push([lvl, subjectWord(sub)].filter(Boolean).join(' '));
-    var title = cleanText(data.worksheetName, TITLE_MAX);
-    if (title) bits.push(title);
+    var on = paperOf(data);
+    if (on.about) bits.push(on.about);
+    if (on.title) bits.push(on.title);
     var page = data.view && Number(data.view.page);
     if (page >= 1) bits.push('page ' + page);
     return bits.join(' · ');
+  }
+
+  /* The paper on the pupil's screen NOW. The record names the one they called from,
+     and a pupil may open another: its name with the old one's subject read as one paper. */
+  function paperOf(data, view) {
+    var v = view || (data && data.view) || {}, on = Number(v.page) >= 1 && cleanText(v.title, TITLE_MAX) ? v : null;
+    var own = on && (on.level || on.subject) ? on : data || {};
+    return { title: cleanText(on ? on.title : (data || {}).worksheetName, TITLE_MAX),
+             about: [cleanText(own.level, 12), subjectWord(cleanText(own.subject, 20))].filter(Boolean).join(' ') };
   }
 
   function subjectWord(s) {
@@ -533,7 +541,7 @@
   }
 
   function cleanView(v) {
-    if (!v || typeof v !== 'object') return { ws: '', page: 0, n: 0, aspect: 1.4142, title: '', zoom: 0, box: null };
+    if (!v || typeof v !== 'object') return { ws: '', page: 0, n: 0, aspect: 1.4142, title: '', level: '', subject: '', zoom: 0, box: null };
     var aspect = Number(v.aspect);
     return {
       ws: typeof v.ws === 'string' ? v.ws.slice(0, 200) : '',
@@ -541,6 +549,7 @@
       n: Number(v.n) >= 0 ? Math.floor(Number(v.n)) : 0,
       aspect: aspect > 0.2 && aspect < 5 ? aspect : 1.4142,
       title: cleanText(v.title, TITLE_MAX),
+      level: cleanText(v.level, 12), subject: cleanText(v.subject, 20),
       zoom: cleanZoom(v.zoom),
       box: cleanBox(v.box)
     };
@@ -568,7 +577,8 @@
 
   function sameView(a, b) {
     return !!a && !!b && a.ws === b.ws && a.page === b.page && a.n === b.n &&
-      Math.abs((a.aspect || 0) - (b.aspect || 0)) < 0.0005 && a.title === b.title;
+      Math.abs((a.aspect || 0) - (b.aspect || 0)) < 0.0005 && a.title === b.title &&
+      (a.level || '') === (b.level || '') && (a.subject || '') === (b.subject || '');
   }
 
   function strokeOnView(s, view) {
@@ -737,9 +747,12 @@
     try { if (typeof global.visiblePage === 'function') return global.visiblePage() || null; } catch (e) {}
     return null;
   }
+  /* How many pages there are, or 0 for "do not say". A page is named by its number in
+     the PDF, so with the key's pages hidden in the middle he read "page 5 of 4". */
   function studentPageCount() {
-    try { if (typeof global.studentPages === 'function') return global.studentPages().length; } catch (e) {}
-    return Array.isArray(global.pages) ? global.pages.length : 0;
+    var all = Array.isArray(global.pages) ? global.pages.length : 0;
+    try { if (typeof global.studentPages === 'function' && global.studentPages().length !== all) return 0; } catch (e) {}
+    return all;
   }
   // What each consult's pupil last beat, and when this page saw it (`heardNote`).
   var HEARD = {};
@@ -756,8 +769,9 @@
       var area = global.document.getElementById('viewerArea');
       if (p.wrap && area) box = visibleBox(p.wrap.getBoundingClientRect(), area.getBoundingClientRect());
     } catch (e) { box = null; }
+    var ls = studentLevelSubject();
     return cleanView({
-      ws: global.currentDocId || '', page: p.num, n: studentPageCount(),
+      ws: global.currentDocId || '', page: p.num, n: studentPageCount(), level: ls.level, subject: ls.subject,
       aspect: p.baseW > 0 ? p.baseH / p.baseW : 1.4142, title: global.docName || '',
       zoom: typeof global.scale === 'number' ? global.scale : 0, box: box
     });
@@ -778,7 +792,8 @@
     waitMin: false, waitOpen: false, nudged: false, gaveUp: false,  // the waiting card folded to one line; opened again by hand
     view: null, soundBlocked: false,
     seenNav: {}, seenNavOrder: [], navNoteAt: 0, navNoteText: '', navNoteTimer: null,
-    pick: null, pickBound: false, goneBusy: false
+    pick: null, pickBound: false, goneBusy: false,
+    over: null                        // the clock of the card that says the call is over (`overWatch`)
   };
 
   function studentAvailable() {
@@ -1687,6 +1702,8 @@
     root.setAttribute('role', 'region');
     root.setAttribute('aria-label', 'Consult with ' + teacherName());
     global.document.body.appendChild(root);
+    // A finger is on it: the card of a call that is over does not go from under it.
+    root.addEventListener('pointerdown', function () { if (S.over) S.over.left = Math.max(S.over.left, OVER_MS); });
     S.panel = root;
     return root;
   }
@@ -1755,7 +1772,16 @@
     renderPanel();
     return true;
   }
-  // Both of the pupil's floating things. The app calls it when the screen under them has changed.
+  /* The app calls this when the screen under the floating things has changed. His writing is
+     kept until it is cleared, but a paper opened again is new pages with nothing drawn on them. */
+  function screenMoved() {
+    if (onWorksheet()) {
+      var ws = global.currentDocId, bare = studentStrokes().some(function (x) { var p = x.ws === ws && pageByNum(x.page); return p && p.wrap && !p.wrap.querySelector('svg.consultInk'); });
+      if (bare) renderStudentInk();
+    }
+    placeAll();
+  }
+  // Both of the pupil's floating things.
   function placeAll() {
     standPanel();
     if (R.root && R.root.isConnected) {
@@ -1890,6 +1916,7 @@
       var row = el('div', 'consultRow');
       row.appendChild(btn('Ask for help', 'btnPrimary', function () { startConsult(); }, 'Ask ' + teacherName() + ' to join'));
       row.appendChild(btn('Not now', 'btnGhost', closeAsk));
+      if (Object.keys(S.strokes).length) row.appendChild(btn('Clear ' + teacherName() + '’s writing', 'btnGhost', function () { resetStudent(true); }, 'Take what ' + teacherName() + ' wrote off your page'));
       root.appendChild(row);
       return;
     }
@@ -1978,7 +2005,7 @@
     // Ended or cancelled. The teacher's writing STAYS on the page until the
     // student clears it — it is guidance to work from, not a call artefact.
     var anyInk = Object.keys(S.strokes).length > 0;
-    if (anyInk) root.appendChild(el('p', 'consultText', teacherName() + '’s writing stays on your page until you clear it. It is not part of your answer and it is never marked.'));
+    if (anyInk) root.appendChild(el('p', 'consultText', teacherName() + '’s writing stays on your page until you clear it. It is not part of your answer and it is never marked. You can also clear it later, with 🙋 Consult.'));
     var r4 = el('div', 'consultRow');
     if (anyInk) r4.appendChild(btn('Clear ' + teacherName() + '’s writing', 'btnGhost', function () { resetStudent(false); }));
     r4.appendChild(btn(anyInk ? 'Keep it' : 'Close', 'btnGhost', function () {
@@ -2047,7 +2074,30 @@
     renderStudentInk();
     renderPanel(); syncButton();
     if (status === 'cancelled' && !Object.keys(S.strokes).length) resetStudent(false);
+    else overWatch();
   }
+
+  /* THE CARD THAT SAYS THE CALL IS OVER GOES BY ITSELF. It stood over the page, through
+     a marking and on the shelf, until somebody pressed it. It goes when it has been read,
+     when the paper is left, and when the pupil marks. His writing stays on the page, and
+     "Clear" is then in the 🙋 Consult card. Time does not pass while nobody can see it. */
+  var OVER_MS = 10000, OVER_TICK_MS = 500;
+  function overWatch() {
+    if (S.over) clearInterval(S.over.timer);
+    var o = S.over = { left: Object.keys(S.strokes).length ? 2 * OVER_MS : OVER_MS, ws: onWorksheet() ? global.currentDocId : '', marks: marksNow() };
+    o.timer = setInterval(function () {
+      var up = S.over === o && !S.panelClosed && !S.asking && !calling() && (S.status === 'ended' || S.status === 'cancelled');
+      if (up && global.document.hidden) return;
+      o.left -= OVER_TICK_MS;
+      if (up && o.left > 0 && marksNow() === o.marks && !(o.ws && !(onWorksheet() && global.currentDocId === o.ws))) return;
+      clearInterval(o.timer);
+      if (S.over === o) S.over = null;
+      if (!up) return;
+      if (Object.keys(S.strokes).length) { S.panelClosed = true; renderPanel(); } else resetStudent(true);
+    }, OVER_TICK_MS);
+  }
+  // Changes when a marking begins, and when one has been.
+  function marksNow() { var m = global.marking || {}; return m.running ? 'now' : String(m.runAt || ''); }
 
   function resetStudent(silent) {
     dropCall();
@@ -2618,6 +2668,10 @@
       R.root = null;
       return;
     }
+    // It does not come up under a pen: what the child wrote next landed on the card (`handBusy`).
+    clearTimeout(R.wait);
+    var busy = !R.root && onWorksheet() && typeof global.handBusy === 'function' ? global.handBusy() : 0;
+    if (busy) { R.wait = setTimeout(renderReplies, busy); return; }
     if (!R.root || !R.root.isConnected) {
       R.root = el('div', 'consultReplies');
       R.root.setAttribute('role', 'region');
@@ -2680,6 +2734,10 @@
     media.setAttribute('playsinline', ''); media.playsInline = true;
     media.preload = 'auto';
     media.src = rep.url;
+    // Heard to the end, or as good as: "Done" is on the card behind this window, and hardly
+    // anybody went back for it, so he read "Not watched yet" and it was announced again.
+    media.addEventListener('ended', function () { replySeen(x); });
+    media.addEventListener('timeupdate', function () { if (rep.ms > 0 && media.currentTime * 1000 >= rep.ms * 0.9) replySeen(x); });
     root.appendChild(media);
     if (x.question && x.question.text) root.appendChild(el('p', 'consultReplyQ', 'You asked: “' + x.question.text + '”'));
     if (rep.note) root.appendChild(el('p', 'consultText', rep.note));
@@ -2688,12 +2746,20 @@
     R.playing = { id: x.id, root: root, who: x.who };
     try { var pr = media.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
   }
-  async function replyDone(x) {
+  function replyDone(x) {
     R.hidden[x.id] = true;
     renderReplies();
     if (R.playing && R.playing.id === x.id) closeReplyPlayer();
+    return replySeen(x);
+  }
+  // Once for each answer. The card goes with the write; the player stays, to be heard again.
+  async function replySeen(x) {
     var d = db();
-    if (!d || !consultIdOk(x.id)) return;
+    if (x.seen || !d || !consultIdOk(x.id)) return;
+    // Answered again while the first was playing: the new one has not been seen by anybody.
+    var now1 = R.items.find(function (r) { return r.id === x.id; });
+    if (now1 && now1.reply.url !== x.reply.url) return;
+    x.seen = true;
     try { await d.collection(COLLECTION).doc(x.id).update({ replySeen: now() }); } catch (e) { console.warn('consult: could not mark the answer seen', e); }
     usage('consultReply', x.ws);
   }
@@ -3202,10 +3268,10 @@
     if (name) name.textContent = cleanText(d.studentName, NAME_MAX) || 'A student';
     var v = T.view || cleanView(d.view);
     var bits = [];
-    var ls = [cleanText(d.level, 12), subjectWord(cleanText(d.subject, 20))].filter(Boolean).join(' ');
+    var ls = paperOf(d, v).about;
     if (ls) bits.push(ls);
     if (v.title) bits.push(v.title);
-    if (v.page >= 1) bits.push('page ' + v.page + (v.n ? ' of ' + v.n : ''));
+    if (v.page >= 1) bits.push('page ' + v.page + (v.n >= v.page ? ' of ' + v.n : ''));
     else bits.push('not on a worksheet just now');
     if (where) where.textContent = bits.join(' · ');
   }
@@ -4151,7 +4217,7 @@
     packCandidate: packCandidate, unpackCandidates: unpackCandidates, needsAnswer: needsAnswer, stampMs: stampMs,
     consultFresh: consultFresh, heardNote: heardNote, consultWaited: consultWaited, samePupil: samePupil, consultAgo: consultAgo, consultSummary: consultSummary, subjectWord: subjectWord,
     mirrorSize: mirrorSize, fitStage: fitStage, normFromRect: normFromRect, visibleBox: visibleBox,
-    parseMessage: parseMessage, cleanView: cleanView, sameView: sameView, strokeOnView: strokeOnView,
+    parseMessage: parseMessage, cleanView: cleanView, paperOf: paperOf, sameView: sameView, strokeOnView: strokeOnView,
     statusWords: statusWords, notifyWords: notifyWords, rid: rid,
     NAV_ZOOM_MIN: NAV_ZOOM_MIN, NAV_ZOOM_MAX: NAV_ZOOM_MAX, NAV_PAN_MAX: NAV_PAN_MAX, NAV_FRESH_MS: NAV_FRESH_MS,
     NAV_STEP: NAV_STEP, NAV_DOC_MS: NAV_DOC_MS,
@@ -4171,7 +4237,7 @@
     startConsult: startConsult,
     endStudent: endStudent,
     hush: hush,
-    place: placeAll,
+    place: screenMoved,
     kidChanged: kidChanged,
     // Read-only views of the two sides, for the harness and the console.
     state: function () {

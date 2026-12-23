@@ -404,3 +404,12 @@ test('one answer the service cannot take does not hold up those behind it', asyn
 test('a league is named in words, whatever its subject', async () => {
   const h = harness({ students: [{ name: 'Alice', level: 'P4', subject: 'chinese' }] }); await h.ready(); assert.equal(h.last().leaderboard.groupLabel, 'P4 · Chinese');
 });
+
+/* Round 7: the page stayed open overnight, and yesterday's prize was still said. */
+test('the line about a prize goes with its day', async () => {
+  const h = harness(), line = () => h.nodes.get('adventureRewardStatus');
+  h.handler = body => body.action === 'attempt' ? { ...h.snapshot(0, 'math', { xp: 20 }), award: { xp: 10, kind: 'practice' } } : h.snapshot(0, 'math');
+  await h.ready(); h.api.marked([task], h.api.capture('math')); await until(() => /XP/.test(line().textContent));
+  h.handler = () => h.snapshot(0, 'math'); await h.action('refresh'); assert.match(line().textContent, /XP/, 'the same day it stays');
+  h.handler = () => ({ ...h.snapshot(0, 'math'), serverTime: now + 86400000 }); await h.action('refresh'); assert.equal(line().textContent, ''); assert.equal(line().hidden, true);
+});

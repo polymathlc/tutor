@@ -62,6 +62,25 @@
       .map(function (b) { return str(b.text).replace(/\s+/g, ' ').trim(); }).join(' ').slice(0, WORDING_CHARS);
   }
 
+  /* DOES A PART LEAN ON AN EARLIER PART THAT IS NOT THERE? "(b) Explain your answer in (a)."
+     was practised without (a). `number` is the paper's own ("4(b)", "13b", "5(b)(ii)"), `text`
+     the wording with its line breaks. An earlier letter or roman number is LOOKED FOR where it
+     is spoken of, and is there when some line or sentence begins with it. */
+  function leansOut(number, text) {
+    var own = String(number || '').toLowerCase().replace(/^[^0-9]*\d+/, '').match(/[ivx]{2,}|[a-z]/g) || [];
+    if (!own.length) return false;
+    var t = String(text || '').toLowerCase().replace(/（/g, '(').replace(/）/g, ')');
+    var before = [];
+    [['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], ['i', 'ii', 'iii', 'iv', 'v', 'vi']].forEach(function (list) {
+      var at = Math.max.apply(null, own.slice(0, 2).map(function (x) { return list.indexOf(x); }));
+      if (at > 0) before = before.concat(list.slice(0, at));
+    });
+    return before.some(function (x) {
+      var said = new RegExp('(?:^|[^a-z0-9])\\(?' + x + '\\)|\\bparts?\\s+\\(?' + x + '\\b').test(t);
+      return said && !new RegExp('(?:^|[\\n.?!:;\\]。？！：；])[ \\t]*(?:\\d+\\s*)?\\(?' + x + '\\)[ \\t]*[^\\s.,;?!。，]').test(t);
+    });
+  }
+
   /* THE REDRAW'S WORDS. The base is the app's own clean-up prompt (what is
      damage, what is the drawing, invent nothing), which is Rapid add's; the
      two additions are the ones /cer makes for a question cut out of a
@@ -272,7 +291,11 @@
            as the picture of the whole question instead. */
         var pics = blocks.some(function (x) { return x.type === 'image'; });
         if (lost || (!pics && host.needsFigure && host.needsFigure(wording))) blocks = [];
-        var whole = src.keep ? '' : src.band || (built.qbox ? host.crop((src.shots[(built.qpage || 1) - 1] || src.shots[0]).canvas, built.qbox, true) : '');
+        /* …and so is a part whose earlier part was left out. The rectangle round "this question"
+           may be round the part alone, so only a cut that is known to have it all will do. */
+        var leans = !lost && leansOut(m.number, built.blocks.map(function (b) { return b.text || ''; }).join('\n'));
+        if (leans && (src.band || m.imagePath)) blocks = [];
+        var whole = src.keep ? '' : src.band || (built.qbox && !(leans && m.imagePath) ? host.crop((src.shots[(built.qpage || 1) - 1] || src.shots[0]).canvas, built.qbox, true) : '');
         var patch = { blocks: blocks, imageOrig: '' };
         m = mine(uid, id);
         if (whole) {
@@ -544,7 +567,7 @@
 
   root.MistakeClean = {
     create: create, toggle: toggle,
-    pure: { V: V, TRIES_MAX: TRIES_MAX, RUN_MS: RUN_MS, wordingOf: wordingOf, drawPrompt: drawPrompt, looksFaithful: looksFaithful, inkGrid: inkGrid,
+    pure: { leansOut: leansOut, V: V, TRIES_MAX: TRIES_MAX, RUN_MS: RUN_MS, wordingOf: wordingOf, drawPrompt: drawPrompt, looksFaithful: looksFaithful, inkGrid: inkGrid,
       monochrome: monochrome, refineBox: refineBox, stateOf: stateOf, wants: wants, keptOf: keptOf, canClean: canClean, fresh: fresh, pathsOf: pathsOf, bare: bare }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

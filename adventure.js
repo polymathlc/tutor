@@ -101,6 +101,7 @@
     var stamp = Number(data.serverTime) || 0, order = Number(data._adventureOrder) || 0;
     if ((stamp && stamp < acceptedServerTime) || (stamp === acceptedServerTime && order < acceptedSequence)) return false;
     var mapped = mapSnapshot(data);
+    if (state && state.today && mapped.today !== state.today) lastAward = '';      // yesterday's prize is not today's news
     acceptedServerTime = stamp; acceptedSequence = order; profileOwner = Object.assign({}, c); state = mapped; paint();
     return true;
   }

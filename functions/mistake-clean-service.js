@@ -73,6 +73,8 @@ const READ_SYSTEM =
   'Rules:\n' +
   '- List the blocks in the SAME order they are printed, so the question reads top to bottom.\n' +
   '- INCLUDE THE SHARED STEM. If this question is a lettered part such as 13(a), the wording that introduces the whole of question 13, and any figure belonging to it, comes FIRST, then this part\'s own wording.\n' +
+  '- AN EARLIER PART IT REFERS TO COMES WITH IT. If this part speaks of an earlier part ("Explain your answer in (a)", "Using your answer to (b)(i)"), set out that earlier part\'s wording too, ' +
+  'with its own marker and any figure it needs, on a line of its own after the stem and before this part. Without it this part cannot be answered.\n' +
   '- A FIGURE BELONGS TO EVERY QUESTION THAT NEEDS IT. If this question refers to a diagram, graph or table printed above several questions, include that figure.\n' +
   '- Otherwise include ONLY this question. Nothing from the question before it or after it.\n' +
   '- "text" is the printed wording as plain text. Do not correct, shorten or explain it, and NEVER write in an answer. Keep a part marker such as "(a)" and a printed mark allocation such as "[2]".\n' +
