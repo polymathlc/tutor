@@ -2666,6 +2666,7 @@
     if (!show.length) {
       if (R.root && R.root.parentNode) R.root.parentNode.removeChild(R.root);
       R.root = null;
+      repliesRoom();
       return;
     }
     // It does not come up under a pen: what the child wrote next landed on the card (`handBusy`).
@@ -2703,6 +2704,16 @@
         'btnGhost consultAlertAll', function () { R.all = true; renderReplies(); }, 'Show the answers you have not watched'));
     }
     placeAll();
+    repliesRoom();
+  }
+  /* The home screen and the mistake book scroll on by the height of the card, or the last
+     paper's button lay under it with no way to bring it out. */
+  function repliesRoom() {
+    var root = global.document.documentElement, high = R.root && R.root.isConnected ? R.root.offsetHeight : 0;
+    if (!root || !root.style || !root.style.setProperty) return;
+    if (high) root.style.setProperty('--replies-room', (high + 36) + 'px');
+    else root.style.removeProperty('--replies-room');
+    if (high && !R.sized && global.addEventListener) { R.sized = true; global.addEventListener('resize', function () { repliesRoom(); }); }
   }
   function inCall() { return S.status === 'waiting' || S.status === 'live'; }
   function closeReplyPlayer() {

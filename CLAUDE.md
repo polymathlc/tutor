@@ -2,12 +2,22 @@
 
 Guidance for Claude when working in this repo.
 
+## 🧪 WHAT THE CONFIRMING ROUND CHANGED (v1.114.1)
+
+- **`mistFollow(uid, id, word)`** is the one way a paper's mistakes change hands: `paperGive` uses it here, and `metaTake` (through `mistFollowSoon`)
+  when the paper was given away on ANOTHER device. It waits for a marking that is running or being filed (`mistFollowRun`).
+- **A focus put back after a wait asks where the pupil is typing now** (`mthRender`): never while `editingId` is set or another field has the cursor.
+- **`LP.algebraFits`** (lo-practice.js) decides whether a practice question may use algebra: an algebra skill, or Secondary. Never write "no algebra"
+  in a prompt or a window without asking it. The file is shared with Ans Key: copy it over there with its test.
+- `--replies-room` is the space the home screen and the mistake book keep at their end for the 🎬 answer card (`repliesRoom`, consult.js).
+
 ## 🧪 WHAT THE SEVENTH ROUND OF TESTING CHANGED (v1.114.0)
 
 - **A box the pupil did not ask for goes through `boxWhenStill`**: it waits until the hand rests and never opens over fresh writing.
 - **`paperGive`** moves a paper, its marks and its mistakes to another child on the same sign-in (paper first, then mistakes and the mirror).
 - **Every new place that assembles marks must call `markHoldBlanks` before `markApplyBlanks`**: below "Full answers" a blank keeps its answer hidden.
 - **A marking already made on another device is shown, not made again**; newer ink here is still marked, and only the difference is counted.
+  Newer is newer than `marking.from`, when that run BEGAN: it saw nothing written while it ran.
 - **`metaTake`** brings a help level, name or child changed on another device to the open paper.
 - **`wsKey.was`** is what the key said when the paper was marked. Only `keyFollow` writes it, `keyWasCarry` moves it on after a partial marking.
 - `usageFlush()` runs before the save at the end of a marking. A recorded answer is seen when it was heard to 90%.

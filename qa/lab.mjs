@@ -288,7 +288,7 @@ export async function startLab() {
     if (!/access-gate\.js|google-analytics|googletagmanager/.test(url)) page.leaks.push(url.slice(0, 140));
     return route.abort();
   }
-  lab.page = async ({ size = 'ipadWide', user = null, path: at = '/index.html', signIn = true, touch, permissions = ['microphone', 'camera'], context: given, engine = 'chromium', init, dark = false, font = true } = {}) => {
+  lab.page = async ({ size = 'ipadWide', user = null, path: at = '/index.html', signIn = true, touch, permissions = ['microphone', 'camera'], context: given, engine = 'chromium', init, dark = false, font = true, release = lab.release } = {}) => {
     const [width, height] = Array.isArray(size) ? size : SIZES[size];
     if (lab.engine) engine = lab.engine; if (engine === 'webkit' && !safari) safari = await webkit.launch({ proxy: nowhere });
     const context = given || await (engine === 'webkit' ? safari : browser).newContext({ serviceWorkers: 'block', viewport: { width, height }, hasTouch: touch ?? width < 1300, colorScheme: dark ? 'dark' : 'light', ...(engine === 'webkit' ? {} : { permissions }) });
@@ -312,7 +312,7 @@ export async function startLab() {
         }
         return real(input, init);
       };
-    }, [lab.api, lab.release, user && { sub: user.sub, uid: user.uid, email: user.email, name: user.name }, lab.appCheck, TEACHER.email]);
+    }, [lab.api, release, user && { sub: user.sub, uid: user.uid, email: user.email, name: user.name }, lab.appCheck, TEACHER.email]);
     // The runner's default font is far wider than an iPad's: Inter is close to it.
     if (font) await page.addInitScript(() => { const go = () => { if (!document.head) return requestAnimationFrame(go); const s = document.createElement('style'); s.textContent = "@font-face{font-family:LabSF;src:url(https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.1.0/files/inter-latin-wght-normal.woff2);font-weight:100 900} html:root{--font:LabSF,system-ui,sans-serif !important}"; document.head.append(s); }; go(); });
     if (init) await page.addInitScript(init);
