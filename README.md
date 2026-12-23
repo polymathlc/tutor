@@ -17,6 +17,25 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.113.0 — The sixth round of testing, fixed
+
+Four new testers played two more weeks: three pupils, the teacher with ten pupils, whole evenings with the live tutor, and 56 long random runs.
+The weeks were smooth and nothing was mixed up. About 20 smaller faults, all fixed.
+
+**The paper keeps still while a child writes.** Nothing the tutor puts up moves it until the pen has rested for two seconds. “How about this
+one?” leaves the page where the child put it, and “My turn” keeps the question in view.
+
+**The tutors know more.** Live and Ask know the whole marked paper, so “Which ones did I get wrong?” is answered from any page. Ask
+follows on from the hint just read and from what the live tutor just said. “Is my working right?” always sends the page just written on.
+
+**Whiteboards** open on what was just put on them, also on a smaller screen. A new one on a slow line no longer opens over the
+worksheet the child has gone on to.
+
+**For the teacher.** A question page he gives back in the 🔑 window reaches the pupils who have already started. A set paper with no answer key no
+longer says it has one, and the windows name the right class and place. Marks are saved the moment a marking ends.
+
+**Between devices.** A paper sent from the phone turns up on the laptop beside it. When two devices mark one paper, the later marks stay.
+
 ## v1.112.0 — The fifth round of testing, fixed
 
 Five new testers played ordinary days: a pupil's week on an iPad, a laptop and a phone, a family's first evening, eight pupils with
