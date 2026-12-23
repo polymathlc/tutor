@@ -70,6 +70,34 @@ export async function leftOpenOverTheHolidays(lab) {
   const n = await page.evaluate(() => { const real = rosterRead; window.__n = 0; rosterRead = u => { window.__n++; return real(u); }; for (let i = 0; i < 5; i++) document.dispatchEvent(new Event('visibilitychange')); return window.__n; }); lab.ok('and it is not asked again every time', n === 0, n); noErrors(lab, page);
 }
 
+/* …and with last year's questions still in hand: the teacher's move kept them for both, and the page's own naming must not say otherwise. */
+export async function theBookInHandIsFromBeforeTheMove(lab) {
+  const same = TWO.map(k => ({ ...k, level: 'P5', subject: 'math' })), fam = await lab.student({ students: same }); await mistake(lab, fam.uid, { id: 'either', docId: 'x', level: 'P5' });
+  const page = await lab.page({ user: fam, size: 'ipad' }); await home(lab, page); await mine(lab, page); await lab.wait(400); lab.ok('(two in one level: nobody can say)', !(await inBook(lab, fam.uid, 'either')).child);
+  await lab.db.collection('users').doc(fam.uid).collection('mistakes').doc('either').update({ children: [ANN, BEN] }); await kids(lab, fam.uid, [{ ...same[0], level: 'P6' }, same[1]]);
+  await page.evaluate(() => { rosterLookedAt = 0; document.dispatchEvent(new Event('visibilitychange')); }); lab.ok('(the page notices the move)', await lab.until(page, () => myStudents[0].level === 'P6', null, 8000)); await lab.wait(2500);
+  const q = await inBook(lab, fam.uid, 'either'); lab.ok('it is still kept for both, and not given to the one left in that level', !q.child && q.children.join() === [ANN, BEN].join(), { child: q.child, children: q.children });
+  for (const n of [ANN, BEN]) { await be(lab, page, n); lab.ok(n + ' has it', await mine(lab, page) === 'either', await mine(lab, page)); } noErrors(lab, page);
+}
+
+/* The children were moved up before anything was kept: Ben tidies away what is his sister's. */
+export async function aSistersOldPaperIsTidiedAway(lab) {
+  const fam = await lab.student({ students: TWO }), old = o => ({ createdAt: lab.Timestamp.fromMillis(Date.now() - LAST_YEAR * 6e4), ...o }), W = (name, level) => lab.worksheet(fam, { name, level, pageCount: 1, body: KEYED, extra: old() }), id = await W('A P6 paper', 'P6'); await W('Of a level nobody is in', 'P4'); await mistake(lab, fam.uid, { id: 'q', docId: id, level: 'P6', ago: LAST_YEAR });
+  const page = await lab.page({ user: fam, size: 'ipad' }); await home(lab, page); await be(lab, page, BEN); await mine(lab, page); await page.locator('#wsList .wsCard', { hasText: 'A P6 paper' }).locator('button', { hasText: 'Delete' }).first().click(); await lab.until(page, () => !document.getElementById('delYes').disabled); await page.click('#delYes'); await lab.until(page, () => worksheets.length === 1);
+  const q = await inBook(lab, fam.uid, 'q'); lab.ok('its question is not called his on the level alone', !q.child && (q.children || []).length === 2, { child: q.child, children: q.children });
+  await page.click('#progressBtn'); await page.click('#progFresh'); await lab.until(page, () => /clean|understand/.test(document.getElementById('freshBody').innerText)); if (await page.locator('#freshAgreeBox').count()) { await page.check('#freshAgreeBox'); await page.click('#freshGo'); await lab.until(page, () => !document.getElementById('freshModal').classList.contains('open'), null, 15000); }
+  lab.ok('so his Start fresh leaves it', !!await inBook(lab, fam.uid, 'q')); noErrors(lab, page);
+}
+
+/* Kept for two because nobody can say whose: Ben takes a question out of his book, and is told before he deletes a paper. */
+export async function whatIsKeptForTwoIsNotOnesToLose(lab) {
+  const fam = await lab.student({ students: TWO }), both = { children: [ANN, BEN] }; await mistake(lab, fam.uid, { id: 'q', docId: 'x', level: 'P6', ...both }); await mistake(lab, fam.uid, { id: 'his', docId: 'x', level: 'P6', child: BEN, question: 'Only his?' }); await lab.worksheet(fam, { name: 'Kept for two', level: 'P6', pageCount: 1, body: KEYED, extra: both }); await lab.worksheet(fam, { name: 'Only Ben’s', level: 'P6', pageCount: 1, body: KEYED, extra: { child: BEN } });
+  const page = await lab.page({ user: fam, size: 'ipad' }), box = async name => { await page.locator('#wsList .wsCard', { hasText: name }).locator('button', { hasText: 'Delete' }).first().click(); await lab.until(page, () => document.querySelector('#delModal.open')); const t = await page.locator('#delModal').innerText(); await page.click('#delNo'); await lab.until(page, () => !document.querySelector('#delModal.open')); return t; };
+  page.on('dialog', d => d.accept().catch(() => {})); await home(lab, page); await be(lab, page, BEN); await mine(lab, page); let t = await box('Kept for two'); lab.ok('the box says that Ann has it too', t.includes(ANN + ' has this worksheet too'), t.slice(0, 700)); t = await box('Only Ben’s'); lab.ok('and nothing of the kind of his own', !/ has this worksheet too/.test(t), t.slice(0, 700));
+  await page.click('#mistakesBtn'); await lab.until(page, () => document.querySelectorAll('#mistList .mistCard').length === 2); for (const id of ['q', 'his']) await page.locator('.mistCard[data-mid="' + id + '"] button', { hasText: 'Remove' }).click(); lab.ok('both are out of his book', await lab.until(page, () => !document.querySelector('#mistList .mistCard')) && await on(lab, async () => (await inBook(lab, fam.uid, 'his')) === undefined));
+  await page.reload(); await home(lab, page); await be(lab, page, BEN); lab.ok('and stay out', await mine(lab, page) === '', await mine(lab, page)); await be(lab, page, ANN); lab.ok('Ann still has the one that may be hers', await mine(lab, page) === 'q', await mine(lab, page)); noErrors(lab, page);
+}
+
 /* Signed out on a bad line, then in again: the first questions are answered already. */
 export async function notAskedAgainAfterABadLine(lab) {
   const kid = await lab.student({ name: 'Caius Tan' }), page = await lab.page({ user: kid, size: 'ipad' }); page.on('dialog', d => d.accept().catch(() => {})); await lab.until(page, () => myStudents.length === 1); await lab.wait(900); let bad = true;

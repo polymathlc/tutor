@@ -20743,8 +20743,17 @@ function myMistakes() {
   function isFor(m, k) { return mistakeIsFor(m, k.st, k.subs, k.ids, ownIds, names); }
   var me = kids[myStudents.indexOf(st)];
   var out = mistakes.filter(function (m) { return isFor(m, me) || !kids.some(function (k) { return isFor(m, k); }); });
-  _mineOf = { key: key, all: mistakes, sheets: ownSheets, out: out };
+  _mineOf = { key: key, all: mistakes, sheets: ownSheets, out: out, who: function (m) {
+    var some = kids.filter(function (k) { return isFor(m, k); });
+    return (some.length ? some : kids).map(function (k) { return k.st.name; });
+  } };
   return out;
+}
+/* The other children who have this question in their book too, because nobody can say whose it is. */
+function mistakeOthers(m) {
+  if (myMistakes() === mistakes) return [];        // one child, or the teacher
+  var me = activeStudent().name;
+  return _mineOf.who(m).filter(function (n) { return n !== me; });
 }
 
 /* =====================================================================
@@ -21615,6 +21624,18 @@ async function deleteMistake(id) {
   var m = mistakes.find(function (x) { return x.id === id; });
   if (!m) return;
   if (!confirm('Remove this from your mistake book? This cannot be undone. It comes back only if you do the paper again and get it wrong again.')) return;
+  /* 👧👦 KEPT FOR MORE THAN ONE: this child says it is not theirs to redo, and it may well
+     be a sister's. It leaves this book and stays whole in hers. */
+  var others = mistakeOthers(m);
+  if (others.length) {
+    var word = { child: '', children: others }, had = { child: m.child || '', children: m.children || null };
+    var put = function (x) { var now = mistakeById(id); if (now) Object.assign(now, x); _mineOf.all = null; renderMistakes(); };
+    put(word);
+    try { await mistakesCollRef().doc(id).update(word); }
+    catch (e) { put(had); toast('That could not be removed, so it is still in your book. Please try again.'); return; }
+    mistakeMirrorSync();
+    return;
+  }
   var at = mistakes.indexOf(m);
   mistakes = mistakes.filter(function (x) { return x.id !== id; });
   renderMistakes();
@@ -27177,8 +27198,12 @@ async function rosterLook() {
     var kids = normStudents(((profile || {}).tutorOnboard || {}).students);
     if (onboardNeeds(profile) || !kids.length || JSON.stringify(kids) === JSON.stringify(myStudents)) return;
     if (!calm()) { rosterLookedAt = 0; return; }        // something was begun meanwhile: next time
+    /* The book in hand is from before the move. The server has named its questions since, and
+       by the new levels `mistakesName` would give the elder's to the younger one: it is read again first. */
+    mistReadFor = '';
     adoptStudents(profile);
     rosterRemember(user.uid);
+    loadMistakes(true);
     await loadWorksheets();
   } catch (e) { console.warn('the children on this sign-in could not be read again', e); }
 }
@@ -37589,6 +37614,7 @@ async function deleteWorksheet(id) {
     classReads: classReads,
     teacher: isAdmin(currentUser),
     open: currentDocId === id,
+    others: isAdmin(currentUser) || myStudents.length < 2 ? [] : myStudents.filter(function (k) { return k !== activeStudent() && paperIsFor(w, k, myStudents); }).map(function (k) { return k.name; }),
     setter: setterName(),
     withdrawn: worksheetIsBackup(w, assignments, assignmentsLoaded),
     cover: coverOf(w),
@@ -37665,6 +37691,11 @@ function wsDeleteSpec(w, o) {
     note = 'It is set for your students, so its PDF stays where the class reads it and anyone who has ' +
            'started it keeps their copy. Only your own marks and hints on it go. To withdraw it from the ' +
            'class, use “Take off the list” in 📌 Set for you.';
+  }
+  // 👧👦 Nobody could say whose it was, so each child was given it, and there is only one of it.
+  if (o.others && o.others.length) {
+    note = (note ? note + ' ' : '') + o.others.join(' and ') + (o.others.length === 1 ? ' has' : ' have') + ' this worksheet too, and it may be ' +
+      (o.others.length === 1 ? 'theirs' : 'one of theirs') + '. Deleting it takes it away from everybody.';
   }
   var open = o.open
     ? 'It is open now. It will close, and you will go back to your worksheets.'
@@ -40995,7 +41026,14 @@ async function mistakesKeepOwner(w) {
         snap.forEach(function (d) { rows.push(Object.assign({}, d.data(), { id: d.id })); });
       } catch (e) { console.warn('the book could not be asked about a paper being deleted', e); }
     }
-    var kids = myStudents.filter(function (k) { return paperIsFor(w, k, myStudents); }).map(function (k) { return k.name; });
+    // By its level alone only as the server does (`recordsToName`): never once something of a level
+    // nobody is in shows that somebody was moved up, for then it may be the elder's.
+    var own = {}, shelf = [w].concat(ownSheets || []);
+    shelf.forEach(function (x) { own[x.id] = true; });
+    var moved = myStudents.length > 1 && !w.child && !(w.children && w.children.length) && shelf.concat(mistakes.filter(function (m) { return !own[m.docId]; })).some(function (x) {
+      return x.level && !x.child && !(x.children && x.children.length) && !myStudents.some(function (k) { return k.level === x.level; });
+    });
+    var kids = myStudents.filter(function (k) { return moved || paperIsFor(w, k, myStudents); }).map(function (k) { return k.name; });
     var word = w.child ? { child: w.child } : kids.length === 1 ? { child: kids[0] } : { children: kids };
     var list = rows.filter(function (m) { return !m.child && !(m.children && m.children.length); })
       .map(function (m) { return Object.assign({ id: m.id }, word); });

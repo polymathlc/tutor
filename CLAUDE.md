@@ -10,6 +10,8 @@ Guidance for Claude when working in this repo.
   microphone. What may be pressed over a playing video is the one list `LESSON_OVER_BOXES`.
 - **Mistakes carry `child` or `children`** as papers do, also on a sign-in with one child. `nameFamilyRecords` (server) names old ones
   before a level changes. In doubt: every child sees it, and Start fresh keeps it. Never go by level to DELETE.
+  🗑 on a question kept for two takes it out of one book only (`mistakeOthers`). `rosterLook` forgets the book in hand (`mistReadFor`)
+  when the children change: naming old questions by the new levels gives them to the wrong child.
 - **`removed: true` on a mistake** is a note with no `createdAt` and no pictures. Only `fileMistakes` and Start fresh read it.
 - **`mistakeFacts`** is the one place that copies a question's facts onto its entry. `QB_V` is 4.
 - **`shelfPaperNow()`** reads the class's record before a rename, a move or a change of class. `pushWorksheet({onlyNew})` stops when

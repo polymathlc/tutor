@@ -1649,12 +1649,13 @@ ok('the class-wide panel refuses anyone but the admin IN THE HANDLER',
 ok('the mirror is written after the book is reloaded',
    /await loadMistakes\(true\);[\s\S]{0,500}mistakeMirrorSync\(\);/.test(FILING));
 ok('…and again whenever the book CHANGES',
-   (html.match(/mistakeMirrorSync\(\);/g) || []).length === 8,
+   (html.match(/mistakeMirrorSync\(\);/g) || []).length === 9,
    'filed, sorted and removed — or the teacher reads a book that no longer exists — ' +
    'plus 🖼 the catch-up that mints the picture links for a book filed before they were kept, ' +
    'plus 🧹 Start fresh clearing one student of several, ' +
    'plus ✂️ old pictures cut again by their question number (v1.98.0), ' +
-   'plus ✨ the clean-up line running dry (v1.107.0), plus the copy that waited for a book that could be read');
+   'plus ✨ the clean-up line running dry (v1.107.0), plus the copy that waited for a book that could be read, ' +
+   'plus 👧👦 one taken out of one child’s book that stays in a sister’s');
 /* 🖼 …and the catch-up ASKS FIRST. A sync on every sign-in whether or not it
    had anything to do is a write a hundred students make every morning for
    nothing. */
