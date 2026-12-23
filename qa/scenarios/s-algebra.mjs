@@ -1,0 +1,14 @@
+/* pupils-4. ✨ New questions on an algebra mistake, Secondary 1 and Primary 6. Fails on v1.114.0. Made-up people. */
+import { P, brain, person, ipad, seen, game, saved, end } from '../r7-kit.mjs';
+const Q = (n, q, w, a, v, m) => ({ n: String(n), p: 1, q, w, a, v, m, t: 'Algebra' });
+async function algebra(lab, paper, reply) {
+  brain(lab, paper); lab.books = [paper]; game(lab); let asks = [], old = lab.ai.chat;
+  lab.ai.chat = async (b, e) => { const s = String(b.messages[0].content); if (s.includes('You write practice questions')) { const u = b.messages.find(m => m.role === 'user').content; asks.push(s + '\n' + (typeof u === 'string' ? u : u.map(x => x.text || '').join('\n'))); await lab.wait(1500); return JSON.stringify(reply); } return old(b, e); };
+  const kid = await lab.student({ name: 'Sofia Lim', level: paper.level, subject: 'math' }), page = await ipad(lab, kid, { size: [1180, 820] }), me = person(lab, page, 'A', 'pen'); await lab.wait(800);
+  await me.upload(paper, paper.name); for (const q of paper.qs) await me.write(paper, q.n); await saved(lab, page); await me.mark(); await me.home(); await me.book(); await me.hit(page.locator('#lotHost button:visible', { hasText: 'New questions' }).first());
+  await lab.until(page, () => document.querySelectorAll('.lpBack .lpPracQ').length, null, 20000); await lab.wait(5000); await me.hit(page.locator('.lpBack summary', { hasText: 'Show the answer' }).first()); await lab.wait(400); await lab.shot(page, paper.level + '-algebra'); const t = await seen(page, '.lpBack'); lab.note(t.slice(0, 900)); lab.note('asked', asks.length, asks[0]?.split('\n').filter(l => /^You write|^Level|algebra/i.test(l)));
+  lab.ok(paper.level + ': the AI is not told “NEVER use algebra” for an algebra question', asks.length && !/NEVER use algebra/.test(asks[0])); lab.ok(paper.level + ': a good question is asked for once, not twice', asks.length === 1, asks.length); lab.ok(paper.level + ': no warning under a right working', !/may still use a letter/.test(t)); lab.ok(paper.level + ': the window does not say “never algebra”', !/never algebra/.test(t)); end(lab, page, paper.level);
+}
+export const secondaryOne = lab => algebra(lab, { name: 'Expansion', subject: 'math', level: 'S1', label: 'Sec 1 Mathematics', qs: [Q(1, 'Expand 4(2x − 3).', '8x − 3', '8x − 12', 'wrong', '0/2')] }, { question: 'Expand 5(3x − 2).', options: [], correctOption: -1, answer: '15x − 10', working: ['5 × 3x = 15x', '5 × (−2) = −10', '5(3x − 2) = 15x − 10'], method: 'Expansion' });
+export const primarySix = lab => algebra(lab, { name: 'Algebra 1', subject: 'math', level: 'P6', label: 'P6 Mathematics', qs: [Q(1, 'Find the value of 5y + 3 when y = 4.', '57', '23', 'wrong', '0/2')] }, { question: 'Find the value of 6n + 5 when n = 3.', options: [], correctOption: -1, answer: '23', working: ['6n = 6 × 3 = 18', '18 + 5 = 23'], method: 'Substitution' });
+secondaryOne.limit = primarySix.limit = 100000;
