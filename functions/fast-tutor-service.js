@@ -3,7 +3,7 @@
 const { APP_ID, allowedOrigin } = require('./live-service');
 const { openTo, isWarm } = require('./cors');
 const { isSupportedStudent, isCentrePractice, matchesCentreStudent } = require('./centre-auth');
-const { POLICY, TeachError, hash, validate, revision, normalizePack, needsFresh, explicitQuestion, chosenQuestion, candidates, selectDirect } = require('./fast-tutor-core');
+const { POLICY, TeachError, hash, validate, revision, normalizePack, needsFresh, chosenQuestion, answeredQuestion, candidates, selectDirect } = require('./fast-tutor-core');
 
 function createTeachService({ auth, appCheck, repository, provider, now = Date.now, report = () => {} }) {
   function checkPages(context, body) {
@@ -111,10 +111,7 @@ function createTeachService({ auth, appCheck, repository, provider, now = Date.n
     if (signal.aborted) throw signal.reason || new Error('Cancelled.');
     const text = await provider.fresh(freshContext, body, text => { if (!signal.aborted) emit({ type: 'delta', text }); }, signal);
     if (signal.aborted) throw signal.reason || new Error('Cancelled.');
-    const changedQuestion = /\b(next|different|another)\s+(question|one)\b/i.test(body.message);
-    const unclearReference = !explicitQuestion(body.message) && /\b(?:this|that)\s+(?:question|one|diagram|part)\b|\b(?:here|there|highlighted|circled|pointing)\b/i.test(body.message);
-    const knownQuestion = question && !changedQuestion && !unclearReference ? question.id : '';
-    return { type: 'done', text, route: 'fresh', questionId: knownQuestion, cacheKey: usable ? cacheKey : '' };
+    return { type: 'done', text, route: 'fresh', questionId: usable ? answeredQuestion(cached, body, text) : '', cacheKey: usable ? cacheKey : '' };
   }
   async function handler(req, res) {
     const controller = new AbortController();

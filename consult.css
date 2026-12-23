@@ -348,20 +348,31 @@ svg.consultInk path {
 }
 
 /* ---------------- ③ The teacher's pop-ups ---------------- */
+/* It scrolls when there are many, so whatever passes its edge is cut off: the
+   room round the cards is for their shadow, and a press there goes through.
+   `--under` is where the header ends (`placeAlerts`). */
 .consultAlerts {
   position: fixed;
-  top: 16px; right: 16px;
+  top: calc(var(--under, 0px) + 6px); right: 0;
   z-index: 1300;
   display: flex; flex-direction: column; gap: 10px;
-  width: min(340px, calc(100vw - 32px));
-  max-height: calc(100vh - 32px);
+  box-sizing: border-box;
+  width: min(380px, 100vw);
+  padding: 6px 16px 30px 24px;
+  max-height: calc(100vh - var(--under, 0px) - 6px);
   overflow: auto;
+  pointer-events: none;
 }
+.consultAlerts > * { pointer-events: auto; flex: none; }
+/* …and a shadow no wider than that room. */
+.consultAlerts { --card-shadow: 0 6px 22px rgba(20, 18, 32, 0.16); }
+/* A menu that hangs from the header opens over the cards. */
+body:has(:is(.morePanel, .appsPanel):not([hidden])) .consultAlerts { z-index: 55; }
 .consultAlert {
   background: var(--bg);
   border: 1px solid var(--accent-strong);
   border-radius: var(--radius);
-  box-shadow: var(--shadow-modal);
+  box-shadow: var(--card-shadow);
   padding: 14px 16px 12px;
   display: flex; flex-direction: column; gap: 10px;
   font-family: var(--font);
@@ -432,7 +443,7 @@ svg.consultInk path {
    The `vh` lines stay ahead of them for a browser that knows no `dvh`. */
 @supports (height: 100dvh) {
   .consultPanel { max-height: calc(100dvh - 36px); }
-  .consultAlerts { max-height: calc(100dvh - 32px); }
+  .consultAlerts { max-height: calc(100dvh - var(--under, 0px) - 6px); }
   .consultRoom { height: 100dvh; }
 }
 /* The notch and the home bar. */
@@ -465,7 +476,7 @@ svg.consultInk path {
   .cRoomTools { gap: 6px; overflow-x: auto; flex-wrap: nowrap; width: 100%; }
   .cGroup { flex: 0 0 auto; }
   .cSelf { width: 110px; right: 10px; bottom: 10px; }
-  .consultAlerts { right: 10px; left: 10px; top: 10px; width: auto; }
+  .consultAlerts { left: 0; width: auto; padding: 6px 10px 30px; }
   .consultPanel.consultMoved { right: auto; bottom: auto; width: min(340px, calc(100vw - 20px)); }
   .cRoomWho { flex: 1 1 0; }
   .cRoomKeys { order: 1; gap: 6px; }
@@ -565,7 +576,7 @@ body.consultPicking .pageWrap { outline: 2px dashed rgba(216, 27, 96, 0.55); out
   background: var(--bg);                       /* it lies over the page: words on words could not be read */
   border: 1px solid var(--line);
   border-radius: 999px;
-  box-shadow: var(--shadow-modal);
+  box-shadow: var(--card-shadow);
   pointer-events: auto;
 }
 .consultAlertMore {
@@ -574,7 +585,7 @@ body.consultPicking .pageWrap { outline: 2px dashed rgba(216, 27, 96, 0.55); out
   border-radius: 999px;
   background: var(--bg);
   border: 1px solid var(--line);
-  box-shadow: var(--shadow-modal);
+  box-shadow: var(--card-shadow);
   font-family: var(--font);
   font-size: 0.8rem;
   color: var(--ink-soft);

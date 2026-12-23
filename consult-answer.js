@@ -71,6 +71,9 @@
      cancelled while the teacher was recording is not answered over.
    - THE CAMERA AND THE MICROPHONE COME DOWN on close, on Escape, on
      pagehide and on an account change (`stop`), every time.
+   - A RECORDING THAT HAS NOT GONE IS NOT LOST WITH THE TAB: closing it asks
+     first, and what was recorded is kept on this device (`keepPut`) until it
+     has been sent or thrown away. The question offers it when it is opened.
    ===================================================================== */
 (function (global) {
   'use strict';
@@ -99,6 +102,7 @@
   // is over, whatever the document still says.
   var CALL_QUIET_MS = 15 * 60 * 1000;
   var LOG_TICK_MS = 30 * 1000;
+  var GAVE_UP_MS = 30 * 1000;      // a call taken back sooner was a change of mind, not one that was missed
   var LOG_MAX = 300;
   var JOIN_BASE = 'https://polymathlc.github.io/tutor/';
   var LOG_LABELS = {
@@ -408,6 +412,7 @@
       text: q ? q.text : '',
       asked: !!q,
       at: stampMs(d.at) || stampMs(d.createdAt),
+      gaveUp: state === 'cancelled' && !d.laterAt && stampMs(d.endedAt) - stampMs(d.at) >= GAVE_UP_MS,
       answeredAt: reply ? (reply.at || stampMs(d.answeredAt)) : 0,
       reply: reply
     };
@@ -432,6 +437,17 @@
     var words = logSearchWords(search);
     return (rows || []).filter(function (r) {
       return r && (!want || want.indexOf(r.state) >= 0) && logHit(r, words);
+    });
+  }
+  // Calls of the last days that ended with nobody there: missed, or given up after
+  // a real wait. Not once the same student has been talked to or answered since.
+  var MISSED_MS = 7 * 24 * 60 * 60 * 1000;
+  function logMissed(rows, t) {
+    var nowMs = typeof t === 'number' ? t : Date.now();
+    return (rows || []).filter(function (r) {
+      return r && (r.state === 'missed' || r.gaveUp) && nowMs - r.at < MISSED_MS && !rows.some(function (x) {
+        return x && x.who === r.who && x.at > r.at && ['live', 'talked', 'answered', 'watched'].indexOf(x.state) >= 0;
+      });
     });
   }
   function logCounts(rows) {
@@ -554,7 +570,7 @@
     laterSaid: laterSaid,
     CALL_FRESH_MS: CALL_FRESH_MS, CALL_SEEN_MS: CALL_SEEN_MS, CALL_QUIET_MS: CALL_QUIET_MS, LOG_MAX: LOG_MAX, LOG_FILTERS: LOG_FILTERS,
     callRinging: callRinging, logState: logState, logLabel: logLabel, logRow: logRow, logFilter: logFilter,
-    logCounts: logCounts, logSort: logSort, libraryRows: libraryRows, whenText: whenText, consultLink: consultLink,
+    logCounts: logCounts, logMissed: logMissed, logSort: logSort, libraryRows: libraryRows, whenText: whenText, consultLink: consultLink,
     DELETE_SUBS: DELETE_SUBS, deletePlan: deletePlan, deleteAsk: deleteAsk,
     APP_WORDS: APP_WORDS, appKey: appKey, appWord: appWord,
     ASK_APPS: ASK_APPS, ASK_IMG_LONG: ASK_IMG_LONG, ASK_IMG_MAX: ASK_IMG_MAX, ASK_JPEG_STEPS: ASK_JPEG_STEPS, ENDPOINT: ENDPOINT,
@@ -716,8 +732,57 @@
   }
 
   /* ===================================================================
+     📼 A recording that has not gone yet, kept on this device under its
+     question. It belongs to the teacher who made it. Nothing here may stop an
+     answer: with no room, or no such storage, it is simply not kept.
+     =================================================================== */
+  var KEEP_DB = 'consultAnswers', KEEP_STORE = 'kept', KEEP_WAIT_MS = 4000;
+  function keepDo(mode, run) {
+    return new Promise(function (resolve) {
+      var t = setTimeout(function () { resolve(null); }, KEEP_WAIT_MS);
+      function done(v) { clearTimeout(t); resolve(v == null ? null : v); }
+      try {
+        var rq = global.indexedDB.open(KEEP_DB, 1);
+        rq.onupgradeneeded = function () { rq.result.createObjectStore(KEEP_STORE, { keyPath: 'id' }); };
+        rq.onerror = rq.onblocked = function () { done(null); };
+        rq.onsuccess = function () {
+          var base = rq.result, out = null;
+          try {
+            var tx = base.transaction(KEEP_STORE, mode);
+            tx.oncomplete = function () { base.close(); done(out); };
+            tx.onerror = tx.onabort = function () { base.close(); done(null); };
+            run(tx.objectStore(KEEP_STORE), function (v) { out = v; });
+          } catch (e) { base.close(); done(null); }
+        };
+      } catch (e) { done(null); }
+    });
+  }
+  function keepPut(rec) {
+    return keepDo('readwrite', function (st, out) {
+      st.put(rec); out(true);
+      // One whose question is long past is only taking up room.
+      st.openCursor().onsuccess = function (e) {
+        var c = e.target.result;
+        if (!c) return;
+        if (Date.now() - (c.value.at || 0) > QUESTION_FRESH_MS) c.delete();
+        c.continue();
+      };
+    });
+  }
+  function keepGet(id) {
+    return keepDo('readonly', function (st, out) { st.get(id).onsuccess = function (e) { out(e.target.result); }; });
+  }
+  // Only the recording it was called for: a newer one of the same question stays.
+  function keepDrop(id, at) {
+    return keepDo('readwrite', function (st) {
+      st.get(id).onsuccess = function (e) { if (e.target.result && e.target.result.at === at) st.delete(id); };
+    });
+  }
+
+  /* ===================================================================
      The answer window.
      =================================================================== */
+  var sending = {};   // the answers on their way, by question: a closed window does not stop one
   var A = null;  // the open window's state, or null
 
   function blank() {
@@ -728,7 +793,7 @@
       strokes: [], cur: null, pen: PENS[0].c, drawing: false, pointerId: null,
       cam: null, camOn: false, camVideo: null, mic: null,
       rec: null, recStream: null, chunks: [], recMime: '', recStart: 0, recMs: 0, recTimer: 0,
-      blob: null, blobUrl: '', raf: 0, busy: false, sent: false,
+      blob: null, blobUrl: '', raf: 0, busy: false, sent: false, readying: false, keptAt: 0, isKept: false,
       els: {}
     };
   }
@@ -740,6 +805,7 @@
     // pop-up) is the window already open: bring it forward rather than
     // closing it and opening it again, which would throw away whatever is
     // half recorded in it.
+    if (sending[id] && !(A && A.id === id)) { toast('Your answer to that question is still being sent.', 4500); return false; }
     if (A && A.id === id) {
       try { if (A.root && typeof A.root.focus === 'function') A.root.focus(); } catch (e) {}
       return true;
@@ -784,7 +850,18 @@
       await global.lessonInterrupt('The recording was stopped and saved, so this answer is not in it.');
       if (A !== s) return false;
     }
+    // One recorded here before and never sent.
+    var u = user(), kept = await keepGet(id), was = cleanReply(s.data.reply);
+    if (A !== s) return false;
+    if (kept && was && was.at > kept.at) { keepDrop(id, kept.at); kept = null; }      // answered since, from another screen
+    if (kept && !(u && kept.uid === u.uid && kept.blob && kept.blob.size)) kept = null;
     build(s);
+    if (kept) {
+      s.keptAt = kept.at; s.isKept = true;
+      s.els.note.value = cleanLong(kept.note, NOTE_MAX);
+      review(s, kept.blob, kept.ms);
+      say(s, 'You recorded this ' + whenText(kept.at).replace(/^(Today|Yesterday)/, function (w) { return w.toLowerCase(); }) + ' and it was not sent. Watch it back, then send it, or record again.');
+    }
     return true;
   }
 
@@ -844,7 +921,7 @@
 
     var tools = el('div', 'caTools');
     side.appendChild(tools);
-    tools.appendChild(el('div', 'caLabel', 'Write on it'));
+    tools.appendChild(el('div', 'caLabel caPenLabel', 'Write on it'));
     var pens = el('div', 'caPens');
     PENS.forEach(function (p) {
       var b = btn('', 'caPen', function () { s.pen = p.c; syncPens(s); }, p.name + ' pen');
@@ -881,13 +958,13 @@
     var video = el('video', 'caPlayback');
     video.controls = true;
     video.playsInline = true;
-    review.appendChild(video);
     var revRow = el('div', 'caRecRow');
     var again = btn('↺ Record again', '', function () { discard(s); }, 'Throw this one away');
     var send = btn('📨 Send to ' + words.who, 'btnPrimary caSend', function () { sendReply(s); }, 'Send it to the student');
     revRow.appendChild(again);
     revRow.appendChild(send);
-    review.appendChild(revRow);
+    review.appendChild(revRow);      // over the video: under it, Send was off the bottom of the screen
+    review.appendChild(video);
     tools.appendChild(review);
 
     var status = el('div', 'caStatus', 'Write and talk it through — ⏺ records the page, your writing, your voice and (if on) your camera.');
@@ -1152,15 +1229,28 @@
     s.chunks = [];
     if (!blob.size) { say(s, 'Nothing was recorded — try again.'); return; }
     say(s, 'Getting it ready…');
+    s.readying = true;
     blob = await finalize(blob, ms, mime);
+    s.readying = false;
     if (A !== s) return;
+    review(s, blob, ms);
+    say(s, 'Watch it back, then send it — or record again.');
+    s.isKept = false; s.keptAt = Date.now();
+    var u = user(), at = s.keptAt;
+    keepPut({ id: s.id, uid: u ? u.uid : '', blob: blob, ms: ms, note: s.els.note.value, at: at }).then(function (ok) {
+      if (s.sent || s.keptAt !== at) keepDrop(s.id, at);        // sent, or thrown away, while it was being kept
+      else s.isKept = !!ok;
+    });
+  }
+  function review(s, blob, ms) {
     s.blob = blob; s.recMs = ms;
     s.blobUrl = global.URL.createObjectURL(blob);
     s.els.video.src = s.blobUrl;
     s.els.review.hidden = false;
     s.els.recBtn.hidden = true;
     s.els.clock.textContent = fmtClock(ms);
-    say(s, 'Watch it back, then send it — or record again.');
+    s.root.classList.add('caReviewing');
+    try { s.els.status.scrollIntoView({ block: 'nearest' }); s.els.send.scrollIntoView({ block: 'nearest' }); } catch (e) {}
   }
 
   // A recorder's file has no length and, for MP4, no index; the apps'
@@ -1180,6 +1270,9 @@
 
   function discard(s) {
     if (s.busy) return;
+    if (s.keptAt) keepDrop(s.id, s.keptAt);
+    s.keptAt = 0; s.isKept = false;
+    s.root.classList.remove('caReviewing');
     if (s.blobUrl) { try { global.URL.revokeObjectURL(s.blobUrl); } catch (e) {} }
     s.blob = null; s.blobUrl = '';
     if (s.els.video) { try { s.els.video.removeAttribute('src'); s.els.video.load(); } catch (e) {} }
@@ -1233,6 +1326,7 @@
     if (!teacherHere()) { toast('Only the teacher can send an answer.'); return; }
     if (A !== s || !s.blob || s.busy || s.sent) return;
     s.busy = true;
+    sending[s.id] = true;
     s.els.send.disabled = true; s.els.again.disabled = true;
     var mime = (s.blob.type || s.recMime || 'video/webm').split(';')[0];
     var prevPath = '';
@@ -1257,6 +1351,8 @@
       }
       if (prevPath && prevPath !== up.path) { try { await store().ref(prevPath).delete(); } catch (e) {} }
       s.sent = true;
+      delete sending[s.id];
+      if (s.keptAt) keepDrop(s.id, s.keptAt);
       usage('consultAnswer', cleanText(s.data && s.data.worksheetName, 80));
       toast('📨 Sent — ' + (cleanText(s.data && s.data.studentName, NAME_MAX) || 'the student') + ' is told in whichever app they open, and it stays in their list of answers.', 5000);
       // Only THIS window: the teacher may have closed it while the answer was
@@ -1264,9 +1360,17 @@
       if (A === s) close();
     } catch (e) {
       s.busy = false;
+      delete sending[s.id];
       if (s.els.send) s.els.send.disabled = false;
       if (s.els.again) s.els.again.disabled = false;
-      say(s, 'Not sent: ' + cleanText(String(e && e.message || e), 200));
+      var why = cleanText(String(e && e.message || e), 200);
+      say(s, 'Not sent: ' + why);
+      if (gone && s.keptAt) keepDrop(s.id, s.keptAt);
+      // The window that would have said so has been closed.
+      if (A !== s) {
+        toast('Your answer to ' + (cleanText(s.data && s.data.studentName, NAME_MAX) || 'the student') + ' was not sent. ' + (gone ? why
+          : s.isKept ? 'It is kept on this device: open the question again to send it.' : 'Please record it again: ' + why), 15000);
+      }
     }
   }
 
@@ -1519,11 +1623,19 @@
     while (list.firstChild) list.removeChild(list.firstChild);
     if (s.failed && !s.loaded) { list.appendChild(el('p', 'caEmpty', 'Could not read the consults just now — close this and try again.')); return; }
     if (!s.loaded) { list.appendChild(el('p', 'caEmpty', 'Loading…')); return; }
-    var show = logFilter(rows || logRows(s), s.filter, s.search);
+    rows = rows || logRows(s);
+    var show = logFilter(rows, s.filter, s.search);
     if (!show.length) {
+      var missed = s.filter === 'todo' && !s.search ? logMissed(rows).length : 0;
       list.appendChild(el('p', 'caEmpty', s.search ? 'Nothing matches that search.'
+        : missed ? 'Nobody is waiting now, but ' + missed + (missed === 1 ? ' call was' : ' calls were') + ' missed in the last 7 days.'
         : s.filter === 'todo' ? 'Nothing is waiting for you — every call and question has been dealt with.'
         : 'Nothing here yet.'));
+      if (missed) {
+        var see = el('p', 'caEmpty');
+        see.appendChild(btn('See the calls', '', function () { s.filter = 'calls'; renderLog(s); }));
+        list.appendChild(see);
+      }
       return;
     }
     show.forEach(function (r) { list.appendChild(logRowNode(r, s)); });
@@ -1718,11 +1830,15 @@
   // not gone anywhere — a recording still RUNNING as much as one finished and
   // not sent, because stopping a recording half way through is losing it.
   // A send already on its way is never asked about: it finishes by itself.
+  function unsent(s) { return !!s && !s.sent && !s.busy && (!!s.blob || s.readying || !!(s.rec && s.rec.state && s.rec.state !== 'inactive')); }
   function closeWin(force) {
     var s = A;
     if (!s) return true;
-    var unsent = !s.sent && !s.busy && (!!s.blob || !!(s.rec && s.rec.state && s.rec.state !== 'inactive'));
-    if (!force && unsent && global.confirm && !global.confirm('Close without sending this recording?')) return false;
+    if (!force && unsent(s)) {
+      if (global.confirm && !global.confirm('Close without sending this recording? It will be thrown away.')) return false;
+      if (s.keptAt) keepDrop(s.id, s.keptAt);
+      s.keptAt = 0;
+    }
     A = null;
     if (s.rec) { try { s.rec.onstop = null; s.rec.ondataavailable = null; if (s.rec.state !== 'inactive') s.rec.stop(); } catch (e) {} s.rec = null; }
     recRelease(s);
@@ -1900,6 +2016,12 @@
   }
   try {
     global.addEventListener('pagehide', function () { stop(); });
+    // The tab closed by mistake: recorded, or on its way, and not there yet.
+    global.addEventListener('beforeunload', function (e) {
+      if (!unsent(A) && !Object.keys(sending).length) return;
+      e.preventDefault();
+      e.returnValue = '';
+    });
   } catch (e) {}
 
   global.ConsultAnswer = {

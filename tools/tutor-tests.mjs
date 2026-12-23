@@ -1534,9 +1534,15 @@ async function mirrorRun(user, book, opts) {
   S.currentUser = user;
   S.mistakes = book;
   S.mistReadFor = o.unread ? '' : user.uid;      // the book has been read
-  S.db = { collection: () => ({ doc: () => ({
-    set: (p, m) => { writes.push({ p, m }); return { catch: () => {} }; }
-  }) }) };
+  // `o.row`: what the teacher's copy says before. Reading the book again gives `o.reread`.
+  let row = o.row || null, rereads = 0;
+  S._mirrorHad = null;
+  S.within = p => p;
+  S.loadMistakes = async () => { rereads++; if (o.reread) S.mistakes = o.reread; };
+  S.db = { collection: () => ({ doc: () => ({}) }), runTransaction: run => run({
+    get: async () => ({ exists: !!row, data: () => row }),
+    set: (ref, p, m) => { writes.push({ p, m }); row = Object.assign({}, row, p); }
+  }) };
   S.mistakesCollRef = () => ({ doc: () => ({ update: p => { updates.push(p); return Promise.resolve(); } }) });
   S.storage = { ref: path => ({ getDownloadURL: () => {
     urls.push(path);
@@ -1545,8 +1551,9 @@ async function mirrorRun(user, book, opts) {
   } }) };
   S.firebase = { firestore: { FieldValue: { serverTimestamp: () => 'STAMP' } } };
   const r = await S.mistakeMirrorSync();
+  if (o.then) await o.then(x => { row = x(row); });
   S.currentUser = null; S.db = null; S.storage = null; S.mistakes = [];
-  return { writes, updates, urls, r };
+  return { writes, updates, urls, r, rereads };
 }
 const oneQ = (i, extra) => Object.assign({
   id: 'm' + i, question: 'Question ' + i, number: String(i), verdict: 'wrong',
@@ -1580,6 +1587,21 @@ eq('…and the row still goes, with the question as text', mFail.writes[0].p.tut
 const mUnread = await mirrorRun({ uid: 'u1' }, [], { unread: true });
 eq('a book that has not been read is never copied to the teacher', mUnread.writes.length, 0);
 
+/* 👧👦 TWO DEVICES, ONE SIGN-IN: the copy is never written over what somebody else put there
+   since. The book is read again first, and holds theirs too (v1.112). */
+const mTwo = await mirrorRun({ uid: 'u1' }, [oneQ(1)], {
+  then: async change => {
+    change(r => Object.assign({}, r, { tutorMistakeCount: 2, tutorMistakes: r.tutorMistakes.concat({ id: 'm9', q: 'His question', done: false }) }));
+    S.mistakes[0].cleared = true;
+    S.loadMistakes = async () => { S.mistakes = [oneQ(1, { cleared: true }), oneQ(9, { question: 'His question' })]; };
+    await S.mistakeMirrorSync();
+  }
+});
+eq('one child’s tick keeps the other’s questions on the teacher’s list',
+   [mTwo.writes.length, mTwo.writes[1].p.tutorMistakes.map(r => r.id + r.done)], [2, ['m1true', 'm9false']]);
+const mSame = await mirrorRun({ uid: 'u1' }, [oneQ(1)], { then: async () => { await S.mistakeMirrorSync(); await S.mistakeMirrorSync(); } });
+eq('…and a copy that already says it is not written again', mSame.writes.length, 1);
+
 /* The teacher's own papers are not a student's book. */
 const mAdmin = await mirrorRun({ uid: 'a', email: S.ADMIN_EMAIL }, [oneQ(1)]);
 eq('the teacher is never mirrored', mAdmin.writes.length, 0);
@@ -1602,6 +1624,7 @@ ok('…and one sync never resolves more than its budget', mBig.urls.length <= S.
 
 /* ⚠️ Every caller fires and forgets it, so it may never REJECT: an
    unhandled rejection is a line in a console no student opens. */
+S.setTimeout = () => 0;      // (its next go, half a minute later)
 const mThrow = await (async () => {
   S.currentUser = { uid: 'u1' }; S.mistakes = [oneQ(1)]; S.mistReadFor = 'u1';
   S.db = { collection: () => { throw new Error('denied'); } };
@@ -1637,9 +1660,9 @@ eq('…and it counts the students, not the questions', mgroups[0].students, 2);
 const MIRROR = between('function mistakeMirrorSync() {', 'function mistakesOf(p) {', 'the mirror write');
 ok('the teacher\u2019s own papers are never mirrored', /isAdmin\(currentUser\)/.test(MIRROR));
 ok('…and the write is a merge onto the roster document',
-   /peopleRef\(currentUser\.uid\)\.set\(\{[\s\S]*\}, \{ merge: true \}\)/.test(MIRROR));
+   /var ref = peopleRef\(uid\)[\s\S]*tx\.set\(ref, [\s\S]*, \{ merge: true \}\);/.test(MIRROR));
 ok('…and a refused write never interrupts the student',
-   /write\.catch\(function \(e\) \{ console\.warn\('mistake mirror/.test(MIRROR));
+   /catch \(e\) \{\s*console\.warn\('mistake mirror/.test(MIRROR));
 ok('the class-wide panel refuses anyone but the admin IN THE HANDLER',
    /function openClassMistakes\(\) \{\n  if \(!isAdmin\(currentUser\)\) return;/.test(html),
    'hiding the button has never been the lock in this app');
@@ -1649,36 +1672,19 @@ ok('the class-wide panel refuses anyone but the admin IN THE HANDLER',
 ok('the mirror is written after the book is reloaded',
    /await loadMistakes\(true\);[\s\S]{0,500}mistakeMirrorSync\(\);/.test(FILING));
 ok('…and again whenever the book CHANGES',
-   (html.match(/mistakeMirrorSync\(\);/g) || []).length === 9,
+   (html.match(/mistakeMirrorSync\(\);/g) || []).length === 10,
    'filed, sorted and removed — or the teacher reads a book that no longer exists — ' +
    'plus 🖼 the catch-up that mints the picture links for a book filed before they were kept, ' +
    'plus 🧹 Start fresh clearing one student of several, ' +
    'plus ✂️ old pictures cut again by their question number (v1.98.0), ' +
    'plus ✨ the clean-up line running dry (v1.107.0), plus the copy that waited for a book that could be read, ' +
-   'plus 👧👦 one taken out of one child’s book that stays in a sister’s');
-/* 🖼 …and the catch-up ASKS FIRST. A sync on every sign-in whether or not it
-   had anything to do is a write a hundred students make every morning for
-   nothing. */
-ok('the catch-up writes nothing when there is nothing to mint',
-   /function mistakeMirrorCatchUp\(\) \{[\s\S]{0,200}if \(!mistakeMirrorNeedsLinks\(\)\) return;/.test(MIRROR));
-eq('…and it is asked of a book that has none', (() => {
-  S.mistakes = [{ id: 'a', question: 'Q' }];
-  const r = S.mistakeMirrorNeedsLinks();
-  S.mistakes = [];
-  return r;
-})(), false);
-eq('…and of one that does', (() => {
-  S.mistakes = [{ id: 'a', question: 'Q', imagePath: 'tutor-mistakes/u/a.jpg' }];
-  const r = S.mistakeMirrorNeedsLinks();
-  S.mistakes = [];
-  return r;
-})(), true);
-eq('…and never twice for the same one in a session', (() => {
-  S.mistakes = [{ id: 'a', question: 'Q', imagePath: 'p.jpg', _urlTried: true }];
-  const r = S.mistakeMirrorNeedsLinks();
-  S.mistakes = [];
-  return r;
-})(), false);
+   'plus 👧👦 one taken out of one child’s book that stays in a sister’s, plus its own next go after a line that was down');
+/* 🖼 …and every visit puts the copy right where it differs: it used to ask only whether a picture
+   link was missing, so a copy another device had written over stayed wrong for good. It writes nothing
+   when they agree (above). */
+ok('the catch-up compares on every visit', /function mistakeMirrorCatchUp\(\) \{\n[^\n]*isAdmin\(currentUser\)\) return;\n  mistakeMirrorSync\(\);/.test(MIRROR));
+eq('…and a picture whose link would not come is not asked for twice in a session',
+   (await mirrorRun({ uid: 'u1' }, [oneQ(1, { imagePath: 'p.jpg', _urlTried: true })])).urls.length, 0);
 ok('a student with a book and no counters still shows it',
    /if \(!u\.any && !r\.mistakes\.length\) \{/.test(html));
 ok('the panel paints a child\u2019s words as TEXT, never as markup',
@@ -4223,6 +4229,9 @@ ok('…and a line of the length that is asked for fits inside that cap at the fu
 ok('…and a longer one is written smaller, never out of its box',
    wkLongest.w <= 1000 * S.WORK_MAX_W + 0.001 && wkLongest.size < wkWidest.size && wkLongest.size > wkWidest.size * 0.75 &&
    S.WORK_CHARS_MAX * wkLongest.size * S.WORK_CHAR_W + wkLongest.pad * 2 <= wkLongest.w + 0.001, JSON.stringify(wkLongest));
+const wkChinese = S.tutorWorkGeom(S.tutorWorkMake({ at: [100, 20], lines: ['坚持 = 一直做下去，不放弃 ?'] }, 1, true), 1000, 1400);
+ok('…and a Chinese line has a box as wide as its characters',
+   wkChinese.w >= wkChinese.pad * 2 + 11 * wkChinese.size + 5 * wkChinese.size * 0.5, JSON.stringify(wkChinese));
 ok('a line that must be cut is cut between numbers, and says so',
    S.tutorWorkFit('Total = 125 + 125 + 125 + 125 + 1250') === 'Total = 125 + 125 + 125 + 125 + 1250' &&
    S.tutorWorkFit('Total cost of the pens = 1250 + 1250 + 12500 + 125') === 'Total cost of the pens = 1250 + 1250 +…' &&
@@ -5519,22 +5528,20 @@ function dottedKeys(o, path) {
    what the roster row ALREADY held, because the feed spans sessions now. */
 async function usageRun(user, fn, seed) {
   const writes = [];
-  const doc = {
-    set: (p, o) => { writes.push({ p, o }); return { catch: () => {} }; },
-    get: () => (seed === 'fail'
-      ? Promise.reject(new Error('denied'))
-      : Promise.resolve({ exists: true, data: () => (Array.isArray(seed) || !seed ? { tutorRecent: seed || [] } : seed) }))
-  };
-  S.db = { collection: () => ({ doc: () => doc }) };
+  const doc = { set: (p, o) => { writes.push({ p, o }); return Promise.resolve(); } };
+  // `writes.day` is what the day's own step wrote: the row is read and written in one.
+  writes.day = [];
+  S.db = { collection: () => ({ doc: () => doc }), runTransaction: run => seed === 'fail' ? Promise.reject(new Error('denied')) : run({
+    get: async () => ({ exists: true, data: () => (Array.isArray(seed) || !seed ? { tutorRecent: seed || [] } : seed) }),
+    set: (ref, p, o) => { writes.day.push({ p, o }); }
+  }) };
   S.firebase = { firestore: { FieldValue: {
     serverTimestamp: () => 'STAMP',
-    increment: n => ({ inc: n })
+    increment: n => ({ inc: n }), arrayUnion: (...x) => ({ add: x })
   } } };
   S.usageStart(user);
-  // The seed read is a promise; let it land before anything is flushed.
-  await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
   fn();
-  S.usageFlush(true);
+  await S.usageFlush(true);
   S.db = null;
   return writes;
 }
@@ -5555,13 +5562,16 @@ eq('a counter goes up by an INCREMENT, not by a number this tab worked out',
 eq('…so two tabs on one account cannot overwrite each other',
    w[0].p.tutorUsage.marked, { inc: 1 });
 eq('the day is counted once, whatever else happened',
-   w[0].p.tutorUsage.activeDays, { inc: 1 });
+   [w.day.length, w.day[0].p.tutorUsage.activeDays, w.day[0].o.merge], [1, { inc: 1 }, true]);
 /* "Days used" went up with every visit: only this page's memory was asked. */
-const today = w[0].p.tutorUsage.lastDay;
+const today = w.day[0].p.tutorUsage.lastDay;
 const again = await usageRun(student, () => { S.usageNote('chat'); }, { tutorUsage: { lastDay: today, activeDays: 4 } });
-eq('a second visit on the same day is not a second day', again[0].p.tutorUsage.activeDays, undefined);
+eq('a second visit on the same day is not a second day', again.day.length, 0);
 const morrow = await usageRun(student, () => { S.usageNote('chat'); }, { tutorUsage: { lastDay: '2026-01-02', activeDays: 4 } });
-eq('…and another day is one more', [morrow[0].p.tutorUsage.activeDays, morrow[0].p.tutorUsage.lastDay], [{ inc: 1 }, today]);
+eq('…and another day is one more', [morrow.day[0].p.tutorUsage.activeDays, morrow.day[0].p.tutorUsage.lastDay], [{ inc: 1 }, today]);
+/* A page left open since yesterday asks the ROW, which another device has counted today already (v1.112). */
+const leftOpen = await usageRun(student, () => { S.usageNote('chat'); S._usage.day = '2026-01-02'; }, { tutorUsage: { lastDay: today, activeDays: 5 } });
+eq('a page left open overnight does not count today twice', leftOpen.day.length, 0);
 eq('a question left for the teacher is not a question marked', S.USAGE_EVENTS.consultQuestion.count, 'questionsleft');
 eq('…and the panel really reads back what the write put there',
    S.usageOf({ tutorUsage: { questions: 18, marked: 1 } }).questions, 18);
@@ -5573,35 +5583,32 @@ eq('the sign-in stamp goes with it', w[0].p.tutorLastSeen, 'STAMP');
 /* A worksheet's own NAME is the most that ever leaves the device. Not a
    question, not an answer, not a mark on a particular question. */
 eq('what a line records is folded to one line and capped',
-   w[0].p.tutorRecent[0].d, 'Term 1 Paper 2');
+   w[0].p.tutorRecent.add[0].d, 'Term 1 Paper 2');
 const long = await usageRun(student, () => { S.usageNote('chat', 'x'.repeat(400)); });
-eq('a long detail is cut rather than written whole', long[0].p.tutorRecent[0].d.length, 80);
+eq('a long detail is cut rather than written whole', long[0].p.tutorRecent.add[0].d.length, 80);
 
 const many = await usageRun(student, () => {
   for (let i = 0; i < S.USAGE_RECENT_MAX + 12; i++) S.usageNote('hint', 'Q' + i);
 });
-eq('the recent list is capped', many[0].p.tutorRecent.length, S.USAGE_RECENT_MAX);
+eq('the recent list is capped', many[0].p.tutorRecent.add.length, S.USAGE_RECENT_MAX);
 eq('…and it is the LAST ones that are kept',
-   many[0].p.tutorRecent[many[0].p.tutorRecent.length - 1].d,
+   many[0].p.tutorRecent.add.at(-1).d,
    'Q' + (S.USAGE_RECENT_MAX + 11));
 eq('…while the counter still counts every one of them',
    many[0].p.tutorUsage.hints, { inc: S.USAGE_RECENT_MAX + 12 });
 
-/* 🐛 THE FEED SPANS SESSIONS. `tutorRecent` is written WHOLE, and what used
-   to be written was the session's own list — which starts empty. So the
-   first flush after every sign-in replaced the entire history with the two
-   events that had happened since, and a teacher saw "Signed in" under a
-   student who had marked four papers. */
+/* 🐛 THE FEED IS ADDED TO, NEVER WRITTEN WHOLE. Written from this page's own idea of it, a sign-in wiped
+   the history, and a tab left open overnight wiped what another device had done since. */
 const feedSpan = await usageRun(student, () => { S.usageNote('chat', 'today'); },
                                 [{ t: 1, k: 'mark', d: 'last week' }]);
-eq('what the row already held is kept, and this session is added to it',
-   feedSpan[0].p.tutorRecent.map(e => e.d), ['last week', 'today']);
-/* …and the other direction, which is the one that would put the bug back:
-   a read that FAILED must leave the history alone rather than replace it
-   with whatever this session happens to have seen. */
+eq('only the new line goes up, and the server adds it to what is there',
+   feedSpan[0].p.tutorRecent.add.map(e => e.d), ['today']);
+eq('…and the row is not rewritten for it', feedSpan.day.map(x => x.p.tutorRecent), [undefined]);
+const fullFeed = Array.from({ length: S.USAGE_RECENT_MAX + 30 }, (_, i) => ({ t: i + 1, k: 'mark', d: 'L' + i }));
+const trim = (await usageRun(student, () => { S.usageNote('chat', 'today'); }, fullFeed)).day[0].p.tutorRecent;
+eq('a list that has grown long is cut once a day to the newest, oldest first',
+   [trim.length, trim[0].d, trim.at(-1).d], [S.USAGE_RECENT_MAX, 'L30', 'L' + (S.USAGE_RECENT_MAX + 29)]);
 const blind = await usageRun(student, () => { S.usageNote('chat', 'today'); }, 'fail');
-eq('a history that could not be read is never overwritten',
-   blind[0].p.tutorRecent, undefined);
 eq('…while the counters still go up, because an increment needs no history',
    blind[0].p.tutorUsage.chats, { inc: 1 });
 
@@ -5617,8 +5624,8 @@ eq('the teacher is not recorded', t.length, 0);
    next on a shared iPad. */
 const bye = (() => {
   const writes = [];
-  S.db = { collection: () => ({ doc: () => ({ set: p => { writes.push(p); return { catch: () => {} }; } }) }) };
-  S.firebase = { firestore: { FieldValue: { serverTimestamp: () => 'STAMP', increment: n => ({ inc: n }) } } };
+  S.db = { collection: () => ({ doc: () => ({ set: p => { writes.push(p); return Promise.resolve(); } }) }), runTransaction: () => Promise.resolve() };
+  S.firebase = { firestore: { FieldValue: { serverTimestamp: () => 'STAMP', increment: n => ({ inc: n }), arrayUnion: (...x) => x } } };
   S.usageStart(student);
   S.usageNote('chat');
   S.usageStop();
@@ -7549,8 +7556,8 @@ ok('the size control stands down for a picture', /if \(annPastePic\(a\)\) return
 const pasteDoor = between('function pasteGoesToWorksheet(e) {', '/* The picture, onto the page in view.', 'the paste door');
 ok('a paste while typing keeps its own paste',
    /input, textarea, select, \[contenteditable="true"\]/.test(pasteDoor));
-ok('…and so does a dialog, the buddy and the floating boxes',
-   /\.modalBack, #buddy, #kwQuiz, #mthPad/.test(pasteDoor));
+ok('…and so does a dialog and the floating boxes; the tutor’s panel only where it is typed in (v1.111.0 lost every paste after a typed answer)',
+   /\.modalBack, #kwQuiz, #mthPad/.test(pasteDoor) && !/#buddy/.test(pasteDoor));
 ok('…and a text annotation being written', /if \(editingId\) return false;/.test(pasteDoor));
 ok('text on the clipboard is never claimed at all',
    /if \(!hasImage\) return;   \/\/ text on the clipboard is not this feature's/.test(html));
@@ -7922,8 +7929,8 @@ section('⏩ Marking ahead');
      })(), 'a fingerprint over a different prompt is a kept mark reused after the prompt changed');
   ok('marking ahead never touches what the student sees',
      !/renderMarking\(|marking\s*=|marking\.items\.push|markProgress\(|toast\(/.test(PM_SRC.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')));
-  ok('…and it is started when the scrolling STOPS',
-     /\$\('viewerArea'\)\.addEventListener\('scroll', function \(\) \{ premarkSoon\(\); \}, \{ passive: true \}\);/.test(html) &&
+  ok('…and it is started when the scrolling STOPS (never by the page being put back where it was left)',
+     /\$\('viewerArea'\)\.addEventListener\('scroll', function \(\) \{ if \(!wsSpotPut\) premarkSoon\(\); \}, \{ passive: true \}\);/.test(html) &&
      /_premark\.timer = setTimeout\(premarkTick, PREMARK_IDLE_MS\);/.test(PM_SRC));
   ok('…and ONE door in and ONE door out for a kept page, shared with the run',
      /keep: function \(num, ink, rows\) \{ if \(!stale\(\)\) premarkPageKeep\(num, ink, ctx, rows\); \}/.test(html) &&
@@ -9110,7 +9117,7 @@ section('🔑 Key-first marking and 🎯 concept tags');
   section('📐 Against index.html — the year, the marking and the roster row');
   ok('the marking asks the paper\'s year in both prompts',
      (html.match(/markSyllabusBlock\(wsMeta\.subject, markLoLevel\(\)\)/g) || []).length === 2);
-  ok('the run reads the cover\'s text for an older paper before it marks', /keyEnsureReady\(\), paperLevelEnsure\(\)\]\);/.test(html));
+  ok('the run reads the cover\'s text for an older paper before it marks', /keyEnsureReady\(\), paperLevelEnsure\(\),\n[^\n]*paperNewest\(\) : null\]\);/.test(html));
   ok('the cover\'s year is saved with the worksheet and read back', /paperLevel: wsMeta\.paperLevel \|\| '',/.test(html) &&
      /wsMeta\.paperLevel = paperPrintedLevel\(w\.paperLevel\);/.test(html) && /wsMeta\.paperLevel = got\.printed \|\| '';/.test(html));
   ok('the summary is filed by the paper\'s year', /level: markLoLevel\(\),\n    at: marking\.runAt/.test(html));

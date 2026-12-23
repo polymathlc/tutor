@@ -858,18 +858,20 @@
      Cancel, signing out, or a line that never answered. The microphone goes off at
      once, not when the line comes back, and the call is taken back behind its own
      write, so it never rings later. The new `gen` is what everything still on its
-     way finds changed. Only ever the call being made: a newer one has its own. */
+     way finds changed. Only ever the call being made: a newer one has its own.
+     What it answers is there when the call has been taken back. */
   function dropCall() {
-    if (!calling()) return;
+    if (!calling()) return null;
     var ref = S.sending;
     S.gen++; S.busy = 0; S.sending = null;
     stopMic();
-    if (ref) takeBack(ref);
+    var back = ref ? takeBack(ref) : null;
     // The last consult's "Keep it" is still kept.
     if (S.status === 'ended' || S.status === 'cancelled') S.panelClosed = true;
+    return back;
   }
   function takeBack(ref) {
-    try { ref.update({ status: 'cancelled', endedBy: 'student', endedAt: now() }).catch(function () {}); } catch (e) {}
+    try { return ref.update({ status: 'cancelled', endedBy: 'student', endedAt: now() }).catch(function () {}); } catch (e) { return null; }
   }
   /* "Not now" on the question means nobody is called, also when the microphone
      prompt is already up, or the call is on its way out. */
@@ -1991,10 +1993,15 @@
      It never waits longer than END_WAIT_MS on a dead connection. */
   var END_WAIT_MS = 3000;
   async function endStudent(status) {
-    if (status === 'left') dropCall();
+    var back = status === 'left' ? dropCall() : null;
     var ref = S.ref, left = status === 'left', gen = S.gen;
     if (left) status = 'ended';
     stopMic();                 // from the press, however long the line takes to carry the rest
+    if (back) {
+      // A call still on its way out: signed out before it was taken back, it rang here with nobody in it.
+      await Promise.race([back, new Promise(function (res) { setTimeout(res, END_WAIT_MS); })]);
+      if (gen !== S.gen) return;
+    }
     if (ref && (S.status === 'waiting' || S.status === 'live' || S.status === 'later')) {
       try {
         await Promise.race([
@@ -3919,6 +3926,21 @@
     });
   }
 
+  /* Under the header, and under a worksheet's toolbar: over them a card took the
+     teacher's way to everything else, and a press on it there did nothing. */
+  function placeAlerts() {
+    if (!W.root) return;
+    var under = 0, high = global.innerHeight || 0;
+    ['#app > header', '#wsTop'].forEach(function (sel) {
+      var n = global.document.querySelector(sel), r = n && n.getBoundingClientRect();
+      if (r && r.height > 0) under = Math.max(under, r.bottom);
+    });
+    W.root.style.setProperty('--under', Math.round(Math.max(0, Math.min(under, high * 0.4))) + 'px');
+    if (W.placing) return;
+    W.placing = true;
+    global.addEventListener('resize', placeAlerts);
+    global.document.addEventListener('scroll', placeAlerts, { capture: true, passive: true });
+  }
   function narrow() { return !!(global.matchMedia && global.matchMedia('(max-width: 640px)').matches); }
   function renderAlerts() {
     if (!global.document || !global.document.body) return;
@@ -3938,6 +3960,7 @@
       W.root.setAttribute('role', 'alert');
       global.document.body.appendChild(W.root);
     }
+    placeAlerts();
     while (W.root.firstChild) W.root.removeChild(W.root.firstChild);
     // On a phone one card is as wide as the screen, and four were all of it, header and all.
     var most = narrow() ? (W.all ? list.length : 1) : ALERT_SHOW_MAX;

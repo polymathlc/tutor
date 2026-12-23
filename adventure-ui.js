@@ -325,7 +325,11 @@
       empty.append(button('Keep practising', () => send('practice'), 'adv-button-primary', 'arrow')); children.push(empty);
       if (state.error) children = [hold(children)];          // it could not be read: the worksheets stay where they are
     } else children.push(...pageOf());
+    // Safari takes the lost children for a page that has moved, and scrolled a child who was
+    // choosing a worksheet to the end of the page. The same height is the same place.
+    const scroller = host.closest?.('.view'), at = scroller ? scroller.scrollTop : 0, tall = at ? host.offsetHeight : 0;
     host.replaceChildren(...children);
+    if (at && host.offsetHeight === tall && scroller.scrollTop !== at) scroller.scrollTop = at;
     if (state.profile && !state.isTeacher && !state.error) rememberTall();
     if (modal) refreshModal();
   }
@@ -455,29 +459,45 @@
     else host?.querySelector('button')?.focus();
     modalOrigin = null;
   }
-  // Several rewards in a row are one card, added up. Over a window (▶ Practise,
-  // the report) the card would lie on its buttons, so it waits for it to close.
-  let won = null;
+  // Several rewards in a row are one card, added up: after a paper is marked they come one by
+  // one for half a minute, and the page under them is what the child wants to read. So the card
+  // is built once, its numbers change where they stand, it goes a few seconds after it FIRST
+  // showed, and then (or after ✕) nothing more is said until the last answer in the line has
+  // been checked (`settled`, told by adventure.js). Over a window (▶ Practise, the report) the
+  // card would lie on its buttons, so it waits for it to close.
+  const TOAST_MS = 6500;
+  let won = null, quiet = false, line = false;
   function celebrate(reward) {
+    const next = !line; line = true;                          // the first of another line of answers
+    if (quiet) return;
+    if (next && toast?.isConnected) { clearTimeout(toastTimer); toastTimer = setTimeout(wonOver, TOAST_MS); }
     reward = reward || {};
     won = { xp: number(won?.xp) + number(reward.xp), message: reward.message || won?.message,
       badges: [...new Set([...(won?.badges || []), ...(Array.isArray(reward.badges) ? reward.badges : [])])] };
     showWon();
   }
+  function settled() { line = false; quiet = false; }
+  function wonOver() { clearTimeout(toastTimer); toast?.remove(); toast = null; won = null; quiet = line; }
+  function wonWords() {
+    const reward = won || {}, detail = [];
+    if (number(reward.xp)) detail.push('+' + format(reward.xp) + ' XP');
+    if (Array.isArray(reward.badges) && reward.badges.length) detail.push(reward.badges.map(item => badgeMeta(item).name).join(' · '));
+    return [reward.message || 'A little wiser. A little stronger.', detail.join(' · ') || 'Your progress is worth celebrating.'];
+  }
   function showWon() {
+    if (document.querySelector('.modalBack.open, .lpBack.open, .adv-modal-backdrop')) { clearTimeout(toastTimer); toast?.remove(); toast = null; toastTimer = setTimeout(showWon, 500); return; }
+    const words = wonWords();
+    if (toast?.isConnected) {
+      const copy = toast.querySelector('.adv-toast-copy').children;
+      words.forEach((line, i) => { if (copy[i].textContent !== line) copy[i].textContent = line; });
+      return;
+    }
     clearTimeout(toastTimer);
-    if (document.querySelector('.modalBack.open, .lpBack.open, .adv-modal-backdrop')) { toast?.remove(); toast = null; toastTimer = setTimeout(showWon, 500); return; }
-    const reward = won || {};
-    toast?.remove();
     toast = node('div', 'adv-celebration'); toast.setAttribute('role', 'status'); toast.setAttribute('aria-live', 'polite'); toast.setAttribute('aria-atomic', 'true');
     toast.append(image(profile().companion, 'celebrate', 'adv-toast-character'));
     const copy = node('div', 'adv-toast-copy');
-    copy.append(node('strong', '', reward.message || 'A little wiser. A little stronger.'));
-    const detail = [];
-    if (number(reward.xp)) detail.push('+' + format(reward.xp) + ' XP');
-    if (Array.isArray(reward.badges) && reward.badges.length) detail.push(reward.badges.map(item => badgeMeta(item).name).join(' · '));
-    copy.append(node('span', '', detail.join(' · ') || 'Your progress is worth celebrating.')); toast.append(copy);
-    const close = button('', () => { clearTimeout(toastTimer); toast?.remove(); toast = null; won = null; }, 'adv-toast-close', 'close'); close.setAttribute('aria-label', 'Dismiss celebration'); toast.append(close);
+    copy.append(node('strong', '', words[0]), node('span', '', words[1])); toast.append(copy);
+    const close = button('', wonOver, 'adv-toast-close', 'close'); close.setAttribute('aria-label', 'Dismiss celebration'); toast.append(close);
     const confetti = node('div', 'adv-confetti'); confetti.setAttribute('aria-hidden', 'true');
     for (let i = 0; i < 12; i++) { const piece = node('i'); piece.style.setProperty('--i', text(i)); confetti.append(piece); }
     toast.append(confetti);
@@ -485,10 +505,10 @@
     const tools = document.getElementById('wsTop'), foot = tools && tools.offsetHeight ? tools.getBoundingClientRect().bottom : 0;
     if (foot > 0) toast.style.top = Math.round(foot + 24) + 'px';
     document.body.append(toast);
-    toastTimer = setTimeout(() => { toast?.remove(); toast = null; won = null; }, 6500);
+    toastTimer = setTimeout(wonOver, TOAST_MS);
   }
   function destroy() {
-    closeModal(); clearTimeout(toastTimer); toast?.remove(); toast = null; won = null;
+    closeModal(); wonOver(); settled();
     if (host) { host.replaceChildren(); host.classList.remove('adv-root'); }
     host = null; callback = null; state = {};
   }
@@ -499,5 +519,5 @@
     callback = options.onAction; render({ loading: true });
     return window.StudyAdventureUI;
   }
-  window.StudyAdventureUI = Object.freeze({ mount, render, celebrate, destroy, open: openModal, close: closeModal });
+  window.StudyAdventureUI = Object.freeze({ mount, render, celebrate, settled, destroy, open: openModal, close: closeModal });
 })();

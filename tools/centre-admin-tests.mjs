@@ -118,6 +118,18 @@ test('P3 only offers Science and invalid access is not submitted', async () => {
   assert.equal(h.calls.length, 0);
 });
 
+test('no subject is chosen for a new student, but for Primary 3; a choice made by hand stays', async () => {
+  const h = harness(); h.context.CentreAdmin.openCreate();
+  const name = h.field('centreStudentName', 'New Learner'), level = h.field('centreStudentLevel', 'P6'); level.listeners.change();
+  const subject = () => h.document.getElementById('centreStudentSubject');
+  assert.equal(subject().value, ''); assert.equal(subject().children[0].textContent, 'Choose subjects');
+  await h.button('Add student').click(); assert.equal(h.calls.length, 0, 'nothing is sent without one');
+  h.field('centreStudentLevel', 'P3').listeners.change(); assert.equal(subject().value, 'science');
+  h.field('centreStudentLevel', 'P5').listeners.change(); assert.equal(subject().value, '', 'Science was not his choice');
+  h.field('centreStudentSubject', 'math').listeners.change(); h.field('centreStudentLevel', 'P4').listeners.change(); assert.equal(subject().value, 'math');
+  assert.ok(name);
+});
+
 test('English access is accepted for a supported level', async () => {
   const h = harness(); h.addForm(); h.field('centreStudentSubject', 'english'); await h.button('Add student').click();
   assert.equal(h.calls[0].body.subject, 'english'); assert.equal(h.calls[0].body.level, 'P4');
@@ -138,7 +150,9 @@ test('a missing centre service gives a visible error and no success', async () =
 
 test('renders every child from the latest server profile and edits one with its expected identity', async () => {
   const h = harness(); h.controls(); await until(() => h.button('Practise as Ben'));
-  const title = h.document.createElement('h2'); title.id = 'personTitle'; title.textContent = 'Ben (P3 Science)'; h.document.body.appendChild(title);
+  // The student's window is open: the page draws ALL of it again (title, league, access), as when it is opened.
+  const drawn = [], find = h.document.querySelector; h.context.openPersonUsage = id => drawn.push(id);
+  h.document.querySelector = q => q === '#personModal.open' ? {} : find && find.call(h.document, q);
   h.context.peopleLoad = async () => { h.context._peopleRows = [{ id: 'parent-account', students: ['Alice (P5 Both)', 'Ben (P4 Both)'] }]; };
   assert.equal(h.buttons().filter(button => button.textContent === 'Edit access').length, 2);
   await h.buttons().filter(button => button.textContent === 'Edit access')[1].click();
@@ -149,7 +163,7 @@ test('renders every child from the latest server profile and edits one with its 
   h.field('centreStudentLevel', 'P4'); h.field('centreStudentSubject', 'both'); await h.button('Save access').click();
   assert.deepEqual(h.calls[0].body, { action: 'updateStudent', targetUid: 'parent-account', studentIndex: 1, student: { name: 'Ben', level: 'P4', subject: 'both' }, expectedStudent: students[1] });
   assert.deepEqual(clone(h.events.find(event => event[0] === 'read')[2]), { source: 'server' });
-  assert.equal(title.textContent, 'Alice (P5 Both), Ben (P4 Both)');
+  assert.deepEqual(drawn, ['parent-account']);
 });
 
 test('legacy single-student accounts can have their level and subjects completed', async () => {
@@ -170,6 +184,11 @@ test('account read failures show retry and never offer practice from a cached ro
 
 /* No signOut() before the token (v1.107): with the owner's private preview on, signing out hides and reloads the page
    at once, so the token was never used. The student's sign-in replaces the teacher's instead. */
+test('ending practice sends what the account still owes before it signs out, also when the time runs out', () => {
+  const end = source.slice(source.indexOf('async function endPractice'));
+  assert.ok(end.indexOf('global.accountSettles()') > end.indexOf('settleWork()') && end.indexOf('global.accountSettles()') < end.indexOf('global.auth.signOut()'));
+});
+
 test('practice saves current work, requests a chosen child, sets session persistence, replaces the sign-in, and reloads', async () => {
   const h = harness({ dirty: true }); h.controls(); await until(() => h.button('Practise as Ben'));
   await h.button('Practise as Ben').click(); await h.button('Start practice').click();

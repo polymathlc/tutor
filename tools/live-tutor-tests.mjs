@@ -3229,6 +3229,41 @@ test('the tutor is told what is in the boxes and in its own note, and never a mi
     quiz: { concept: 'x', sentence: 'The puddle dries because water [1] into vapour.', blanks: [{ n: 1, answer: 'evaporates', alt: ['evaporate'], clue: 'It gains heat.' }] } });
   for (const how of ['open', 'revealed', 'solved']) { if (how !== 'open') c.kwQuiz[how] = true; assert.match(c.liveScreenNow(), /water ____ \(blank 1\) into vapour[\s\S]*blank 1 "melts" \(wrong\)/); assert.doesNotMatch(c.liveScreenNow(), /evaporate/, how); }
 });
+/* ✋ Round 5: whole sentences, what was said before, and the page above a phone's panel. */
+test('a sentence cut by the tutor\'s last words is one sentence, and a question that was asked stays asked', () => {
+  const c = harness().c, part = (who, text, start, end, more) => ({ who, text, start, end, ...more }), said = list => { c.liveTutor.transcript = list; return Array.from(c.liveConversationParts(), p => p.who + ':' + p.text); };
+  assert.deepEqual(said([part('buddy', ' Look at', 0, 900), part('student', ' Can we do question two', 1000, 1900, { newTurn: true }), part('buddy', ' the line.', 1200, 1600), part('student', ' how do I start', 2000, 2600)]),
+    ['buddy: Look at the line.', 'student: Can we do question two how do I start']);
+  assert.deepEqual(said([part('student', ' Can we do', 1000, 1400), part('buddy', ' ok', 1200, 1300), part('student', ' question two', 1500, 2000), part('buddy', ' now', 1900, 2050), part('student', ' please', 2100, 2300)]),
+    ['buddy: ok now', 'student: Can we do question two please']);
+  for (const [why, last] of [['after a pause', [3200, 3600]], ['after the question was handed over (updated)', [2000, 2600, { newTurn: true }]], ['…and classic', [2000, 2600, { asked: true }]]])
+    assert.deepEqual(said([part('student', ' yes', 1000, 1900), part('buddy', ' Good.', 1950, 1990), part('student', ' what next', ...last)]), ['student: yes', 'buddy: Good.', 'student: what next'], why);
+  c.liveTutor.transcript = [part('student', ' yes', 0, 0), part('buddy', ' Good.', 0, 0), part('student', ' what next', 0, 0)];
+  assert.equal(c.liveLatestQuestion(), 'what next', 'with no times nothing is joined');
+});
+test('the tutor knows the last hint as far as it was opened, and Ask, and never the answer step', () => {
+  const c = harness().c; c.window.FastTutorIntents = createRequire(import.meta.url)('../functions/fast-tutor-intents.js'); c.wsMeta.guidance = 'answer'; const rungs = [{ key: 'nudge', text: 'Look at the tarts.' }, { key: 'method', text: 'Share them out.' }, { key: 'answer', text: 'It is 24.' }];
+  c.hints = [{ page: 1, number: '1', shown: 3, at: 5, rungs }, { page: 1, number: '9', shown: 1, at: 2, rungs: [{ key: 'nudge', text: 'An older one.' }] }, { page: 2, working: true, shown: 0, at: 9, rungs: [] }];
+  c.chat = [{ who: 'me', text: 'what is a tart' }, { who: 'buddy', text: 'A small pie.' }, { who: 'buddy', text: 'Sorry', failed: true }, { who: 'buddy', text: 'reading', pending: true }];
+  let now = c.liveScreenNow(); assert.match(now, /question "1", page 1: step 1 "Look at the tarts\."; step 2 "Share them out\."/); assert.match(now, /student "what is a tart"; you "A small pie\."/); assert.doesNotMatch(now, /24|older|Sorry|reading/);
+  c.wsMeta.guidance = 'nudge'; assert.doesNotMatch(c.liveScreenNow(), /Share them/, 'a step the level now shuts is not passed on');
+  assert.equal(c.liveAsksOfScreen('I do not understand the hint you gave me'), true);
+  for (const quick of ['Give me a hint', 'Repeat the last hint', 'next hint', 'Could I have the hint for question 2']) assert.equal(c.liveAsksOfScreen(quick), false, quick);
+  c.hints = []; c.chat = [{ who: 'buddy', text: 'x'.repeat(9000) }]; assert.ok(c.liveScreenNow().length < 2900);
+});
+test('the next lesson is told the end of the last one, for the same child, worksheet and level only', async () => {
+  const again = async change => { const h = await connected(), c = h.c; c.liveTutor.transcript = [{ who: 'student', text: ' the orchid one', start: 1, end: 2 }]; c.stopLiveTutor(); c.liveTutor.phase = 'idle'; change(c); await c.startLiveTutor(); const out = [JSON.stringify(c.liveHistoryParts()), c.liveConversationParts().length]; c.stopLiveTutor(); return out; };
+  const same = await again(() => {}); assert.match(same[0], /orchid/); assert.equal(same[1], 0, 'and it is not shown as said in this one');
+  for (const change of [c => { c.wsEpoch++; }, c => { c.wsMeta.guidance = c.wsMeta.guidance === 'nudge' ? 'concepts' : 'nudge'; }, c => { c.liveTutor.activeAt = Date.now() - 31 * 60000; }]) assert.doesNotMatch((await again(change))[0], /orchid/, String(change));
+});
+test('a phone\'s panel hides the page behind it, and a panel beside the page does not', () => {
+  const h = harness(), page = (num, top, bottom) => ({ num, wrap: { getBoundingClientRect: () => ({ top, bottom, left: 0, right: 390 }) } }), nums = o => Array.from(h.c.worksheetContextPages(o), p => p.num);
+  h.element('viewerArea').rect = { top: 100, bottom: 800, left: 0, right: 390 }; h.c.pages = [page(1, -300, 320), page(2, 340, 960)]; h.c.studentPages = () => h.c.pages;
+  assert.deepEqual(nums(), [2, 1]); const panel = h.element('buddy'); panel.offsetHeight = 550; panel.rect = { top: 300, bottom: 850, left: 0, right: 390 };
+  assert.deepEqual(nums(), [1]); assert.deepEqual(nums({ behind: true }), [1, 2], 'Ask has what is behind as well, last');
+  panel.rect = { top: 40, bottom: 850, left: 0, right: 390 }; assert.deepEqual(nums(), [1], 'all hidden: the page at the top, where the eye was');
+  panel.rect = { top: 100, bottom: 800, left: 300, right: 700 }; assert.deepEqual(nums(), [2, 1]);
+});
 /* ✅ The marks a tutor is told of: what the card says, and never the answer under the level. */
 test('the tutors are told how a question was marked, and not its answer when the level forbids it', () => {
   const c = harness({ globals: { markQNo: n => n ? 'Q' + n : '', markPretty: String, markUnsure: it => it.verdict === 'unclear', markPairOf: it => it.total ? { awarded: it.got, total: it.total } : null } }).c;
