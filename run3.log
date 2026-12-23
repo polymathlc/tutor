@@ -1,0 +1,138 @@
+run 51237089274
+######## b-midweek.mjs
+
+=== b-midweek.mjs :: aPageGivenBack
+(node:4736) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   signed in as gobgvryntZvpP7vQxKhzYdwRdRuq / chungzhikai@gmail.com
+  ..   signed in as K9LuKYfhIxr4JdTFWGeevCMhy7Dw / kidcgpft@example.com
+  ..   signed in as MmHohaDEBCkTxhZ06li3Yejksay7 / kidzq44o@example.com
+  ..   signed in as o0LDd0feFkuAGaxvEGiY8tErsQb2 / kid81fu6@example.com
+  ..   at first {"name":"WA1 Whole Numbers","title":"WA1 Whole Numbers","pages":"1,3","seen":"1,3","level":"method","locked":true,"rows":1,"pending":false,"videos":0}
+  ..   at first {"name":"WA1 Whole Numbers","title":"WA1 Whole Numbers","pages":"1,3","seen":"1,3","level":"method","locked":true,"rows":1,"pending":false,"videos":0}
+  ..   the window says No answers have been read yet. Tick the key pages in the list below, or attach the key as its own PDF. / 📌 This paper is set, and your students’ copies follow what you change here. Page 1 shown — part of the worksheet / Page 2 shown — part of the worksheet / Page 3 shown — part of the worksheet / Page 4 hidden — answer key
+  ok   the class’s record has it back
+  FAIL Aisha, who has it open, gets page 2
+         {"name":"WA1 Whole Numbers","title":"WA1 Whole Numbers","pages":"1,3","seen":"1,3","level":"method","locked":true,"rows":12,"pending":false,"videos":0}
+  FAIL Bryan, who opens it again, gets page 2
+         {"name":"WA1 Whole Numbers","title":"WA1 Whole Numbers","pages":"1,3","seen":"1,3","level":"method","locked":true,"rows":12,"pending":false,"videos":0}
+  ..   signed in as o0LDd0feFkuAGaxvEGiY8tErsQb2 / kid81fu6@example.com
+  FAIL Aisha has it after a reload
+         {"name":"WA1 Whole Numbers","title":"WA1 Whole Numbers","pages":"1,3","seen":"1,3","level":"method","locked":true,"rows":12,"pending":false,"videos":0}
+  ..   signed in as MmHohaDEBCkTxhZ06li3Yejksay7 / kidzq44o@example.com
+  ok   Dina, who starts now, has page 2
+  ok   no script errors
+  (36 s)
+
+######## d-words.mjs
+
+=== d-words.mjs :: aPaperWithNoKeySaysItHasOne
+  ..   signed in as JprwCkY1FR0l0y62WfXuyBnlI7is / chungzhikai@gmail.com
+  ..   the class’s record [] 0 
+  ..   signed in as 3KYH0WAXl95c3sF0lMtg9m8zayyK / kid5m3sb@example.com
+  FAIL a paper with no answer key does not say that it has Mr Chung’s
+         {"text":"Mr Chung’s answer key","title":"That answer key is Mr Chung’s — Chung GPT marks and hints with it, and it is not part of your worksheet.","hidden":false,"key":false}
+  ok   no script errors
+  (16 s)
+
+=== d-words.mjs :: thePlacesThatAreNamed
+  ..   signed in as 21Nk8tgrW25n7lG9lJ74mWDb67CL / chungzhikai@gmail.com
+  ..   signed in as PQSkX7Rerbp9mi8Ytqyj71P3zzMz / kid7xxw9@example.com
+  FAIL the set window says who gets the paper
+         Every signed-in student sees it on their home screen and gets their own copy to write on. Its answer key goes with it — for their buddy, never for them.
+  ..   signed in as PQSkX7Rerbp9mi8Ytqyj71P3zzMz / kid7xxw9@example.com
+  FAIL on the shelf, the box does not say that the paper is open
+         It is open now. It will close, and you will go back to your worksheets.
+  FAIL a pupil is sent to a place that is on the screen
+         {"s":"Deleted your copy. The paper is still in 📌 Set for you.","home":false}
+  FAIL and so is the teacher
+         {"said":"To withdraw it from the class, use “Take off the list” in 📌 Set for you.","section":"▸\n📌 Set for the class\n1 paper"}
+  ok   no script errors
+  (10 s)
+
+######## TOTAL 5 ok, 8 not ok, 0 threw
+######## c-later.mjs
+
+=== c-later.mjs :: thursdayPractice
+(node:4792) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   signed in as 8HttkZBG0155QwQYB7oFqxV4mT5Y / chungzhikai@gmail.com
+  ..   signed in as O2r0pegQg2YYwY13oVFPzUejJcpe / kidd2kqe@example.com
+  ..   signed in as X7N2SWWuQR6HYoDKElC5FjRjkPZJ / kidhxvkw@example.com
+  ..   signed in as YBRLfVtCvgfd9uJaxPNCWpZHKA0q / kidwmmh3@example.com
+  ..   Wednesday [{"sum":"24 questions across 1 topic. Biggest topic first, and newest first inside each one.","heads":["Fractions: Four Operations — 24 questions, 3 students"]},"What they got wrong (8)","0 / Mistakes practised / 0 / Got right on the retry / 0 / Sorted"," / Dec 23, 03:25 AM / Marked a worksheet — WA1 Whole Numbers / Dec 23, 03:24 AM / Started a set worksheet — WA1 Whole Numbers / Dec 23, 03:24 AM / Signed in / 📕 What they got wrong (8) / Newest first — the question as it was printed, what they put, and when. "]
+  ..   tracker Mistake tracker · Mathematics / Aisha Rahman’s progress by topic / 1 topic and 1 learning objective tracked across 1 marked paper. Tap a topic to see its objectives, or practise the whole topic in one go. / 50% / Mastery / Marks got over marks attempted, every marked paper / 8 / Still to redo / 0 / Sorted / 0% of the book / 1 / Topics to work on / 0 / Topics secure / ▶ Start with the weakest / Solving word problems involving addition, subtraction and multiplication / ⚡ Quick practice / Topics / Each topic holds its learning objectives. Practise a whole topic, or open it to work on one objectiv
+  ..   drill ["Q8 / WA1 Whole Numbers / P5 / Mathematics / 2 marks / A box holds 60 marbles. 2/5 of them are red. How many marbles are red? [2.4] / Your answer / ","Next question / Stop","Q4 / WA1 Whole Numbers / P5 / Mathematics / 2 marks / A box holds 60 marbles. 2/5 of them are red. How many marbles are red? [1.4] / Your answer / ","Next question / Stop","Q10 / WA1 Whole Numbers / P5 / Mathematics / 2 marks / A box holds 60 marbles. 2/5 of them are red. How many marbles are red? [3.2] / 🧩 Watch for: Idea not und","Next question / Stop"]
+  ..   tracker after Mistake tracker · Mathematics / Aisha Rahman’s progress by topic / 1 topic and 1 learning objective tracked across 1 marked paper. Tap a topic to see its objectives, or practise the whole topic in one go. / 50% / Mastery / Marks got over marks attempted, every marked paper / 6 / Still to redo / 2 / Sorted / 25% of the book / 1 / Topics to work on / 0 / Topics secure / ▶ Start with the weakest / Solving word problems involving addition, subtraction and multiplication / ⚡ Quick practice / Topics /
+  ..   book [["2","partial",false],["4","",true],["10","partial",false],["1","wrong",false],["6","partial",false],["8","",true],["9","wrong",false],["5","wrong",false]]
+  ..   progress 📈 My progress / Aisha Rahman — Progress by topic and learning objective / Mathematics · across 1 marked worksheet · as at December 23, 2026 / ✏️ Practise / print mistakes (8) / 🎯 Objective tracker / Work on: Fractions: Four Operations — solving word problems involving addition, subtraction and multiplication (50%) / Tap a topic or a learning objective to see its mistakes as fresh practice questions, with the answers and working. / Topic	Learning objective (concept)	Papers	Full marks	Marks obtained	%	Over time	Result / Fractions: Four Operations / P5 / ✏️ practise		1	24	9	50%		Getting there / 6 marks not attempted / solving word problems involving addition, subtraction and multiplication✏️ practise	1	24	9	50%	50%	Getting there / 6 marks not attempted / Across every worksheet		1	24	9	50%		Getting there / 6 marks not attempted / 📐 Maths marks by learning objective, paper by paper / All l
+  ..   Thursday [{"sum":"22 questions across 1 topic. Biggest topic first, and newest first inside each one. 2 more have been sorted since and are not counted.","heads":["Fractions: Four Operations — 22 questions, 3 students"]},"What they got wrong (8)","3 / Mistakes practised / 2 / Got right on the retry / 2 / Sorted"," / Dec 23, 03:25 AM / Opened their progress / Dec 23, 03:25 AM / Practised a mistake — WA1 Whole Numbers / Dec 23, 03:25 AM / Sorted a mistake — WA1 Whole Numbers / Dec 23, 03:25 AM / Practised a mistake — WA1 Whole Numbers / Dec 23, 03:25 AM / Sorted a mistak"]
+  ..   still to redo, all three 22
+  ok   no script errors
+  (69 s)
+
+######## e-friday.mjs
+
+=== e-friday.mjs :: aPileWithOneKeyThenACorrection
+  ..   signed in as MgFffDavcOzfDDgoJSKEwJsBALJx / chungzhikai@gmail.com
+  ..   said ["📚 1 of 3 · Uploading “b fractions”…","Uploading the answer key…","🔑 12 answers read from the key — Chung GPT has them now.","📚 2 of 3 · Uploading “a cloze”…","📚 3 of 3 · Uploading “c living”…","📚 3 worksheets uploaded · 3 set for the class. The answer key went on “P5 Maths Fractions Drill”."]
+  ..   keys [["P5 English Grammar Cloze","",0],["P5 Maths Fractions Drill","fractions answers.pdf",12],["P3 Science Living Things","",0]]
+  ..   signed in as i6Vudewwv9pDlQgTeRPPapyeTsTh / kid60xwl@example.com
+  ..   said ["Uploading “b fractions”…","Checking the pages — they will show in a moment…","✨ Chung GPT read the paper: P5 · Mathematics · “P5 Maths Fractions Drill” · topic Fractions","Ready — write your answers on it, and tap 💡 when you get stuck.","Setting it…","📌 Set at “Show me how”, locked. It is on every P5 Mathematics student’s shelf."]
+  ..   asked []
+  ..   sets ["P5 Maths Fractions Drill","P5 English Grammar Cloze","P5 Maths Fractions Drill","P3 Science Living Things"]
+  ..   Bryan
+        P5 Maths Fractions Drill | P5 · Mathematics2 papers‹› | P5 ; Mathematics ; 🔒 Show me how | 3 pages · 23 Dec 2026 | Open, Delete
+  ok   no script errors
+  (23 s)
+
+=== e-friday.mjs :: fridayOnTwoDevices
+  ..   signed in as I3Ofjj9WumJg324f3zHKQJBcIcKE / chungzhikai@gmail.com
+  ..   signed in as I3Ofjj9WumJg324f3zHKQJBcIcKE / chungzhikai@gmail.com
+  ..   signed in as rmbVdrH7AzwDFCYzu3FXseFj51KT / kid5cipl@example.com
+  ..   signed in as KUK0P6JM4Kum3UUhJDQ0m1JJDSos / kidfqszj@example.com
+  ..   signed in as hgyHLHZDb0YjLh4AYS8OfP6Pw3cr / kidgtrj7@example.com
+  ..   signed in as RwDZX2OI6GwW5shy1bI7IElkFFVK / kidn1w9i@example.com
+  ..   signed in as t8BBXoqPVAcIV9EW3PkQAAwZXefP / kid79v5g@example.com
+  ..   iPad ["🙋 / Aisha Rahman is asking for help / P5 Maths · WA1 Whole Numbers · page 1 · just now / Join / ✋ Not now / Hide","🙋 / Aisha Binte Omar is asking for help / P5 Maths · WA1 Whole Numbers · page 1 · just now / Join / ✋ Not now / Hide","🙋 / Bryan Koh is asking for help / P5 Maths · WA1 Whole Numbers · page 1 · just now / Join / ✋ Not now / Hide"] phone ["🙋 / Aisha Rahman is asking for help / P5 Maths · WA1 Whole Numbers · page 1 · just now / Join / ✋ Not now / Hide"]
+  ok   Aisha Rahman has him, and not the other one
+  ..   phone, while he talks ["🙋 / Aisha Binte Omar is asking for help / P5 Maths · WA1 Whole Numbers · page 1 · just now / Join / ✋ Not now / Hide"]
+  !! THREW locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('.consultAlert').filter({ hasText: 'Bryan' }).locator('button').filter({ hasText: 'Not now' })
+
+    at fridayOnTwoDevices (/home/runner/work/tutor/tutor/qa/scenarios/e-friday.mjs:9:708)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  (54 s)
+
+######## TOTAL 3 ok, 0 not ok, 1 threw
+2 shards reported
+[picture] qa/out/51237089274/0-k1-window.jpg
+[picture] qa/out/51237089274/1-k2-given-back.jpg
+[picture] qa/out/51237089274/2-k3-aisha.jpg
+[picture] qa/out/51237089274/3-w4-no-key.jpg
+[picture] qa/out/51237089274/4-w1-pupil-delete.jpg
+[picture] qa/out/51237089274/0-p1-class-before.jpg
+[picture] qa/out/51237089274/1-p2-aisha-book.jpg
+[picture] qa/out/51237089274/2-p3-after-three.jpg
+[picture] qa/out/51237089274/3-p4-book-after.jpg
+[picture] qa/out/51237089274/4-p5-progress.jpg
+[picture] qa/out/51237089274/5-p6-bryan-book.jpg
+[picture] qa/out/51237089274/6-p7-class-after.jpg
+[picture] qa/out/51237089274/7-g1-pile.jpg
+[picture] qa/out/51237089274/8-g2-again.jpg
+[picture] qa/out/51237089274/9-g3-bryan.jpg
+[picture] qa/out/51237089274/10-f1-ipad.jpg
+[picture] qa/out/51237089274/11-f1-phone.jpg
+[picture] qa/out/51237089274/12-f2-phone-while-he-talks.jpg
+[picture] qa/out/51237089274/13-threw-fridayOnTwoDevices-0.jpg
+[picture] qa/out/51237089274/14-threw-fridayOnTwoDevices-1.jpg
+[picture] qa/out/51237089274/15-threw-fridayOnTwoDevices-2.jpg
+[picture] qa/out/51237089274/16-threw-fridayOnTwoDevices-3.jpg
+[picture] qa/out/51237089274/17-threw-fridayOnTwoDevices-4.jpg
+[picture] qa/out/51237089274/18-threw-fridayOnTwoDevices-5.jpg
+[picture] qa/out/51237089274/19-threw-fridayOnTwoDevices-6.jpg
+
+real	4m0.222s
+user	0m2.979s
+sys	0m1.158s
