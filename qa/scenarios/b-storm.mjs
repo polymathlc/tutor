@@ -45,4 +45,4 @@ const lesson = seed => async lab => {
   await people(lab, T); const R = await rows(T); for (const [i, k] of kids.entries()) { const ws = (await lab.db.collection('tutorWorksheets').where('ownerUid', '==', k.uid).get()).docs; let q = 0; const cut = []; for (const d of ws) { const m = (await lab.saved(d.id)).body.marking; if (m.runAt) q += m.items.length; else if (m.items.length) cut.push(d.data().name + ' ' + m.items.length); } if (cut.length) lab.note(N[i], 'marking cut short, to carry on:', cut); const u = (await doc(lab, 'studentProfiles', k.uid)).tutorUsage || {}; lab.ok(N[i] + ': the questions in his table are those on the papers', (u.questions || 0) === q, { table: u.questions, papers: q, marked: u.marked, row: R.find(x => x.startsWith(who[i][0])) }); }
   await leaks(lab, Ps, N); errs(lab, T, ...Ps);
 };
-export const lessonOne = lesson(47); lessonOne.limit = 330000;
+export const lessonOne = lesson(83); lessonOne.limit = 330000;
