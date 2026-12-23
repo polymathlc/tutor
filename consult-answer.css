@@ -189,6 +189,10 @@
 
 .caReview { display: flex; flex-direction: column; gap: 10px; }
 .caReview[hidden] { display: none; }
+/* Recorded: what is left to do comes first, and the pens, which write no more, go. */
+.caReviewing .caPenLabel, .caReviewing .caPens, .caReviewing .caCamRow { display: none; }
+.caReviewing .caStatus { order: -2; }
+.caReviewing .caReview { order: -1; }
 .caPlayback {
   width: 100%;
   max-height: 220px;
