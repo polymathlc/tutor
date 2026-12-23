@@ -88,7 +88,7 @@ export function wire(lab) {
   const chat = lab.ai.chat, resp = lab.ai.responses, strangers = new Set();
   lab.ai.chat = (body, engine) => {
     const u = als.getStore()?.who, user = body.messages.find(m => m.role === 'user')?.content, said = typeof user === 'string' ? user : (user || []).map(x => x.text || '').join('\n');
-    const p = Number(/picture is page (\d+)/.exec(said)?.[1] || 0), on = W.now[u];
+    const p = Number(/picture is page (\d+)/.exec(said)?.[1] || 0), on = W.now[u] || (u ? null : Object.values(W.now).find(o => o.gem));   // the backups are asked by a door that does not say who asks
     if (p && W.markWait && on) return new Promise(r => setTimeout(r, W.markWait)).then(() => { if (W.trouble && W.trouble(u, p)) throw lab.ai.fail(500, {}); (W.asks[u] = W.asks[u] || []).push(p); return rowsFor(on.P, on.state, p, on.style); });
     if (p) { if (!on) { console.log('  (marking asked by a stranger ' + u + ')'); return '{"questions":[]}'; } (W.asks[u] = W.asks[u] || []).push(p); return rowsFor(on.P, on.state, p, on.style); }
     if (String(body.messages[0].content).includes('marking one question a student has come back to')) { const q = W.all.get(tok(said)); const now = /What they have written NOW: ([\s\S]*)$/.exec(said)?.[1]?.trim() || ''; const ok = !!q && now === q.answer; W.prac.push({ uid: q?.uid, ok, said }); return JSON.stringify({ verdict: ok ? 'correct' : 'wrong', feedback: ok ? 'Yes.' : 'Not yet.' }); }

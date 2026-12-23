@@ -1,0 +1,6 @@
+r5-class
+r5-days:wifiDropsWhileMarking
+r5-days:wifiDropsWhileMarkingSafari
+r5-days:wifiGoneForHalfAMinute
+r5-days:reloadedOrLocked
+r5-weeks
