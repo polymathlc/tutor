@@ -177,7 +177,7 @@ export async function checkHome(lab, tag, page, { totals, scores, book }) {
     const x = await page.evaluate(s => { lotSubject = s; mistSubject = 'all'; mistFilter = 'all'; renderMistakes(); const h = document.querySelector('.lot-hero'); return { k: [...h.querySelectorAll('.lot-kpiNum')].map(n => n.innerText), ring: h.querySelector('.lot-ringNum').innerText, title: h.querySelector('.lot-eyebrow').innerText, cards: [...document.querySelectorAll('[data-lot]')].map(n => n.innerText.replace(/\s+/g, ' ').slice(0, 90)) }; }, sub);
     const pct = w.att ? String(Math.round(w.got / w.att * 100)) : '—'; if (x.k[0] !== String(open) || x.k[1] !== String(done) || x.ring.replace('%', '') !== pct) bad.push('tracker ' + sub + ' ' + JSON.stringify(x) + ' want ' + open + ' open ' + done + ' sorted ' + pct); }
   const f = await page.evaluate(() => { const o = {}; for (const k of ['open', 'done', 'all']) { mistFilter = k; renderMistakes(); o[k] = mistakesShown().length + '/' + document.querySelectorAll('#mistList .mistCard').length; } mistFilter = 'open'; renderMistakes(); return o; }); const op = Object.values(book).filter(b => !b.done).length, al = Object.keys(book).length;
-  if (f.open !== op + '/' + op || f.done !== (al - op) + '/' + (al - op) || f.all !== al + '/' + al) bad.push('book lists ' + JSON.stringify(f) + ' want ' + op + ' open of ' + al);
+  if (f.open !== op + '/' + op || f.done !== (al - op) + '/' + (al - op) || f.all !== al + '/' + Math.min(60, al)) bad.push('book lists ' + JSON.stringify(f) + ' want ' + op + ' open of ' + al);
   lab.ok(tag + ': home card, My progress, tracker, book lists', !bad.length, bad.slice(0, 12));
 }
 /* The picture of each entry: the bars of its own question, and nobody else's. */

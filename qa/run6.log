@@ -1,0 +1,505 @@
+run 51219490730
+######## r5-class.mjs
+
+=== r5-class.mjs :: theClassListAfterAFewWeeks
+(node:4462) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   signed in as PC5O1MWIPMs9cNDrm7mrNwFx5OnS / chungzhikai@gmail.com
+  ..   {"sum":"375 questions across 15 topics. Biggest topic first, and newest first inside each one.","heads":["Angles — 60 questions, 15 students","Decimals — 60 questions, 15 students","Fractions — 60 questions, 15 students","Percentage — 60 questions, 15 students"],"rows":240,"end":"Showing the newest 240 of 375.","whens":0}
+  FAIL every topic of the 15 can be seen
+         ["Angles — 60 questions, 15 students","Decimals — 60 questions, 15 students","Fractions — 60 questions, 15 students","Percentage — 60 questions, 15 students"]
+  FAIL “the newest” are the newest: this afternoon’s 75 are there
+         ["Showing the newest 240 of 375.",0]
+  (4 s)
+
+######## r5-weeks.mjs
+
+=== r5-weeks.mjs :: threeWeeks
+  ..   —— 20 days ago
+  ..   signed in as 0H9DVyUJdlI5FDDoc7HwtwF5Ieeg / kidmqomb@example.com
+  ..   signed in as e7I1qKQX0l5l3HvKgwQmBzC54Bra / kidg25ig@example.com
+  ok   Priya Nair: P5 Maths Weekly 1 is filed as itself
+  ..   signed in as e7I1qKQX0l5l3HvKgwQmBzC54Bra / kidg25ig@example.com
+  ok   Jun Tan: P4 Maths Weekly 1 is filed as itself
+  ok   Mei Tan: P6 Maths Weekly 1 is filed as itself
+  ok   Priya Nair · P5 Maths Weekly 1: paper, panel, cards, report
+  ok   Priya Nair · P5 Maths Weekly 1: the mistake book (2)
+  ok   Priya Nair · P5 Maths Weekly 1: the report names the child, the paper and the day
+  ok   Jun Tan · P4 Maths Weekly 1: paper, panel, cards, report
+  ok   Jun Tan · P4 Maths Weekly 1: the mistake book (11)
+  ok   Jun Tan · P4 Maths Weekly 1: the report names the child, the paper and the day
+  ok   Mei Tan · P6 Maths Weekly 1: paper, panel, cards, report
+  ok   Mei Tan · P6 Maths Weekly 1: the mistake book (13)
+  ok   Mei Tan · P6 Maths Weekly 1: the report names the child, the paper and the day
+  ..   —— 18 days ago
+  ..   signed in as 0H9DVyUJdlI5FDDoc7HwtwF5Ieeg / kidmqomb@example.com
+  ..   signed in as e7I1qKQX0l5l3HvKgwQmBzC54Bra / kidg25ig@example.com
+{"result":{"permit":true},"id":169,"status":"ok"}
+{"result":{"permit":true},"id":170,"status":"ok"}
+  ..   signed in as e7I1qKQX0l5l3HvKgwQmBzC54Bra / kidg25ig@example.com
+  ok   Priya Nair · P5 Science Cycles WA1: paper, panel, cards, report
+  ok   Priya Nair · P5 Science Cycles WA1: the mistake book (6)
+  ok   Priya Nair · P5 Science Cycles WA1: the report names the child, the paper and the day
+  ok   Priya Nair: quick practice counts 6 to redo of 6
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 5 (P5), from the worksheet level. This takes priority over the student profile le)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 5 (P5), from the worksheet level. This takes priority over the student profile le)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 5 (P5), from the worksheet level. This takes priority over the student profile le)
+  ok   practice ends: 4 of 5 right
+  ok   Mei Tan · P6 Science Energy WA1: paper, panel, cards, report
+  ok   Mei Tan · P6 Science Energy WA1: the mistake book (22)
+  ok   Mei Tan · P6 Science Energy WA1: the report names the child, the paper and the day
+  ok   Priya Nair: quick: only their own questions (5)
+  ok   Priya Nair · after quick: the mistake book (6)
+  ok   Jun Tan · P4 Science Heat and Light: paper, panel, cards, report
+  ok   Jun Tan · P4 Science Heat and Light: the mistake book (16)
+  ok   Jun Tan · P4 Science Heat and Light: the report names the child, the paper and the day
+  ok   Mei Tan: quick practice counts 22 to redo of 22
+  ok   Jun Tan: quick practice counts 16 to redo of 16
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 4 (P4), from the worksheet level. This takes priority over the student profile le)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 4 (P4), from the worksheet level. This takes priority over the student profile le)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 4 (P4), from the worksheet level. This takes priority over the student profile le)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 4 (P4), from the worksheet level. This takes priority over the student profile le)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 4 (P4), from the worksheet level. This takes priority over the student profile le)
+  ok   practice ends: 3 of 5 right
+  ok   Jun Tan: quick: only their own questions (5)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 6 (P6), from the worksheet level. This takes priority over the student profile le)
+  ok   Jun Tan · after quick: the mistake book (16)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 6 (P6), from the worksheet level. This takes priority over the student profile le)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 6 (P6), from the worksheet level. This takes priority over the student profile le)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 6 (P6), from the worksheet level. This takes priority over the student profile le)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 6 (P6), from the worksheet level. This takes priority over the student profile le)
+  ok   practice ends: 3 of 5 right
+  ok   Mei Tan: quick: only their own questions (5)
+  ok   Mei Tan · after quick: the mistake book (22)
+  ..   —— 16 days ago
+  ..   signed in as 0H9DVyUJdlI5FDDoc7HwtwF5Ieeg / kidmqomb@example.com
+  ..   signed in as e7I1qKQX0l5l3HvKgwQmBzC54Bra / kidg25ig@example.com
+  ..   signed in as e7I1qKQX0l5l3HvKgwQmBzC54Bra / kidg25ig@example.com
+  ok   Priya Nair · P5 Science Cycles WA1 · Mark remaining: paper, panel, cards, report
+  ok   Priya Nair · P5 Science Cycles WA1 · Mark remaining: the mistake book (6)
+  ok   Priya Nair · P5 Science Cycles WA1 · Mark remaining: the report names the child, the paper and the day
+  ok   Priya Nair: quick practice counts 3 to redo of 6
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 5 (P5), from the worksheet level. This takes priority over the student profile le)
+  ok   Mei Tan · P6 Science Energy WA1 · Mark remaining: paper, panel, cards, report
+  ok   Mei Tan · P6 Science Energy WA1 · Mark remaining: the mistake book (23)
+  ok   Mei Tan · P6 Science Energy WA1 · Mark remaining: the report names the child, the paper and the day
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 5 (P5), from the worksheet level. This takes priority over the student profile le)
+  ok   practice ends: 5 of 5 right
+  ok   Priya Nair: quick: only their own questions (5)
+  ok   Priya Nair · after quick: the mistake book (6)
+  ok   Mei Tan: quick practice counts 19 to redo of 23
+  ok   Priya Nair: home card, My progress, tracker, book lists
+  ok   Jun Tan · P4 Science Heat and Light · Mark remaining: paper, panel, cards, report
+  ok   Jun Tan · P4 Science Heat and Light · Mark remaining: the mistake book (18)
+  ok   Jun Tan · P4 Science Heat and Light · Mark remaining: the report names the child, the paper and the day
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 6 (P6), from the worksheet level. This takes priority over the student profile le)
+  ok   Jun Tan: quick practice counts 15 to redo of 18
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 4 (P4), from the worksheet level. This takes priority over the student profile le)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 4 (P4), from the worksheet level. This takes priority over the student profile le)
+  ok   practice ends: 3 of 5 right
+  ok   Jun Tan: quick: only their own questions (5)
+  ok   Jun Tan · after quick: the mistake book (18)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 6 (P6), from the worksheet level. This takes priority over the student profile le)
+  ok   practice ends: 2 of 5 right
+  ok   Jun Tan: home card, My progress, tracker, book lists
+  ok   Mei Tan: quick: only their own questions (5)
+  ok   Mei Tan · after quick: the mistake book (23)
+  ok   Mei Tan: home card, My progress, tracker, book lists
+  ..   —— 13 days ago
+  ..   signed in as 0H9DVyUJdlI5FDDoc7HwtwF5Ieeg / kidmqomb@example.com
+  ..   signed in as e7I1qKQX0l5l3HvKgwQmBzC54Bra / kidg25ig@example.com
+  ..   signed in as e7I1qKQX0l5l3HvKgwQmBzC54Bra / kidg25ig@example.com
+  ok   Priya Nair · P5 Maths Weekly 2: paper, panel, cards, report
+  ok   Priya Nair · P5 Maths Weekly 2: the mistake book (8)
+  ok   Priya Nair · P5 Maths Weekly 2: the report names the child, the paper and the day
+  ok   practice ends: 1 of 1 right
+  ok   Priya Nair: topic: only their own questions (1)
+  ok   Priya Nair · after topic: the mistake book (8)
+  ok   Mei Tan · P6 Maths Weekly 2: paper, panel, cards, report
+  ok   Mei Tan · P6 Maths Weekly 2: the mistake book (28)
+  ok   Mei Tan · P6 Maths Weekly 2: the report names the child, the paper and the day
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 6 (P6), from the worksheet level. This takes priority over the student profile le)
+  ok   Jun Tan · P4 Maths Weekly 2: paper, panel, cards, report
+  ok   Jun Tan · P4 Maths Weekly 2: the mistake book (23)
+  ok   Jun Tan · P4 Maths Weekly 2: the report names the child, the paper and the day
+  ok   practice ends: 0 of 1 right
+  ok   Jun Tan: topic: only their own questions (1)
+  ok   practice ends: 1 of 3 right
+  ok   Jun Tan · after topic: the mistake book (23)
+  ok   Mei Tan: topic: only their own questions (3)
+  ok   Mei Tan · after topic: the mistake book (28)
+  ..   —— 11 days ago
+  ..   signed in as 0H9DVyUJdlI5FDDoc7HwtwF5Ieeg / kidmqomb@example.com
+  ..   signed in as e7I1qKQX0l5l3HvKgwQmBzC54Bra / kidg25ig@example.com
+  ..   signed in as e7I1qKQX0l5l3HvKgwQmBzC54Bra / kidg25ig@example.com
+  ok   Priya Nair · P5 Science Systems: paper, panel, cards, report
+  ok   Priya Nair · P5 Science Systems: the mistake book (10)
+  ok   Priya Nair · P5 Science Systems: the report names the child, the paper and the day
+  ok   Priya Nair: My progress in math, topic by topic (11 objectives, 2 papers)
+  ..   Priya Nair math Mathematics · across 2 marked worksheets · as at 12 December 2026 | Work on: Geometry: Angles — vertically opposite angles (50%) · Fractions: Fraction and Division — converting fractions to decimals (67%)
+  ok   Priya Nair: My progress in science, topic by topic (13 objectives, 2 papers)
+  ..   Priya Nair science Science · across 2 marked worksheets · as at 12 December 2026 | Work on: Water and its 3 States — How water changes state (50%) · Plant Reproduction — The cell — the basic unit of life (67%) · Water and its 3 States — Heat gain and loss changing water (67%)
+  ok   Mei Tan · P6 Science Term 1 Revision: paper, panel, cards, report
+  ok   Mei Tan · P6 Science Term 1 Revision: the mistake book (38)
+  ok   Mei Tan · P6 Science Term 1 Revision: the report names the child, the paper and the day
+  ok   Mei Tan: My progress in math, topic by topic (10 objectives, 2 papers)
+  ..   Mei Tan math Mathematics · across 2 marked worksheets · as at 12 December 2026 | Work on: Percentage — solving word problems involving percentage (0%) · Rate and Speed: Distance, Time and Speed — writing speed in different units such as km/h, m/min, m/s and cm/s (17%) · Area and Volume: Volume of Cube and Cuboid — finding the area of a face of a cuboid given its volume and one dimension (40%) · Algebra — evaluating simple linear expressions by substitution (50%) · Percentage — finding the whole given a part and the percentage (50%) · Ratio — solving word problems involving ratio including changing ratios (50%)
+  ok   Mei Tan: My progress in science, topic by topic (10 objectives, 2 papers)
+  ..   Mei Tan science Science · across 2 marked worksheets · as at 12 December 2026 | Work on: Energy in Food — The Sun as our primary source of energy (0%) · Forces — Frictional force and motion (0%) · Forces — A force is a push or a pull (25%) · Living Together — Factors affecting survival (25%) · Living Together — Adaptations for survival (33%) · Food Chains and Webs — Food chains and food webs (50%)
+  ok   Priya Nair: new questions come
+  ..   Priya Nair new questions {"cards":6,"made":3,"foot":"3 of 6 practice questions ready · writing 3…\n✨ Make the rest (1)\nDone"}
+  ok   Jun Tan · P4 Science Magnets and Matter: paper, panel, cards, report
+  ok   Jun Tan · P4 Science Magnets and Matter: the mistake book (30)
+  ok   Jun Tan · P4 Science Magnets and Matter: the report names the child, the paper and the day
+  ok   Jun Tan: My progress in math, topic by topic (11 objectives, 2 papers)
+  ..   Jun Tan math Mathematics · across 2 marked worksheets · as at 12 December 2026 | Work on: Whole Numbers: Numbers up to 100 000 — use of ≈ (0%) · Whole Numbers: Factors and Multiples — determining if a 1-digit number is a factor of a given number within 100 (0%) · Measurement: Time — 24-hour clock (0%) · Geometry: Rectangle and Square — properties of rectangle and square, excluding diagonal properties (0%) · Area and Volume: Area and Perimeter — finding one dimension of a rectangle given the other dimension and its area/perimeter (33%) · Fractions: Fraction of a Set of Objects — fraction as part of a set of objects (50%)
+  ok   Jun Tan: My progress in science, topic by topic (12 objectives, 2 papers)
+  ..   Jun Tan science Science · across 2 marked worksheets · as at 12 December 2026 | Work on: Heat — Telling heat and temperature apart (0%) · Heat — Temperature change from heat gain or loss (0%) · Heat — Good and poor conductors of heat (0%) · Plant Systems — Parts of a plant and their functions (50%) · Heat — Effects of heat gain and loss (60%)
+  ok   Mei Tan: new questions come
+  ..   Mei Tan new questions {"cards":20,"made":3,"foot":"3 of 20 practice questions ready · writing 9…\n✨ Make the rest (9)\nDone"}
+  ok   Jun Tan: new questions come
+  ..   Jun Tan new questions {"cards":14,"made":3,"foot":"3 of 14 practice questions ready · writing 9…\n✨ Make the rest (3)\nDone"}
+  ..   —— 9 days ago
+  ..   signed in as 0H9DVyUJdlI5FDDoc7HwtwF5Ieeg / kidmqomb@example.com
+  ..   signed in as e7I1qKQX0l5l3HvKgwQmBzC54Bra / kidg25ig@example.com
+  ..   signed in as e7I1qKQX0l5l3HvKgwQmBzC54Bra / kidg25ig@example.com
+  ok   Priya Nair · P5 Maths SA1 2025: paper, panel, cards, report
+  ok   Priya Nair · P5 Maths SA1 2025: the mistake book (11)
+  ok   Priya Nair · P5 Maths SA1 2025: the report names the child, the paper and the day
+  ok   Priya Nair: quick practice counts 4 to redo of 11
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 5 (P5), from the worksheet level. This takes priority over the student profile le)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 5 (P5), from the worksheet level. This takes priority over the student profile le)
+  ok   Mei Tan · P6 Maths Prelim Practice: paper, panel, cards, report
+  ok   Mei Tan · P6 Maths Prelim Practice: the mistake book (48)
+  ok   Mei Tan · P6 Maths Prelim Practice: the report names the child, the paper and the day
+  ok   practice ends: 5 of 5 right
+  ok   Priya Nair: quick: only their own questions (5)
+  ok   Priya Nair · after quick: the mistake book (11)
+  ok   Mei Tan: quick practice counts 41 to redo of 48
+  ok   Priya Nair: home card, My progress, tracker, book lists
+  ok   Jun Tan · P4 Maths CA1: paper, panel, cards, report
+  ok   Jun Tan · P4 Maths CA1: the mistake book (36)
+  ok   Jun Tan · P4 Maths CA1: the report names the child, the paper and the day
+  ok   Jun Tan: quick practice counts 30 to redo of 36
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 4 (P4), from the worksheet level. This takes priority over the student profile le)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 4 (P4), from the worksheet level. This takes priority over the student profile le)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 6 (P6), from the worksheet level. This takes priority over the student profile le)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 4 (P4), from the worksheet level. This takes priority over the student profile le)
+  ok   practice ends: 5 of 5 right
+  ok   Jun Tan: quick: only their own questions (5)
+  ok   Jun Tan · after quick: the mistake book (36)
+  ok   practice ends: 5 of 5 right
+  ok   Mei Tan: quick: only their own questions (5)
+  ok   Mei Tan · after quick: the mistake book (48)
+  ok   Jun Tan: home card, My progress, tracker, book lists
+  ok   Mei Tan: home card, My progress, tracker, book lists
+  ..   —— 6 days ago
+  ..   signed in as 0H9DVyUJdlI5FDDoc7HwtwF5Ieeg / kidmqomb@example.com
+  ..   signed in as e7I1qKQX0l5l3HvKgwQmBzC54Bra / kidg25ig@example.com
+  ..   signed in as e7I1qKQX0l5l3HvKgwQmBzC54Bra / kidg25ig@example.com
+  ok   Priya Nair · P5 Science SA1 2025: paper, panel, cards, report
+  ok   Priya Nair · P5 Science SA1 2025: the mistake book (14)
+  ok   Priya Nair · P5 Science SA1 2025: the report names the child, the paper and the day
+  ok   Priya Nair: quick practice counts 3 to redo of 14
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 5 (P5), from the worksheet level. This takes priority over the student profile le)
+  ok   Jun Tan · P4 Science CA1: paper, panel, cards, report
+  ok   Jun Tan · P4 Science CA1: the mistake book (41)
+  ok   Jun Tan · P4 Science CA1: the report names the child, the paper and the day
+  ok   Jun Tan: quick practice counts 30 to redo of 41
+  ok   Mei Tan · P6 Science Prelim Practice: paper, panel, cards, report
+  ok   Mei Tan · P6 Science Prelim Practice: the mistake book (58)
+  ok   Mei Tan · P6 Science Prelim Practice: the report names the child, the paper and the day
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 4 (P4), from the worksheet level. This takes priority over the student profile le)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 5 (P5), from the worksheet level. This takes priority over the student profile le)
+  ok   Mei Tan: quick practice counts 46 to redo of 58
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 4 (P4), from the worksheet level. This takes priority over the student profile le)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 4 (P4), from the worksheet level. This takes priority over the student profile le)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 6 (P6), from the worksheet level. This takes priority over the student profile le)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 4 (P4), from the worksheet level. This takes priority over the student profile le)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 6 (P6), from the worksheet level. This takes priority over the student profile le)
+  ok   practice ends: 9 of 10 right
+  ok   Priya Nair: quick: only their own questions (10)
+  ok   Priya Nair · after quick: the mistake book (14)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 4 (P4), from the worksheet level. This takes priority over the student profile le)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 4 (P4), from the worksheet level. This takes priority over the student profile le)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 6 (P6), from the worksheet level. This takes priority over the student profile le)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 4 (P4), from the worksheet level. This takes priority over the student profile le)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 4 (P4), from the worksheet level. This takes priority over the student profile le)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 6 (P6), from the worksheet level. This takes priority over the student profile le)
+  ok   practice ends: 6 of 10 right
+  ok   Jun Tan: quick: only their own questions (10)
+  ok   Jun Tan · after quick: the mistake book (41)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 6 (P6), from the worksheet level. This takes priority over the student profile le)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 6 (P6), from the worksheet level. This takes priority over the student profile le)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 6 (P6), from the worksheet level. This takes priority over the student profile le)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 6 (P6), from the worksheet level. This takes priority over the student profile le)
+  ok   practice ends: 4 of 10 right
+  ok   Mei Tan: quick: only their own questions (10)
+  ok   Mei Tan · after quick: the mistake book (58)
+  ..   —— 3 days ago
+  ..   signed in as 0H9DVyUJdlI5FDDoc7HwtwF5Ieeg / kidmqomb@example.com
+  ..   signed in as e7I1qKQX0l5l3HvKgwQmBzC54Bra / kidg25ig@example.com
+  ..   signed in as e7I1qKQX0l5l3HvKgwQmBzC54Bra / kidg25ig@example.com
+  ok   Priya Nair · P5 Maths Weekly 3: paper, panel, cards, report
+  ok   Priya Nair · P5 Maths Weekly 3: the mistake book (17)
+  ok   Priya Nair · P5 Maths Weekly 3: the report names the child, the paper and the day
+  ok   Mei Tan · P6 Maths Weekly 3: paper, panel, cards, report
+  ok   Mei Tan · P6 Maths Weekly 3: the mistake book (66)
+  ok   Mei Tan · P6 Maths Weekly 3: the report names the child, the paper and the day
+  ok   Jun Tan · P4 Maths Weekly 3: paper, panel, cards, report
+  ok   Jun Tan · P4 Maths Weekly 3: the mistake book (46)
+  ok   Jun Tan · P4 Maths Weekly 3: the report names the child, the paper and the day
+  ..   —— 0 days ago
+  ..   signed in as 0H9DVyUJdlI5FDDoc7HwtwF5Ieeg / kidmqomb@example.com
+  ..   signed in as e7I1qKQX0l5l3HvKgwQmBzC54Bra / kidg25ig@example.com
+  ok   Priya Nair: quick practice counts 4 to redo of 17
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 5 (P5), from the student profile because the worksheet has no recognised level. L)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 5 (P5), from the student profile because the worksheet has no recognised level. L)
+  ok   Mei Tan: quick practice counts 50 to redo of 66
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 5 (P5), from the student profile because the worksheet has no recognised level. L)
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 6 (P6), from the student profile because the worksheet has no recognised level. S)
+  ok   practice ends: 4 of 5 right
+  ok   Priya Nair: quick: only their own questions (5)
+  ok   Priya Nair · after quick: the mistake book (17)
+  ..   signed in as e7I1qKQX0l5l3HvKgwQmBzC54Bra / kidg25ig@example.com
+  ok   Priya Nair: home card, My progress, tracker, book lists
+  ok   Priya Nair: My progress in math, topic by topic (23 objectives, 4 papers)
+  ..   Priya Nair math Mathematics · across 4 marked worksheets · as at 23 December 2026 | Work on: Fractions: Four Operations — multiplying two improper fractions (33%) · Geometry: Angles — vertically opposite angles (50%) · Fractions: Fraction and Division — converting fractions to decimals (67%)
+  ..   Priya Nair — progress by topic and learning objective
+
+MATHEMATICS · 4 worksheets
+Work on: Fractions: Four Operations — multiplying two improper fractions (33%); Geometry: Angles — vertically opposite angles (50%); Fractions: Fraction and Division — converting fractions to decimals (67%)
+Whole Numbers: Numbers up to 10 million (P5)  |  2 papers  |  5/5 marks  |  100% · Strong
+   reading and writing numbers in numerals and in words  |  2 papers  |  5/5 marks  |  100% · Strong  |  100% → 100%
+Whole Numbers: Four Operations (P5)  |  1 paper  |  1/1 marks  |  100% · Strong
+   solving word problems involving the 4 operations  |  1 paper  |  1/1 marks  |  100% · Strong
+Fractions: Fraction and Division (P5)  |  2 papers  |  7/8 marks  |  88% · Strong
+  ok   Priya Nair: My progress in science, topic by topic (18 objectives, 3 papers)
+  ..   Priya Nair science Science · across 3 marked worksheets · as at 23 December 2026 | Work on: Water and its 3 States — Heat gain and loss changing water (57%) · Water and its 3 States — How water changes state (64%) · Water and its 3 States — Why the water cycle matters (67%)
+  ..   Priya Nair — progress by topic and learning objective
+
+SCIENCE · 3 worksheets
+Work on: Water and its 3 States — Heat gain and loss changing water (57%); Water and its 3 States — How water changes state (64%); Water and its 3 States — Why the water cycle matters (67%)
+Plant Reproduction (P5)  |  3 papers  |  9/11 marks  |  82% · Strong
+   The cell — the basic unit of life  |  3 papers  |  6/8 marks  |  75% · Getting there  |  33% → 100% → 100%
+   Sexual reproduction in flowering plants  |  1 paper  |  3/3 marks  |  100% · Strong
+Human Reproduction (P5)  |  3 papers  |  10/13 marks  |  77% · Getting there
+   Fertilisation in humans  |  2 papers  |  8/11 marks  |  73% · Getting there  |  67% → 100%
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 6 (P6), from the student profile because the worksheet has no recognised level. S)
+  ok   Jun Tan: quick practice counts 29 to redo of 46
+  (AI: no stand-in for this JSON request:  LEARNER GUIDANCE (worksheet-level-v1): Language and teaching target: Primary 4 (P4), from the student profile because the worksheet has no recognised level. U)
+  ok   practice ends: 3 of 5 right
+  ok   Mei Tan: quick: only their own questions (5)
+  ok   Mei Tan · after quick: the mistake book (66)
+  ok   practice ends: 3 of 5 right
+  ok   Jun Tan: quick: only their own questions (5)
+  ok   Jun Tan · after quick: the mistake book (46)
+  FAIL Mei Tan: home card, My progress, tracker, book lists
+         ["book lists {\"open\":\"47/47\",\"done\":\"19/19\",\"all\":\"66/60\"} want 47 open of 66"]
+  ok   Jun Tan: home card, My progress, tracker, book lists
+  ok   Jun Tan: My progress in math, topic by topic (22 objectives, 4 papers)
+  ..   Jun Tan math Mathematics · across 4 marked worksheets · as at 23 December 2026 | Work on: Whole Numbers: Numbers up to 100 000 — use of ≈ (0%) · Decimals: Decimals up to 3 decimal places — notation, representations and place values (tenths, hundredths, thousandths) (0%) · Measurement: Time — 24-hour clock (0%) · Whole Numbers: Factors and Multiples — determining if a 1-digit number is a factor of a given number within 100 (29%) · Area and Volume: Area and Perimeter — finding one dimension of a rectangle given the other dimension and its area/perimeter (33%) · Area and Volume: Area and Perimeter — finding the length of one side of a square given its area/perimeter (40%)
+  ok   Mei Tan: My progress in math, topic by topic (19 objectives, 4 papers)
+  ..   Mei Tan math Mathematics · across 4 marked worksheets · as at 23 December 2026 | Work on: Rate and Speed: Distance, Time and Speed — relationship between distance, time and speed exclude conversion of units e.g. km/h to m/min (0%) · Percentage — solving word problems involving percentage (0%) · Geometry: Nets — identifying the nets of 3D solids (33%) · Rate and Speed: Distance, Time and Speed — writing speed in different units such as km/h, m/min, m/s and cm/s (38%) · Area and Volume: Volume of Cube and Cuboid — finding the area of a face of a cuboid given its volume and one dimension (38%) · Algebra — evaluating simple linear expressions by substitution (50%)
+  ..   Jun Tan — progress by topic and learning objective
+
+MATHEMATICS · 4 worksheets
+Work on: Whole Numbers: Numbers up to 100 000 — use of ≈ (0%); Decimals: Decimals up to 3 decimal places — notation, representations and place values (tenths, hundredths, thousandths) (0%); Measurement: Time — 24-hour clock (0%); Whole Numbers: Factors and Multiples — determining if a 1-digit number is a factor of a given number within 100 (29%); Area and Volume: Area and Perimeter — finding one dimension of a rectangle given the other dimension and its area/perimeter (33%); Area and Volume: Area and Perimeter — finding the length of one side of a square given its area/perimeter (40%)
+Whole Numbers: Numbers up to 100 000 (P4)  |  4 papers  |  8.5/20 marks (2 not attempted)  |  47% · Revise
+   number notation, representations and place values (ten thousands, thousands, hundreds, tens, ones)  |  3 papers  |  4.5/8 marks (2 not attempted)  |  75% · Getting there  |  67% → 50% → 100%
+   patterns in number sequences  |  1 paper  |  1/2 marks  |  50% · Getting there
+   rounding numbers to the nearest 10, 100 or 1000  |  1 paper  |  3/5 marks  |  60% · Getting there
+   use of ≈  |  1 paper  |  0/5 marks  |  0% · Revise
+  ok   Jun Tan: My progress in science, topic by topic (16 objectives, 3 papers)
+  ..   Jun Tan science Science · across 3 marked worksheets · as at 23 December 2026 | Work on: Heat — Telling heat and temperature apart (0%) · Heat — Good and poor conductors of heat (0%) · Matter and its 3 States — The three states of matter (0%) · Heat — Temperature change from heat gain or loss (33%) · Plant Systems — Parts of a plant and their functions (50%) · Heat — Effects of heat gain and loss (60%)
+  ..   Mei Tan — progress by topic and learning objective
+
+MATHEMATICS · 4 worksheets
+Work on: Rate and Speed: Distance, Time and Speed — relationship between distance, time and speed exclude conversion of units e.g. km/h to m/min (0%); Percentage — solving word problems involving percentage (0%); Geometry: Nets — identifying the nets of 3D solids (33%); Rate and Speed: Distance, Time and Speed — writing speed in different units such as km/h, m/min, m/s and cm/s (38%); Area and Volume: Volume of Cube and Cuboid — finding the area of a face of a cuboid given its volume and one dimension (38%); Algebra — evaluating simple linear expressions by substitution (50%)
+Fractions: Four Operations (P6)  |  3 papers  |  8/10 marks (1 not attempted)  |  89% · Strong
+   dividing a proper fraction by a whole number without calculator  |  2 papers  |  5/7 marks (1 not attempted)  |  83% · Strong  |  50% → 100%
+   solving word problems involving the 4 operations  |  1 paper  |  3/3 marks  |  100% · Strong
+Percentage (P6)  |  4 papers  |  4/13 marks (3 not attempted)  |  40% · Revise
+   finding the whole given a part and the percentage  |  2 papers  |  4/8 marks  |  50% · Getting there  |  50% → 50%
+  ok   Mei Tan: My progress in science, topic by topic (17 objectives, 3 papers)
+  ..   Mei Tan science Science · across 3 marked worksheets · as at 23 December 2026 | Work on: Energy in Food — The Sun as our primary source of energy (0%) · Forces — Frictional force and motion (0%) · Forces — A force is a push or a pull (23%) · Living Together — Factors affecting survival (25%) · Living Together — Adaptations for survival (33%) · Forces — What a force can do (33%)
+  ..   Jun Tan — progress by topic and learning objective
+
+SCIENCE · 3 worksheets
+Work on: Heat — Telling heat and temperature apart (0%); Heat — Good and poor conductors of heat (0%); Matter and its 3 States — The three states of matter (0%); Heat — Temperature change from heat gain or loss (33%); Plant Systems — Parts of a plant and their functions (50%); Heat — Effects of heat gain and loss (60%)
+Matter and its 3 States (P4)  |  3 papers  |  15/20 marks  |  75% · Getting there
+   What matter is  |  3 papers  |  8/9 marks  |  89% · Strong  |  100% → 67% → 100%
+   The three states of matter  |  1 paper  |  0/1 marks  |  0% · Revise
+   Measuring mass and volume  |  2 papers  |  7/10 marks  |  70% · Getting there  |  67% → 100%
+Human Body Systems (P4)  |  2 papers  |  9/11 marks  |  82% · Strong
+  ..   Mei Tan — progress by topic and learning objective
+
+SCIENCE · 3 worksheets
+Work on: Energy in Food — The Sun as our primary source of energy (0%); Forces — Frictional force and motion (0%); Forces — A force is a push or a pull (23%); Living Together — Factors affecting survival (25%); Living Together — Adaptations for survival (33%); Forces — What a force can do (33%)
+Forces (P6)  |  3 papers  |  21.5/43 marks  |  50% · Getting there
+   A force is a push or a pull  |  3 papers  |  2.5/11 marks  |  23% · Revise  |  33% → 0% → 17%
+   What a force can do  |  1 paper  |  2/6 marks  |  33% · Revise
+   Types of forces  |  2 papers  |  8/10 marks  |  80% · Strong  |  100% → 33%
+   Weight and gravitational force  |  1 paper  |  3/7 marks  |  43% · Revise
+  ok   Mei Tan: no script errors
+Mei Tan
+    [20,{"start":2487,"upload":6692,"mark":10693},{"db":238,"studyBuddyGame":13,"files":58,"studyBuddyAsk":6,"studyBuddyTeach":3,"studyBuddyMistake":6,"openAiImage":1,"gemini":1}]
+    [18,{"start":2159,"open":1773,"mark":14553,"book":378,"prac":1539},{"studyBuddyMistake":16,"gemini":24,"db":369,"files":124,"studyBuddyGame":28,"studyBuddyAsk":11,"openAiImage":2,"studyBuddyTeach":4}]
+    [16,{"start":1717,"open":661,"mark":12993,"book":383,"prac":1508},{"db":220,"studyBuddyGame":22,"files":44,"openAiImage":3,"gemini":21,"studyBuddyAsk":10,"studyBuddyTeach":4,"studyBuddyMistake":1}]
+    [13,{"start":1606,"open":445,"mark":9692,"book":293},{"db":211,"studyBuddyGame":14,"files":49,"studyBuddyAsk":6,"studyBuddyTeach":3,"studyBuddyMistake":5,"openAiImage":1,"gemini":6}]
+    [11,{"start":1548,"open":417,"mark":11485,"progress":1147},{"db":241,"studyBuddyGame":27,"files":97,"openAiImage":1,"gemini":9,"studyBuddyAsk":10,"studyBuddyTeach":3,"studyBuddyMistake":10}]
+    [9,{"start":1531,"open":406,"mark":14598,"book":1174,"prac":301},{"db":315,"studyBuddyGame":21,"files":94,"openAiImage":1,"gemini":12,"studyBuddyAsk":12,"studyBuddyTeach":5,"studyBuddyMistake":10}]
+    [6,{"start":1560,"open":534,"mark":14933,"book":611,"prac":496},{"db":266,"studyBuddyGame":58,"files":89,"openAiImage":3,"gemini":9,"studyBuddyAsk":16,"studyBuddyTeach":4,"studyBuddyMistake":8}]
+    [3,{"start":1601,"open":434,"mark":10738,"book":589},{"db":232,"studyBuddyGame":13,"files":113,"studyBuddyAsk":4,"studyBuddyTeach":3,"studyBuddyMistake":8,"openAiImage":1,"gemini":12}]
+    [0,{"start":1586,"book":351,"prac":451,"progress":204},{"db":95,"studyBuddyGame":7,"files":36,"openAiImage":3,"gemini":12,"studyBuddyAsk":5}]
+  ok   Jun Tan: no script errors
+Jun Tan
+    [20,{"start":1289,"upload":1784,"mark":9740},{"db":129,"studyBuddyGame":16,"files":81,"studyBuddyAsk":6,"studyBuddyTeach":3,"studyBuddyMistake":11,"openAiImage":1,"gemini":12}]
+    [18,{"start":1582,"open":923,"mark":12691,"book":145,"prac":93},{"db":109,"studyBuddyGame":31,"files":63,"openAiImage":3,"gemini":21,"studyBuddyAsk":11,"studyBuddyTeach":4,"studyBuddyMistake":5}]
+    [16,{"start":1353,"open":649,"mark":12098,"book":131,"prac":166},{"db":88,"studyBuddyGame":22,"files":42,"openAiImage":3,"gemini":15,"studyBuddyAsk":9,"studyBuddyTeach":4,"studyBuddyMistake":2}]
+    [13,{"start":1310,"open":483,"mark":8811,"book":175},{"db":88,"studyBuddyGame":12,"files":43,"studyBuddyAsk":5,"studyBuddyTeach":3,"studyBuddyMistake":5,"openAiImage":1,"gemini":9}]
+    [11,{"start":1298,"open":461,"mark":9244,"progress":347},{"db":103,"studyBuddyGame":29,"files":75,"openAiImage":3,"gemini":9,"studyBuddyAsk":10,"studyBuddyTeach":3,"studyBuddyMistake":7}]
+    [9,{"start":1212,"open":472,"mark":12865,"book":238,"prac":217},{"db":120,"studyBuddyGame":22,"files":53,"studyBuddyAsk":11,"studyBuddyTeach":4,"studyBuddyMistake":6,"openAiImage":3,"gemini":9}]
+    [6,{"start":1178,"open":557,"mark":9547,"book":456,"prac":304},{"db":115,"studyBuddyGame":55,"files":74,"openAiImage":3,"gemini":9,"studyBuddyAsk":14,"studyBuddyTeach":1,"studyBuddyMistake":7}]
+    [3,{"start":1215,"open":479,"mark":9438,"book":94},{"db":85,"studyBuddyGame":9,"files":70,"studyBuddyAsk":4,"studyBuddyTeach":3,"studyBuddyMistake":5,"openAiImage":1,"gemini":12}]
+    [0,{"start":1480,"book":489,"prac":213,"progress":93},{"db":45,"studyBuddyGame":7,"files":24,"openAiImage":3,"gemini":12,"studyBuddyAsk":5}]
+  ok   Priya Nair: no script errors
+Priya Nair
+    [20,{"start":1256,"upload":1977,"mark":8595},{"db":60,"studyBuddyGame":15,"files":14,"studyBuddyAsk":6,"studyBuddyTeach":3,"studyBuddyMistake":2}]
+    [18,{"start":1645,"open":688,"mark":12518,"book":174,"prac":143},{"db":88,"studyBuddyGame":33,"files":31,"studyBuddyAsk":11,"studyBuddyTeach":4,"studyBuddyMistake":4}]
+    [16,{"start":1231,"open":610,"mark":11895,"book":98,"prac":125},{"db":59,"studyBuddyGame":21,"files":6,"studyBuddyAsk":8,"studyBuddyTeach":4}]
+    [13,{"start":1205,"open":428,"mark":8378,"book":103},{"db":66,"studyBuddyGame":12,"files":14,"studyBuddyAsk":5,"studyBuddyTeach":3,"studyBuddyMistake":2}]
+    [11,{"start":1186,"open":529,"mark":8450,"progress":171},{"db":59,"studyBuddyGame":29,"files":20,"studyBuddyAsk":10,"studyBuddyTeach":3,"studyBuddyMistake":2}]
+    [9,{"start":1163,"open":526,"mark":12159,"book":200,"prac":194},{"db":72,"studyBuddyGame":27,"files":12,"studyBuddyAsk":10,"studyBuddyTeach":4,"studyBuddyMistake":1}]
+    [6,{"start":1196,"open":556,"mark":12291,"book":468,"prac":253},{"db":77,"studyBuddyGame":54,"files":29,"studyBuddyAsk":11,"studyBuddyTeach":4,"studyBuddyMistake":3}]
+    [3,{"start":1253,"open":437,"mark":8285,"book":165},{"db":65,"studyBuddyGame":16,"files":25,"studyBuddyAsk":4,"studyBuddyTeach":3,"studyBuddyMistake":3,"openAiImage":1,"gemini":3}]
+    [0,{"start":1251,"book":135,"prac":128,"progress":138},{"db":34,"studyBuddyGame":7,"files":9,"openAiImage":1,"gemini":3,"studyBuddyAsk":4}]
+  ok   Jun Tan, three weeks of pictures: pictures (46)
+  ok   Mei Tan, three weeks of pictures: pictures (66)
+  ok   Priya Nair, three weeks of pictures: pictures (17)
+  ..   signed in as hPLMuF1b068mhi1JWcRfRwMqeZBs / chungzhikai@gmail.com
+  ..   Mei Tan, Jun Tan row Mei Tan (P6 Maths & Science), Jun Tan (P4 Maths & Science)
+kidg25ig@example.com | Parent Tan | 🎓 Enrolled — free | 2 | 210 | 57% | — | 10 | Dec 23, 01:38 AM
+  ..   ledger {"questions":210,"correct":99,"partial":21,"wrong":71,"blank":19,"awarded":200,"total":334,"cleared":38,"practice":64,"practiceRight":38,"sheets":2}
+  ..   Mei Tan, Jun Tan {"Worksheets":"2","Marked":"16","Questions":"210","Right":"57%","Hints":"0","Extra help taken":"0","Questions asked":"0","Mistakes practised":"64","Got right on the retry":"38","Sorted":"38","Sheets printed":"2","Papers printed":"0","Done again":"0","Keyword checks":"0","Every keyword filled in":"0","Days used":"10"}
+  ..   feed 100 ["Dec 23, 01:38 AM Opened their progress","Dec 23, 01:38 AM Opened their progress","Dec 23, 01:38 AM Sorted a mistake — P4 Science Magnets and Matter","Dec 23, 01:38 AM Practised a mistake — P4 Science Magnets and Matter","Dec 23, 01:38 AM Practised a mistake — P4 Maths Weekly 3","Dec 23, 01:38 AM Sorted a mistake — P4 Maths Weekly 3","Dec 23, 01:38 AM Practised a mistake — P4 Maths Weekly 3","Dec 23, 01:38 AM Sorted a mistake — P4 Maths CA1","Dec 23, 01:38 AM Practised a mistake — P4 Maths CA1","Dec 23, 01:38 AM Practised a mistake — P4 Maths Weekly 1","Dec 23, 01:38 AM Started a quick practice — 5 questions","Dec 23, 01:38 AM Signed in","Dec 20, 01:38 AM Printed a mistake sheet — 29 questions","Dec 20, 01:38 AM Opened the report — P4 Maths Weekly 3"]
+  ..   rows ["Jun Tan Q5 P4 Maths Weekly 3 P4 Mathematics 0/2 ⬜ Skipped ✓ Sorted Sun, 1:38 AM","Jun Tan Q6 P4 Maths Weekly 3 P4 Mathematics 0/2 ⬜ Skipped Sun, 1:38 AM","Jun Tan Q8 P4 Maths Weekly 3 P4 Mathematics 1/2 🟡 Almost Sun, 1:38 AM"] ["Jun Tan Q1 P4 Maths Weekly 1 P4 Mathematics 0/1 ❌ Not quite Dec 3, 1:35 AM","Jun Tan Q3 P4 Maths Weekly 1 P4 Mathematics 0/1 ❌ Not quite ✓ Sorted Dec 3, 1:35 AM"]
+  ..   Priya Nair row Priya Nair (P5 Maths & Science)
+kidmqomb@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 109 | 87% | — | 9 | Dec 23, 01:38 AM
+  ..   ledger {"questions":109,"correct":92,"partial":2,"wrong":13,"blank":2,"awarded":166,"total":189,"cleared":18,"practice":31,"practiceRight":28,"sheets":1}
+  ..   Priya Nair {"Worksheets":"1","Marked":"8","Questions":"109","Right":"87%","Hints":"0","Extra help taken":"0","Questions asked":"0","Mistakes practised":"31","Got right on the retry":"28","Sorted":"18","Sheets printed":"1","Papers printed":"0","Done again":"0","Keyword checks":"0","Every keyword filled in":"0","Days used":"9"}
+  ..   feed 96 ["Dec 23, 01:38 AM Opened their progress","Dec 23, 01:38 AM Opened their progress","Dec 23, 01:38 AM Practised a mistake — P5 Maths Weekly 2","Dec 23, 01:38 AM Sorted a mistake — P5 Science Cycles WA1","Dec 23, 01:38 AM Practised a mistake — P5 Science Cycles WA1","Dec 23, 01:38 AM Sorted a mistake — P5 Maths Weekly 3","Dec 23, 01:38 AM Practised a mistake — P5 Maths Weekly 3","Dec 23, 01:38 AM Sorted a mistake — P5 Maths Weekly 3","Dec 23, 01:38 AM Practised a mistake — P5 Maths Weekly 3","Dec 23, 01:38 AM Practised a mistake — P5 Maths Weekly 3","Dec 23, 01:38 AM Started a quick practice — 5 questions","Dec 23, 01:38 AM Signed in","Dec 20, 01:38 AM Printed a mistake sheet — 4 questions","Dec 20, 01:38 AM Opened the report — P5 Maths Weekly 3"]
+  ..   rows ["Q3 P5 Maths Weekly 3 P5 Mathematics 0/1 ❌ Not quite ✓ Sorted Sun, 1:38 AM","Q5 P5 Maths Weekly 3 P5 Mathematics 0/1 ❌ Not quite Sun, 1:38 AM","Q2 P5 Maths Weekly 3 P5 Mathematics 0/1 ❌ Not quite ✓ Sorted Sun, 1:38 AM"] ["Q7 P5 Maths Weekly 1 P5 Mathematics 0/1 ⬜ Skipped ✓ Sorted Dec 3, 1:35 AM","Q3 P5 Maths Weekly 1 P5 Mathematics 0/1 ❌ Not quite ✓ Sorted Dec 3, 1:35 AM"]
+  ..   class ["Forces — 14 questions","Area and Volume: Volume of Cube and Cuboid — 9 questions, 2 students","Heat — 9 questions","Algebra — 8 questions","Living Together — 7 questions","Percentage — 7 questions, 2 students","Water and its 3 States — 7 questions","Whole Numbers: Numbers up to 100 000 — 7 questions","Rate and Speed: Distance, Time and Speed — 6 questions","Decimals: Decimals up to 3 decimal places — 5 questions","Energy in Food — 4 questions","Fractions: Four Operations — 4 questions, 2 students","Matter and its 3 States — 4 questions","Area and Volume: Area and Perimeter — 3 questions","Food Chains and Webs — 3 questions","Fractions: Fraction of a Set of Objects — 3 questions","Ratio — 3 questions, 2 students","Whole Numbers: Factors and Multiples — 3 questions","Area and Volume: Area and Circumference of Circle — 2 questions","Energy Conversion — 2 questions","Geometry: Angles — 2 questions, 2 students","Geometry: Special Quadrilaterals — 2 questions","Human Body Systems — 2 questions","Light — 2 questions","Plant Systems — 2 questions","Decimals: Multiplication and Division — 1 question","Fractions: Fraction and Division — 1 question","Fractions: Mixed Numbers and Improper Fractions — 1 question","Geometry: Line Symmetry — 1 question","Geometry: Nets — 1 question","Geometry: Rectangle and Square — 1 question","Human Reproduction — 1 question","Measurement: Time — 1 question","Plant Reproduction — 1 question"]
+  FAIL the teacher reads what the pupils did
+         ["Mei Tan, Jun Tan: Days used 10 want 9","P6 Maths Weekly 3 14 [\"Mei Tan Q14 P6 Maths Weekly 3 P6 Mathematics 1/2 🟡 Almost Sun, 1:38 AM\",false,1]"]
+  ok   teacher: no script errors
+  (276 s)
+
+######## TOTAL 174 ok, 4 not ok, 0 threw
+######## r5-days.mjs
+
+=== r5-days.mjs :: reloadedOrLocked
+(node:4673) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   signed in as Zdb3uUFsnF6mxWIkeUSy0AIy5tZk / kid9midh@example.com
+  ..   signed in as FeIaOCgAVdmRZhdPVzjr8EV89obn / kid0uwsq@example.com
+  ..   signed in as FeIaOCgAVdmRZhdPVzjr8EV89obn / kid0uwsq@example.com
+  ..   reload (Safari) then {"n":0,"unread":[],"at":false,"foot":"↻ Practise again Mark my work Treat blanks as wrong (exam conditions)","body":"✅ Finished the worksheet? Chung GPT reads every question, marks what you wrote and answers what you left blank. Anything you got wrong goes into your mistake book."}
+  ..   lock then {"n":18,"unread":[],"at":true,"foot":"↻ Practise again Mark it again Treat blanks as wrong (exam conditions)","body":"11 ✅ right 2 🟡 nearly 5 ❌ to redo 24.5 / 36 marks on this paper 11 out of 18 right. 📊 My report 📐 Objective report ✓ Ticks on the page Pages read — tap a page to read it again 1 ✓ 2 ✓ 3 ✓ 4 ✓ Q1 Page 1 ✅ Correct 2/2 Human Reproduction Aisha heated beaker Kx"}
+  ok   lock: paper, panel, cards, report
+  ok   lock: the mistake book (7)
+  ok   lock: the teacher’s list of mistakes is theirs
+  ok   lock: the teacher’s totals
+  ok   lock: home card, My progress, tracker, book lists
+  ok   lock: no script errors
+  ..   reload (Safari) then {"n":18,"unread":[],"at":true,"foot":"↻ Practise again Mark it again Treat blanks as wrong (exam conditions)","body":"11 ✅ right 3 🟡 nearly 3 ❌ to redo 1 ○ blank 23.5 / 34 marks on what you attempted · 2 more marks were there to be had 11 out of 17 right — 1 question still blank, with a place to start below. Go and try them, then tap 💡 if you get stuck. 📊 My report 📐 Obje"}
+  ok   reload (Safari): paper, panel, cards, report
+  ok   reload (Safari): the mistake book (7)
+  ok   reload (Safari): the teacher’s list of mistakes is theirs
+  ok   reload (Safari): the teacher’s totals
+  ok   reload (Safari): home card, My progress, tracker, book lists
+  ok   reload (Safari): no script errors
+  ..   the backups were asked []
+  (40 s)
+
+=== r5-days.mjs :: wifiDropsWhileMarking
+  ..   signed in as HXHvuzi4ZURLHqfTunmOmWU2r44M / kidft1sj@example.com
+  ..   wifi then {"n":18,"unread":[],"at":true,"foot":"↻ Practise again Mark it again Treat blanks as wrong (exam conditions)","body":"11 ✅ right 3 🟡 nearly 3 ❌ to redo 1 ○ blank 23.5 / 34 marks on what you attempted · 2 more marks were there to be had 11 out of 17 right — 1 question still blank, with a place to start below. Go and try them, then tap 💡 if you get stuck. 📊 My report 📐 Obje"}
+  ok   wifi: paper, panel, cards, report
+  ok   wifi: the mistake book (7)
+  ok   wifi: the teacher’s list of mistakes is theirs
+  ok   wifi: the teacher’s totals
+  ok   wifi: home card, My progress, tracker, book lists
+  ok   wifi: no script errors
+  ..   the backups were asked []
+  (27 s)
+
+=== r5-days.mjs :: wifiDropsWhileMarkingSafari
+  ..   signed in as ZKyHCPoXS1wE1tpW7f5D1138WFzK / kid84wwj@example.com
+  ..   wifi (Safari) then {"n":18,"unread":[],"at":true,"foot":"↻ Practise again Mark it again Treat blanks as wrong (exam conditions)","body":"11 ✅ right 3 🟡 nearly 3 ❌ to redo 1 ○ blank 23.5 / 34 marks on what you attempted · 2 more marks were there to be had 11 out of 17 right — 1 question still blank, with a place to start below. Go and try them, then tap 💡 if you get stuck. 📊 My report 📐 Obje"}
+  ok   wifi (Safari): paper, panel, cards, report
+  ok   wifi (Safari): the mistake book (7)
+  ok   wifi (Safari): the teacher’s list of mistakes is theirs
+  ok   wifi (Safari): the teacher’s totals
+  ok   wifi (Safari): home card, My progress, tracker, book lists
+  ok   wifi (Safari): no script errors
+  ..   the backups were asked []
+  (32 s)
+
+=== r5-days.mjs :: wifiGoneForHalfAMinute
+  ..   signed in as Oz7155suHFw4cP47hL4b680zFpjD / kidfb8vv@example.com
+  ..   wifi then {"n":14,"unread":[4],"at":true,"foot":"↻ Practise again Mark it again Treat blanks as wrong (exam conditions)","body":"📄 Page 4 could not be read yet Everything else is marked. Its questions are not in your score until it is read. ↻ Read page 4 again 9 ✅ right 0 🟡 nearly 3 ❌ to redo 2 ○ blank 18 / 24 marks on what you attempted · 5 more marks were there to be had 9 out of 12"}
+  ..   wifi then {"n":18,"unread":[],"at":true,"foot":"↻ Practise again Mark it again Treat blanks as wrong (exam conditions)","body":"11 ✅ right 3 🟡 nearly 3 ❌ to redo 1 ○ blank 23.5 / 34 marks on what you attempted · 2 more marks were there to be had 11 out of 17 right — 1 question still blank, with a place to start below. Go and try them, then tap 💡 if you get stuck. 📊 My report 📐 Obje"}
+  ok   wifi: paper, panel, cards, report
+  ok   wifi: the mistake book (7)
+  ok   wifi: the teacher’s list of mistakes is theirs
+  ok   wifi: the teacher’s totals
+  ok   wifi: home card, My progress, tracker, book lists
+  ok   wifi: no script errors
+  ..   the backups were asked []
+  (51 s)
+
+######## TOTAL 30 ok, 0 not ok, 0 threw
+2 shards reported
+[picture] qa/out/51219490730/0-class-end.jpg
+[picture] qa/out/51219490730/1-paper-Priya.jpg
+[picture] qa/out/51219490730/2-report-Priya.pdf
+[picture] qa/out/51219490730/3-paper-Jun.jpg
+[picture] qa/out/51219490730/4-report-Jun.pdf
+[picture] qa/out/51219490730/5-paper-Mei.jpg
+[picture] qa/out/51219490730/6-report-Mei.jpg
+[picture] qa/out/51219490730/7-new-Priya.jpg
+[picture] qa/out/51219490730/8-new-Mei.jpg
+[picture] qa/out/51219490730/9-new-Jun.jpg
+[picture] qa/out/51219490730/10-sheet-Priya.pdf
+[picture] qa/out/51219490730/11-sheet-Mei.jpg
+[picture] qa/out/51219490730/12-sheet-Jun.pdf
+[picture] qa/out/51219490730/13-book-Priya.jpg
+[picture] qa/out/51219490730/14-progress-Priya-math.jpg
+[picture] qa/out/51219490730/15-progress-Priya-science.jpg
+[picture] qa/out/51219490730/16-progress-print-Priya.pdf
+[picture] qa/out/51219490730/17-book-Mei.jpg
+[picture] qa/out/51219490730/18-book-Jun.jpg
+[picture] qa/out/51219490730/19-progress-Jun-math.jpg
+[picture] qa/out/51219490730/19-progress-Mei-math.jpg
+[picture] qa/out/51219490730/20-progress-Jun-science.jpg
+[picture] qa/out/51219490730/21-progress-Mei-science.jpg
+[picture] qa/out/51219490730/23-progress-print-Jun.pdf
+[picture] qa/out/51219490730/24-progress-print-Mei.jpg
+[picture] qa/out/51219490730/25-people.jpg
+[picture] qa/out/51219490730/26-person-Mei.jpg
+[picture] qa/out/51219490730/27-person-rows-Mei.jpg
+[picture] qa/out/51219490730/28-person-Priya.jpg
+[picture] qa/out/51219490730/29-person-rows-Priya.jpg
+[picture] qa/out/51219490730/30-class.jpg
+[picture] qa/out/51219490730/0-reload__Safari_-then0.jpg
+[picture] qa/out/51219490730/1-lock-then0.jpg
+[picture] qa/out/51219490730/2-reload__Safari_-then1.jpg
+[picture] qa/out/51219490730/3-wifi-out.jpg
+[picture] qa/out/51219490730/4-wifi-then0.jpg
+[picture] qa/out/51219490730/5-wifi__Safari_-out.jpg
+[picture] qa/out/51219490730/6-wifi__Safari_-then0.jpg
+[picture] qa/out/51219490730/7-wifi-out.jpg
+[picture] qa/out/51219490730/8-wifi-then0.jpg
+[picture] qa/out/51219490730/9-wifi-then1.jpg
