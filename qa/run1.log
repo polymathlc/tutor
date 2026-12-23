@@ -1,0 +1,532 @@
+run 51212923555
+######## r5-weeks.mjs
+
+=== r5-weeks.mjs :: progress
+  !! THREW TypeError: Cannot read properties of undefined (reading 'page')
+    at progress (file:///home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:16:18)
+    at file:///home/runner/work/tutor/tutor/qa/run.mjs:26:27
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+  (0 s)
+
+=== r5-weeks.mjs :: threeWeeks
+(node:4893) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   —— 20 days ago
+  ..   signed in as GAUYIrYgpuCPAxBCyMRdPRKN8sDw / kidaq0el@example.com
+  ..   signed in as BQ6qaGzfW4RVDvbE1bJ4GCelVFog / kidb0xgk@example.com
+  ..   signed in as GAUYIrYgpuCPAxBCyMRdPRKN8sDw / kidaq0el@example.com
+  ok   Priya Nair: P5 Maths Weekly 1 is filed as itself
+  ok   Jun Tan: P4 Maths Weekly 1 is filed as itself
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Jun%20Tan)
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Jun%20Tan)
+  (marking asked by a stranger Jun%20Tan)
+  ok   Mei Tan: P6 Maths Weekly 1 is filed as itself
+  (marking asked by a stranger Mei%20Tan)
+  FAIL Priya Nair · P5 Maths Weekly 1: paper, panel, cards, report
+         ["items 0 want 15: ","tally  want {\"n\":15,\"correct\":13,\"partial\":0,\"wrong\":1,\"blank\":1,\"got\":19,\"att\":20,\"tot\":21}","score line  want {\"n\":15,\"correct\":13,\"partial\":0,\"wrong\":1,\"blank\":1,\"got\":19,\"att\":20,\"tot\":21}","report ","report total ","diagnostic total  want 21 19","copied report Priya Nair — P5 Maths Weekly 1 — report\n0 correct · 0 partly right · 0 wrong · 0 blank\n\nDIAGNOSTIC — BY TOPIC AND LEARNING OBJECTIVE\n\nEVERY QUESTION\n\nWHAT TO REVISE\nNothing went wrong on this paper.","diagnostic {\"q\":0,\"tot\":0,\"got\":0,\"att\":0} want {\"n\":15,\"correct\":13,\"partial\":0,\"wrong\":1,\"blank\":1,\"got\":19,\"att\":20,\"tot\":21}"]
+  FAIL Priya Nair · P5 Maths Weekly 1: the mistake book (0)
+         ["missing 1003 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 27 boxes\",\"option\":\"2\",\"topic\":\"Geometry: Angles\",\"go\":1}","missing 1007 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}"]
+  ok   Priya Nair · P5 Maths Weekly 1: the report names the child, the paper and the day
+  FAIL Jun Tan · P4 Maths Weekly 1: paper, panel, cards, report
+         ["items 0 want 15: ","tally  want {\"n\":15,\"correct\":4,\"partial\":1,\"wrong\":9,\"blank\":1,\"got\":8,\"att\":19,\"tot\":21}","score line  want {\"n\":15,\"correct\":4,\"partial\":1,\"wrong\":9,\"blank\":1,\"got\":8,\"att\":19,\"tot\":21}","report ","report total ","diagnostic total  want 21 8","copied report Jun Tan — P4 Maths Weekly 1 — report\n0 correct · 0 partly right · 0 wrong · 0 blank\n\nDIAGNOSTIC — BY TOPIC AND LEARNING OBJECTIVE\n\nEVERY QUESTION\n\nWHAT TO REVISE\nNothing went wrong on this paper.","diagnostic {\"q\":0,\"tot\":0,\"got\":0,\"att\":0} want {\"n\":15,\"correct\":4,\"partial\":1,\"wrong\":9,\"blank\":1,\"got\":8,\"att\":19,\"tot\":21}"]
+  FAIL Jun Tan · P4 Maths Weekly 1: the mistake book (0)
+         ["missing 1016 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 25 cm\",\"option\":\"2\",\"topic\":\"Fractions: Fraction of a Set of Objects\",\"go\":1}","missing 1017 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 50 kg\",\"option\":\"4\",\"topic\":\"Decimals: Decimals up to 3 decimal places\",\"go\":1}","missing 1018 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(4)\",\"answer\":\"(3) 39 boxes\",\"option\":\"3\",\"topic\":\"Area and Volume: Area and Perimeter\",\"go\":1}","missing 1019 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 52 cm\",\"option\":\"4\",\"topic\":\"Whole Numbers: Numbers up to 100 000\",\"go\":1}","missing 1020 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 24 kg\",\"option\":\"2\",\"topic\":\"Whole Numbers: Factors and Multiples\",\"go\":1}","missing 1021 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(4)\",\"answer\":\"(3) 37 boxes\",\"option\":\"3\",\"topic\":\"Fractions: Fraction of a Set of Objects\",\"go\":1}","missing 1023 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 51 kg\",\"option\":\"4\",\"topic\":\"Geometry: Rectangle and Square\",\"go\":1}","missing 1025 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"I think 858 Kx1025\",\"answer\":\"17 units for Kx1025\",\"option\":\"\",\"topic\":\"Whole Numbers: Factors and Multiples\",\"go\":1}","missing 1028 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"I think 560 Kx1028\",\"answer\":\"20 units for Kx1028\",\"option\":\"\",\"topic\":\"Area and Volume: Area and Perimeter\",\"go\":1}","missing 1029 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/2\",\"said\":\"\",\"go\":1}","missing 1030 {\"done\":false,\"v\":\"partial\",\"mk\":\"1/2\",\"said\":\"nearly 39 Kx1030\",\"answer\":\"21 units for Kx1030\",\"option\":\"\",\"topic\":\"Fractions: Fraction of a Set of Objects\",\"go\":1}"]
+  ok   Jun Tan · P4 Maths Weekly 1: the report names the child, the paper and the day
+  (marking asked by a stranger Mei%20Tan)
+  (marking asked by a stranger Mei%20Tan)
+  FAIL Mei Tan · P6 Maths Weekly 1: paper, panel, cards, report
+         ["items 0 want 15: ","tally  want {\"n\":15,\"correct\":2,\"partial\":3,\"wrong\":7,\"blank\":3,\"got\":7,\"att\":18,\"tot\":21}","score line  want {\"n\":15,\"correct\":2,\"partial\":3,\"wrong\":7,\"blank\":3,\"got\":7,\"att\":18,\"tot\":21}","report ","report total ","diagnostic total  want 21 7","copied report Mei Tan — P6 Maths Weekly 1 — report\n0 correct · 0 partly right · 0 wrong · 0 blank\n\nDIAGNOSTIC — BY TOPIC AND LEARNING OBJECTIVE\n\nEVERY QUESTION\n\nWHAT TO REVISE\nNothing went wrong on this paper.","diagnostic {\"q\":0,\"tot\":0,\"got\":0,\"att\":0} want {\"n\":15,\"correct\":2,\"partial\":3,\"wrong\":7,\"blank\":3,\"got\":7,\"att\":18,\"tot\":21}"]
+  FAIL Mei Tan · P6 Maths Weekly 1: the mistake book (0)
+         ["missing 1031 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 25 cm\",\"option\":\"2\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}","missing 1032 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1033 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1034 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(4)\",\"answer\":\"(3) 40 cm\",\"option\":\"3\",\"topic\":\"Percentage\",\"go\":1}","missing 1035 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 48 kg\",\"option\":\"4\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}","missing 1036 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 25 boxes\",\"option\":\"2\",\"topic\":\"Algebra\",\"go\":1}","missing 1037 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(2)\",\"answer\":\"(1) 14 cm\",\"option\":\"1\",\"topic\":\"Geometry: Special Quadrilaterals\",\"go\":1}","missing 1038 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 27 kg\",\"option\":\"2\",\"topic\":\"Percentage\",\"go\":1}","missing 1039 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"I think 192 Kx1039\",\"answer\":\"16 units for Kx1039\",\"option\":\"\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}","missing 1042 {\"done\":false,\"v\":\"partial\",\"mk\":\"1/2\",\"said\":\"nearly 76 Kx1042\",\"answer\":\"19 units for Kx1042\",\"option\":\"\",\"topic\":\"Fractions: Four Operations\",\"go\":1}","missing 1043 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1044 {\"done\":false,\"v\":\"partial\",\"mk\":\"1/2\",\"said\":\"nearly 32 Kx1044\",\"answer\":\"20 units for Kx1044\",\"option\":\"\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}"]
+  ok   Mei Tan · P6 Maths Weekly 1: the report names the child, the paper and the day
+  ..   —— 18 days ago
+  ..   signed in as BQ6qaGzfW4RVDvbE1bJ4GCelVFog / kidb0xgk@example.com
+  ..   signed in as GAUYIrYgpuCPAxBCyMRdPRKN8sDw / kidaq0el@example.com
+  ..   signed in as GAUYIrYgpuCPAxBCyMRdPRKN8sDw / kidaq0el@example.com
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Jun%20Tan)
+  (marking asked by a stranger Mei%20Tan)
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Jun%20Tan)
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Jun%20Tan)
+  (marking asked by a stranger Jun%20Tan)
+  (marking asked by a stranger Mei%20Tan)
+  (marking asked by a stranger Mei%20Tan)
+  (marking asked by a stranger Mei%20Tan)
+  FAIL Priya Nair · P5 Science Cycles WA1: paper, panel, cards, report
+         ["items 0 want 18: ","tally  want {\"n\":18,\"correct\":9,\"partial\":0,\"wrong\":3,\"blank\":6,\"got\":17,\"att\":24,\"tot\":36}","score line  want {\"n\":18,\"correct\":9,\"partial\":0,\"wrong\":3,\"blank\":6,\"got\":17,\"att\":24,\"tot\":36}","report ","report total ","diagnostic total  want 36 17","copied report Priya Nair — P5 Science Cycles WA1 — report\n0 correct · 0 partly right · 0 wrong · 0 blank\n\nDIAGNOSTIC — BY TOPIC AND LEARNING OBJECTIVE\n\nEVERY QUESTION\n\nWHAT TO REVISE\nNothing went wrong on this pape","diagnostic {\"q\":0,\"tot\":0,\"got\":0,\"att\":0} want {\"n\":18,\"correct\":9,\"partial\":0,\"wrong\":3,\"blank\":6,\"got\":17,\"att\":24,\"tot\":36}"]
+  FAIL Priya Nair · P5 Science Cycles WA1: the mistake book (0)
+         ["missing 1003 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 27 boxes\",\"option\":\"2\",\"topic\":\"Geometry: Angles\",\"go\":1}","missing 1007 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1047 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/2\",\"said\":\"\",\"go\":1}","missing 1052 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"(4)\",\"answer\":\"(3) choice C of Kx1052\",\"option\":\"3\",\"topic\":\"Water and its 3 States\",\"go\":1}","missing 1055 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"(1)\",\"answer\":\"(4) choice D of Kx1055\",\"option\":\"4\",\"topic\":\"Plant Reproduction\",\"go\":1}","missing 1056 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/3\",\"said\":\"I think 103 Kx1056\",\"answer\":\"18 units for Kx1056\",\"option\":\"\",\"topic\":\"Human Reproduction\",\"go\":1}"]
+  ok   Priya Nair · P5 Science Cycles WA1: the report names the child, the paper and the day
+  FAIL Jun Tan · P4 Science Heat and Light: paper, panel, cards, report
+         ["items 0 want 18: ","tally  want {\"n\":18,\"correct\":7,\"partial\":0,\"wrong\":5,\"blank\":6,\"got\":15,\"att\":24,\"tot\":36}","score line  want {\"n\":18,\"correct\":7,\"partial\":0,\"wrong\":5,\"blank\":6,\"got\":15,\"att\":24,\"tot\":36}","report ","report total ","diagnostic total  want 36 15","copied report Jun Tan — P4 Science Heat and Light — report\n0 correct · 0 partly right · 0 wrong · 0 blank\n\nDIAGNOSTIC — BY TOPIC AND LEARNING OBJECTIVE\n\nEVERY QUESTION\n\nWHAT TO REVISE\nNothing went wrong on this pap","diagnostic {\"q\":0,\"tot\":0,\"got\":0,\"att\":0} want {\"n\":18,\"correct\":7,\"partial\":0,\"wrong\":5,\"blank\":6,\"got\":15,\"att\":24,\"tot\":36}"]
+  FAIL Jun Tan · P4 Science Heat and Light: the mistake book (0)
+         ["missing 1016 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 25 cm\",\"option\":\"2\",\"topic\":\"Fractions: Fraction of a Set of Objects\",\"go\":1}","missing 1017 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 50 kg\",\"option\":\"4\",\"topic\":\"Decimals: Decimals up to 3 decimal places\",\"go\":1}","missing 1018 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(4)\",\"answer\":\"(3) 39 boxes\",\"option\":\"3\",\"topic\":\"Area and Volume: Area and Perimeter\",\"go\":1}","missing 1019 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 52 cm\",\"option\":\"4\",\"topic\":\"Whole Numbers: Numbers up to 100 000\",\"go\":1}","missing 1020 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 24 kg\",\"option\":\"2\",\"topic\":\"Whole Numbers: Factors and Multiples\",\"go\":1}","missing 1021 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(4)\",\"answer\":\"(3) 37 boxes\",\"option\":\"3\",\"topic\":\"Fractions: Fraction of a Set of Objects\",\"go\":1}","missing 1023 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 51 kg\",\"option\":\"4\",\"topic\":\"Geometry: Rectangle and Square\",\"go\":1}","missing 1025 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"I think 858 Kx1025\",\"answer\":\"17 units for Kx1025\",\"option\":\"\",\"topic\":\"Whole Numbers: Factors and Multiples\",\"go\":1}","missing 1028 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"I think 560 Kx1028\",\"answer\":\"20 units for Kx1028\",\"option\":\"\",\"topic\":\"Area and Volume: Area and Perimeter\",\"go\":1}","missing 1029 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/2\",\"said\":\"\",\"go\":1}","missing 1030 {\"done\":false,\"v\":\"partial\",\"mk\":\"1/2\",\"said\":\"nearly 39 Kx1030\",\"answer\":\"21 units for Kx1030\",\"option\":\"\",\"topic\":\"Fractions: Fraction of a Set of Objects\",\"go\":1}","missing 1065 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"(2)\",\"answer\":\"(1) choice A of Kx1065\",\"option\":\"1\",\"topic\":\"Plant Systems\",\"go\":1}"]
+  ok   Jun Tan · P4 Science Heat and Light: the report names the child, the paper and the day
+  FAIL Mei Tan · P6 Science Energy WA1: paper, panel, cards, report
+         ["items 0 want 18: ","tally  want {\"n\":18,\"correct\":2,\"partial\":1,\"wrong\":7,\"blank\":8,\"got\":5,\"att\":21,\"tot\":36}","score line  want {\"n\":18,\"correct\":2,\"partial\":1,\"wrong\":7,\"blank\":8,\"got\":5,\"att\":21,\"tot\":36}","report ","report total ","diagnostic total  want 36 5","copied report Mei Tan — P6 Science Energy WA1 — report\n0 correct · 0 partly right · 0 wrong · 0 blank\n\nDIAGNOSTIC — BY TOPIC AND LEARNING OBJECTIVE\n\nEVERY QUESTION\n\nWHAT TO REVISE\nNothing went wrong on this paper.","diagnostic {\"q\":0,\"tot\":0,\"got\":0,\"att\":0} want {\"n\":18,\"correct\":2,\"partial\":1,\"wrong\":7,\"blank\":8,\"got\":5,\"att\":21,\"tot\":36}"]
+  FAIL Mei Tan · P6 Science Energy WA1: the mistake book (0)
+         ["missing 1031 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 25 cm\",\"option\":\"2\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}","missing 1032 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1033 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1034 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(4)\",\"answer\":\"(3) 40 cm\",\"option\":\"3\",\"topic\":\"Percentage\",\"go\":1}","missing 1035 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 48 kg\",\"option\":\"4\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}","missing 1036 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 25 boxes\",\"option\":\"2\",\"topic\":\"Algebra\",\"go\":1}","missing 1037 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(2)\",\"answer\":\"(1) 14 cm\",\"option\":\"1\",\"topic\":\"Geometry: Special Quadrilaterals\",\"go\":1}","missing 1038 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 27 kg\",\"option\":\"2\",\"topic\":\"Percentage\",\"go\":1}","missing 1039 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"I think 192 Kx1039\",\"answer\":\"16 units for Kx1039\",\"option\":\"\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}","missing 1042 {\"done\":false,\"v\":\"partial\",\"mk\":\"1/2\",\"said\":\"nearly 76 Kx1042\",\"answer\":\"19 units for Kx1042\",\"option\":\"\",\"topic\":\"Fractions: Four Operations\",\"go\":1}","missing 1043 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1044 {\"done\":false,\"v\":\"partial\",\"mk\":\"1/2\",\"said\":\"nearly 32 Kx1044\",\"answer\":\"20 units for Kx1044\",\"option\":\"\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}"]
+  ok   Mei Tan · P6 Science Energy WA1: the report names the child, the paper and the day
+  FAIL Priya Nair, 18 days ago
+         locator.innerText: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('#qpBody .qpNote')
+
+    at Module.quick (/home/runner/work/tutor/tutor/qa/r5-weeks.mjs:91:174)
+    at async 18 (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:36:182)
+    at async file:///home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:82
+    at async threeWeeks (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:5)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  FAIL Jun Tan, 18 days ago
+         locator.innerText: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('#qpBody .qpNote')
+
+    at Module.quick (/home/runner/work/tutor/tutor/qa/r5-weeks.mjs:91:174)
+    at async 18 (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:36:182)
+    at async file:///home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:82
+    at async threeWeeks (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:5)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  FAIL Mei Tan, 18 days ago
+         locator.innerText: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('#qpBody .qpNote')
+
+    at Module.quick (/home/runner/work/tutor/tutor/qa/r5-weeks.mjs:91:174)
+    at async 18 (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:36:182)
+    at async file:///home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:82
+    at async threeWeeks (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:5)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  ..   —— 16 days ago
+  ..   signed in as GAUYIrYgpuCPAxBCyMRdPRKN8sDw / kidaq0el@example.com
+  ..   signed in as BQ6qaGzfW4RVDvbE1bJ4GCelVFog / kidb0xgk@example.com
+  ..   signed in as GAUYIrYgpuCPAxBCyMRdPRKN8sDw / kidaq0el@example.com
+  (marking asked by a stranger Jun%20Tan)
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Mei%20Tan)
+  (marking asked by a stranger Jun%20Tan)
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Jun%20Tan)
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Jun%20Tan)
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Mei%20Tan)
+  (marking asked by a stranger Mei%20Tan)
+  (marking asked by a stranger Mei%20Tan)
+  FAIL Jun Tan, 16 days ago
+         page.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('.markChoiceBtn:has-text("Mark remaining")')
+
+    at choose (/home/runner/work/tutor/tutor/qa/help-marking.mjs:23:78)
+    at async Module.mark (/home/runner/work/tutor/tutor/qa/r5-weeks.mjs:74:12)
+    at async 16 (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:37:443)
+    at async file:///home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:82
+    at async threeWeeks (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:5)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  FAIL Priya Nair, 16 days ago
+         page.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('.markChoiceBtn:has-text("Mark remaining")')
+
+    at choose (/home/runner/work/tutor/tutor/qa/help-marking.mjs:23:78)
+    at async Module.mark (/home/runner/work/tutor/tutor/qa/r5-weeks.mjs:74:12)
+    at async 16 (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:37:443)
+    at async file:///home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:82
+    at async threeWeeks (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:5)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  FAIL Mei Tan, 16 days ago
+         page.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('.markChoiceBtn:has-text("Mark remaining")')
+
+    at choose (/home/runner/work/tutor/tutor/qa/help-marking.mjs:23:78)
+    at async Module.mark (/home/runner/work/tutor/tutor/qa/r5-weeks.mjs:74:12)
+    at async 16 (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:37:443)
+    at async file:///home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:82
+    at async threeWeeks (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:5)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  ..   —— 13 days ago
+  ..   signed in as BQ6qaGzfW4RVDvbE1bJ4GCelVFog / kidb0xgk@example.com
+  ..   signed in as GAUYIrYgpuCPAxBCyMRdPRKN8sDw / kidaq0el@example.com
+  ..   signed in as GAUYIrYgpuCPAxBCyMRdPRKN8sDw / kidaq0el@example.com
+  (marking asked by a stranger Jun%20Tan)
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Mei%20Tan)
+  (marking asked by a stranger Jun%20Tan)
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Jun%20Tan)
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Mei%20Tan)
+  (marking asked by a stranger Mei%20Tan)
+  FAIL Jun Tan · P4 Maths Weekly 2: paper, panel, cards, report
+         ["items 0 want 10: ","tally  want {\"n\":10,\"correct\":5,\"partial\":1,\"wrong\":4,\"blank\":0,\"got\":10.5,\"att\":20,\"tot\":20}","score line  want {\"n\":10,\"correct\":5,\"partial\":1,\"wrong\":4,\"blank\":0,\"got\":10.5,\"att\":20,\"tot\":20}","report ","report total ","diagnostic total  want 20 10.5","copied report Jun Tan — P4 Maths Weekly 2 — report\n0 correct · 0 partly right · 0 wrong · 0 blank\n\nDIAGNOSTIC — BY TOPIC AND LEARNING OBJECTIVE\n\nEVERY QUESTION\n\nWHAT TO REVISE\nNothing went wrong on this paper.","diagnostic {\"q\":0,\"tot\":0,\"got\":0,\"att\":0} want {\"n\":10,\"correct\":5,\"partial\":1,\"wrong\":4,\"blank\":0,\"got\":10.5,\"att\":20,\"tot\":20}"]
+  FAIL Jun Tan · P4 Maths Weekly 2: the mistake book (0)
+         ["missing 1016 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 25 cm\",\"option\":\"2\",\"topic\":\"Fractions: Fraction of a Set of Objects\",\"go\":1}","missing 1017 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 50 kg\",\"option\":\"4\",\"topic\":\"Decimals: Decimals up to 3 decimal places\",\"go\":1}","missing 1018 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(4)\",\"answer\":\"(3) 39 boxes\",\"option\":\"3\",\"topic\":\"Area and Volume: Area and Perimeter\",\"go\":1}","missing 1019 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 52 cm\",\"option\":\"4\",\"topic\":\"Whole Numbers: Numbers up to 100 000\",\"go\":1}","missing 1020 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 24 kg\",\"option\":\"2\",\"topic\":\"Whole Numbers: Factors and Multiples\",\"go\":1}","missing 1021 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(4)\",\"answer\":\"(3) 37 boxes\",\"option\":\"3\",\"topic\":\"Fractions: Fraction of a Set of Objects\",\"go\":1}","missing 1023 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 51 kg\",\"option\":\"4\",\"topic\":\"Geometry: Rectangle and Square\",\"go\":1}","missing 1025 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"I think 858 Kx1025\",\"answer\":\"17 units for Kx1025\",\"option\":\"\",\"topic\":\"Whole Numbers: Factors and Multiples\",\"go\":1}","missing 1028 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"I think 560 Kx1028\",\"answer\":\"20 units for Kx1028\",\"option\":\"\",\"topic\":\"Area and Volume: Area and Perimeter\",\"go\":1}","missing 1029 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/2\",\"said\":\"\",\"go\":1}","missing 1030 {\"done\":false,\"v\":\"partial\",\"mk\":\"1/2\",\"said\":\"nearly 39 Kx1030\",\"answer\":\"21 units for Kx1030\",\"option\":\"\",\"topic\":\"Fractions: Fraction of a Set of Objects\",\"go\":1}","missing 1065 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"(2)\",\"answer\":\"(1) choice A of Kx1065\",\"option\":\"1\",\"topic\":\"Plant Systems\",\"go\":1}"]
+  ok   Jun Tan · P4 Maths Weekly 2: the report names the child, the paper and the day
+  FAIL Priya Nair · P5 Maths Weekly 2: paper, panel, cards, report
+         ["items 0 want 10: ","tally  want {\"n\":10,\"correct\":8,\"partial\":1,\"wrong\":1,\"blank\":0,\"got\":18,\"att\":20,\"tot\":20}","score line  want {\"n\":10,\"correct\":8,\"partial\":1,\"wrong\":1,\"blank\":0,\"got\":18,\"att\":20,\"tot\":20}","report ","report total ","diagnostic total  want 20 18","copied report Priya Nair — P5 Maths Weekly 2 — report\n0 correct · 0 partly right · 0 wrong · 0 blank\n\nDIAGNOSTIC — BY TOPIC AND LEARNING OBJECTIVE\n\nEVERY QUESTION\n\nWHAT TO REVISE\nNothing went wrong on this paper.","diagnostic {\"q\":0,\"tot\":0,\"got\":0,\"att\":0} want {\"n\":10,\"correct\":8,\"partial\":1,\"wrong\":1,\"blank\":0,\"got\":18,\"att\":20,\"tot\":20}"]
+  FAIL Priya Nair · P5 Maths Weekly 2: the mistake book (0)
+         ["missing 1003 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 27 boxes\",\"option\":\"2\",\"topic\":\"Geometry: Angles\",\"go\":1}","missing 1007 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1047 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/2\",\"said\":\"\",\"go\":1}","missing 1052 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"(4)\",\"answer\":\"(3) choice C of Kx1052\",\"option\":\"3\",\"topic\":\"Water and its 3 States\",\"go\":1}","missing 1055 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"(1)\",\"answer\":\"(4) choice D of Kx1055\",\"option\":\"4\",\"topic\":\"Plant Reproduction\",\"go\":1}","missing 1056 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/3\",\"said\":\"I think 103 Kx1056\",\"answer\":\"18 units for Kx1056\",\"option\":\"\",\"topic\":\"Human Reproduction\",\"go\":1}","missing 1106 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"I think 751 Kx1106\",\"answer\":\"14 units for Kx1106\",\"option\":\"\",\"topic\":\"Fractions: Fraction and Division\",\"go\":1}","missing 1108 {\"done\":false,\"v\":\"partial\",\"mk\":\"1/2\",\"said\":\"nearly 66 Kx1108\",\"answer\":\"15 units for Kx1108\",\"option\":\"\",\"topic\":\"Ratio\",\"go\":1}"]
+  ok   Priya Nair · P5 Maths Weekly 2: the report names the child, the paper and the day
+  FAIL Mei Tan · P6 Maths Weekly 2: paper, panel, cards, report
+         ["items 0 want 10: ","tally  want {\"n\":10,\"correct\":5,\"partial\":2,\"wrong\":3,\"blank\":0,\"got\":12,\"att\":20,\"tot\":20}","score line  want {\"n\":10,\"correct\":5,\"partial\":2,\"wrong\":3,\"blank\":0,\"got\":12,\"att\":20,\"tot\":20}","report ","report total ","diagnostic total  want 20 12","copied report Mei Tan — P6 Maths Weekly 2 — report\n0 correct · 0 partly right · 0 wrong · 0 blank\n\nDIAGNOSTIC — BY TOPIC AND LEARNING OBJECTIVE\n\nEVERY QUESTION\n\nWHAT TO REVISE\nNothing went wrong on this paper.","diagnostic {\"q\":0,\"tot\":0,\"got\":0,\"att\":0} want {\"n\":10,\"correct\":5,\"partial\":2,\"wrong\":3,\"blank\":0,\"got\":12,\"att\":20,\"tot\":20}"]
+  FAIL Mei Tan · P6 Maths Weekly 2: the mistake book (0)
+         ["missing 1031 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 25 cm\",\"option\":\"2\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}","missing 1032 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1033 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1034 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(4)\",\"answer\":\"(3) 40 cm\",\"option\":\"3\",\"topic\":\"Percentage\",\"go\":1}","missing 1035 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 48 kg\",\"option\":\"4\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}","missing 1036 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 25 boxes\",\"option\":\"2\",\"topic\":\"Algebra\",\"go\":1}","missing 1037 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(2)\",\"answer\":\"(1) 14 cm\",\"option\":\"1\",\"topic\":\"Geometry: Special Quadrilaterals\",\"go\":1}","missing 1038 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 27 kg\",\"option\":\"2\",\"topic\":\"Percentage\",\"go\":1}","missing 1039 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"I think 192 Kx1039\",\"answer\":\"16 units for Kx1039\",\"option\":\"\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}","missing 1042 {\"done\":false,\"v\":\"partial\",\"mk\":\"1/2\",\"said\":\"nearly 76 Kx1042\",\"answer\":\"19 units for Kx1042\",\"option\":\"\",\"topic\":\"Fractions: Four Operations\",\"go\":1}","missing 1043 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1044 {\"done\":false,\"v\":\"partial\",\"mk\":\"1/2\",\"said\":\"nearly 32 Kx1044\",\"answer\":\"20 units for Kx1044\",\"option\":\"\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}"]
+  ok   Mei Tan · P6 Maths Weekly 2: the report names the child, the paper and the day
+  ..   —— 11 days ago
+  ..   signed in as BQ6qaGzfW4RVDvbE1bJ4GCelVFog / kidb0xgk@example.com
+  ..   signed in as GAUYIrYgpuCPAxBCyMRdPRKN8sDw / kidaq0el@example.com
+  ..   signed in as GAUYIrYgpuCPAxBCyMRdPRKN8sDw / kidaq0el@example.com
+  (marking asked by a stranger Jun%20Tan)
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Mei%20Tan)
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Jun%20Tan)
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Jun%20Tan)
+  (marking asked by a stranger Mei%20Tan)
+  (marking asked by a stranger Mei%20Tan)
+  FAIL Priya Nair · P5 Science Systems: paper, panel, cards, report
+         ["items 0 want 15: ","tally  want {\"n\":15,\"correct\":13,\"partial\":0,\"wrong\":1,\"blank\":1,\"got\":19,\"att\":20,\"tot\":21}","score line  want {\"n\":15,\"correct\":13,\"partial\":0,\"wrong\":1,\"blank\":1,\"got\":19,\"att\":20,\"tot\":21}","report ","report total ","diagnostic total  want 21 19","copied report Priya Nair — P5 Science Systems — report\n0 correct · 0 partly right · 0 wrong · 0 blank\n\nDIAGNOSTIC — BY TOPIC AND LEARNING OBJECTIVE\n\nEVERY QUESTION\n\nWHAT TO REVISE\nNothing went wrong on this paper.","diagnostic {\"q\":0,\"tot\":0,\"got\":0,\"att\":0} want {\"n\":15,\"correct\":13,\"partial\":0,\"wrong\":1,\"blank\":1,\"got\":19,\"att\":20,\"tot\":21}"]
+  FAIL Priya Nair · P5 Science Systems: the mistake book (0)
+         ["missing 1003 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 27 boxes\",\"option\":\"2\",\"topic\":\"Geometry: Angles\",\"go\":1}","missing 1007 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1047 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/2\",\"said\":\"\",\"go\":1}","missing 1052 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"(4)\",\"answer\":\"(3) choice C of Kx1052\",\"option\":\"3\",\"topic\":\"Water and its 3 States\",\"go\":1}","missing 1055 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"(1)\",\"answer\":\"(4) choice D of Kx1055\",\"option\":\"4\",\"topic\":\"Plant Reproduction\",\"go\":1}","missing 1056 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/3\",\"said\":\"I think 103 Kx1056\",\"answer\":\"18 units for Kx1056\",\"option\":\"\",\"topic\":\"Human Reproduction\",\"go\":1}","missing 1106 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"I think 751 Kx1106\",\"answer\":\"14 units for Kx1106\",\"option\":\"\",\"topic\":\"Fractions: Fraction and Division\",\"go\":1}","missing 1108 {\"done\":false,\"v\":\"partial\",\"mk\":\"1/2\",\"said\":\"nearly 66 Kx1108\",\"answer\":\"15 units for Kx1108\",\"option\":\"\",\"topic\":\"Ratio\",\"go\":1}","missing 1131 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1132 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) choice D of Kx1132\",\"option\":\"4\",\"topic\":\"Water and its 3 States\",\"go\":1}"]
+  ok   Priya Nair · P5 Science Systems: the report names the child, the paper and the day
+  FAIL Jun Tan · P4 Science Magnets and Matter: paper, panel, cards, report
+         ["items 0 want 15: ","tally  want {\"n\":15,\"correct\":8,\"partial\":0,\"wrong\":6,\"blank\":1,\"got\":13,\"att\":20,\"tot\":21}","score line  want {\"n\":15,\"correct\":8,\"partial\":0,\"wrong\":6,\"blank\":1,\"got\":13,\"att\":20,\"tot\":21}","report ","report total ","diagnostic total  want 21 13","copied report Jun Tan — P4 Science Magnets and Matter — report\n0 correct · 0 partly right · 0 wrong · 0 blank\n\nDIAGNOSTIC — BY TOPIC AND LEARNING OBJECTIVE\n\nEVERY QUESTION\n\nWHAT TO REVISE\nNothing went wrong on this","diagnostic {\"q\":0,\"tot\":0,\"got\":0,\"att\":0} want {\"n\":15,\"correct\":8,\"partial\":0,\"wrong\":6,\"blank\":1,\"got\":13,\"att\":20,\"tot\":21}"]
+  FAIL Jun Tan · P4 Science Magnets and Matter: the mistake book (0)
+         ["missing 1016 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 25 cm\",\"option\":\"2\",\"topic\":\"Fractions: Fraction of a Set of Objects\",\"go\":1}","missing 1017 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 50 kg\",\"option\":\"4\",\"topic\":\"Decimals: Decimals up to 3 decimal places\",\"go\":1}","missing 1018 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(4)\",\"answer\":\"(3) 39 boxes\",\"option\":\"3\",\"topic\":\"Area and Volume: Area and Perimeter\",\"go\":1}","missing 1019 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 52 cm\",\"option\":\"4\",\"topic\":\"Whole Numbers: Numbers up to 100 000\",\"go\":1}","missing 1020 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 24 kg\",\"option\":\"2\",\"topic\":\"Whole Numbers: Factors and Multiples\",\"go\":1}","missing 1021 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(4)\",\"answer\":\"(3) 37 boxes\",\"option\":\"3\",\"topic\":\"Fractions: Fraction of a Set of Objects\",\"go\":1}","missing 1023 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 51 kg\",\"option\":\"4\",\"topic\":\"Geometry: Rectangle and Square\",\"go\":1}","missing 1025 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"I think 858 Kx1025\",\"answer\":\"17 units for Kx1025\",\"option\":\"\",\"topic\":\"Whole Numbers: Factors and Multiples\",\"go\":1}","missing 1028 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"I think 560 Kx1028\",\"answer\":\"20 units for Kx1028\",\"option\":\"\",\"topic\":\"Area and Volume: Area and Perimeter\",\"go\":1}","missing 1029 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/2\",\"said\":\"\",\"go\":1}","missing 1030 {\"done\":false,\"v\":\"partial\",\"mk\":\"1/2\",\"said\":\"nearly 39 Kx1030\",\"answer\":\"21 units for Kx1030\",\"option\":\"\",\"topic\":\"Fractions: Fraction of a Set of Objects\",\"go\":1}","missing 1065 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"(2)\",\"answer\":\"(1) choice A of Kx1065\",\"option\":\"1\",\"topic\":\"Plant Systems\",\"go\":1}"]
+  ok   Jun Tan · P4 Science Magnets and Matter: the report names the child, the paper and the day
+  FAIL Mei Tan · P6 Science Term 1 Revision: paper, panel, cards, report
+         ["items 0 want 15: ","tally  want {\"n\":15,\"correct\":5,\"partial\":2,\"wrong\":6,\"blank\":2,\"got\":7.5,\"att\":17,\"tot\":21}","score line  want {\"n\":15,\"correct\":5,\"partial\":2,\"wrong\":6,\"blank\":2,\"got\":7.5,\"att\":17,\"tot\":21}","report ","report total ","diagnostic total  want 21 7.5","copied report Mei Tan — P6 Science Term 1 Revision — report\n0 correct · 0 partly right · 0 wrong · 0 blank\n\nDIAGNOSTIC — BY TOPIC AND LEARNING OBJECTIVE\n\nEVERY QUESTION\n\nWHAT TO REVISE\nNothing went wrong on this pa","diagnostic {\"q\":0,\"tot\":0,\"got\":0,\"att\":0} want {\"n\":15,\"correct\":5,\"partial\":2,\"wrong\":6,\"blank\":2,\"got\":7.5,\"att\":17,\"tot\":21}"]
+  FAIL Mei Tan · P6 Science Term 1 Revision: the mistake book (0)
+         ["missing 1031 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 25 cm\",\"option\":\"2\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}","missing 1032 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1033 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1034 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(4)\",\"answer\":\"(3) 40 cm\",\"option\":\"3\",\"topic\":\"Percentage\",\"go\":1}","missing 1035 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 48 kg\",\"option\":\"4\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}","missing 1036 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 25 boxes\",\"option\":\"2\",\"topic\":\"Algebra\",\"go\":1}","missing 1037 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(2)\",\"answer\":\"(1) 14 cm\",\"option\":\"1\",\"topic\":\"Geometry: Special Quadrilaterals\",\"go\":1}","missing 1038 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 27 kg\",\"option\":\"2\",\"topic\":\"Percentage\",\"go\":1}","missing 1039 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"I think 192 Kx1039\",\"answer\":\"16 units for Kx1039\",\"option\":\"\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}","missing 1042 {\"done\":false,\"v\":\"partial\",\"mk\":\"1/2\",\"said\":\"nearly 76 Kx1042\",\"answer\":\"19 units for Kx1042\",\"option\":\"\",\"topic\":\"Fractions: Four Operations\",\"go\":1}","missing 1043 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1044 {\"done\":false,\"v\":\"partial\",\"mk\":\"1/2\",\"said\":\"nearly 32 Kx1044\",\"answer\":\"20 units for Kx1044\",\"option\":\"\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}"]
+  ok   Mei Tan · P6 Science Term 1 Revision: the report names the child, the paper and the day
+  FAIL Priya Nair, 11 days ago
+         page.evaluate: TypeError: Cannot read properties of null (reading 'innerText')
+    at eval (eval at evaluate (:311:30), <anonymous>:1:263)
+    at UtilityScript.evaluate (<anonymous>:313:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+    at progress (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:18:47)
+    at async 11 (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:39:70)
+    at async file:///home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:82
+    at async threeWeeks (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:5)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  FAIL Jun Tan, 11 days ago
+         page.evaluate: TypeError: Cannot read properties of null (reading 'innerText')
+    at eval (eval at evaluate (:311:30), <anonymous>:1:263)
+    at UtilityScript.evaluate (<anonymous>:313:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+    at progress (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:18:47)
+    at async 11 (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:39:70)
+    at async file:///home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:82
+    at async threeWeeks (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:5)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  FAIL Mei Tan, 11 days ago
+         page.evaluate: TypeError: null is not an object (evaluating 'B.querySelector('.repWhen').innerText')
+    at progress (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:18:47)
+    at async 11 (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:39:70)
+    at async file:///home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:82
+    at async threeWeeks (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:5)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  ..   —— 9 days ago
+  ..   signed in as GAUYIrYgpuCPAxBCyMRdPRKN8sDw / kidaq0el@example.com
+  ..   signed in as BQ6qaGzfW4RVDvbE1bJ4GCelVFog / kidb0xgk@example.com
+  ..   signed in as GAUYIrYgpuCPAxBCyMRdPRKN8sDw / kidaq0el@example.com
+  (marking asked by a stranger Jun%20Tan)
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Mei%20Tan)
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Jun%20Tan)
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Jun%20Tan)
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Jun%20Tan)
+  (marking asked by a stranger Mei%20Tan)
+  (marking asked by a stranger Mei%20Tan)
+  (marking asked by a stranger Mei%20Tan)
+  (marking asked by a stranger Mei%20Tan)
+  FAIL Priya Nair · P5 Maths SA1 2025: paper, panel, cards, report
+         ["items 0 want 18: ","tally  want {\"n\":18,\"correct\":17,\"partial\":0,\"wrong\":1,\"blank\":0,\"got\":34,\"att\":36,\"tot\":36}","score line  want {\"n\":18,\"correct\":17,\"partial\":0,\"wrong\":1,\"blank\":0,\"got\":34,\"att\":36,\"tot\":36}","report ","report total ","diagnostic total  want 36 34","copied report Priya Nair — P5 Maths SA1 2025 — report\n0 correct · 0 partly right · 0 wrong · 0 blank\n\nDIAGNOSTIC — BY TOPIC AND LEARNING OBJECTIVE\n\nEVERY QUESTION\n\nWHAT TO REVISE\nNothing went wrong on this paper.","diagnostic {\"q\":0,\"tot\":0,\"got\":0,\"att\":0} want {\"n\":18,\"correct\":17,\"partial\":0,\"wrong\":1,\"blank\":0,\"got\":34,\"att\":36,\"tot\":36}"]
+  FAIL Priya Nair · P5 Maths SA1 2025: the mistake book (0)
+         ["missing 1003 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 27 boxes\",\"option\":\"2\",\"topic\":\"Geometry: Angles\",\"go\":1}","missing 1007 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1047 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/2\",\"said\":\"\",\"go\":1}","missing 1052 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"(4)\",\"answer\":\"(3) choice C of Kx1052\",\"option\":\"3\",\"topic\":\"Water and its 3 States\",\"go\":1}","missing 1055 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"(1)\",\"answer\":\"(4) choice D of Kx1055\",\"option\":\"4\",\"topic\":\"Plant Reproduction\",\"go\":1}","missing 1056 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/3\",\"said\":\"I think 103 Kx1056\",\"answer\":\"18 units for Kx1056\",\"option\":\"\",\"topic\":\"Human Reproduction\",\"go\":1}","missing 1106 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"I think 751 Kx1106\",\"answer\":\"14 units for Kx1106\",\"option\":\"\",\"topic\":\"Fractions: Fraction and Division\",\"go\":1}","missing 1108 {\"done\":false,\"v\":\"partial\",\"mk\":\"1/2\",\"said\":\"nearly 66 Kx1108\",\"answer\":\"15 units for Kx1108\",\"option\":\"\",\"topic\":\"Ratio\",\"go\":1}","missing 1131 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1132 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) choice D of Kx1132\",\"option\":\"4\",\"topic\":\"Water and its 3 States\",\"go\":1}","missing 1201 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"(4)\",\"answer\":\"(3) 40 boxes\",\"option\":\"3\",\"topic\":\"Fractions: Four Operations\",\"go\":1}"]
+  ok   Priya Nair · P5 Maths SA1 2025: the report names the child, the paper and the day
+  FAIL Jun Tan · P4 Maths CA1: paper, panel, cards, report
+         ["items 0 want 18: ","tally  want {\"n\":18,\"correct\":12,\"partial\":0,\"wrong\":5,\"blank\":1,\"got\":24,\"att\":34,\"tot\":36}","score line  want {\"n\":18,\"correct\":12,\"partial\":0,\"wrong\":5,\"blank\":1,\"got\":24,\"att\":34,\"tot\":36}","report ","report total ","diagnostic total  want 36 24","copied report Jun Tan — P4 Maths CA1 — report\n0 correct · 0 partly right · 0 wrong · 0 blank\n\nDIAGNOSTIC — BY TOPIC AND LEARNING OBJECTIVE\n\nEVERY QUESTION\n\nWHAT TO REVISE\nNothing went wrong on this paper.","diagnostic {\"q\":0,\"tot\":0,\"got\":0,\"att\":0} want {\"n\":18,\"correct\":12,\"partial\":0,\"wrong\":5,\"blank\":1,\"got\":24,\"att\":34,\"tot\":36}"]
+  FAIL Jun Tan · P4 Maths CA1: the mistake book (0)
+         ["missing 1016 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 25 cm\",\"option\":\"2\",\"topic\":\"Fractions: Fraction of a Set of Objects\",\"go\":1}","missing 1017 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 50 kg\",\"option\":\"4\",\"topic\":\"Decimals: Decimals up to 3 decimal places\",\"go\":1}","missing 1018 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(4)\",\"answer\":\"(3) 39 boxes\",\"option\":\"3\",\"topic\":\"Area and Volume: Area and Perimeter\",\"go\":1}","missing 1019 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 52 cm\",\"option\":\"4\",\"topic\":\"Whole Numbers: Numbers up to 100 000\",\"go\":1}","missing 1020 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 24 kg\",\"option\":\"2\",\"topic\":\"Whole Numbers: Factors and Multiples\",\"go\":1}","missing 1021 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(4)\",\"answer\":\"(3) 37 boxes\",\"option\":\"3\",\"topic\":\"Fractions: Fraction of a Set of Objects\",\"go\":1}","missing 1023 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 51 kg\",\"option\":\"4\",\"topic\":\"Geometry: Rectangle and Square\",\"go\":1}","missing 1025 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"I think 858 Kx1025\",\"answer\":\"17 units for Kx1025\",\"option\":\"\",\"topic\":\"Whole Numbers: Factors and Multiples\",\"go\":1}","missing 1028 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"I think 560 Kx1028\",\"answer\":\"20 units for Kx1028\",\"option\":\"\",\"topic\":\"Area and Volume: Area and Perimeter\",\"go\":1}","missing 1029 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/2\",\"said\":\"\",\"go\":1}","missing 1030 {\"done\":false,\"v\":\"partial\",\"mk\":\"1/2\",\"said\":\"nearly 39 Kx1030\",\"answer\":\"21 units for Kx1030\",\"option\":\"\",\"topic\":\"Fractions: Fraction of a Set of Objects\",\"go\":1}","missing 1065 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"(2)\",\"answer\":\"(1) choice A of Kx1065\",\"option\":\"1\",\"topic\":\"Plant Systems\",\"go\":1}"]
+  ok   Jun Tan · P4 Maths CA1: the report names the child, the paper and the day
+  FAIL Mei Tan · P6 Maths Prelim Practice: paper, panel, cards, report
+         ["items 0 want 18: ","tally  want {\"n\":18,\"correct\":8,\"partial\":2,\"wrong\":5,\"blank\":3,\"got\":16.5,\"att\":29,\"tot\":36}","score line  want {\"n\":18,\"correct\":8,\"partial\":2,\"wrong\":5,\"blank\":3,\"got\":16.5,\"att\":29,\"tot\":36}","report ","report total ","diagnostic total  want 36 16.5","copied report Mei Tan — P6 Maths Prelim Practice — report\n0 correct · 0 partly right · 0 wrong · 0 blank\n\nDIAGNOSTIC — BY TOPIC AND LEARNING OBJECTIVE\n\nEVERY QUESTION\n\nWHAT TO REVISE\nNothing went wrong on this pape","diagnostic {\"q\":0,\"tot\":0,\"got\":0,\"att\":0} want {\"n\":18,\"correct\":8,\"partial\":2,\"wrong\":5,\"blank\":3,\"got\":16.5,\"att\":29,\"tot\":36}"]
+  FAIL Mei Tan · P6 Maths Prelim Practice: the mistake book (0)
+         ["missing 1031 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 25 cm\",\"option\":\"2\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}","missing 1032 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1033 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1034 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(4)\",\"answer\":\"(3) 40 cm\",\"option\":\"3\",\"topic\":\"Percentage\",\"go\":1}","missing 1035 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 48 kg\",\"option\":\"4\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}","missing 1036 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 25 boxes\",\"option\":\"2\",\"topic\":\"Algebra\",\"go\":1}","missing 1037 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(2)\",\"answer\":\"(1) 14 cm\",\"option\":\"1\",\"topic\":\"Geometry: Special Quadrilaterals\",\"go\":1}","missing 1038 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 27 kg\",\"option\":\"2\",\"topic\":\"Percentage\",\"go\":1}","missing 1039 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"I think 192 Kx1039\",\"answer\":\"16 units for Kx1039\",\"option\":\"\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}","missing 1042 {\"done\":false,\"v\":\"partial\",\"mk\":\"1/2\",\"said\":\"nearly 76 Kx1042\",\"answer\":\"19 units for Kx1042\",\"option\":\"\",\"topic\":\"Fractions: Four Operations\",\"go\":1}","missing 1043 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1044 {\"done\":false,\"v\":\"partial\",\"mk\":\"1/2\",\"said\":\"nearly 32 Kx1044\",\"answer\":\"20 units for Kx1044\",\"option\":\"\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}"]
+  ok   Mei Tan · P6 Maths Prelim Practice: the report names the child, the paper and the day
+  FAIL Priya Nair, 9 days ago
+         locator.innerText: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('#qpBody .qpNote')
+
+    at Module.quick (/home/runner/work/tutor/tutor/qa/r5-weeks.mjs:91:174)
+    at async 9 (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:40:69)
+    at async file:///home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:82
+    at async threeWeeks (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:5)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  FAIL Jun Tan, 9 days ago
+         locator.innerText: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('#qpBody .qpNote')
+
+    at Module.quick (/home/runner/work/tutor/tutor/qa/r5-weeks.mjs:91:174)
+    at async 9 (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:40:69)
+    at async file:///home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:82
+    at async threeWeeks (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:5)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  FAIL Mei Tan, 9 days ago
+         locator.innerText: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('#qpBody .qpNote')
+
+    at Module.quick (/home/runner/work/tutor/tutor/qa/r5-weeks.mjs:91:174)
+    at async 9 (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:40:69)
+    at async file:///home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:82
+    at async threeWeeks (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:5)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  ..   —— 6 days ago
+  ..   signed in as BQ6qaGzfW4RVDvbE1bJ4GCelVFog / kidb0xgk@example.com
+  ..   signed in as GAUYIrYgpuCPAxBCyMRdPRKN8sDw / kidaq0el@example.com
+  ..   signed in as GAUYIrYgpuCPAxBCyMRdPRKN8sDw / kidaq0el@example.com
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Jun%20Tan)
+  (marking asked by a stranger Mei%20Tan)
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Jun%20Tan)
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Jun%20Tan)
+  (marking asked by a stranger Mei%20Tan)
+  (marking asked by a stranger Mei%20Tan)
+  (marking asked by a stranger Mei%20Tan)
+  FAIL Priya Nair · P5 Science SA1 2025: paper, panel, cards, report
+         ["items 0 want 18: ","tally  want {\"n\":18,\"correct\":15,\"partial\":1,\"wrong\":2,\"blank\":0,\"got\":31,\"att\":36,\"tot\":36}","score line  want {\"n\":18,\"correct\":15,\"partial\":1,\"wrong\":2,\"blank\":0,\"got\":31,\"att\":36,\"tot\":36}","report ","report total ","diagnostic total  want 36 31","copied report Priya Nair — P5 Science SA1 2025 — report\n0 correct · 0 partly right · 0 wrong · 0 blank\n\nDIAGNOSTIC — BY TOPIC AND LEARNING OBJECTIVE\n\nEVERY QUESTION\n\nWHAT TO REVISE\nNothing went wrong on this paper.","diagnostic {\"q\":0,\"tot\":0,\"got\":0,\"att\":0} want {\"n\":18,\"correct\":15,\"partial\":1,\"wrong\":2,\"blank\":0,\"got\":31,\"att\":36,\"tot\":36}"]
+  FAIL Priya Nair · P5 Science SA1 2025: the mistake book (0)
+         ["missing 1003 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 27 boxes\",\"option\":\"2\",\"topic\":\"Geometry: Angles\",\"go\":1}","missing 1007 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1047 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/2\",\"said\":\"\",\"go\":1}","missing 1052 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"(4)\",\"answer\":\"(3) choice C of Kx1052\",\"option\":\"3\",\"topic\":\"Water and its 3 States\",\"go\":1}","missing 1055 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"(1)\",\"answer\":\"(4) choice D of Kx1055\",\"option\":\"4\",\"topic\":\"Plant Reproduction\",\"go\":1}","missing 1056 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/3\",\"said\":\"I think 103 Kx1056\",\"answer\":\"18 units for Kx1056\",\"option\":\"\",\"topic\":\"Human Reproduction\",\"go\":1}","missing 1106 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"I think 751 Kx1106\",\"answer\":\"14 units for Kx1106\",\"option\":\"\",\"topic\":\"Fractions: Fraction and Division\",\"go\":1}","missing 1108 {\"done\":false,\"v\":\"partial\",\"mk\":\"1/2\",\"said\":\"nearly 66 Kx1108\",\"answer\":\"15 units for Kx1108\",\"option\":\"\",\"topic\":\"Ratio\",\"go\":1}","missing 1131 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1132 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) choice D of Kx1132\",\"option\":\"4\",\"topic\":\"Water and its 3 States\",\"go\":1}","missing 1201 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"(4)\",\"answer\":\"(3) 40 boxes\",\"option\":\"3\",\"topic\":\"Fractions: Four Operations\",\"go\":1}","missing 1237 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"(4)\",\"answer\":\"(3) choice C of Kx1237\",\"option\":\"3\",\"topic\":\"Water and its 3 States\",\"go\":1}"]
+  ok   Priya Nair · P5 Science SA1 2025: the report names the child, the paper and the day
+  FAIL Jun Tan · P4 Science CA1: paper, panel, cards, report
+         ["items 0 want 15: ","tally  want {\"n\":15,\"correct\":10,\"partial\":1,\"wrong\":3,\"blank\":1,\"got\":16,\"att\":20,\"tot\":21}","score line  want {\"n\":15,\"correct\":10,\"partial\":1,\"wrong\":3,\"blank\":1,\"got\":16,\"att\":20,\"tot\":21}","report ","report total ","diagnostic total  want 21 16","copied report Jun Tan — P4 Science CA1 — report\n0 correct · 0 partly right · 0 wrong · 0 blank\n\nDIAGNOSTIC — BY TOPIC AND LEARNING OBJECTIVE\n\nEVERY QUESTION\n\nWHAT TO REVISE\nNothing went wrong on this paper.","diagnostic {\"q\":0,\"tot\":0,\"got\":0,\"att\":0} want {\"n\":15,\"correct\":10,\"partial\":1,\"wrong\":3,\"blank\":1,\"got\":16,\"att\":20,\"tot\":21}"]
+  FAIL Jun Tan · P4 Science CA1: the mistake book (0)
+         ["missing 1016 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 25 cm\",\"option\":\"2\",\"topic\":\"Fractions: Fraction of a Set of Objects\",\"go\":1}","missing 1017 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 50 kg\",\"option\":\"4\",\"topic\":\"Decimals: Decimals up to 3 decimal places\",\"go\":1}","missing 1018 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(4)\",\"answer\":\"(3) 39 boxes\",\"option\":\"3\",\"topic\":\"Area and Volume: Area and Perimeter\",\"go\":1}","missing 1019 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 52 cm\",\"option\":\"4\",\"topic\":\"Whole Numbers: Numbers up to 100 000\",\"go\":1}","missing 1020 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 24 kg\",\"option\":\"2\",\"topic\":\"Whole Numbers: Factors and Multiples\",\"go\":1}","missing 1021 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(4)\",\"answer\":\"(3) 37 boxes\",\"option\":\"3\",\"topic\":\"Fractions: Fraction of a Set of Objects\",\"go\":1}","missing 1023 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 51 kg\",\"option\":\"4\",\"topic\":\"Geometry: Rectangle and Square\",\"go\":1}","missing 1025 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"I think 858 Kx1025\",\"answer\":\"17 units for Kx1025\",\"option\":\"\",\"topic\":\"Whole Numbers: Factors and Multiples\",\"go\":1}","missing 1028 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"I think 560 Kx1028\",\"answer\":\"20 units for Kx1028\",\"option\":\"\",\"topic\":\"Area and Volume: Area and Perimeter\",\"go\":1}","missing 1029 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/2\",\"said\":\"\",\"go\":1}","missing 1030 {\"done\":false,\"v\":\"partial\",\"mk\":\"1/2\",\"said\":\"nearly 39 Kx1030\",\"answer\":\"21 units for Kx1030\",\"option\":\"\",\"topic\":\"Fractions: Fraction of a Set of Objects\",\"go\":1}","missing 1065 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"(2)\",\"answer\":\"(1) choice A of Kx1065\",\"option\":\"1\",\"topic\":\"Plant Systems\",\"go\":1}"]
+  ok   Jun Tan · P4 Science CA1: the report names the child, the paper and the day
+  FAIL Mei Tan · P6 Science Prelim Practice: paper, panel, cards, report
+         ["items 0 want 18: ","tally  want {\"n\":18,\"correct\":8,\"partial\":2,\"wrong\":6,\"blank\":2,\"got\":19,\"att\":32,\"tot\":36}","score line  want {\"n\":18,\"correct\":8,\"partial\":2,\"wrong\":6,\"blank\":2,\"got\":19,\"att\":32,\"tot\":36}","report ","report total ","diagnostic total  want 36 19","copied report Mei Tan — P6 Science Prelim Practice — report\n0 correct · 0 partly right · 0 wrong · 0 blank\n\nDIAGNOSTIC — BY TOPIC AND LEARNING OBJECTIVE\n\nEVERY QUESTION\n\nWHAT TO REVISE\nNothing went wrong on this pa","diagnostic {\"q\":0,\"tot\":0,\"got\":0,\"att\":0} want {\"n\":18,\"correct\":8,\"partial\":2,\"wrong\":6,\"blank\":2,\"got\":19,\"att\":32,\"tot\":36}"]
+  FAIL Mei Tan · P6 Science Prelim Practice: the mistake book (0)
+         ["missing 1031 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 25 cm\",\"option\":\"2\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}","missing 1032 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1033 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1034 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(4)\",\"answer\":\"(3) 40 cm\",\"option\":\"3\",\"topic\":\"Percentage\",\"go\":1}","missing 1035 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 48 kg\",\"option\":\"4\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}","missing 1036 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 25 boxes\",\"option\":\"2\",\"topic\":\"Algebra\",\"go\":1}","missing 1037 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(2)\",\"answer\":\"(1) 14 cm\",\"option\":\"1\",\"topic\":\"Geometry: Special Quadrilaterals\",\"go\":1}","missing 1038 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 27 kg\",\"option\":\"2\",\"topic\":\"Percentage\",\"go\":1}","missing 1039 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"I think 192 Kx1039\",\"answer\":\"16 units for Kx1039\",\"option\":\"\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}","missing 1042 {\"done\":false,\"v\":\"partial\",\"mk\":\"1/2\",\"said\":\"nearly 76 Kx1042\",\"answer\":\"19 units for Kx1042\",\"option\":\"\",\"topic\":\"Fractions: Four Operations\",\"go\":1}","missing 1043 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1044 {\"done\":false,\"v\":\"partial\",\"mk\":\"1/2\",\"said\":\"nearly 32 Kx1044\",\"answer\":\"20 units for Kx1044\",\"option\":\"\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}"]
+  ok   Mei Tan · P6 Science Prelim Practice: the report names the child, the paper and the day
+  FAIL Priya Nair, 6 days ago
+         locator.innerText: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('#qpBody .qpNote')
+
+    at Module.quick (/home/runner/work/tutor/tutor/qa/r5-weeks.mjs:91:174)
+    at async 6 (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:41:69)
+    at async file:///home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:82
+    at async threeWeeks (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:5)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  FAIL Jun Tan, 6 days ago
+         locator.innerText: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('#qpBody .qpNote')
+
+    at Module.quick (/home/runner/work/tutor/tutor/qa/r5-weeks.mjs:91:174)
+    at async 6 (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:41:69)
+    at async file:///home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:82
+    at async threeWeeks (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:5)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  FAIL Mei Tan, 6 days ago
+         locator.innerText: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('#qpBody .qpNote')
+
+    at Module.quick (/home/runner/work/tutor/tutor/qa/r5-weeks.mjs:91:174)
+    at async 6 (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:41:69)
+    at async file:///home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:82
+    at async threeWeeks (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:5)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  ..   —— 3 days ago
+  ..   signed in as BQ6qaGzfW4RVDvbE1bJ4GCelVFog / kidb0xgk@example.com
+  ..   signed in as GAUYIrYgpuCPAxBCyMRdPRKN8sDw / kidaq0el@example.com
+  ..   signed in as GAUYIrYgpuCPAxBCyMRdPRKN8sDw / kidaq0el@example.com
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Jun%20Tan)
+  (marking asked by a stranger Mei%20Tan)
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Priya%20Nair)
+  (marking asked by a stranger Jun%20Tan)
+  (marking asked by a stranger Jun%20Tan)
+  (marking asked by a stranger Mei%20Tan)
+  (marking asked by a stranger Mei%20Tan)
+  FAIL Priya Nair · P5 Maths Weekly 3: paper, panel, cards, report
+         ["items 0 want 15: ","tally  want {\"n\":15,\"correct\":12,\"partial\":0,\"wrong\":3,\"blank\":0,\"got\":18,\"att\":21,\"tot\":21}","score line  want {\"n\":15,\"correct\":12,\"partial\":0,\"wrong\":3,\"blank\":0,\"got\":18,\"att\":21,\"tot\":21}","report ","report total ","diagnostic total  want 21 18","copied report Priya Nair — P5 Maths Weekly 3 — report\n0 correct · 0 partly right · 0 wrong · 0 blank\n\nDIAGNOSTIC — BY TOPIC AND LEARNING OBJECTIVE\n\nEVERY QUESTION\n\nWHAT TO REVISE\nNothing went wrong on this paper.","diagnostic {\"q\":0,\"tot\":0,\"got\":0,\"att\":0} want {\"n\":15,\"correct\":12,\"partial\":0,\"wrong\":3,\"blank\":0,\"got\":18,\"att\":21,\"tot\":21}"]
+  FAIL Priya Nair · P5 Maths Weekly 3: the mistake book (0)
+         ["missing 1003 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 27 boxes\",\"option\":\"2\",\"topic\":\"Geometry: Angles\",\"go\":1}","missing 1007 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1047 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/2\",\"said\":\"\",\"go\":1}","missing 1052 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"(4)\",\"answer\":\"(3) choice C of Kx1052\",\"option\":\"3\",\"topic\":\"Water and its 3 States\",\"go\":1}","missing 1055 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"(1)\",\"answer\":\"(4) choice D of Kx1055\",\"option\":\"4\",\"topic\":\"Plant Reproduction\",\"go\":1}","missing 1056 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/3\",\"said\":\"I think 103 Kx1056\",\"answer\":\"18 units for Kx1056\",\"option\":\"\",\"topic\":\"Human Reproduction\",\"go\":1}","missing 1106 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"I think 751 Kx1106\",\"answer\":\"14 units for Kx1106\",\"option\":\"\",\"topic\":\"Fractions: Fraction and Division\",\"go\":1}","missing 1108 {\"done\":false,\"v\":\"partial\",\"mk\":\"1/2\",\"said\":\"nearly 66 Kx1108\",\"answer\":\"15 units for Kx1108\",\"option\":\"\",\"topic\":\"Ratio\",\"go\":1}","missing 1131 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1132 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) choice D of Kx1132\",\"option\":\"4\",\"topic\":\"Water and its 3 States\",\"go\":1}","missing 1201 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"(4)\",\"answer\":\"(3) 40 boxes\",\"option\":\"3\",\"topic\":\"Fractions: Four Operations\",\"go\":1}","missing 1237 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"(4)\",\"answer\":\"(3) choice C of Kx1237\",\"option\":\"3\",\"topic\":\"Water and its 3 States\",\"go\":1}"]
+  ok   Priya Nair · P5 Maths Weekly 3: the report names the child, the paper and the day
+  FAIL Jun Tan · P4 Maths Weekly 3: paper, panel, cards, report
+         ["items 0 want 10: ","tally  want {\"n\":10,\"correct\":5,\"partial\":2,\"wrong\":1,\"blank\":2,\"got\":12,\"att\":16,\"tot\":20}","score line  want {\"n\":10,\"correct\":5,\"partial\":2,\"wrong\":1,\"blank\":2,\"got\":12,\"att\":16,\"tot\":20}","report ","report total ","diagnostic total  want 20 12","copied report Jun Tan — P4 Maths Weekly 3 — report\n0 correct · 0 partly right · 0 wrong · 0 blank\n\nDIAGNOSTIC — BY TOPIC AND LEARNING OBJECTIVE\n\nEVERY QUESTION\n\nWHAT TO REVISE\nNothing went wrong on this paper.","diagnostic {\"q\":0,\"tot\":0,\"got\":0,\"att\":0} want {\"n\":10,\"correct\":5,\"partial\":2,\"wrong\":1,\"blank\":2,\"got\":12,\"att\":16,\"tot\":20}"]
+  FAIL Jun Tan · P4 Maths Weekly 3: the mistake book (0)
+         ["missing 1016 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 25 cm\",\"option\":\"2\",\"topic\":\"Fractions: Fraction of a Set of Objects\",\"go\":1}","missing 1017 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 50 kg\",\"option\":\"4\",\"topic\":\"Decimals: Decimals up to 3 decimal places\",\"go\":1}","missing 1018 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(4)\",\"answer\":\"(3) 39 boxes\",\"option\":\"3\",\"topic\":\"Area and Volume: Area and Perimeter\",\"go\":1}","missing 1019 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 52 cm\",\"option\":\"4\",\"topic\":\"Whole Numbers: Numbers up to 100 000\",\"go\":1}","missing 1020 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 24 kg\",\"option\":\"2\",\"topic\":\"Whole Numbers: Factors and Multiples\",\"go\":1}","missing 1021 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(4)\",\"answer\":\"(3) 37 boxes\",\"option\":\"3\",\"topic\":\"Fractions: Fraction of a Set of Objects\",\"go\":1}","missing 1023 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 51 kg\",\"option\":\"4\",\"topic\":\"Geometry: Rectangle and Square\",\"go\":1}","missing 1025 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"I think 858 Kx1025\",\"answer\":\"17 units for Kx1025\",\"option\":\"\",\"topic\":\"Whole Numbers: Factors and Multiples\",\"go\":1}","missing 1028 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"I think 560 Kx1028\",\"answer\":\"20 units for Kx1028\",\"option\":\"\",\"topic\":\"Area and Volume: Area and Perimeter\",\"go\":1}","missing 1029 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/2\",\"said\":\"\",\"go\":1}","missing 1030 {\"done\":false,\"v\":\"partial\",\"mk\":\"1/2\",\"said\":\"nearly 39 Kx1030\",\"answer\":\"21 units for Kx1030\",\"option\":\"\",\"topic\":\"Fractions: Fraction of a Set of Objects\",\"go\":1}","missing 1065 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"(2)\",\"answer\":\"(1) choice A of Kx1065\",\"option\":\"1\",\"topic\":\"Plant Systems\",\"go\":1}"]
+  ok   Jun Tan · P4 Maths Weekly 3: the report names the child, the paper and the day
+  FAIL Mei Tan · P6 Maths Weekly 3: paper, panel, cards, report
+         ["items 0 want 15: ","tally  want {\"n\":15,\"correct\":7,\"partial\":3,\"wrong\":2,\"blank\":3,\"got\":12.5,\"att\":17,\"tot\":21}","score line  want {\"n\":15,\"correct\":7,\"partial\":3,\"wrong\":2,\"blank\":3,\"got\":12.5,\"att\":17,\"tot\":21}","report ","report total ","diagnostic total  want 21 12.5","copied report Mei Tan — P6 Maths Weekly 3 — report\n0 correct · 0 partly right · 0 wrong · 0 blank\n\nDIAGNOSTIC — BY TOPIC AND LEARNING OBJECTIVE\n\nEVERY QUESTION\n\nWHAT TO REVISE\nNothing went wrong on this paper.","diagnostic {\"q\":0,\"tot\":0,\"got\":0,\"att\":0} want {\"n\":15,\"correct\":7,\"partial\":3,\"wrong\":2,\"blank\":3,\"got\":12.5,\"att\":17,\"tot\":21}"]
+  FAIL Mei Tan · P6 Maths Weekly 3: the mistake book (0)
+         ["missing 1031 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 25 cm\",\"option\":\"2\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}","missing 1032 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1033 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1034 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(4)\",\"answer\":\"(3) 40 cm\",\"option\":\"3\",\"topic\":\"Percentage\",\"go\":1}","missing 1035 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(1)\",\"answer\":\"(4) 48 kg\",\"option\":\"4\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}","missing 1036 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 25 boxes\",\"option\":\"2\",\"topic\":\"Algebra\",\"go\":1}","missing 1037 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(2)\",\"answer\":\"(1) 14 cm\",\"option\":\"1\",\"topic\":\"Geometry: Special Quadrilaterals\",\"go\":1}","missing 1038 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/1\",\"said\":\"(3)\",\"answer\":\"(2) 27 kg\",\"option\":\"2\",\"topic\":\"Percentage\",\"go\":1}","missing 1039 {\"done\":false,\"v\":\"wrong\",\"mk\":\"0/2\",\"said\":\"I think 192 Kx1039\",\"answer\":\"16 units for Kx1039\",\"option\":\"\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}","missing 1042 {\"done\":false,\"v\":\"partial\",\"mk\":\"1/2\",\"said\":\"nearly 76 Kx1042\",\"answer\":\"19 units for Kx1042\",\"option\":\"\",\"topic\":\"Fractions: Four Operations\",\"go\":1}","missing 1043 {\"done\":false,\"v\":\"skipped\",\"mk\":\"0/1\",\"said\":\"\",\"go\":1}","missing 1044 {\"done\":false,\"v\":\"partial\",\"mk\":\"1/2\",\"said\":\"nearly 32 Kx1044\",\"answer\":\"20 units for Kx1044\",\"option\":\"\",\"topic\":\"Rate and Speed: Distance, Time and Speed\",\"go\":1}"]
+  ok   Mei Tan · P6 Maths Weekly 3: the report names the child, the paper and the day
+  FAIL Priya Nair, 3 days ago
+         page.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('#mistTools button:has-text("Worksheet from all")')
+
+    at Module.print (/home/runner/work/tutor/tutor/qa/r5-weeks.mjs:99:185)
+    at async 3 (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:42:91)
+    at async file:///home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:82
+    at async threeWeeks (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:5)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  FAIL Jun Tan, 3 days ago
+         page.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('#mistTools button:has-text("Worksheet from all")')
+
+    at Module.print (/home/runner/work/tutor/tutor/qa/r5-weeks.mjs:99:185)
+    at async 3 (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:42:91)
+    at async file:///home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:82
+    at async threeWeeks (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:5)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  FAIL Mei Tan, 3 days ago
+         page.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('#mistTools button:has-text("Worksheet from all")')
+
+    at Module.print (/home/runner/work/tutor/tutor/qa/r5-weeks.mjs:99:185)
+    at async 3 (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:42:91)
+    at async file:///home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:82
+    at async threeWeeks (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:5)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  ..   —— 0 days ago
+  ..   signed in as GAUYIrYgpuCPAxBCyMRdPRKN8sDw / kidaq0el@example.com
+  ..   signed in as BQ6qaGzfW4RVDvbE1bJ4GCelVFog / kidb0xgk@example.com
+  ..   signed in as GAUYIrYgpuCPAxBCyMRdPRKN8sDw / kidaq0el@example.com
+  FAIL Jun Tan, 0 days ago
+         locator.innerText: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('#qpBody .qpNote')
+
+    at Module.quick (/home/runner/work/tutor/tutor/qa/r5-weeks.mjs:91:174)
+    at async 0 (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:43:18)
+    at async file:///home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:82
+    at async threeWeeks (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:5)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  FAIL Priya Nair, 0 days ago
+         locator.innerText: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('#qpBody .qpNote')
+
+    at Module.quick (/home/runner/work/tutor/tutor/qa/r5-weeks.mjs:91:174)
+    at async 0 (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:43:18)
+    at async file:///home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:82
+    at async threeWeeks (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:5)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  FAIL Mei Tan, 0 days ago
+         locator.innerText: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('#qpBody .qpNote')
+
+    at Module.quick (/home/runner/work/tutor/tutor/qa/r5-weeks.mjs:91:174)
+    at async 0 (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:43:18)
+    at async file:///home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:82
+    at async threeWeeks (/home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:47:5)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  ok   Mei Tan: no script errors
+Mei Tan
+    [20,{"start":2411,"upload":5479,"mark":4389},{"db":89,"studyBuddyGame":1,"files":1,"studyBuddyAsk":6,"studyBuddyTeach":3}]
+    [18,{"start":2544,"open":450,"mark":4708,"book":79},{"db":87,"studyBuddyGame":1,"files":1,"studyBuddyAsk":5,"studyBuddyTeach":3}]
+    [16,{"start":1740,"open":418},{"db":48,"studyBuddyGame":1,"files":1,"studyBuddyAsk":5,"studyBuddyTeach":4}]
+    [13,{"start":2118,"open":717,"mark":4405,"book":78},{"db":82,"studyBuddyGame":1,"files":1,"studyBuddyAsk":4,"studyBuddyTeach":3}]
+    [11,{"start":1698,"open":400,"mark":4472,"progress":12076},{"db":87,"studyBuddyGame":1,"files":1,"studyBuddyAsk":4,"studyBuddyTeach":2}]
+    [9,{"start":1664,"open":418,"mark":4863,"book":92},{"db":84,"studyBuddyGame":1,"files":1,"studyBuddyAsk":6,"studyBuddyTeach":1}]
+    [6,{"start":1694,"open":409,"mark":4733,"book":87},{"db":88,"studyBuddyGame":1,"files":1,"studyBuddyAsk":5,"studyBuddyTeach":3}]
+    [3,{"start":1811,"open":400,"mark":4451,"book":99},{"db":87,"studyBuddyGame":1,"files":1,"studyBuddyAsk":4,"studyBuddyTeach":2}]
+    [0,{"start":1753,"book":105},{"db":36,"studyBuddyGame":1}]
+  ok   Jun Tan: no script errors
+Jun Tan
+    [20,{"start":1450,"upload":1650,"mark":4507},{"db":40,"studyBuddyGame":2,"files":1,"studyBuddyAsk":6,"studyBuddyTeach":3}]
+    [18,{"start":1525,"open":718,"mark":4606,"book":167},{"db":41,"studyBuddyGame":1,"files":1,"studyBuddyAsk":5,"studyBuddyTeach":3}]
+    [16,{"start":1359,"open":388},{"db":24,"studyBuddyGame":1,"files":1,"studyBuddyAsk":5,"studyBuddyTeach":4}]
+    [13,{"start":1662,"open":576,"mark":4333,"book":66},{"db":37,"studyBuddyGame":1,"files":1,"studyBuddyAsk":4,"studyBuddyTeach":3}]
+    [11,{"start":1351,"open":416,"mark":4410,"progress":12061},{"db":33,"studyBuddyGame":1,"files":1,"studyBuddyAsk":4,"studyBuddyTeach":3}]
+    [9,{"start":1301,"open":483,"mark":4586,"book":63},{"db":38,"studyBuddyGame":1,"files":1,"studyBuddyAsk":5,"studyBuddyTeach":2}]
+    [6,{"start":1397,"open":481,"mark":4428,"book":70},{"db":39,"studyBuddyGame":1,"files":1,"studyBuddyAsk":4,"studyBuddyTeach":3}]
+    [3,{"start":1498,"open":435,"mark":4369,"book":93},{"db":47,"studyBuddyGame":1,"files":1,"studyBuddyAsk":4,"studyBuddyTeach":3}]
+    [0,{"start":1334,"book":39},{"db":13,"studyBuddyGame":1}]
+  ok   Priya Nair: no script errors
+Priya Nair
+    [20,{"start":1498,"upload":2075,"mark":4326},{"db":35,"studyBuddyGame":1,"files":1,"studyBuddyAsk":6,"studyBuddyTeach":3}]
+    [18,{"start":1450,"open":706,"mark":4559,"book":66},{"db":38,"studyBuddyGame":1,"files":1,"studyBuddyAsk":5,"studyBuddyTeach":3}]
+    [16,{"start":1356,"open":423},{"db":24,"studyBuddyGame":1,"files":1,"studyBuddyAsk":5,"studyBuddyTeach":4}]
+    [13,{"start":1630,"open":607,"mark":4366,"book":74},{"db":37,"studyBuddyGame":1,"files":1,"studyBuddyAsk":4,"studyBuddyTeach":3}]
+    [11,{"start":1321,"open":382,"mark":4470,"progress":12075},{"db":42,"studyBuddyGame":1,"files":1,"studyBuddyAsk":4,"studyBuddyTeach":3}]
+    [9,{"start":1326,"open":453,"mark":4556,"book":74},{"db":48,"studyBuddyGame":1,"files":1,"studyBuddyAsk":5,"studyBuddyTeach":3}]
+    [6,{"start":1330,"open":470,"mark":4505,"book":72},{"db":37,"studyBuddyGame":1,"files":1,"studyBuddyAsk":5,"studyBuddyTeach":3}]
+    [3,{"start":1386,"open":447,"mark":4359,"book":48},{"db":37,"studyBuddyGame":1,"files":1,"studyBuddyAsk":4,"studyBuddyTeach":3}]
+    [0,{"start":1399,"book":42},{"db":17,"studyBuddyGame":1}]
+  ..   signed in as VG3nm4peU3bVMa2wnzVu90xykkPF / chungzhikai@gmail.com
+  ..   Mei Tan, Jun Tan row Mei Tan (P6 Maths & Science), Jun Tan (P4 Maths & Science)
+kidaq0el@example.com | Parent Tan | 🎓 Enrolled — free | 2 | — | — | — | 18 | Dec 23, 12:59 AM
+  ..   ledger {"questions":210,"correct":88,"partial":20,"wrong":69,"blank":33,"awarded":178,"total":307}
+  !! THREW TypeError: Cannot read properties of undefined (reading 'includes')
+    at teacher (file:///home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:60:19)
+    at async threeWeeks (file:///home/runner/work/tutor/tutor/qa/scenarios/r5-weeks.mjs:51:3)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  (294 s)
+
+######## TOTAL 27 ok, 63 not ok, 2 threw
+1 shards reported
+[picture] qa/out/51212923555/0-paper-Priya.jpg
+[picture] qa/out/51212923555/1-report-Priya.pdf
+[picture] qa/out/51212923555/2-paper-Jun.jpg
+[picture] qa/out/51212923555/3-report-Jun.pdf
+[picture] qa/out/51212923555/4-paper-Mei.jpg
+[picture] qa/out/51212923555/5-report-Mei.jpg
+[picture] qa/out/51212923555/6-stuck-18-Priya.jpg
+[picture] qa/out/51212923555/7-stuck-18-Jun.jpg
+[picture] qa/out/51212923555/8-stuck-18-Mei.jpg
+[picture] qa/out/51212923555/9-stuck-16-Jun.jpg
+[picture] qa/out/51212923555/10-stuck-16-Priya.jpg
+[picture] qa/out/51212923555/11-stuck-16-Mei.jpg
+[picture] qa/out/51212923555/12-stuck-11-Priya.jpg
+[picture] qa/out/51212923555/12-stuck-11-Jun.jpg
+[picture] qa/out/51212923555/14-stuck-11-Mei.jpg
+[picture] qa/out/51212923555/15-stuck-9-Jun.jpg
+[picture] qa/out/51212923555/15-stuck-9-Priya.jpg
+[picture] qa/out/51212923555/17-stuck-9-Mei.jpg
+[picture] qa/out/51212923555/18-stuck-6-Priya.jpg
+[picture] qa/out/51212923555/19-stuck-6-Jun.jpg
+[picture] qa/out/51212923555/20-stuck-6-Mei.jpg
+[picture] qa/out/51212923555/21-stuck-3-Priya.jpg
+[picture] qa/out/51212923555/22-stuck-3-Jun.jpg
+[picture] qa/out/51212923555/23-stuck-3-Mei.jpg
+[picture] qa/out/51212923555/24-stuck-0-Jun.jpg
+[picture] qa/out/51212923555/24-stuck-0-Priya.jpg
+[picture] qa/out/51212923555/26-stuck-0-Mei.jpg
+[picture] qa/out/51212923555/27-people.jpg
+[picture] qa/out/51212923555/28-threw-threeWeeks-25.jpg
+[picture] qa/out/51212923555/29-threw-threeWeeks-26.jpg
+[picture] qa/out/51212923555/30-threw-threeWeeks-27.jpg
+[picture] qa/out/51212923555/31-threw-threeWeeks-28.jpg
+
+real	6m43.570s
+user	0m4.574s
+sys	0m1.994s
