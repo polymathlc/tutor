@@ -1,0 +1,198 @@
+run 51234957835
+######## a-week.mjs
+
+=== a-week.mjs :: sundayAndMonday
+(node:5048) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   signed in as YHUDwa0YPJXqgrpspiun3VPkLdbI / chungzhikai@gmail.com
+  ..   --- Sunday: seven PDFs at once
+  ..   at 6 s  /           There is a newer Study Buddy.Update now /            /           Change /           Your adventure /           YOUR LEARNING COMMUNITYBig discoveries start / with encouragement.Give every learner a reason to keep going. Manage weekly league membership from People, then let their curiosi
+  ok   all seven reach the class
+  ..   seven papers took 40 s
+  ..   said ["📚 1 of 7 · Uploading “scan001”…","🔑 12 answers read from the key — Chung GPT has them now.","📚 2 of 7 · Uploading “P5 fractions”…","📚 3 of 7 · Uploading “water”…","🔑 12 answers read from the key — Chung GPT has them now.","📚 4 of 7 · Uploading “cloze”…","📚 5 of 7 · Uploading “华文 阅读”…","🔑 12 answers read from the key — Chung GPT has them now.","📚 6 of 7 · Uploading “ratio”…","🔑 12 answers read from the key — Chung GPT has them now.","📚 7 of 7 · Uploading “living”…","📚 7 worksheets uploaded · 7 set for the class."]
+  ..   his shelf
+        P3 Science Living Things | P3 · Science1 paper‹› | P3 ; Science ; 📖 Diversity ; 🔒 Show me how ; 📌 Set for the class | 7 pages · 23 Dec 2026 | Open, 📌 Set — take it off, Level for the class, ✎ Rename, 🗂 Shelf, Delete
+        P4 English Grammar Cloze | P4 · English1 paper‹› | P4 ; English ; 📖 Grammar ; 🔒 Show me how ; 📌 Set for the class | 1 page · 23 Dec 2026 | Open, 📌 Set — take it off, Level for the class, ✎ Rename, 🗂 Shelf, Delete
+        四年级华文 阅读理解（一） | P4 · Chinese1 paper‹› | P4 ; Chinese ; 📖 阅读理解 ; 🔒 Show me how ; 📌 Set for the class | 5 pages · 23 Dec 2026 | Open, 📌 Set — take it off, Level for the class, ✎ Rename, 🗂 Shelf, Delete
+        P5 Science Water Cycle | P5 · Science1 paper‹› | P5 ; Science ; 📖 Cycles ; 🔒 Show me how ; 📌 Set for the class | 10 pages · 23 Dec 2026 | Open, 📌 Set — take it off, Level for the class, ✎ Rename, 🗂 Shelf, Delete
+        P5 Maths Fractions Drill | P5 · Mathematics2 papers‹› | P5 ; Mathematics ; 📖 Fractions ; 🔒 Show me how ; 📌 Set for the class | 3 pages · 23 Dec 2026 | Open, 📌 Set — take it off, Level for the class, ✎ Rename, 🗂 Shelf, Delete
+        P5 Maths WA1 Whole Numbers | P5 · Mathematics2 papers‹› | P5 ; Mathematics ; 📖 Whole Numbers ; 🔒 Show me how ; 📌 Set for the class | 4 pages · 23 Dec 2026 | Open, 📌 Set — take it off, Level for the class, ✎ Rename, 🗂 Shelf, Delete
+        P6 Maths Ratio Revision | P6 · Mathematics1 paper‹› | P6 ; Mathematics ; 📖 Ratio ; 🔒 Show me how ; 📌 Set for the class | 6 pages · 23 Dec 2026 | Open, 📌 Set — take it off, Level for the class, ✎ Rename, 🗂 Shelf, Delete
+  ..   sets [["P5 Maths WA1 Whole Numbers","P5","math",[4],12,"method",true],["P5 Maths Fractions Drill","P5","math",[],0,"method",true],["四年级华文 阅读理解（一）","P4","chinese",[5],12,"method",true],["P6 Maths Ratio Revision","P6","math",[6],12,"method",true],["P3 Science Living Things","P3","science",[],0,"method",true],["P4 English Grammar Cloze","P4","english",[],0,"method",true],["P5 Science Water Cycle","P5","science",[9,10],12,"method",true]]
+  ..   --- Monday: ten pupils 44.7 s
+  ..   signed in as J2kt52pQo7zljuHsY81BVJ5GW3O5 / kideha5i@example.com
+  ..   signed in as mdotdcQXQwkLIUdEOGi8UlXCevty / kidfx4uw@example.com
+  ..   signed in as 6IByGIGPTif3m71gsUIvu4rrVVtt / kidr6oaq@example.com
+  ..   signed in as eQ5tziy1Ctbmvh7BKne5jvSEdlrk / kidn65am@example.com
+  ..   signed in as azRqDPTMmloPh4wWw0uhCX8zTHck / kid0f38t@example.com
+  ..   signed in as A3LK7CPWlAkiWQrExfsSWA36Ybjh / kid9zuf6@example.com
+  ..   signed in as V4vhy4gEmkGVaW2xkrajWmhYGJnY / kid9z6lh@example.com
+  ..   signed in as cGpKGIShYHyJW1P4BfBJDTj9KJRn / kidd6lqb@example.com
+  ..   signed in as 3zhnKljxHsfIKFFkTFv2q6D4uhFg / kid601hf@example.com
+  ..   signed in as 58tt7xTRhUYltuxJN2HCGY4P8bHS / kid95mdo@example.com
+  ok   Aisha Rahman has 3
+  ok   Bryan Koh has 2
+  ok   Caius Tan has 3
+  ok   Dina Lim has 3
+  ok   陈美玲 has 0
+  ok   Eva Ng has 0
+  ok   Farid Osman has 1
+  ok   Gopal Nair has 1
+  ok   Hui Min Lee has 1
+  ok   Ismail bin Abdullah has 1
+  !! THREW locator.click: Timeout 8000ms exceeded.
+Call log:
+  - waiting for locator('#wsList .wsCard').filter({ has: locator('h3').filter({ hasText: '华文' }) }).first().locator('button').filter({ hasText: 'Start it' }).first()
+
+    at tap (/home/runner/work/tutor/tutor/qa/help-teacher.mjs:8:96)
+    at /home/runner/work/tutor/tutor/qa/scenarios/a-week.mjs:14:165
+    at sundayAndMonday (/home/runner/work/tutor/tutor/qa/scenarios/a-week.mjs:14:151)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  (67 s)
+
+######## TOTAL 11 ok, 0 not ok, 1 threw
+######## b-midweek.mjs
+
+=== b-midweek.mjs :: aNewPupilByTheClassLink
+(node:4816) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   signed in as 78349Q5pH0f42G9Ef0MxJQrwhpCc / chungzhikai@gmail.com
+  ..   signed in as 78349Q5pH0f42G9Ef0MxJQrwhpCc / chungzhikai@gmail.com
+  ok   Jolene is in
+  ok   her paper is there
+  ..   Jolene
+        WA1 Whole Numbers | P5 · Mathematics1 paper‹› | 📌 Set by Mr Chung ; 🔒 Show me how ; P5 ; Mathematics ; ✨ Not opened yet | 3 pages · Not started yet | Start it
+  ..   chip null Jolene Teo · P5 Mathematics http://127.0.0.1:42933/index.html
+  ok   linked
+  ok   marked
+  ..   people ["Jolene Teo (P5 Mathematics) | Class list | 🎓 Enrolled — free | 1 | 12 | 50% | — | 1 | Dec 23, 03:12 AM"] {"ok":3,"part":3,"wrong":3,"blank":3,"all":12,"book":8,"line":"9 / 18 marks on what you attempted · 6 more marks were there to be had"}
+  ..   parent: Class list · enrolled — free / Student access / Jolene Teo / P5 · Mathematics / Edit access / Practise as Jolene Teo / Weekly league membership / Approve each learner for their level and subject. Students choose whether to appear, using a private adventure alias. / Jolene Teo / Approve · Mathematics · P5 / 1 / Worksheets / 1 / Marked / 12 / Questions / 50% / Right / 0 / Hints / 0 / Extra help taken / 0 / Questions asked / 0 / Mistakes practised / 0 / Got right on the retry / 0 / Sorted / 0 / Sheets printed / 0 / Papers printed / 0 / Done again / 0 / Keyword checks / 0 / Every keyword filled in / 1 / Days used / 3 correct / 3 partly right / 3 wrong / 3 left blank / 9 / 18 marks across everything they have attempted / What they have been doing / Dec 23, 03:12 AM / Marked a worksheet — WA1 Whole Numbers / Dec 23, 03:12 AM / Asked for a consult — WA1 Whole Numbers / Dec 23, 03:12 AM 
+  ..   --- he gives her Science too
+  ..   said ["📌 Set at “Show me how”, locked. It is on every P5 Science student’s shelf. The key went with it (1 answer).","Jolene Teo’s access has been saved."]
+  ..   --- the next day: the bare address, then the link again
+  ok   still in
+  ..   Jolene next day
+        Water Cycle | P5 · Science1 paper‹› | 📌 Set by Mr Chung ; 🔒 Show me how ; P5 ; Science ; ✨ Not opened yet | 3 pages · Not started yet | Start it
+        WA1 Whole Numbers | P5 · Mathematics1 paper‹› | P5 ; Mathematics ; 🔒 Show me how ; ✅ 3/9 | 3 pages · 23 Dec 2026 | Open, Delete
+  ..   Jolene on Mum’s phone
+        WA1 Whole Numbers | P5 · Mathematics1 paper‹› | P5 ; Mathematics ; 🔒 Show me how ; ✅ 3/9 | 3 pages · 23 Dec 2026 | Open, Delete
+  ..   [1,12]
+  ok   no script errors
+  (73 s)
+
+=== b-midweek.mjs :: aPageGivenBack
+  ..   signed in as PDwiqOKkVWWJ57QtG66bvgCeUpMO / chungzhikai@gmail.com
+  ..   signed in as GCpW9bU22yCkQBH6DPzohKXav950 / kidbv6v2@example.com
+  ..   signed in as DXDmnL4ndLZjwClMdAKOMQMMesKH / kidkggbg@example.com
+  ..   signed in as RFWu7hy9uiwl6ZafBxUZHMakG4fm / kid2hxid@example.com
+  ..   at first {"name":"WA1 Whole Numbers","title":"WA1 Whole Numbers","pages":"1,3","seen":"1,3","level":"method","locked":true,"rows":1,"pending":false,"videos":0}
+  ..   at first {"name":"WA1 Whole Numbers","title":"WA1 Whole Numbers","pages":"1,3","seen":"1,3","level":"method","locked":true,"rows":1,"pending":false,"videos":0}
+  ..   the window says No answers have been read yet. Tick the key pages in the list below, or attach the key as its own PDF. / 📌 This paper is set, and your students’ copies follow what you change here. Page 1 shown — part of the worksheet / Page 2 shown — part of the worksheet / Page 3 shown — part of the worksheet / Page 4 hidden — answer key
+  ok   the class’s record has it back
+  FAIL Aisha, who has it open, gets page 2
+         {"name":"WA1 Whole Numbers","title":"WA1 Whole Numbers","pages":"1,3","seen":"1,3","level":"method","locked":true,"rows":12,"pending":false,"videos":0}
+  FAIL Bryan, who opens it again, gets page 2
+         {"name":"WA1 Whole Numbers","title":"WA1 Whole Numbers","pages":"1,3","seen":"1,3","level":"method","locked":true,"rows":12,"pending":false,"videos":0}
+  ..   signed in as RFWu7hy9uiwl6ZafBxUZHMakG4fm / kid2hxid@example.com
+  FAIL Aisha has it after a reload
+         {"name":"WA1 Whole Numbers","title":"WA1 Whole Numbers","pages":"1,3","seen":"1,3","level":"method","locked":true,"rows":12,"pending":false,"videos":0}
+  ..   signed in as DXDmnL4ndLZjwClMdAKOMQMMesKH / kidkggbg@example.com
+  ok   Dina, who starts now, has page 2
+  ok   no script errors
+  (32 s)
+
+=== b-midweek.mjs :: takenBackAndChanged
+  ..   signed in as G6lhRWIsFypOb5DT30pQQkwiXbLu / chungzhikai@gmail.com
+  ..   signed in as G6lhRWIsFypOb5DT30pQQkwiXbLu / chungzhikai@gmail.com
+  ..   signed in as H9OJ2lkItEWIku5WSJNiQVZWG6IH / kid6q1d1@example.com
+  ..   signed in as YnLtSG6ttKcEllBP4JSEdRYis0u6 / kidr157v@example.com
+  ..   signed in as Yn0ciIe7onkLqQ6H5XjlURUyAcSY / kid29tir@example.com
+  ..   said ["Taken off the class list. Anyone who already started it keeps their copy and their working, on a 🗄 Backup shelf."]
+  ..   Aisha Getting “WA1 Whole Numbers” ready… | Opening “WA1 Whole Numbers”… | Opened “WA1 Whole Numbers”. {"name":"WA1 Whole Numbers","title":"WA1 Whole Numbers","pages":"1,2,3","seen":"1,2,3","level":"method","locked":false,"rows":1,"pending":false,"videos":0}
+  ..   Dina
+        WA2 Decimals | P5 · Mathematics2 papers‹› | 📌 Set by Mr Chung ; 🔒 Show me how ; P5 ; Mathematics ; ✨ Not opened yet | 3 pages · Not started yet | Start it
+        WA1 Whole Numbers | P5 · Mathematics2 papers‹› | 📌 Set by Mr Chung ; 🔒 Show me how ; P5 ; Mathematics ; ✨ Not opened yet | 3 pages · Not started yet | Start it
+  ..   Aisha home
+        WA2 Decimals | P5 · Mathematics1 paper‹› | 📌 Set by Mr Chung ; 🔒 Show me how ; P5 ; Mathematics ; ✨ Not opened yet | 3 pages · Not started yet | Start it
+        WA1 Whole Numbers | 🗄 Backup — papers taken off the class list1 paper‹› | P5 ; Mathematics ; 💡 Show me how | 3 pages · 23 Dec 2026 | Open, Help level, Delete
+  ..   laptop
+        WA2 Decimals | P5 · Mathematics2 papers‹› | P5 ; Mathematics ; 🔒 Show me how ; 📌 Set for the class | 4 pages · 23 Dec 2026 | Open, 📌 Set — take it off, Level for the class, ✎ Rename, 🗂 Shelf, Delete
+        WA1 Whole Numbers | P5 · Mathematics2 papers‹› | P5 ; Mathematics ; 💡 Show me how ; ⬦ Not set for the class | 4 pages · 23 Dec 2026 | Open, Help level, 📌 Set for my students, ✎ Rename, 🗂 Shelf, Delete
+  ..   asks ["🗑 Delete your copy? / 📄 / WA2 Decimals / P5 / Mathematics / 4 pages / 🕒 just now / ⚠️ / This cannot be undone. There is no bin to get it back from. / What goes / Everything written, typed and drawn on it / Its 💡 hints, 💬 chat and ✅ marking / What stays / Questions already in your 📕 mistake book / The PDF and its videos, where the class reads them / Every student’s own copy / It is set for your students, so its PDF stays where the class reads it and anyone who has started it keeps their copy. Only your own marks and hints on it go. To withdraw it from the class, use “Take off the list” in 📌 Set for you. / Keep it / 🗑 Delete my copy"]
+  ..   said ["Taken off the class list. Anyone who already started it keeps their copy and their working, on a 🗄 Backup shelf.","Deleted your copy. The class still has it."]
+  ..   sets ["WA2 Decimals"]
+  ..   phone
+        WA2 Decimals | P5 · Mathematics2 papers‹› | 📌 Set by Mr Chung ; 🔒 Show me how ; P5 ; Mathematics ; ✨ Not opened yet | 4 pages · Not started yet | Start it, Take off the list
+        WA1 Whole Numbers | P5 · Mathematics2 papers‹› | P5 ; Mathematics ; 💡 Show me how ; ⬦ Not set for the class | 4 pages · 23 Dec 2026 | Open, Help level, 📌 Set for my students, ✎ Rename, 🗂 Shelf, Delete
+  ..   Bryan Getting “WA2 Decimals” ready… | Opening “WA2 Decimals”… | Opened “WA2 Decimals”. {"name":"WA2 Decimals","title":"WA2 Decimals","pages":"1,2,3","seen":"1,2,3","level":"method","locked":true,"rows":1,"pending":false,"videos":0}
+  ..   signed in as H9OJ2lkItEWIku5WSJNiQVZWG6IH / kid6q1d1@example.com
+  ..   Bryan
+        WA2 Decimals | P5 · Mathematics1 paper‹› | P5 ; Mathematics ; 🔒 Show me how | 3 pages · 23 Dec 2026 | Open, Delete
+  ok   Bryan still has his paper and writing
+  ..   Bryan {"name":"WA2 Decimals","title":"WA2 Decimals","pages":"1,2,3","seen":"1,2,3","level":"method","locked":true,"rows":1,"pending":false,"videos":0}
+  ..   Aisha, set again
+        WA1 Whole Numbers | P5 · Mathematics2 papers‹› | P5 ; Mathematics ; 🔒 Show me how | 3 pages · 23 Dec 2026 | Open, Delete
+        WA2 Decimals | P5 · Mathematics2 papers‹› | 📌 Set by Mr Chung ; 🔒 Show me how ; P5 ; Mathematics ; ✨ Not opened yet | 3 pages · Not started yet | Start it
+  ok   no script errors
+  (63 s)
+
+=== b-midweek.mjs :: theKeyComesLate
+  ..   signed in as MsbM4LVYQjUrzvYxpmpE9X5TZSx2 / chungzhikai@gmail.com
+  ..   said ["Uploading “fractions”…","Checking the pages — they will show in a moment…","✨ Chung GPT read the paper: P5 · Mathematics · “P5 Maths Fractions Drill” · topic Fractions","Ready — write your answers on it, and tap 💡 when you get stuck.","Setting it…","📌 Set at “Show me how”, locked. It is on every P5 Mathematics student’s shelf."]
+  ..   signed in as xR2DWlpmUmC1ODApB3JOtpvBEF7n / kidzuu10@example.com
+  ok   marked
+  ..   key in the prompt before false {"ok":3,"part":3,"wrong":3,"blank":3,"all":12,"book":8,"line":"9 / 18 marks on what you attempted · 6 more marks were there to be had"}
+  ok   the key reaches the class
+  ..   pupil said Getting “P5 Maths Fractions Drill” ready… | Opening “P5 Maths Fractions Drill”… | Opened “P5 Maths Fractions Drill”. | 📕 8 questions added to your mistake book — 2 you skipped past. | 🔑 12 answers read from the key — Chung GPT has them now. {"name":"P5 Maths Fractions Drill","title":"P5 Maths Fractions Drill","pages":"1,2,3","seen":"1,2,3","code":"M5B","level":"method","locked":true,"rows":12,"pending":false,"videos":0}
+  ..   asked again 3 with the key true
+  ok   no script errors
+  (19 s)
+
+######## TOTAL 14 ok, 3 not ok, 0 threw
+2 shards reported
+[picture] qa/out/51234957835/0-a1-piling.jpg
+[picture] qa/out/51234957835/1-a2-shelf.jpg
+[picture] qa/out/51234957835/2-a3-shelf-full.jpg
+[picture] qa/out/51234957835/3-b1-chinese-home.jpg
+[picture] qa/out/51234957835/4-b1-bryan-home.jpg
+[picture] qa/out/51234957835/5-b1-p3-home.jpg
+[picture] qa/out/51234957835/6-threw-sundayAndMonday-0.jpg
+[picture] qa/out/51234957835/7-threw-sundayAndMonday-1.jpg
+[picture] qa/out/51234957835/8-threw-sundayAndMonday-2.jpg
+[picture] qa/out/51234957835/9-threw-sundayAndMonday-3.jpg
+[picture] qa/out/51234957835/10-threw-sundayAndMonday-4.jpg
+[picture] qa/out/51234957835/11-threw-sundayAndMonday-5.jpg
+[picture] qa/out/51234957835/12-threw-sundayAndMonday-6.jpg
+[picture] qa/out/51234957835/13-threw-sundayAndMonday-7.jpg
+[picture] qa/out/51234957835/14-threw-sundayAndMonday-8.jpg
+[picture] qa/out/51234957835/15-threw-sundayAndMonday-9.jpg
+[picture] qa/out/51234957835/16-threw-sundayAndMonday-10.jpg
+[picture] qa/out/51234957835/0-m1-opening.jpg
+[picture] qa/out/51234957835/1-m2-home.jpg
+[picture] qa/out/51234957835/2-m3-rings.jpg
+[picture] qa/out/51234957835/3-m4-with-him.jpg
+[picture] qa/out/51234957835/4-m5-marked.jpg
+[picture] qa/out/51234957835/5-m6-people.jpg
+[picture] qa/out/51234957835/6-m7-jolene.jpg
+[picture] qa/out/51234957835/7-m8-saved.jpg
+[picture] qa/out/51234957835/8-m9-next-day.jpg
+[picture] qa/out/51234957835/9-m10-phone.jpg
+[picture] qa/out/51234957835/10-m11-phone-paper.jpg
+[picture] qa/out/51234957835/11-k1-window.jpg
+[picture] qa/out/51234957835/12-k2-given-back.jpg
+[picture] qa/out/51234957835/13-k3-aisha.jpg
+[picture] qa/out/51234957835/14-n0-phone.jpg
+[picture] qa/out/51234957835/15-n1-ask.jpg
+[picture] qa/out/51234957835/16-n2-off.jpg
+[picture] qa/out/51234957835/17-n3-aisha.jpg
+[picture] qa/out/51234957835/18-n4-delete-ask.jpg
+[picture] qa/out/51234957835/19-n5-deleted.jpg
+[picture] qa/out/51234957835/20-n6-bryan.jpg
+[picture] qa/out/51234957835/21-l1-key.jpg
+[picture] qa/out/51234957835/22-l2-pupil.jpg
+[picture] qa/out/51234957835/23-l3-pupil-choice.jpg
+[picture] qa/out/51234957835/24-l4-pupil-again.jpg
+
+real	4m56.749s
+user	0m3.228s
+sys	0m1.349s
