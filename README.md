@@ -17,6 +17,23 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.114.0 — The seventh round of testing, fixed
+
+Three new testers: two families for ten days, a teacher's week with eight pupils, and thirty evenings of learning. No saved work was lost, no
+answer reached a pupil's screen before its time, and the marks agreed everywhere. About 15 small faults, all fixed.
+
+**Whose homework.** Homework done under a brother's or sister's name can be given to the right child with **👤 Whose paper**, marks and
+mistakes included. When a paper looks like another child's, the app asks.
+
+**Nothing opens under the pen.** A keyword check or working box nobody asked for waits until the hand rests. 💡 is put down when a hint is
+already on its way. When marking starts, boxes that were not used close.
+
+**Marking.** A paper marked on another device shows those marks and is not marked or counted again. One whose marking stopped half-way says so
+on its card. Below “Full answers” a blank question keeps its answer hidden. A mistake from part (b) that needs part (a) is shown with it.
+
+**For the teacher.** A recorded answer counts as watched once the child has heard it. A paper marked just before the app is closed is counted. In a
+call he reads the right subject and page. When he corrects an answer key, papers already marked say that the key has changed.
+
 ## v1.113.0 — The sixth round of testing, fixed
 
 Four new testers played two more weeks: three pupils, the teacher with ten pupils, whole evenings with the live tutor, and 56 long random runs.

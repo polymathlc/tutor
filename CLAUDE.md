@@ -2,6 +2,16 @@
 
 Guidance for Claude when working in this repo.
 
+## 🧪 WHAT THE SEVENTH ROUND OF TESTING CHANGED (v1.114.0)
+
+- **A box the pupil did not ask for goes through `boxWhenStill`**: it waits until the hand rests and never opens over fresh writing.
+- **`paperGive`** moves a paper, its marks and its mistakes to another child on the same sign-in (paper first, then mistakes and the mirror).
+- **Every new place that assembles marks must call `markHoldBlanks` before `markApplyBlanks`**: below "Full answers" a blank keeps its answer hidden.
+- **A marking already made on another device is shown, not made again**; newer ink here is still marked, and only the difference is counted.
+- **`metaTake`** brings a help level, name or child changed on another device to the open paper.
+- **`wsKey.was`** is what the key said when the paper was marked. Only `keyFollow` writes it, `keyWasCarry` moves it on after a partial marking.
+- `usageFlush()` runs before the save at the end of a marking. A recorded answer is seen when it was heard to 90%.
+
 ## 🧪 WHAT THE SIXTH ROUND OF TESTING CHANGED (v1.113.0)
 
 - **Nothing moves the page unasked within 2 s of the last stroke, erase or typed letter** (`wsHoldStill`, `wsFoot`, `wsAreaMoved`). `#viewerArea` has
