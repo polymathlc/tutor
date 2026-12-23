@@ -8570,7 +8570,7 @@ section('⚡ The run, end to end');
     aiWithDeadline: fn => fn(), loadTeachingNotes: async () => [], keyEnsureReady: async () => true, markRefsReady: async () => {}, markDropReferred: rows => rows,
     paperLevelEnsure: async () => '', loSheetSync: () => null, paperOfAnother: () => '',
     _markFields: S._markFields, markUnsure: S.markUnsure, MARK_SHEET_WORDS: S.MARK_SHEET_WORDS,
-    usageNote: (k) => usage.push(k), usageAdd: () => {},
+    usageNote: (k) => usage.push(k), usageAdd: () => {}, usageFlush: () => {}, keyWasCarry: () => {}, keyMovedShow: () => {},
     markTally: () => ({ correct: 0, partial: 0, wrong: 0, blank: 0 }), markMarkTally: () => ({ has: false }),
     setDirty: () => {}, scheduleRaster: () => {},
     $: () => ({ classList: { add() {}, remove() {} }, style: {} }),
