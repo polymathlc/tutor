@@ -44,7 +44,10 @@ export async function theHelpLevelFromThePhone(lab) {
   await mum.step('Nudges only', async () => { await mum.hit(phone.locator('.modalBack.open').getByText(/nudge/i).first()); await lab.wait(400); const b = phone.locator('.modalBack.open .btnPrimary:visible'); if (await b.count()) await mum.hit(b.first()); await lab.wait(2000); return [await seen(phone, '#toast.show'), await mum.shelf()]; });
   const lvl = async () => [(await lab.db.collection('tutorWorksheets').where('ownerUid', '==', kid.uid).get()).docs.map(d => d.data().guidance), await page.evaluate(() => wsMeta.guidance)]; lab.note('straight after', await lvl());
   await me.step('he writes on', async () => { await me.write(P.own4, 2); await saved(lab, page); await lab.wait(1500); return lvl(); }); await me.step('hint', () => me.hint(P.own4, 2)); lab.note('his buttons', await seen(page, '.hintCard button')); lab.note('then', await lvl());
-  const [d, p] = await lvl(); lab.ok('what she chose is kept', d[0] !== 'method', d); lab.ok('and it is what he gets', p === d[0], [d, p]); end(lab, page, 'A'); end(lab, phone, 'M');
+  await me.step('the iPad put away and taken up again', async () => { await saved(lab, page); await asleep(page); await lab.wait(3000); await awake(page); await lab.wait(5000); return lvl(); });
+  await me.step('still stuck, twice', async () => [await me.stuck(), await me.stuck()]); const [d, p] = await lvl(); lab.note('a rung after the nudge was given', await page.evaluate(() => hints[0].rungs.length), 'open again:'); await me.home(); await me.open(P.own4); lab.note(await lvl());
+  await me.home(); await mum.step('she chooses it again; he opens it first', async () => seen(phone, '#wsList .wsCard'));
+  lab.ok('what she chose is kept', d[0] !== 'method', d); lab.ok('and it is what he gets', p === d[0], [d, p]); end(lab, page, 'A'); end(lab, phone, 'M');
 }
 
 /* The homework done under his sister's name: a way to give it back to him. */
@@ -59,6 +62,6 @@ export async function doneUnderTheWrongName(lab) {
 /* A page left open for days: the line about yesterday's prize. */
 export async function yesterdaysPrizeLine(lab) {
   brain(lab, P.own4); game(lab); const kid = await lab.student({ name: 'Ethan Goh', level: 'P4', subject: 'math' }), page = await ipad(lab, kid), me = person(lab, page, 'A', 'pen'); await lab.wait(800); await me.upload(P.own4, 'Angles homework'); await me.write(P.own4, 1); await saved(lab, page); await me.mark(); await me.home(); await lab.wait(3000); const a = await seen(page, '#adventureRewardStatus');
-  await day(lab, me, 2, 'two days later', false); const b = await seen(page, '#adventureRewardStatus'); lab.ok('(there was a prize)', /XP/.test(a), a); lab.ok('and two days later it is not said again', !b, b); end(lab, page, 'A');
+  await day(lab, me, 1, 'the next day', false); const b = await seen(page, '#adventureRewardStatus'); lab.ok('(there was a prize)', /XP/.test(a), a); lab.ok('and the next day it is not said again', !b, b); end(lab, page, 'A');
 }
 for (const f of [markedOnThePhoneThenPressedOnTheIpad, theNextPaperStopsTheMarking, theOneHeIsWritingOnIsDeleted, theHelpLevelFromThePhone]) f.limit = 200000;
