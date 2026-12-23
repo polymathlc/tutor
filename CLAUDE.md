@@ -19,6 +19,7 @@ Guidance for Claude when working in this repo.
 - **`rosterRead`**: a row that holds only this device's waiting writes is not an answer.
 - `tools/check-syntax.mjs` refuses two top-level functions of one name: the later silently replaced the first (`wbIsMine`).
 - `psle-buddy.js`: `_v` in a kept sheet names the saves it has in it, so two windows saving in one instant are joined.
+  It names the last `SAVES_KEPT` only: a full list with none of this window's in it is a NEWER sheet, not one saved beside it.
 - `consult-answer.js` changed and must be copied to Ans Key, cer and math.
 
 ## 🧪 WHAT THE THIRD ROUND OF TESTING CHANGED (v1.110.0)

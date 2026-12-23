@@ -1455,7 +1455,10 @@
     if (!S.ref) return;
     var t = now();
     // Nobody is rung by a call this old. It does not go on listening for one: the iPad was put down.
-    if (S.status === 'waiting' && !S.pick && !S.gaveUp && consultWaited(S.data) >= WAIT_FRESH_MS) {
+    var tooLong = S.status === 'waiting' && consultWaited(S.data) >= WAIT_FRESH_MS;
+    // With a question begun the form stays, to be finished. It has no microphone of the call's.
+    if (tooLong && S.pick && S.mic) { stopMic(); tellMic(); renderPanel(); }
+    if (tooLong && !S.pick && !S.gaveUp) {
       S.gaveUp = true;
       endStudent('cancelled');
       toast(teacherName() + ' could not come this time, so your call has ended and your microphone is off. Press 🙋 Consult to ask again.', 12000);
@@ -1722,7 +1725,7 @@
     if (S.status === 'waiting' && !pill && global.document.body.classList.contains('lessonUp') && foldWait()) return;
     root.style.bottom = root.style.maxHeight = '';
     var at = clearOf(root, pill ? ['buddyFoot', 'buddyFab', 'barStack', 'workStep', 'mthPad', 'kwQuiz'] : ['buddyFoot', 'buddyFab', 'barStack']);
-    if (at) { root.style.bottom = at + 'px'; root.style.maxHeight = Math.max(160, Math.round(viewportSize().h - at - 10)) + 'px'; }
+    if (at) { root.style.bottom = at + 'px'; root.style.maxHeight = Math.max(160, Math.round((global.innerHeight || 0) - at - 10)) + 'px'; }
   }
   /* How far up from the foot of the window `n` has to stand so that it is on none of
      `ids`, or 0 when it is on none as it is. */
@@ -1834,6 +1837,8 @@
     if (typing && form && root._pickForm === form) {
       var head0 = root.querySelector('.consultTitle'), words0 = statusWords(S.status, S.endedBy) || 'Consult';
       if (head0 && head0.textContent !== words0) head0.textContent = words0;
+      var on0 = root.querySelector('.consultQOn');
+      if (on0) on0.hidden = !callListens();
       return;
     }
     root._pickForm = form;
@@ -2465,6 +2470,8 @@
     }
   }
 
+  // The call still rings while the question is written, and its microphone is on: the card says so.
+  function callListens() { return S.status === 'waiting' && !!micTrack(); }
   /* Everything the question form is drawn from except the words in it, or ''
      when it is not up. */
   function pickFormKey() {
@@ -2476,6 +2483,9 @@
   /* The pick and the form, drawn inside the student's panel. */
   function renderPickPanel(root) {
     var q = S.pick;
+    var on = el('p', 'consultNote consultQOn', '🎤 Your microphone is on, ready for the call.');
+    on.hidden = !callListens();
+    root.appendChild(on);
     if (!q.form) {
       root.appendChild(el('p', 'consultText', 'Tap the page your question is about — or drag a box round the part you need help with.'));
       var r = el('div', 'consultRow');
@@ -4096,7 +4106,8 @@
       // The answer recorder has just been put on the screen (consult-answer.js).
       if (global.document) global.document.addEventListener('consult-answer-open', renderAsking);
       if (global.document) global.document.addEventListener('pointerdown', function (e) {
-        if (S.status === 'waiting' && S.panel && !S.panel.contains(e.target)) foldWait();
+        // Not under a press on his answer: that card stands on this one, on a phone, and moved from under the finger.
+        if (S.status === 'waiting' && S.panel && !S.panel.contains(e.target) && !(R.root && R.root.contains(e.target))) foldWait();
       }, true);
       global.addEventListener('keydown', function (e) {
         if (e.key !== 'Escape') return;
