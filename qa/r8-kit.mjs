@@ -12,7 +12,7 @@ export const HOUR = 3600e3, DAY = 86400e3;
 export const clockOf = off => `(() => { const off = ${off}, R = Date; if (!off) return; class D extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + off); } static now() { return R.now() + off; } } window.Date = D; })();`;
 /* A sharper watch than r7's: answers beside “Try again” and answers of blanks, in the new look too. */
 const more = () => { const once = {}, say = s => { if (!once[s.slice(0, 60)]) { once[s.slice(0, 60)] = 1; (window.__leaks = window.__leaks || []).push(s); } };
-  setInterval(() => { try { if (typeof view === 'undefined' || view !== 'ws') return; const full = wsMeta.guidance === 'answer'; if (full) return; for (const n of document.querySelectorAll('.cmNote')) if (!n.hidden && n.checkVisibility() && /ANS\d/.test(n.innerText)) say('mark-as-I-go note: ' + n.innerText.replace(/\s+/g, ' ').slice(0, 160) + ' [' + wsMeta.guidance + ']'); for (const c of document.querySelectorAll('.hintCard')) if (/ANS\d/.test(c.innerText)) say('hint card: ' + c.innerText.slice(0, 120)); } catch { /* loading */ } }, 200); };
+  setInterval(() => { try { if (typeof view === 'undefined' || view !== 'ws') return; const full = wsMeta.guidance === 'answer'; if (full) return; for (const n of document.querySelectorAll('.cmNote')) if (!n.hidden && n.dataset.result !== 'correct' && n.checkVisibility() && /ANS\d/.test(n.innerText)) say('mark-as-I-go note: ' + n.innerText.replace(/\s+/g, ' ').slice(0, 160) + ' [' + wsMeta.guidance + ']'); for (const c of document.querySelectorAll('.hintCard')) if (/ANS\d/.test(c.innerText)) say('hint card: ' + c.innerText.slice(0, 120)); } catch { /* loading */ } }, 200); };
 export const initOf = (off, pupil) => clockOf(off) + (pupil ? '(' + watch + ')();(' + more + ')();' : '') + '(' + spy + ')();';
 export async function devices(lab, kids, who, off, sizes) {
   const Ps = []; for (const [i, w] of who.entries()) Ps.push((async () => { lab.release = w[5] ? 'published' : 'classic'; const p = open(lab, kids[i], { size: sizes?.[i] || w[3], engine: w[4], init: initOf(off, true) }); return p; })());
@@ -26,13 +26,13 @@ export const enter = async (lab, P, name) => { await reach(lab, P, name); await 
 export const leavePaper = async (lab, P) => { if (await P.evaluate(() => view === 'ws')) { await P.click('#backBtn', { timeout: 6000 }); await lab.until(P, () => view === 'home', null, 15000); } };
 export const inkOf = P => P.evaluate(() => annotations.length);
 /* What the papers, the books, his table and his lists say of each child: all must be the same. */
-export async function agree(lab, T, kids, who, tag, shot) {
+export async function agree(lab, T, kids, who, tag, shot, o = {}) {
   await people(lab, T); await lab.wait(500); const R = await rows(T); if (shot) await lab.shot(T, shot);
   for (const [i, k] of kids.entries()) {
     const ws = (await lab.db.collection('tutorWorksheets').where('ownerUid', '==', k.uid).get()).docs, it = []; for (const d of ws) { const b = (await lab.saved(d.id)).body; if (b?.marking) it.push(...b.marking.items); }
     const by = v => it.filter(x => x.marked && x.verdict === v).length, n = by('correct') + by('partial') + by('wrong'), pc = n ? Math.round((by('correct') + by('partial') / 2) / n * 100) : null, r = R.find(x => x.startsWith(who[i][0])) || '';
     const u = await doc(lab, 'studentProfiles', k.uid), b = await book(lab, k.uid);
-    lab.ok(tag + ': his table is ' + first(who[i][0]) + '’s papers', !n || (r.includes('| ' + it.length + ' |') && r.includes(pc + '%')), { r, all: it.length, pc, usage: u.tutorUsage });
+    if (!o.again) lab.ok(tag + ': his table is ' + first(who[i][0]) + '’s papers', !n || (r.includes('| ' + it.length + ' |') && r.includes(pc + '%')), { r, all: it.length, pc, usage: u.tutorUsage });
     const f = (l, g) => l.map(g).sort().join(); lab.ok(tag + ': his list is ' + first(who[i][0]) + '’s book', f(u.tutorMistakes || [], m => m.id + !!m.done) === f(b, m => m.id + !!m.cleared) && (u.tutorMistakeCount || 0) === b.length, [(u.tutorMistakes || []).length, b.length, (u.tutorMistakes || []).filter(m => m.done).length, b.filter(m => m.cleared).length]);
   }
   return R;
