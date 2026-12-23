@@ -1,4 +1,2 @@
-b-family:firstEveningWithGoogle
-c-both:deskAndBusSafari
-c-both:deskAndBusAndroid
+f-more
 e-proofs
