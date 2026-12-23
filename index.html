@@ -7114,7 +7114,8 @@ function wsFootSet(px) {
   wsFoot = px;
   $('pagesContainer').style.marginBottom = px ? px + 'px' : '';
 }
-function wsWriting() { return !!drawing || undoStack.length > 0; }
+// (`handBusy`: the first words of all are being typed, or the undo steps have just gone with the other device's work.)
+function wsWriting() { return !!drawing || undoStack.length > 0 || handBusy() > 0; }
 /* `change` is something INSIDE the scroller: a line above the pages, a page held back that
    is shown. What the child is reading or writing on stays where it is on the screen,
    but for a paper that is still on its way to its place (`placeGo`). */
@@ -7122,13 +7123,16 @@ function wsHoldStill(change) {
   var area = $('viewerArea'), hold = view === 'ws' && area && pages.length && (wsWriting() || (area.scrollTop > 0 && placeWaits !== wsEpoch));
   var p = hold ? visiblePage() : null;
   if (!p) { change(); return; }
-  var was = p.wrap.getBoundingClientRect().top;
+  // Measured from the top of the scroller: a bar above it that grows or folds with the
+  // change moves the scroller itself, and that is put right once, by wsAreaMoved.
+  var from = function () { return p.wrap.getBoundingClientRect().top - area.getBoundingClientRect().top; };
+  var was = from();
   change();
   if (p.wrap.style.display === 'none') return;
-  var by = p.wrap.getBoundingClientRect().top - was;
+  var by = from() - was;
   if (Math.abs(by) < 1) return;
   area.scrollTop += by;
-  var short = was - p.wrap.getBoundingClientRect().top;      // nothing above it to scroll
+  var short = was - from();      // nothing above it to scroll
   if (short >= 1 && wsWriting()) wsRoomSet(wsRoom + short);
   if (wsSpotPut) wsSpotPut.top = area.scrollTop;
 }
@@ -27766,6 +27770,8 @@ async function rosterLook() {
 var LOOK_MS = 30000, mistLookedAt = 0, lookTimer = null;
 function lookCalm() {
   var a = document.activeElement;
+  // The hand that asks (`handLook`) has very often just pressed a paper: the whole shelf is not read beside it.
+  if (wsOpening || Object.keys(startingPaper).length) return false;
   return !document.querySelector('.modalBack.open:not(#progressModal), .lpBack.open, .adv-modal-backdrop') && !workOnItsWay() &&
     !(a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable));
 }
