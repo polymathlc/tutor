@@ -1,0 +1,128 @@
+run 51216593377
+######## r5t-care.mjs
+
+=== r5t-care.mjs :: takenBackRightAfterTheMarks
+(node:4741) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   signed in as mGWsjIc5ii9Pqbvln2LjrAfZggrh / chungzhikai@gmail.com
+  ..   signed in as mGWsjIc5ii9Pqbvln2LjrAfZggrh / chungzhikai@gmail.com
+  ..   signed in as l94HBA3RveJpNqUThGaTcR1QtXrC / kid6vq4y@example.com
+  ..   signed in as mGWsjIc5ii9Pqbvln2LjrAfZggrh / chungzhikai@gmail.com
+  ..   ended after 1 s, after 7 s, and Sign out after 1 s [{"marked":0,"questions":0,"consults":0},{"marked":1,"questions":12,"consults":0},{"marked":1,"questions":12,"consults":1}]
+  ..   calls [["Aisha","waiting",null],["Caius","ended","student"]]
+  ok   Sign out keeps the count
+  ok   End centre practice after 7 s keeps it
+  FAIL End centre practice after 1 s keeps it
+         {"marked":0,"questions":0,"consults":0}
+  FAIL the call of the lent iPad is over
+         [["Aisha","waiting"],["Caius","ended"]]
+  ok   no script errors
+  (36 s)
+
+=== r5t-care.mjs :: theLeagueAfterMovingUp
+  ..   signed in as UK6IzX9UaR6hXbviiRCDzopt5zMq / chungzhikai@gmail.com
+  ..   before ✓ Approved · Mathematics · P5
+  FAIL the window says at once what it says when it is opened again
+         ["✓ Approved · Mathematics · P5","Approve · Mathematics · P6 | Revoke prior Mathematics · P5 | Approve · Science · P6"]
+  ok   no script errors
+  (6 s)
+
+=== r5t-care.mjs :: theWrongVideoAndTheWrongPaper
+  ..   signed in as akvsNCsT7hlTtz1bHtY4nmpQMtAf / chungzhikai@gmail.com
+  ..   signed in as vRpZioWbSTFRshOHEHHsEigFre9w / kidk3ryo@example.com
+  ..   signed in as vRpZioWbSTFRshOHEHHsEigFre9w / kidk3ryo@example.com
+  ..   asked Delete the video solution “Q1 · worked solution · 0:01”?
+
+It goes from this worksheet and from every student’s copy of it, and the recording itself is deleted — it cannot be brought back. Export it as a 1080p video first if you want to keep a copy.
+  ok   the video is gone
+  ..   pupil said Getting “WA1 Whole Numbers” ready… | Opening “WA1 Whole Numbers”… | Opened “WA1 Whole Numbers”. | 🎬 Mr Chung has added a video solution to this worksheet — tap ▶ on the page to watch. 0
+  ok   the pupil has the new one
+  ..   pupil said ["🎬 Mr Chung has added a video solution to this worksheet — tap ▶ on the page to watch.","🎬 Mr Chung has added a video solution to this worksheet — tap ▶ on the page to watch."] {"name":"WA1 Whole Numbers","title":"WA1 Whole Numbers","pages":"1,2,3","seen":"1,2,3","level":"method","locked":false,"rows":1,"pending":false,"videos":0}
+  ok   the right paper is there
+  ..   pupil
+        WA2 Decimals | P5 · Mathematics1 paper‹› | 📌 Set by Mr Chung ; 🔒 Show me how ; P5 ; Mathematics ; ✨ Not opened yet | 3 pages · Not started yet | Start it
+        WA1 Whole Numbers | 🗄 Backup — papers taken off the class list1 paper‹› | P5 ; Mathematics ; 💡 Show me how | 3 pages · 23 Dec 2026 | Open, Help level, Delete
+  ok   no script errors
+  (48 s)
+
+######## TOTAL 8 ok, 3 not ok, 0 threw
+######## r5t-term.mjs
+
+=== r5t-term.mjs :: theShelfOfATerm
+(node:4946) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   signed in as IVumAwFAPmeKYAGIdfcNSOgKfH29 / chungzhikai@gmail.com
+  ok   all are set
+  ..   asked Set 14 papers for your students now?
+
+• Food Webs — P6 Science
+• Energy — P5 Science
+• Speed — P4 Mathematics
+• Angles — P6 Mathematics
+• Percentage — P5 Mathematics
+• Decimals — P4 Mathematics
+• Area and Perimeter — P6 Mathematics
+• Water Cycle — P5 Science
+• Heat and Temperature — P4 Science
+• Nan Hua Primary School 2025 SA2 Mathematics Paper 2 — P6 Mathematics
+• Ratio Revision — P5 Mathematics
+• Fractions Drill 2 — P4 Mathematics
+• Fractions Drill 1 — P6 Mathematics
+• WA1 Whole Numbers — P5 Mathematics
+
+Each goes out at the help level it already carries, locked. Papers already set are left alone. said ["📌 Setting 14 papers…","📌 14 papers are now on your students’ shelves."]
+  ..   set list 
+  ..   signed in as IVumAwFAPmeKYAGIdfcNSOgKfH29 / chungzhikai@gmail.com
+  ..   sideways [] []
+  ..   --- the next paper, for P5, from the laptop
+  ..   signed in as IVumAwFAPmeKYAGIdfcNSOgKfH29 / chungzhikai@gmail.com
+  ..   said ["Ready — write your answers on it, and tap 💡 when you get stuck.","🔑 12 answers read from the key — Chung GPT has them now.","Setting it…","📌 Set at “Show me how”, locked. It is on every P5 Mathematics student’s shelf. The key went with it (12 answers)."]
+  ok   it is on the right shelf, for P5, with its key
+  ..   signed in as Pz7eho4gj7AU1cFMLOV8CifotolD / kidhroda@example.com
+  ok   no script errors
+  (20 s)
+
+=== r5t-term.mjs :: theSummaryForAParent
+  ..   signed in as RpzP9kXBjmaOtrN4wMkYy3sm2WAV / chungzhikai@gmail.com
+  ..   after Send ce) · 0:02 · page 1
+Divide 72 by 3 to get 24 beads in each group.
+What was said, word for word
+▶ Watch
+🎬 Recording
+↻ Write again
+✎ Edit
+🗑
+📧 Email the summary
+To (up to 10 addresses, separated by commas)
+A line from you at the top (optional)
+📧 Send
+✉️ Mail app
+📋 Copy
+
+📧 Sent to mum@example.com.
+  ok   one mail, with his words
+  ..   signed in as 9HRJVu6Czc1knks7GymSrvl1bdvd / kidu26bc@example.com
+  ok   the pupil reads his words
+  ok   no script errors
+  (27 s)
+
+######## TOTAL 6 ok, 0 not ok, 0 threw
+2 shards reported
+[picture] qa/out/51216593377/0-q1-league.jpg
+[picture] qa/out/51216593377/1-q2-reopened.jpg
+[picture] qa/out/51216593377/2-r1-pupil-watches.jpg
+[picture] qa/out/51216593377/3-r2-pill-menu.jpg
+[picture] qa/out/51216593377/4-r3-pupil-when-it-goes.jpg
+[picture] qa/out/51216593377/5-r4-off-ask.jpg
+[picture] qa/out/51216593377/6-r5-pupil-taken-off.jpg
+[picture] qa/out/51216593377/7-r6-pupil-home.jpg
+[picture] qa/out/51216593377/0-s1-home.jpg
+[picture] qa/out/51216593377/1-s2-set-list.jpg
+[picture] qa/out/51216593377/2-s3-phone.jpg
+[picture] qa/out/51216593377/3-s4-p5-only.jpg
+[picture] qa/out/51216593377/4-s5-next-set.jpg
+[picture] qa/out/51216593377/5-s6-home.jpg
+[picture] qa/out/51216593377/6-s7-pupil.jpg
+[picture] qa/out/51216593377/7-t1-edit.jpg
+[picture] qa/out/51216593377/8-t2-sent.jpg
+[picture] qa/out/51216593377/9-t3-pupil.jpg
