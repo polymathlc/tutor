@@ -227,3 +227,16 @@ test('options in two columns, a table and a list of answers are not two columns 
   const table = [it('9.', 0.08, 0.1, 0.014, 0.02), it('Look at the table.', 0.13, 0.1, 0.014, 0.3), it('12', 0.13, 0.2), it('10', 0.54, 0.2), it('13', 0.13, 0.25), it('11', 0.54, 0.25)];
   assert.equal(Q.locate(table, 9).l, undefined);
 });
+test('"4(a)", "4a)" and "4 (a)" end question 3 of a paper that prints "3."; a sum or an option does not', () => {
+  const page = (...mid) => [it('3.', 0.08, 0.1, 0.014, 0.015), it('Find the sum of the two numbers.', 0.13, 0.1, 0.014, 0.4), ...mid, it('5.', 0.08, 0.8, 0.014, 0.015), it('A box has 3 pens.', 0.13, 0.8)];
+  for (const [num, rest] of [['4(a)', 'Find the area.'], ['4a)', 'Find the area.'], ['4', '(a) Find the area.'], ['4 (a)', ''], ['4(i)', 'Find the area.'], ['4（a）', 'Find the area.']]) {
+    const b = Q.locate(page(it(num, 0.08, 0.4, 0.014, 0.03), ...(rest ? [it(rest, 0.13, 0.4, 0.014, 0.3)] : [])), 3); assert.ok(Math.abs(b.bot - 0.394) < 0.01, num + ': ' + JSON.stringify(b));
+  }
+  for (const mid of [it('4 (apples)', 0.08, 0.4), it('7(a) Find', 0.08, 0.4), it('(4) (a) blue', 0.08, 0.4), it('4 cm', 0.08, 0.4), it('4(a) Find', 0.2, 0.4)]) assert.ok(Q.locate(page(mid), 3).bot > 0.7, mid.s);
+});
+test('a Chinese paper with no stop after the number: "6 小明有", "Q6 小明有", and never "6 个" or "6 元"', () => {
+  for (const q of ['', 'Q']) {
+    const page = [5, 6, 7].flatMap((n, i) => [it(q + n + ' ' + ['小明有很多铅笔', '小华跑得很快', '妈妈买了鸡蛋'][i], 0.08, 0.1 + i * 0.25, 0.014, 0.4), it('6 个苹果', 0.08, 0.15 + i * 0.25), it('7 小时', 0.08, 0.18 + i * 0.25)]);
+    for (const [n, w] of [[5, '小明有很多铅笔'], [6, '小华跑得很快']]) { const b = Q.locate(page, n, { words: w }); assert.ok(b && Math.abs(b.bot - (0.1 + (n - 4) * 0.25 - 0.006)) < 0.01 && b.top < 0.1 + (n - 5) * 0.25, q + n + ': ' + JSON.stringify(b)); }
+  }
+});
