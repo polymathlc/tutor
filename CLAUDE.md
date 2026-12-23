@@ -2,6 +2,20 @@
 
 Guidance for Claude when working in this repo.
 
+## 🧪 WHAT THE FIFTH ROUND OF TESTING CHANGED (v1.112.0)
+
+- **`placeOpen()` must follow `showView('ws')`** for every paper newly loaded: the browser gives a hidden scroller its old offset back.
+- **`comeBack()`** is the one place for what happens when the page is seen again. `shelfAgain` decides whether ← reads the shelf (10 minutes;
+  the teacher's always). An unchanged mistake stays the same object after a re-read (`mistakeSame`).
+- **`paperNewest()`** runs at the start of a marking. `pageKey` moves the worksheet by keyboard.
+- **`worksheetSeenFoot()`**: what a phone's panel covers is not on screen. **`answeredQuestion()`** (server) says which question "next" is about.
+  `liveConversationParts` joins a child's pieces across the tutor's late words. `liveBeforeNow()` is what the live tutor is told of before.
+- **The teacher's copy of a mistake book** is written in a transaction, only over what this device last saw there. `usageFlush` adds lines with
+  `arrayUnion`, and `usageDay` counts a day in a transaction. Never write either whole from a tab's memory.
+- **`accountSettles`** is what every way out of an account waits for (sign out, end of centre practice).
+- `consult-answer.js` keeps an unsent recording in IndexedDB. It, its CSS, `lo-marks.js` and `lo-practice.js` must be copied to the sibling apps.
+- No objective in `lo-marks.js` may end in "of", "to" or "with" (a test holds it). The ids never change.
+
 ## 🧪 WHAT THE FOURTH ROUND OF TESTING CHANGED (v1.111.0)
 
 - **`soundTake(who)` is asked by whatever is about to talk or listen** (`soundMay`, `soundCallOn`). Never open a microphone or

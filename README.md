@@ -17,6 +17,30 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.112.0 — The fifth round of testing, fixed
+
+Five new testers played ordinary days: a pupil's week on an iPad, a laptop and a phone, a family's first evening, eight pupils with
+their teacher, three weeks of marking, and whole live lessons. No saved writing was lost and every mark agreed everywhere. They found
+about 28 smaller things.
+
+**Opening and coming back.** A new worksheet opens at its first page, and one opened before opens where that child left it. The home
+screen, My progress and the mistake book show what was done on another device when the app is opened again. ← is quicker, because the
+shelf is no longer read again each time. A class link says “Opening Study Buddy…”, and a dead one says so where it can be seen.
+Marking first takes in what was written on another device.
+
+**On a laptop.** The page keys move the worksheet. A screenshot pasted while typing lands on the page, and Tab types spaces.
+
+**The live tutor** on a phone looks at the page above the panel, not the one behind it. “What should I do next?” goes on with the
+question just answered. A child who cuts in is heard as one sentence. It knows the last hint, the end of the Ask chat and the lesson of a
+few minutes ago. On an iPad held upright there is more page to see. Chinese notes fit their box, and 第三题 is question 3.
+
+**For the teacher.** The list of a family's mistakes stays complete when two devices share a sign-in. A recorded answer is kept on the device
+until it is sent. “What the class gets wrong” shows every topic with its true count, with level and subject filters. Missed calls are
+counted. A new student's subject must be chosen. Send is on the screen after a recording, and the cards that ring sit below the header.
+
+**Smaller things.** One prize card for a few seconds after marking. New quests on a new day. A whiteboard has a button back to its
+worksheet. Learning objectives read as whole sentences on the parent's printout.
+
 ## v1.111.0 — The fourth round of testing, fixed
 
 Six new testers, whole stories and 36 long random runs. No writing, mark or mistake was lost or reached the wrong child in those
