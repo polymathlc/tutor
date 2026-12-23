@@ -4726,6 +4726,14 @@ ok('a P3 student stored as "both" does NOT get the maths worksheet the class was
   eq('…never a paper of another school year', named([p('a', 'P5')], kids, Date.UTC(2027, 0, 5)), []);
   eq('…never one that is kept for two', named([p('a', 'P5', { children: ['Mei', 'Jun'] })]), []);
   eq('…and not with one child', named([p('a', 'P5')], [jun]), []);
+  eq('one of the two it is kept for has another name now: everybody’s, never out of reach', whose({ children: ['Mei', 'Jun Wei'], level: 'P5' }), 'Mei,Jun');
+  /* The mistakes from before `child`, by the same rule. */
+  const m = (id, docId, level, o) => ({ id, docId, level, createdAt: at, ...o }), papers = [p('hers', 'P6', { child: 'Mei' }), p('two', 'P5', { children: ['Mei', 'Jun'] }), p('bare', 'P5')];
+  const owned = (book, w = papers, k = kids, t = now) => S.mistakesToName(book, w, k, t).map(x => x.id + ':' + (x.child || x.children.join('+')));
+  eq('a mistake takes its paper’s word, whatever its level', owned([m('a', 'hers', 'P5'), m('b', 'two', 'P5'), m('c', 'bare', 'P5')]), ['a:Mei', 'b:Mei+Jun']);
+  eq('…or its level’s, when the paper is gone', owned([m('a', 'gone', 'P6', { subject: 'math' }), m('b', '', 'P5'), m('c', 'gone', 'P5', { child: 'Mei' })]), ['a:Mei', 'b:Jun']);
+  eq('…never when one of a level nobody is in shows that somebody was moved up', owned([m('a', 'gone', 'P6'), m('b', 'gone', 'P4')]), []);
+  eq('…nor last year’s, nor a subject they do not take, nor with one child', [owned([m('a', 'gone', 'P6')], papers, kids, Date.UTC(2027, 0, 5)), owned([m('a', 'gone', 'P6', { subject: 'science' })]), owned([m('a', 'hers', 'P6')], papers, [mei])], [[], [], []]);
 }
 /* Hiding somebody's own work with no explanation is worse than showing it,
    and every new upload is tagged, so this case dies out. */
@@ -9215,6 +9223,7 @@ section('🔑 Key-first marking and 🎯 concept tags');
   vm.createContext(ctx);
   vm.runInContext(readFileSync(join(here, '..', 'mistake-clean.js'), 'utf8'), ctx);
   vm.runInContext(between('function mistakeIsFor(', 'var _mineOf =', 'whose mistake it is'), ctx);
+  vm.runInContext("function studentSubjectList(k) { return k.subject === 'both' ? ['math', 'science'] : [k.subject]; }\n" + between('function paperIsFor(', 'function canSeeWorksheet(', 'whose paper it is'), ctx);
   vm.runInContext(between('function mcReady() {', '/* Files a mistake no longer points at.', 'every file a mistake owns'), ctx);
   vm.runInContext(src, ctx);
   const sheets = [
@@ -9239,13 +9248,22 @@ section('🔑 Key-first marking and 🎯 concept tags');
   p = ctx.freshPick(sheets, book, { level: 'P5', subject: 'both' }, ['math', 'science'], true, 'u1');
   eq('two students: only the active student\'s level and subjects', ids(p.sheets), ['a', 'b']);
   eq('…a sibling\'s P3 paper and an untagged one are kept', p.left, 2);
-  eq('…their mistakes: from their papers, or a gone paper at their level', ids(p.book), ['m1', 'm3']);
+  // m3 went too, on its level alone. After January that is a sibling's last year: it is kept, and the window says so.
+  eq('…their mistakes: from their papers, never one on its level alone', [ids(p.book), p.leftBook], [['m1'], 1]);
   p = ctx.freshPick(sheets, book, { level: 'P5', subject: 'math' }, ['math'], true, 'u1');
   eq('…a subject they do not take stays', ids(p.sheets), ['a']);
   p = ctx.freshPick([{ id: 'old', ownerUid: 'u1', level: 'P4', subject: 'math', child: 'Ann' }, { id: 'his', ownerUid: 'u1', level: 'P5', subject: 'math', child: 'Ben' }, { id: 'left', ownerUid: 'u1', level: 'P5', subject: 'math', child: 'Cat' }], [],
     { name: 'Ann', level: 'P5', subject: 'math' }, ['math'], true, 'u1', ['Ann', 'Ben']);
   eq('two in one level: only what is hers goes, never a brother\'s, nor a paper of a child who has left', [ids(p.sheets), p.left], [['old'], 2]);
-  eq('nothing in, nothing out', JSON.parse(JSON.stringify(ctx.freshPick(null, null, null, null, false, 'u1'))), { sheets: [], book: [], left: 0 });
+  eq('nothing in, nothing out', JSON.parse(JSON.stringify(ctx.freshPick(null, null, null, null, false, 'u1'))), { sheets: [], book: [], left: 0, leftBook: 0 });
+  {
+    const kids = [{ name: 'Ann', level: 'P5', subject: 'math' }, { name: 'Ben', level: 'P5', subject: 'both' }, { name: 'Cat', level: 'P3', subject: 'science' }];
+    const pick = (st, w, b = []) => { const x = ctx.freshPick(w.map(o => ({ ownerUid: 'u1', ...o })), b, kids[st], ['math', 'science'], true, 'u1', kids.map(k => k.name), kids); return [ids(x.sheets), ids(x.book), x.leftBook]; };
+    eq('a paper with no name that a sister in the same level may have written on is not one brother’s to delete', pick(0, [{ id: 'w', level: 'P5', subject: 'math' }]), [[], [], 0]);
+    eq('…nor any without a name once a paper shows that somebody has been moved up', pick(2, [{ id: 'w', level: 'P3', subject: 'science' }, { id: 'old', level: 'P4' }]), [[], [], 0]);
+    eq('…while a plain one goes, with its questions', pick(2, [{ id: 'w', level: 'P3', subject: 'science' }], [{ id: 'm', docId: 'w', level: 'P3' }]), [['w'], ['m'], 0]);
+    eq('a question with their name goes; one kept for two does not', pick(0, [], [{ id: 'm', child: 'Ann' }, { id: 'n', children: ['Ann', 'Ben'] }, { id: 'o', child: 'Ben' }]), [[], ['m'], 1]);
+  }
 
   const del = () => '<del>', stamp = () => '<now>';
   eq('roster: a whole clear drops both maps', JSON.parse(JSON.stringify(ctx.freshRosterPatch(['a'], true, del, stamp))),

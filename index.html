@@ -10131,12 +10131,20 @@ function toggleModelStudio() { msOpen() ? closeModelStudio() : openModelStudio()
 
 /* The scratch board is one account's: a shared iPad must not open on the last
    pupil's drawing. The owner is taken when it is opened, so a flush that runs
-   while the account is changing still goes to whoever drew it. */
+   while the account is changing still goes to whoever drew it. With two children or more
+   it is the child's own as well. */
 var msScratchUid = '';
 function msBoardKey() { return MS_BOARD_KEY + ':' + msScratchUid; }
 function msLoadScratch() {
-  msScratchUid = (currentUser && currentUser.uid) || '';
-  var saved = null;
+  var uid = (currentUser && currentUser.uid) || '', child = mistChildNow(), saved = null;
+  msScratchUid = uid + (child ? ':' + child : '');
+  if (child) {
+    // The one board the family had before: kept, for the first who opens it.
+    try {
+      var was = localStorage.getItem(MS_BOARD_KEY + ':' + uid);
+      if (was !== null && localStorage.getItem(msBoardKey()) === null) { localStorage.setItem(msBoardKey(), was); localStorage.removeItem(MS_BOARD_KEY + ':' + uid); }
+    } catch (e) { /* no room, or no storage: it stays where it is */ }
+  }
   try { saved = JSON.parse(localStorage.getItem(msBoardKey()) || 'null'); } catch (e) { saved = null; }
   msAttachedId = null;
   msApi().load(saved && Array.isArray(saved.el) ? saved.el : []);
@@ -20414,7 +20422,7 @@ var MIST_WRITE_MS = 12000;
    that filing needs, so it can go on when another paper is open, or tomorrow. */
 function markSheetNow() {
   return { uid: currentUser ? currentUser.uid : '', docId: currentDocId || '', docName: docName || '', level: wsMeta.level || '', subject: wsMeta.subject || '',
-           child: paperChild(), attempt: Number(attempts) || 1, runAt: marking.runAt || 0, items: (marking.items || []).slice(),
+           child: paperChild() || childToKeep(), attempt: Number(attempts) || 1, runAt: marking.runAt || 0, items: (marking.items || []).slice(),
            unread: (marking.unread || []).length };
 }
 /* What the book holds of one paper, from the server or not at all. The passes
@@ -20581,6 +20589,12 @@ window.addEventListener('online', function () {
    An entry no child on the account can be given is shown to all of them. 🧹
    leaves such an entry alone, which is right for deleting; hidden from
    everybody it would simply be lost.
+
+   THE LEVEL ALONE IS A GUESS THAT GOES STALE: once the teacher moves the
+   children up, the elder's old mistakes read as the younger one's. So an entry
+   from before `child` is given its name, or `children` where it may be more than
+   one's, wherever a paper is: by the server before a level changes, quietly here
+   (`mistakesName`), and when its paper is deleted (`mistakesKeepOwner`).
    ===================================================================== */
 var ownSheets = null;       // every paper of the account's: { id, level, subject }, whoever is working
 function mistChildNow() {
@@ -20599,13 +20613,24 @@ function paperChild() {
   if (known(wsMeta.child)) return wsMeta.child;
   return _paperChild.epoch === wsEpoch && known(_paperChild.child) ? _paperChild.child : mistChildNow();
 }
+/* The name a NEW paper or mistake is kept under. On a sign-in with one child too: a
+   brother who is added later must not be given what was here before him. Nothing is
+   shown or hidden by it while there is one child (`paperIsFor`). */
+function childToKeep() {
+  if (typeof myStudents === 'undefined' || !myStudents || !myStudents.length || isAdmin(currentUser)) return '';
+  return mistChildNow() || (myStudents.length === 1 && myStudents[0].name) || '';
+}
 /* The other child's name, when the paper is not of the one on screen; else ''. */
 function paperOfAnother() { var c = paperChild(); return c && c !== mistChildNow() ? c : ''; }
 /* PURE. `ids` the child's papers, `ownIds` the account's, `names` its children. */
 function mistakeIsFor(m, st, subs, ids, ownIds, names) {
-  if (m.child && (names || []).filter(function (n) { return n === m.child; }).length === 1) return m.child === st.name;
+  names = names || [];
+  if (m.child && names.filter(function (n) { return n === m.child; }).length === 1) return m.child === st.name;
+  // Kept for more than one, because nobody can say. With one of those names gone it is nobody's, so everybody sees it.
+  if (m.children && m.children.length) return m.children.indexOf(st.name) !== -1 && !m.children.some(function (n) { return names.indexOf(n) === -1; });
   if (m.docId && ids[m.docId]) return true;
   if (m.docId && ownIds[m.docId]) return false;       // a sibling's paper, still on the shelf
+  if (m.child && names.indexOf(m.child) === -1) return false;   // a child renamed or taken off: everybody's, as their paper is
   if (!m.level || m.level !== st.level) return false;  // paper gone: the level is all that is left
   return !m.subject || subs.indexOf(m.subject) !== -1;
 }
@@ -20620,7 +20645,7 @@ function myMistakes() {
   papers.forEach(function (w) { ownIds[w.id] = true; });
   var kids = myStudents.map(function (s) {
     var subs = studentSubjectList(s), ids = {};
-    papers.forEach(function (w) { if (w.child ? w.child === s.name : w.children ? w.children.indexOf(s.name) !== -1 : w.level && w.level === s.level && (!w.subject || subs.indexOf(w.subject) !== -1)) ids[w.id] = true; });
+    papers.forEach(function (w) { if (paperIsFor(w, s, myStudents)) ids[w.id] = true; });       // the shelf's own rule
     return { st: s, subs: subs, ids: ids };
   });
   function isFor(m, k) { return mistakeIsFor(m, k.st, k.subs, k.ids, ownIds, names); }
@@ -20955,6 +20980,7 @@ async function loadMistakes(quiet) {
     mistakes = out;
     mistUnread = false;
     mistReadFor = uid;
+    mistakesName();                      // 👧👦 the ones from before they said whose they are
   } catch (e) {
     /* A BOOK THAT COULD NOT BE READ IS NOT AN EMPTY ONE. What is in memory
        stays, the page says what happened, and it is tried again by itself. */
@@ -23452,7 +23478,7 @@ function wbMount(rec) {
   wbRecStatus(rec, rec.offline ? 'wait' : wbRecDirty(rec) ? 'saving' : 'saved');
   if (rec.offline && !wbRecDirty(rec)) wbStatus('Offline — kept on this device');
   if (!rec.sure && !wbRecDirty(rec) && !rec.saving) wbSureSoon(rec, 0);
-  try { localStorage.setItem(WB_TARGET_KEY, rec.id); } catch (e) {}
+  wbTargetSet(rec.id, rec.board.who);
 }
 /* The board leaves the screen and its record goes on by itself: the board as
    it stands, and its picture for the list, are taken off the editor first. */
@@ -23759,7 +23785,16 @@ async function wbAppend(id, items) {
   return added;
 }
 
-/* ---- "Which whiteboard?" ---- */
+/* ---- "Which whiteboard?" ----
+   The last board used is each child's own. It was one for the whole device, so Ben's
+   question went onto Ann's board, chosen for him, with nothing to say whose it was. */
+function wbTargetKey() { return WB_TARGET_KEY + ':' + ((currentUser && currentUser.uid) || '') + ':' + mistChildNow(); }
+/* A board of the child who is working, or of nobody. With one child on the sign-in all of them are. */
+function wbIsMine(who) { var me = mistChildNow(); return !me || !who || who === me; }
+function wbTargetSet(id, who) {
+  if (!wbIsMine(who)) return;             // a sister's board was looked at: hers does not become his
+  try { localStorage.setItem(wbTargetKey(), id); localStorage.removeItem(WB_TARGET_KEY); } catch (e) {}
+}
 var wbTargetDone = null;
 async function wbChooseBoard(what) {
   if (!currentUser) { toast('Sign in first — your whiteboards are kept with your account.'); return null; }
@@ -23768,9 +23803,9 @@ async function wbChooseBoard(what) {
   $('wbTargetWhat').textContent = what || '';
   list.innerHTML = '';
   var last = '';
-  try { last = localStorage.getItem(WB_TARGET_KEY) || ''; } catch (e) {}
-  var boards = wb.list || [];
-  if (!boards.some(function (e) { return e.id === last; })) last = boards[0] ? boards[0].id : '';
+  try { last = localStorage.getItem(wbTargetKey()) || ''; } catch (e) {}
+  var boards = wb.list || [], mine = boards.filter(function (e) { return wbIsMine(e.who); });
+  if (!mine.some(function (e) { return e.id === last; })) last = mine[0] ? mine[0].id : '';
   function row(id, label, sub) {
     var l = document.createElement('label');
     l.className = 'wbTargetRow';
@@ -23787,7 +23822,7 @@ async function wbChooseBoard(what) {
     list.appendChild(l);
   }
   boards.forEach(function (e) {
-    row(e.id, e.title, [e.q ? e.q + ' question' + (e.q === 1 ? '' : 's') : '', e.p ? e.p + ' picture' + (e.p === 1 ? '' : 's') : '',
+    row(e.id, e.title, [mistChildNow() && e.who ? '👤 ' + e.who : '', e.q ? e.q + ' question' + (e.q === 1 ? '' : 's') : '', e.p ? e.p + ' picture' + (e.p === 1 ? '' : 's') : '',
       e.updated ? 'saved ' + prettyDate(e.updated) : ''].filter(Boolean).join(' · '));
   });
   row('__new', '➕ A new whiteboard', Whiteboard.pure.defaultTitle());
@@ -23817,9 +23852,9 @@ async function wbSendItems(items, what, kindNote) {
     if (!id) return;
     wb.keptOnly = '';
     var n = await wbAppend(id, items);
-    try { localStorage.setItem(WB_TARGET_KEY, id); } catch (e) {}
     if (kindNote) usageNote(kindNote, items[0] && (items[0].doc || (items[0].from && items[0].from.doc)) || '');
     var e = (wb.list || []).find(function (x) { return x.id === id; });
+    wbTargetSet(id, e && e.who);
     if (choice.open) {
       if (view === 'ws') { commitActiveTextEdit(); if (dirty && currentDocId) performSave(true); }
       await wbOpen(id);
@@ -26107,6 +26142,7 @@ function liveSettle(key, job) {
    is made, so the server cannot yet say that the lesson has moved, and the old tab
    said only that it had ended. The new tab leaves a note of whose place it took. */
 var LIVE_MOVED = 'Your live lesson has moved to another device or tab. The microphone here is off.';
+var LIVE_SIBLING = 'Somebody else on this sign-in has started a live lesson, so this one has ended: a sign-in has one lesson at a time. The microphone here is off.';
 var LIVE_MOVED_KEY = 'tutorLiveMoved';
 function liveMovedNote(ids) {
   try { localStorage.setItem(LIVE_MOVED_KEY, JSON.stringify(ids.slice(-5))); } catch (e) {}
@@ -26197,7 +26233,7 @@ function stopLiveTutor(message) {
   if (remote) remote.then(function (result) {
     // Only the server knows that the account has a newer lesson somewhere else.
     if (result && result.moved && liveTutor.generation === ended) {
-      finalMessage = LIVE_MOVED;
+      finalMessage = result.sibling ? LIVE_SIBLING : LIVE_MOVED;
       liveEndSay(finalMessage);
       if (finished) liveStatus(finalMessage);
     }
@@ -26895,7 +26931,7 @@ function showView(v) {
   // float over the worksheet list and the mistake book as well.
   $('buddyFab').classList.toggle('hidden', v !== 'ws' || !$('buddy').classList.contains('closed'));
   if (v === 'home') setsRefreshSoon();
-  if (v === 'home') versionLook();
+  if (v === 'home') { versionLook(); rosterLook(); }
   renderKeyChip();
   // ⏺ and 🎬 are the worksheet's, so they are drawn for the view it is in.
   lessonPlaylistSync();
@@ -26919,8 +26955,33 @@ async function versionLook() {
   } catch (e) { console.warn('could not look for a newer version', e); }
 }
 document.addEventListener('visibilitychange', function () { if (!document.hidden) versionLook(); });
+function workOnItsWay() { return !!(dirty || savingNow || marking.running || Object.keys(strays).length || uploadsGoing.length || uploadJob || _freshBusy); }
+
+/* 👧 THE CHILDREN CHANGED WHILE THE PAGE WAS LEFT OPEN. The teacher moves the class up in
+   January, and an iPad nobody had reloaded stayed in last year's class. So on coming back
+   to the app, or to the shelf, the row is read again quietly, at most every few minutes,
+   and only on the home screen with no window open and nothing still being saved. */
+var ROSTER_LOOK_MS = 3 * 60000, rosterLookedAt = 0;
+async function rosterLook() {
+  var user = currentUser, run = _rosterRun;
+  function calm() { return view === 'home' && !document.hidden && !document.querySelector('.modalBack.open') && !workOnItsWay(); }
+  if (!user || !db || !_rosterRead || !myStudents.length || isAdmin(user) || navigator.onLine === false || !calm() ||
+      Date.now() - rosterLookedAt < ROSTER_LOOK_MS || (typeof CentreAdmin !== 'undefined' && CentreAdmin.isPractice())) return;
+  rosterLookedAt = Date.now();
+  try {
+    var profile = await rosterRead(user.uid);
+    if (run !== _rosterRun || currentUser !== user) return;
+    var kids = normStudents(((profile || {}).tutorOnboard || {}).students);
+    if (onboardNeeds(profile) || !kids.length || JSON.stringify(kids) === JSON.stringify(myStudents)) return;
+    if (!calm()) { rosterLookedAt = 0; return; }        // something was begun meanwhile: next time
+    adoptStudents(profile);
+    rosterRemember(user.uid);
+    await loadWorksheets();
+  } catch (e) { console.warn('the children on this sign-in could not be read again', e); }
+}
+document.addEventListener('visibilitychange', function () { if (!document.hidden) rosterLook(); });
 $('newVersionGo').addEventListener('click', function () {
-  if (dirty || savingNow || marking.running || Object.keys(strays).length || uploadsGoing.length || uploadJob || _freshBusy) {
+  if (workOnItsWay()) {
     toast('Your work is still being saved or marked. Try again in a moment.', 5000);
     return;
   }
@@ -28357,6 +28418,12 @@ function repVerdict(it) {
   return REPORT_VERDICT[it.verdict] || { cls: 'vBlank', text: markUnsure(it) ? '– Could not be read' : 'Marked' };
 }
 
+/* Whose report it is: a parent of two reads it, prints it and passes it on. '' for the teacher's own marking. */
+function reportWho() {
+  if (isAdmin(currentUser)) return '';
+  var st = activeStudent();
+  return paperChild() || (st && st.name) || '';
+}
 function renderReport() {
   var body = $('reportBody');
   body.innerHTML = '';
@@ -28368,7 +28435,7 @@ function renderReport() {
   head.className = 'repHead';
   var h = document.createElement('div');
   h.className = 'repTitle';
-  h.textContent = docName || 'This worksheet';
+  h.textContent = (reportWho() ? reportWho() + ' — ' : '') + (docName || 'This worksheet');
   head.appendChild(h);
   var when = document.createElement('div');
   when.className = 'repWhen';
@@ -28598,7 +28665,7 @@ function reportAsText() {
   var mt = markMarkTally();
   var c = markTally();
   var out = [];
-  out.push((docName || 'This worksheet') + ' — report');
+  out.push((reportWho() ? reportWho() + ' — ' : '') + (docName || 'This worksheet') + ' — report');
   if (mt.has) {
     out.push(markPretty(mt.awarded) + ' / ' + markPretty(mt.attempted) + ' marks on what was attempted' +
       (mt.blank > 0 ? ' (' + markLeftWords(mt.blank) + ')' : ''));
@@ -34737,7 +34804,7 @@ async function startAssignmentNow(a) {
       createdAt: firebase.firestore.FieldValue.serverTimestamp(),
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     };
-    if (child) copy.child = child;       // 👧👦 WHOSE PAPER IS IT
+    if (child || childToKeep()) copy.child = child || childToKeep();       // 👧👦 WHOSE PAPER IS IT
     await within(paperCreate(db.collection(COLLECTION).doc(docId), copy), OPEN_LIMIT_MS);
     delete startDocIds[slot];
     if (currentUser && currentUser.uid === uid) usageNote('start', a.name || '');
@@ -36757,7 +36824,7 @@ async function readWorksheets(seq) {
       });
     }
     ownSheets = out.map(function (w) { return { id: w.id, level: w.level || '', subject: w.subject || '', child: w.child || '', children: w.children || null }; });   // 👧👦 whose mistake is whose
-    papersName(out, uid);
+    papersName(out, uid).then(mistakesName);
     worksheets = out.filter(canSeeWorksheet);
     worksheetsLoaded = true;
     listOffline = false;
@@ -37338,6 +37405,7 @@ async function deleteWorksheetNow(w, classReads) {
       var live = await within(db.collection(COLLECTION).doc(id).get(), WS_DELETE_SAVE_WAIT_MS);
       if (live && live.exists) w = Object.assign({}, w, { bodyPath: (live.data() || {}).bodyPath || '' });
     } catch (e) { /* the list's own answer will do */ }
+    await mistakesKeepOwner(w);          // 👧👦 its questions stay in the book, and still know whose they are
     // THE RECORD FIRST, its files after it. The page can be closed half way on a
     // bad line, and a paper left on the shelf without its PDF is one that can
     // never be opened again; a file nothing points at troubles nobody.
@@ -37964,8 +38032,8 @@ function filesBind() {
    the only line between them is the level and subject each paper carries.
    So with more than one student on the account the sweep takes only what
    is plainly the ACTIVE student's (`freshPick`): a paper at their level in
-   a subject they take, a mistake from one of those papers, or a mistake
-   whose paper is already gone and that sits at their level. Anything
+   a subject they take and at no sibling's, a mistake from one of those
+   papers, or a mistake with their name on it. Anything
    untagged is LEFT, because deleting a sibling's work is the worse way to
    be wrong and the window says how many papers it is leaving.
 
@@ -38003,9 +38071,14 @@ function freshButtonsShow() {
    `st`     — the active student { level, subject } or null;
    `subs`   — the subjects that student takes (`studentSubjectList`);
    `many`   — true when the account carries more than one student;
-   `uid`    — the signed-in uid, checked on every paper as a belt.
-   Returns { sheets, book, left } where `left` counts the papers kept back. */
-function freshPick(sheets, book, st, subs, many, uid, names) {
+   `uid`    — the signed-in uid, checked on every paper as a belt;
+   `names`, `kids` — the children on the sign-in.
+   Returns { sheets, book, left, leftBook }: `left` counts the papers kept back,
+   `leftBook` the questions shown to this student that may be a sibling's.
+
+   A MISTAKE IS NEVER DELETED ON ITS LEVEL ALONE with two children: the level is the
+   child's of today, and last year it was their brother's. */
+function freshPick(sheets, book, st, subs, many, uid, names, kids) {
   sheets = Array.isArray(sheets) ? sheets : [];
   book = Array.isArray(book) ? book : [];
   subs = Array.isArray(subs) ? subs : [];
@@ -38016,11 +38089,14 @@ function freshPick(sheets, book, st, subs, many, uid, names) {
   if (!many || !st || !st.level) {
     mine = own;
   } else {
+    // A paper of a level nobody is in: somebody has been moved up, and levels prove nothing.
+    var moved = !!kids && own.some(function (w) { return !w.child && !w.children && w.level && !kids.some(function (k) { return k.level === w.level; }); });
     mine = own.filter(function (w) {
       // 👧👦 A paper that says whose it is goes with that child, whatever its level. One of a child
       // who is not on the sign-in any more is nobody's to delete.
       if (w.child && (names || []).filter(function (n) { return n === w.child; }).length < 2) return w.child === st.name;
       if (w.children || !w.level || w.level !== st.level) return false;       // it may be the other child's work
+      if (moved || (kids || []).some(function (k) { return k !== st && paperIsFor(w, k, kids); })) return false;
       return !w.subject || subs.indexOf(w.subject) !== -1;
     });
   }
@@ -38028,15 +38104,18 @@ function freshPick(sheets, book, st, subs, many, uid, names) {
   mine.forEach(function (w) { ids[w.id] = true; });
   var ownIds = {};
   own.forEach(function (w) { ownIds[w.id] = true; });
-  var mistakesMine;
+  var mistakesMine, leftBook = 0;
   if (!many || !st || !st.level) {
     mistakesMine = book.filter(function (m) { return m && m.id; });
   } else {
     mistakesMine = book.filter(function (m) {
-      return !!m && !!m.id && mistakeIsFor(m, st, subs, ids, ownIds, names);   // the book's own rule, so what is shown is what goes
+      if (!m || !m.id || !mistakeIsFor(m, st, subs, ids, ownIds, names)) return false;   // the book's own rule: only what is shown goes
+      if ((m.child && m.child === st.name) || (!m.children && m.docId && ids[m.docId])) return true;
+      if (!m.removed) leftBook++;
+      return false;
     });
   }
-  return { sheets: mine, book: mistakesMine, left: own.length - mine.length };
+  return { sheets: mine, book: mistakesMine, left: own.length - mine.length, leftBook: leftBook };
 }
 
 /* PURE: the roster-row patch that takes the cleared papers' progress off
@@ -38189,8 +38268,8 @@ async function freshOpen() {
     var book = await freshReadBook(uid);
     var st = activeStudent();
     var many = myStudents.length > 1;
-    var pick = freshPick(sheets, book, st, st ? studentSubjectList(st) : [], many, uid, myStudents.map(function (x) { return x.name; }));
-    plan = { uid: uid, sheets: pick.sheets, book: pick.book, left: pick.left, many: many,
+    var pick = freshPick(sheets, book, st, st ? studentSubjectList(st) : [], many, uid, myStudents.map(function (x) { return x.name; }), myStudents);
+    plan = { uid: uid, sheets: pick.sheets, book: pick.book, left: pick.left, leftBook: pick.leftBook, many: many,
              whole: !many || !st || !st.level, name: st && st.name ? st.name : '', at: Date.now() };
   } catch (e) {
     body.innerHTML = '';
@@ -38243,6 +38322,8 @@ function freshPaint(plan) {
     'but the paper stays in 📌 Set for you to start again.');
   if (plan.left) bits.push(plan.left + (plan.left === 1 ? ' worksheet' : ' worksheets') + ' on this account ' +
     (plan.left === 1 ? 'belongs' : 'belong') + ' to another student or has no level, so ' + (plan.left === 1 ? 'it is' : 'they are') + ' kept.');
+  if (plan.leftBook) bits.push(plan.leftBook + (plan.leftBook === 1 ? ' question' : ' questions') + ' in the mistake book may be another student’s, so ' +
+    (plan.leftBook === 1 ? 'it is' : 'they are') + ' kept.');
   bits.push('Your name, level, subjects, ✦ Adventure and consults are kept.');
   keep.textContent = bits.join(' ');
   body.appendChild(keep);
@@ -38745,7 +38826,7 @@ function uploadSettings() {
     typedName: $('upName').value.trim(),
     levelFixed: levelFixed,
     level: levelFixed ? st.level : $('upLevel').value,
-    child: isAdmin(currentUser) ? '' : mistChildNow(),       // 👧👦 whoever chose the file, not whoever is working when it lands
+    child: childToKeep(),       // 👧👦 whoever chose the file, not whoever is working when it lands
     subject: $('upSubject').value,
     // The subjects this upload may be filed under: any for the teacher,
     // only the student's own for a student.
@@ -40173,7 +40254,12 @@ async function rosterRead(uid) {
       peopleRef(uid).get({ source: 'server' }),
       new Promise(function (_, no) { timer = setTimeout(function () { no(new Error('no answer in time')); }, ROSTER_READ_MS); })
     ]);
-    return snap.exists ? (snap.data() || {}) : null;
+    var row = snap.exists ? (snap.data() || {}) : null;
+    /* Asked of the server, and still answered with this device's own writes on top of
+       nothing, while they are on their way: after a sign-out on a bad line. That says
+       nothing about the first questions, so it is asked again. */
+    if (snap.metadata && snap.metadata.hasPendingWrites && !(row && row.tutorOnboard)) throw new Error('only what is still on its way from this device');
+    return row;
   } finally { clearTimeout(timer); }
 }
 /* Never throws. It answers `{ profile }`, or null when `gone()` says nobody
@@ -40348,6 +40434,7 @@ function rosterReset() {
   _rosterLate = false;
   _rosterRun++;
   _rosterRead = false;
+  rosterLookedAt = 0;
   _rosterWait = new Promise(function (res) { _rosterDone = res; });
 }
 /* Who is working is now known — or is never going to be. Idempotent, so
@@ -40396,10 +40483,10 @@ function paperIsFor(w, st, kids) {
     if (named.length === 1) return named[0] === st;
     if (!named.length) return true;
   }
-  // Two were in one level when one was moved up, and nobody can say which: both (see `nameFamilyPapers`).
-  if (w.children) {
-    var some = kids.filter(function (k) { return w.children.indexOf(k.name) !== -1; });
-    return !some.length || some.indexOf(st) !== -1;
+  // Two were in one level when one was moved up, and nobody can say which: both (see `nameFamilyRecords`).
+  // With one of those names gone (renamed, or taken off) it may be anybody's: all of them.
+  if (w.children && w.children.length) {
+    return w.children.indexOf(st.name) !== -1 || w.children.some(function (n) { return !kids.some(function (k) { return k.name === n; }); });
   }
   if (!w.level) return true;           // uploaded before papers had one
   var could = kids.filter(function (k) { return k.level === w.level; });
@@ -40420,7 +40507,8 @@ function paperChildNow(w) {
 }
 /* A paper of a child who is not on the sign-in under that name any more says whose it was. */
 function paperWhoseText(w) {
-  if (!w || !w.child || isAdmin(currentUser) || !myStudents.length || myStudents.some(function (k) { return k.name === w.child; })) return '';
+  // With one child on the sign-in it is theirs, under an older name of their own.
+  if (!w || !w.child || isAdmin(currentUser) || myStudents.length < 2 || myStudents.some(function (k) { return k.name === w.child; })) return '';
   return '👤 ' + w.child + '’s';
 }
 /* The papers on this sign-in that the child who is working does not see: `{ n, names }`, or null. */
@@ -40482,6 +40570,91 @@ async function papersName(papers, uid) {
     // Refused by the rules: not asked again on this page.
     _papersNaming = /permission/i.test(String((e && e.code) || ''));
   }
+}
+/* …AND THE MISTAKES FROM BEFORE `child`, by the same rule: the paper's own word where
+   it is on the shelf, else the level, and only when there is no doubt. What is in
+   doubt is left as it is here; the server writes it down as everybody's at the moment
+   a level changes. PURE: `[{ id, child }]` or `[{ id, children }]`. */
+function mistakesToName(book, papers, kids, now) {
+  kids = kids || [];
+  if (kids.length < 2) return [];
+  function bare(x) { return !x.child && !(x.children && x.children.length); }
+  function strange(x) { return bare(x) && x.level && !kids.some(function (k) { return k.level === x.level; }); }
+  var own = {}, year = new Date(now).getFullYear(), out = [];
+  (papers || []).forEach(function (w) { own[w.id] = w; });
+  var list = (book || []).filter(function (m) { return m && m.id && bare(m); });
+  var moved = (papers || []).some(strange) || list.some(function (m) { return !own[m.docId] && strange(m); });
+  list.forEach(function (m) {
+    var w = own[m.docId];
+    if (w) {
+      if (w.child) out.push({ id: m.id, child: w.child });
+      else if (w.children && w.children.length) out.push({ id: m.id, children: w.children.slice() });
+      return;
+    }
+    if (moved || !m.level) return;
+    var who = kids.filter(function (k) { return k.level === m.level; }), made = stampOf(m.createdAt);
+    if (who.length !== 1 || !who[0].name || kids.filter(function (k) { return k.name === who[0].name; }).length !== 1) return;
+    if (m.subject && studentSubjectList(who[0]).indexOf(m.subject) === -1) return;
+    if (made && new Date(made).getFullYear() === year) out.push({ id: m.id, child: who[0].name });
+  });
+  return out;
+}
+var MIST_NAME_CHUNK = 200;            // a long book is a thousand and more
+/* Writes `[{ id, child | children }]` on the book, on screen at once. A question deleted
+   on another device refuses its whole batch: that one is then written one by one. */
+async function mistakesWriteOwner(list) {
+  var coll = mistakesCollRef();
+  function word(x) { return x.child ? { child: x.child } : { children: x.children }; }
+  list.forEach(function (x) { var m = mistakeById(x.id); if (m) Object.assign(m, word(x)); });
+  _mineOf.all = null;
+  for (var i = 0; i < list.length; i += MIST_NAME_CHUNK) {
+    var part = list.slice(i, i + MIST_NAME_CHUNK), batch = db.batch();
+    part.forEach(function (x) { batch.update(coll.doc(x.id), word(x)); });
+    try { await batch.commit(); }
+    catch (e) {
+      if (!/not-found/.test(String((e && e.code) || ''))) throw e;
+      await Promise.all(part.map(function (x) { return coll.doc(x.id).update(word(x)).catch(function () {}); }));
+    }
+  }
+}
+var _mistNaming = false;
+async function mistakesName() {
+  var uid = currentUser && currentUser.uid;
+  if (_mistNaming || _papersNaming || !uid || !_rosterRead || !ownSheets || mistReadFor !== uid || mistUnread || isAdmin(currentUser) ||
+      (typeof CentreAdmin !== 'undefined' && CentreAdmin.isPractice())) return;
+  var list = mistakesToName(mistakes, ownSheets, myStudents, Date.now());
+  if (!list.length) return;
+  _mistNaming = true;
+  try { await mistakesWriteOwner(list); _mistNaming = false; }
+  catch (e) {
+    console.warn('the old mistakes could not be given their names; they go by their paper or level', e);
+    _mistNaming = /permission/i.test(String((e && e.code) || ''));       // refused by the rules: not asked again on this page
+  }
+}
+/* A PAPER ABOUT TO BE DELETED SAYS WHOSE ITS MISTAKES ARE, for they stay in the book and
+   it was the only thing that said so. The book on the server is asked: a long one is not
+   all here. Written before the delete and sent before it, so with no connection both wait
+   in that order. It never keeps a paper from being deleted. */
+var MIST_OWNER_MS = 5000;
+async function mistakesKeepOwner(w) {
+  if (!currentUser || isAdmin(currentUser) || !myStudents.length) return;
+  try {
+    var rows = mistakes.filter(function (m) { return m.docId === w.id; });
+    if (navigator.onLine !== false) {
+      try {
+        var snap = await within(mistakesCollRef().where('docId', '==', w.id).get({ source: 'server' }), MIST_OWNER_MS);
+        rows = [];
+        snap.forEach(function (d) { rows.push(Object.assign({}, d.data(), { id: d.id })); });
+      } catch (e) { console.warn('the book could not be asked about a paper being deleted', e); }
+    }
+    var kids = myStudents.filter(function (k) { return paperIsFor(w, k, myStudents); }).map(function (k) { return k.name; });
+    var word = w.child ? { child: w.child } : kids.length === 1 ? { child: kids[0] } : { children: kids };
+    var list = rows.filter(function (m) { return !m.child && !(m.children && m.children.length); })
+      .map(function (m) { return Object.assign({ id: m.id }, word); });
+    if (!list.length) return;
+    var writing = mistakesWriteOwner(list);
+    if (navigator.onLine === false) writing.catch(function () {}); else await within(writing, MIST_OWNER_MS);
+  } catch (e) { console.warn('the mistakes of a deleted paper could not be given their names', e); }
 }
 /* A NEW PAPER, WITH THE CHILD'S NAME ON IT. The live rules are older than the
    field: if they ever refuse it, the paper is written without, and goes by level. */
@@ -40760,7 +40933,14 @@ function onboardMerge(stored, answers) {
 async function onboardStore(user, clean, answers, gone) {
   var now = await rosterAsk(user.uid, gone);
   if (!now || gone()) return null;
-  var row = now.profile || {};
+  var row = now.profile || {}, there = normStudents((row.tutorOnboard || {}).students);
+  /* ANSWERED ALREADY, and the questions were put as if it was not: they were shown by
+     mistake, or another device was first. What was typed is not one more child. */
+  if (there.length && !onboardNeeds(row) && !answers.some(function (a) { return a.was; })) {
+    toast('This sign-in was set up already, so nothing on it was changed.', 6000);
+    clean.students = there;
+    return clean;
+  }
   clean.students = onboardMerge(normStudents((row.tutorOnboard || {}).students), answers);
   var patch = { tutorOnboard: clean, email: user.email || '',
                 tutorLastSeen: firebase.firestore.FieldValue.serverTimestamp() };
@@ -47080,6 +47260,7 @@ function switchStudent() {
   if (typeof CentreAdmin !== 'undefined' && CentreAdmin.isPractice()) return;
   if (!currentUser || isAdmin(currentUser) || myStudents.length < 2) return;
   openLetGo();             // a paper or an upload of the first child's still on its way does not open for the second
+  if (msOpen()) closeModelStudio();       // ✏️ the first child's drawing is kept as theirs
   // The open paper is the first child's: left open, its marks and rewards
   // would be counted for the second. ← saves it and goes home.
   if (view === 'ws') $('backBtn').click();

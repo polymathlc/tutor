@@ -113,7 +113,11 @@ test('whose mistake it is', () => {
   assert.deepEqual([mine({ docId: 'big', child: 'Mei', level: 'P5' }, caius), mine({ docId: 'big', child: 'Mei', level: 'P5' }, mei)], [false, true], 'its own word first');
   assert.deepEqual([mine({ docId: 'small', level: 'P3' }, caius), mine({ docId: 'small', level: 'P3' }, mei)], [false, true], 'then the paper');
   assert.deepEqual([mine({ docId: 'gone', level: 'P5', subject: 'math' }, caius), mine({ docId: 'gone', level: 'P5', subject: 'math' }, mei)], [true, false], 'then the level');
-  assert.equal(mine({ docId: 'gone', child: 'Renamed', level: 'P5' }, caius), true, 'a name nobody has now is passed over');
+  // It went by the level (true for Caius), and in January the level is the sibling's: nobody's now, so the book shows it to all of them, as the shelf does the paper.
+  assert.deepEqual([mine({ docId: 'gone', child: 'Renamed', level: 'P5' }, caius), mine({ docId: 'gone', child: 'Renamed', level: 'P5' }, mei)], [false, false], 'a name nobody has now is nobody’s alone');
+  assert.equal(mine({ docId: 'big', child: 'Renamed', level: 'P5' }, caius), true, '…while its paper is there the paper says');
+  assert.deepEqual([mine({ docId: 'big', children: ['Caius', 'Mei'], level: 'P5' }, caius), mine({ docId: 'big', children: ['Caius', 'Mei'], level: 'P5' }, mei)], [true, true], 'kept for both');
+  assert.deepEqual([mine({ children: ['Mei', 'Left'], level: 'P5' }, caius), mine({ children: ['Mei', 'Left'], level: 'P5' }, mei)], [false, false], 'one of them is gone: everybody’s');
 });
 
 test('what the book is owed: one per go at a paper, oldest first, crossed off by itself', () => {
