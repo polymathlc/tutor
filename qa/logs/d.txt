@@ -1,0 +1,1154 @@
+diff --git a/consult.js b/consult.js
+index b4caf8f..195e3ea 100644
+--- a/consult.js
++++ b/consult.js
+@@ -329,8 +329,7 @@
+     if (!data) return '';
+     var bits = [];
+-    var lvl = cleanText(data.level, 12), sub = cleanText(data.subject, 20);
+-    if (lvl || sub) bits.push([lvl, subjectWord(sub)].filter(Boolean).join(' '));
+-    var title = cleanText(data.worksheetName, TITLE_MAX);
+-    if (title) bits.push(title);
++    var on = paperOf(data);
++    if (on.about) bits.push(on.about);
++    if (on.title) bits.push(on.title);
+     var page = data.view && Number(data.view.page);
+     if (page >= 1) bits.push('page ' + page);
+@@ -338,4 +337,13 @@
+   }
+ 
++  /* The paper on the pupil's screen NOW. The record names the one they called from,
++     and a pupil may open another: its name with the old one's subject read as one paper. */
++  function paperOf(data, view) {
++    var v = view || (data && data.view) || {}, on = Number(v.page) >= 1 && cleanText(v.title, TITLE_MAX) ? v : null;
++    var own = on && (on.level || on.subject) ? on : data || {};
++    return { title: cleanText(on ? on.title : (data || {}).worksheetName, TITLE_MAX),
++             about: [cleanText(own.level, 12), subjectWord(cleanText(own.subject, 20))].filter(Boolean).join(' ') };
++  }
++
+   function subjectWord(s) {
+     var map = { math: 'Maths', science: 'Science', both: 'Maths & Science', english: 'English', chinese: 'Chinese' };
+@@ -534,5 +542,5 @@
+ 
+   function cleanView(v) {
+-    if (!v || typeof v !== 'object') return { ws: '', page: 0, n: 0, aspect: 1.4142, title: '', zoom: 0, box: null };
++    if (!v || typeof v !== 'object') return { ws: '', page: 0, n: 0, aspect: 1.4142, title: '', level: '', subject: '', zoom: 0, box: null };
+     var aspect = Number(v.aspect);
+     return {
+@@ -542,4 +550,5 @@
+       aspect: aspect > 0.2 && aspect < 5 ? aspect : 1.4142,
+       title: cleanText(v.title, TITLE_MAX),
++      level: cleanText(v.level, 12), subject: cleanText(v.subject, 20),
+       zoom: cleanZoom(v.zoom),
+       box: cleanBox(v.box)
+@@ -569,5 +578,6 @@
+   function sameView(a, b) {
+     return !!a && !!b && a.ws === b.ws && a.page === b.page && a.n === b.n &&
+-      Math.abs((a.aspect || 0) - (b.aspect || 0)) < 0.0005 && a.title === b.title;
++      Math.abs((a.aspect || 0) - (b.aspect || 0)) < 0.0005 && a.title === b.title &&
++      (a.level || '') === (b.level || '') && (a.subject || '') === (b.subject || '');
+   }
+ 
+@@ -738,7 +748,10 @@
+     return null;
+   }
++  /* How many pages there are, or 0 for "do not say". A page is named by its number in
++     the PDF, so with the key's pages hidden in the middle he read "page 5 of 4". */
+   function studentPageCount() {
+-    try { if (typeof global.studentPages === 'function') return global.studentPages().length; } catch (e) {}
+-    return Array.isArray(global.pages) ? global.pages.length : 0;
++    var all = Array.isArray(global.pages) ? global.pages.length : 0;
++    try { if (typeof global.studentPages === 'function' && global.studentPages().length !== all) return 0; } catch (e) {}
++    return all;
+   }
+   // What each consult's pupil last beat, and when this page saw it (`heardNote`).
+@@ -757,6 +770,7 @@
+       if (p.wrap && area) box = visibleBox(p.wrap.getBoundingClientRect(), area.getBoundingClientRect());
+     } catch (e) { box = null; }
++    var ls = studentLevelSubject();
+     return cleanView({
+-      ws: global.currentDocId || '', page: p.num, n: studentPageCount(),
++      ws: global.currentDocId || '', page: p.num, n: studentPageCount(), level: ls.level, subject: ls.subject,
+       aspect: p.baseW > 0 ? p.baseH / p.baseW : 1.4142, title: global.docName || '',
+       zoom: typeof global.scale === 'number' ? global.scale : 0, box: box
+@@ -779,5 +793,6 @@
+     view: null, soundBlocked: false,
+     seenNav: {}, seenNavOrder: [], navNoteAt: 0, navNoteText: '', navNoteTimer: null,
+-    pick: null, pickBound: false, goneBusy: false
++    pick: null, pickBound: false, goneBusy: false,
++    over: null                        // the clock of the card that says the call is over (`overWatch`)
+   };
+ 
+@@ -1688,4 +1703,6 @@
+     root.setAttribute('aria-label', 'Consult with ' + teacherName());
+     global.document.body.appendChild(root);
++    // A finger is on it: the card of a call that is over does not go from under it.
++    root.addEventListener('pointerdown', function () { if (S.over) S.over.left = Math.max(S.over.left, OVER_MS); });
+     S.panel = root;
+     return root;
+@@ -1756,5 +1773,14 @@
+     return true;
+   }
+-  // Both of the pupil's floating things. The app calls it when the screen under them has changed.
++  /* The app calls this when the screen under the floating things has changed. His writing is
++     kept until it is cleared, but a paper opened again is new pages with nothing drawn on them. */
++  function screenMoved() {
++    if (onWorksheet()) {
++      var ws = global.currentDocId, bare = studentStrokes().some(function (x) { var p = x.ws === ws && pageByNum(x.page); return p && p.wrap && !p.wrap.querySelector('svg.consultInk'); });
++      if (bare) renderStudentInk();
++    }
++    placeAll();
++  }
++  // Both of the pupil's floating things.
+   function placeAll() {
+     standPanel();
+@@ -1891,4 +1917,5 @@
+       row.appendChild(btn('Ask for help', 'btnPrimary', function () { startConsult(); }, 'Ask ' + teacherName() + ' to join'));
+       row.appendChild(btn('Not now', 'btnGhost', closeAsk));
++      if (Object.keys(S.strokes).length) row.appendChild(btn('Clear ' + teacherName() + '’s writing', 'btnGhost', function () { resetStudent(true); }, 'Take what ' + teacherName() + ' wrote off your page'));
+       root.appendChild(row);
+       return;
+@@ -1979,5 +2006,5 @@
+     // student clears it — it is guidance to work from, not a call artefact.
+     var anyInk = Object.keys(S.strokes).length > 0;
+-    if (anyInk) root.appendChild(el('p', 'consultText', teacherName() + '’s writing stays on your page until you clear it. It is not part of your answer and it is never marked.'));
++    if (anyInk) root.appendChild(el('p', 'consultText', teacherName() + '’s writing stays on your page until you clear it. It is not part of your answer and it is never marked. You can also clear it later, with 🙋 Consult.'));
+     var r4 = el('div', 'consultRow');
+     if (anyInk) r4.appendChild(btn('Clear ' + teacherName() + '’s writing', 'btnGhost', function () { resetStudent(false); }));
+@@ -2048,5 +2075,28 @@
+     renderPanel(); syncButton();
+     if (status === 'cancelled' && !Object.keys(S.strokes).length) resetStudent(false);
+-  }
++    else overWatch();
++  }
++
++  /* THE CARD THAT SAYS THE CALL IS OVER GOES BY ITSELF. It stood over the page, through
++     a marking and on the shelf, until somebody pressed it. It goes when it has been read,
++     when the paper is left, and when the pupil marks. His writing stays on the page, and
++     "Clear" is then in the 🙋 Consult card. Time does not pass while nobody can see it. */
++  var OVER_MS = 10000, OVER_TICK_MS = 500;
++  function overWatch() {
++    if (S.over) clearInterval(S.over.timer);
++    var o = S.over = { left: Object.keys(S.strokes).length ? 2 * OVER_MS : OVER_MS, ws: onWorksheet() ? global.currentDocId : '', marks: marksNow() };
++    o.timer = setInterval(function () {
++      var up = S.over === o && !S.panelClosed && !S.asking && !calling() && (S.status === 'ended' || S.status === 'cancelled');
++      if (up && global.document.hidden) return;
++      o.left -= OVER_TICK_MS;
++      if (up && o.left > 0 && marksNow() === o.marks && !(o.ws && !(onWorksheet() && global.currentDocId === o.ws))) return;
++      clearInterval(o.timer);
++      if (S.over === o) S.over = null;
++      if (!up) return;
++      if (Object.keys(S.strokes).length) { S.panelClosed = true; renderPanel(); } else resetStudent(true);
++    }, OVER_TICK_MS);
++  }
++  // Changes when a marking begins, and when one has been.
++  function marksNow() { var m = global.marking || {}; return m.running ? 'now' : String(m.runAt || ''); }
+ 
+   function resetStudent(silent) {
+@@ -2619,4 +2669,8 @@
+       return;
+     }
++    // It does not come up under a pen: what the child wrote next landed on the card (`handBusy`).
++    clearTimeout(R.wait);
++    var busy = !R.root && onWorksheet() && typeof global.handBusy === 'function' ? global.handBusy() : 0;
++    if (busy) { R.wait = setTimeout(renderReplies, busy); return; }
+     if (!R.root || !R.root.isConnected) {
+       R.root = el('div', 'consultReplies');
+@@ -2681,4 +2735,8 @@
+     media.preload = 'auto';
+     media.src = rep.url;
++    // Heard to the end, or as good as: "Done" is on the card behind this window, and hardly
++    // anybody went back for it, so he read "Not watched yet" and it was announced again.
++    media.addEventListener('ended', function () { replySeen(x); });
++    media.addEventListener('timeupdate', function () { if (rep.ms > 0 && media.currentTime * 1000 >= rep.ms * 0.9) replySeen(x); });
+     root.appendChild(media);
+     if (x.question && x.question.text) root.appendChild(el('p', 'consultReplyQ', 'You asked: “' + x.question.text + '”'));
+@@ -2689,10 +2747,18 @@
+     try { var pr = media.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+   }
+-  async function replyDone(x) {
++  function replyDone(x) {
+     R.hidden[x.id] = true;
+     renderReplies();
+     if (R.playing && R.playing.id === x.id) closeReplyPlayer();
++    return replySeen(x);
++  }
++  // Once for each answer. The card goes with the write; the player stays, to be heard again.
++  async function replySeen(x) {
+     var d = db();
+-    if (!d || !consultIdOk(x.id)) return;
++    if (x.seen || !d || !consultIdOk(x.id)) return;
++    // Answered again while the first was playing: the new one has not been seen by anybody.
++    var now1 = R.items.find(function (r) { return r.id === x.id; });
++    if (now1 && now1.reply.url !== x.reply.url) return;
++    x.seen = true;
+     try { await d.collection(COLLECTION).doc(x.id).update({ replySeen: now() }); } catch (e) { console.warn('consult: could not mark the answer seen', e); }
+     usage('consultReply', x.ws);
+@@ -3203,8 +3269,8 @@
+     var v = T.view || cleanView(d.view);
+     var bits = [];
+-    var ls = [cleanText(d.level, 12), subjectWord(cleanText(d.subject, 20))].filter(Boolean).join(' ');
++    var ls = paperOf(d, v).about;
+     if (ls) bits.push(ls);
+     if (v.title) bits.push(v.title);
+-    if (v.page >= 1) bits.push('page ' + v.page + (v.n ? ' of ' + v.n : ''));
++    if (v.page >= 1) bits.push('page ' + v.page + (v.n >= v.page ? ' of ' + v.n : ''));
+     else bits.push('not on a worksheet just now');
+     if (where) where.textContent = bits.join(' · ');
+@@ -4152,5 +4218,5 @@
+     consultFresh: consultFresh, heardNote: heardNote, consultWaited: consultWaited, samePupil: samePupil, consultAgo: consultAgo, consultSummary: consultSummary, subjectWord: subjectWord,
+     mirrorSize: mirrorSize, fitStage: fitStage, normFromRect: normFromRect, visibleBox: visibleBox,
+-    parseMessage: parseMessage, cleanView: cleanView, sameView: sameView, strokeOnView: strokeOnView,
++    parseMessage: parseMessage, cleanView: cleanView, paperOf: paperOf, sameView: sameView, strokeOnView: strokeOnView,
+     statusWords: statusWords, notifyWords: notifyWords, rid: rid,
+     NAV_ZOOM_MIN: NAV_ZOOM_MIN, NAV_ZOOM_MAX: NAV_ZOOM_MAX, NAV_PAN_MAX: NAV_PAN_MAX, NAV_FRESH_MS: NAV_FRESH_MS,
+@@ -4172,5 +4238,5 @@
+     endStudent: endStudent,
+     hush: hush,
+-    place: placeAll,
++    place: screenMoved,
+     kidChanged: kidChanged,
+     // Read-only views of the two sides, for the harness and the console.
+diff --git a/continuous-marking.js b/continuous-marking.js
+index fc3f1e5..7f20ddf 100644
+--- a/continuous-marking.js
++++ b/continuous-marking.js
+@@ -542,5 +542,11 @@ function installContinuousMarking(root) {
+     p.wrap.append(layer);
+     entry.show = function () { show(index, true); };
+-    show(0, false);
++    /* The first one that is NOT right is opened by itself. The praise for a right answer lay
++       over the cross of the question below it; that one is a tap on its ✓ away. Nor does a
++       note come up on a page she is writing on again. */
++    var open = items.findIndex(function (item) { return item.verdict !== 'correct'; });
++    index = Math.max(0, open);
++    if (open < 0 || (typeof handBusy === 'function' && handBusy() && handLast.page === p.num)) note.hidden = true;
++    else show(open, false);
+   }
+ 
+diff --git a/functions/mistake-clean-service.js b/functions/mistake-clean-service.js
+index b902b26..19877bd 100644
+--- a/functions/mistake-clean-service.js
++++ b/functions/mistake-clean-service.js
+@@ -74,4 +74,6 @@ const READ_SYSTEM =
+   '- List the blocks in the SAME order they are printed, so the question reads top to bottom.\n' +
+   '- INCLUDE THE SHARED STEM. If this question is a lettered part such as 13(a), the wording that introduces the whole of question 13, and any figure belonging to it, comes FIRST, then this part\'s own wording.\n' +
++  '- AN EARLIER PART IT REFERS TO COMES WITH IT. If this part speaks of an earlier part ("Explain your answer in (a)", "Using your answer to (b)(i)"), set out that earlier part\'s wording too, ' +
++  'with its own marker and any figure it needs, on a line of its own after the stem and before this part. Without it this part cannot be answered.\n' +
+   '- A FIGURE BELONGS TO EVERY QUESTION THAT NEEDS IT. If this question refers to a diagram, graph or table printed above several questions, include that figure.\n' +
+   '- Otherwise include ONLY this question. Nothing from the question before it or after it.\n' +
+diff --git a/functions/test/mistake-clean-service.test.js b/functions/test/mistake-clean-service.test.js
+index 11dec9c..0c651fb 100644
+--- a/functions/test/mistake-clean-service.test.js
++++ b/functions/test/mistake-clean-service.test.js
+@@ -88,4 +88,5 @@ test('the page chooses pictures and wording, never the prompt or the model', ()
+ test('the prompts say what they have to', () => {
+   assert.match(M.READ_SYSTEM, /NEVER write in an answer/);
++  assert.match(M.READ_SYSTEM, /Explain your answer in \(a\)[^\n]*set out that earlier part's wording too/);
+   assert.match(M.READ_SYSTEM, /a wrong rectangle keeps somebody else's picture/);
+   assert.match(M.refinePrompt('Name X.'), /ALREADY TYPED[^]*Name X\./);
+diff --git a/index.html b/index.html
+index 467d23c..47c87bc 100644
+--- a/index.html
++++ b/index.html
+@@ -9,18 +9,18 @@
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <title>Study Buddy — Polymath Learning Centre</title>
+-<link rel="stylesheet" href="centre-admin.css?v=1.113.0">
+-<link rel="stylesheet" href="consult.css?v=1.113.0">
+-<link rel="stylesheet" href="office-pass.css?v=1.113.0">
+-<link rel="stylesheet" href="consult-answer.css?v=1.113.0">
+-<link rel="stylesheet" href="lo-marks.css?v=1.113.0">
+-<link rel="stylesheet" href="lo-practice.css?v=1.113.0">
+-<link rel="stylesheet" href="cer-mcq.css?v=1.113.0">
+-<link rel="stylesheet" href="model-studio.css?v=1.113.0">
+-<link rel="stylesheet" href="lo-tracker.css?v=1.113.0">
+-<link rel="stylesheet" href="practice-draw.css?v=1.113.0">
+-<link rel="stylesheet" href="practice-size.css?v=1.113.0">
+-<link rel="stylesheet" href="lesson-summary.css?v=1.113.0">
+-<link rel="stylesheet" href="whiteboard.css?v=1.113.0">
+-<link rel="stylesheet" href="mistake-clean.css?v=1.113.0">
++<link rel="stylesheet" href="centre-admin.css?v=1.114.0">
++<link rel="stylesheet" href="consult.css?v=1.114.0">
++<link rel="stylesheet" href="office-pass.css?v=1.114.0">
++<link rel="stylesheet" href="consult-answer.css?v=1.114.0">
++<link rel="stylesheet" href="lo-marks.css?v=1.114.0">
++<link rel="stylesheet" href="lo-practice.css?v=1.114.0">
++<link rel="stylesheet" href="cer-mcq.css?v=1.114.0">
++<link rel="stylesheet" href="model-studio.css?v=1.114.0">
++<link rel="stylesheet" href="lo-tracker.css?v=1.114.0">
++<link rel="stylesheet" href="practice-draw.css?v=1.114.0">
++<link rel="stylesheet" href="practice-size.css?v=1.114.0">
++<link rel="stylesheet" href="lesson-summary.css?v=1.114.0">
++<link rel="stylesheet" href="whiteboard.css?v=1.114.0">
++<link rel="stylesheet" href="mistake-clean.css?v=1.114.0">
+ <!-- 📲 Installable app (Polymath install kit v2.0.0): manifest + icons make "Install" / "Add to Home Screen"
+      work on PC, Android and iPhone/iPad. pwa-install.js registers sw.js and drives every [data-pwa-install] control.
+@@ -964,4 +964,10 @@
+   .tutorFocusCard .focusClose:hover { background: #efe5c5; }
+   .tutorFocusCard .focusClose:focus-visible { outline: 2px solid var(--accent-deep); outline-offset: 1px; }
++  .whoseAskCard { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
++  .whoseAskCard p { flex: 1 1 220px; margin: 0; font-size: .95rem; color: inherit; }
++  .whoseAskCard .btn { min-height: 44px; }
++  #whoseList { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
++  #whoseList .btn { min-height: 48px; justify-content: flex-start; text-align: left; }
++  @media print { #whoseAsk { display: none !important; } }
+   @media (max-width: 900px) { .tutorFocusCard { padding: 9px 10px; column-gap: 9px; } .tutorFocusCard q { font-size: .88rem; } }
+   @media print { .tutorFocusCards, .tutorFocusHighlight { display: none !important; } }
+@@ -3008,8 +3014,8 @@
+   .upFindMsg:empty { display: none; }
+ </style>
+-<link rel="stylesheet" href="adventure.css?v=1.113.0">
++<link rel="stylesheet" href="adventure.css?v=1.114.0">
+ <link rel="stylesheet" href="adventure-shell.css?v=1.54.0">
+ <!-- The quiet look (v1.106.0). Always the LAST stylesheet: the owner's preview puts its own in just before it. -->
+-<link rel="stylesheet" id="premiumStyle" href="premium.css?v=1.113.0">
++<link rel="stylesheet" id="premiumStyle" href="premium.css?v=1.114.0">
+ </head>
+ <body class="adventure-enabled">
+@@ -3252,4 +3258,5 @@
+ 
+       <div id="tutorFocus" class="tutorFocusCards" role="region" aria-label="Look here" hidden></div>
++      <div id="whoseAsk" class="tutorFocusCards" role="region" aria-label="Whose paper is this?" hidden></div>
+       <div id="wsMain">
+         <div id="viewerArea"><div id="pagesContainer"></div></div>
+@@ -3599,4 +3606,18 @@
+ </div>
+ 
++<!-- ============ 👤 Whose paper: a sign-in with two children or more ============ -->
++<div class="modalBack" id="whoseModal">
++  <div class="modalCard">
++    <div class="modalHead"><h2>👤 Whose paper is this?</h2></div>
++    <div class="modalBody">
++      <p class="sub" id="whoseSub"></p>
++      <div id="whoseList"></div>
++    </div>
++    <div class="modalFoot">
++      <button class="btn" id="whoseCancel">Cancel</button>
++    </div>
++  </div>
++</div>
++
+ <!-- ============ Setting a worksheet for the class (admin only) ============ -->
+ <div class="modalBack" id="pushModal">
+@@ -4293,20 +4314,20 @@
+ <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+ <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
+-<script src="centre-admin.js?v=1.113.0"></script>
+-<script src="office-pass.js?v=1.113.0"></script>
++<script src="centre-admin.js?v=1.114.0"></script>
++<script src="office-pass.js?v=1.114.0"></script>
+ <script src="functions/learner-guidance.js?v=1.59.0"></script>
+-<script src="concept-tags.js?v=1.113.0"></script>
+-<script src="teacher-voice.js?v=1.113.0"></script>
+-<script src="lo-marks.js?v=1.113.0"></script>
+-<script src="lo-practice.js?v=1.113.0"></script>
+-<script src="cer-mcq.js?v=1.113.0"></script>
+-<script src="model-studio.js?v=1.113.0"></script>
+-<script src="lo-tracker.js?v=1.113.0"></script>
+-<script src="question-band.js?v=1.113.0"></script>
+-<script src="mistake-clean.js?v=1.113.0"></script>
+-<script src="practice-draw.js?v=1.113.0"></script>
+-<script src="practice-size.js?v=1.113.0"></script>
+-<script src="lesson-summary.js?v=1.113.0"></script>
+-<script src="whiteboard.js?v=1.113.0"></script>
++<script src="concept-tags.js?v=1.114.0"></script>
++<script src="teacher-voice.js?v=1.114.0"></script>
++<script src="lo-marks.js?v=1.114.0"></script>
++<script src="lo-practice.js?v=1.114.0"></script>
++<script src="cer-mcq.js?v=1.114.0"></script>
++<script src="model-studio.js?v=1.114.0"></script>
++<script src="lo-tracker.js?v=1.114.0"></script>
++<script src="question-band.js?v=1.114.0"></script>
++<script src="mistake-clean.js?v=1.114.0"></script>
++<script src="practice-draw.js?v=1.114.0"></script>
++<script src="practice-size.js?v=1.114.0"></script>
++<script src="lesson-summary.js?v=1.114.0"></script>
++<script src="whiteboard.js?v=1.114.0"></script>
+ <script>
+ 'use strict';
+@@ -4420,5 +4441,5 @@ function aiFailText(e) {
+ /* ================= End AI request deadlines ================= */
+ 
+-var APP_VERSION = 'v1.113.0';
++var APP_VERSION = 'v1.114.0';
+ // A missing or unavailable release keeps the current version. The preview
+ // and the eventual public version use precisely the same controls and code.
+@@ -4428,5 +4449,5 @@ function studyResource(file, css) {
+   return new Promise((resolve, reject) => {
+     const el = document.createElement(css ? 'link' : 'script');
+-    const src = file + '?v=1.113.0';
++    const src = file + '?v=1.114.0';
+     if (css) { el.rel = 'stylesheet'; el.media = 'not all'; el.href = src; }
+     else el.src = src;
+@@ -6716,7 +6737,13 @@ async function loadPdf(bytes, name, still) {
+   pdfHasPages(doc);
+   for (var i = 1; i <= doc.numPages && (!still || still()); i++) ready.push(await doc.getPage(i));
+-  if (!still || still()) await leaveWorksheet();
++  if (!still || still()) {
++    // Half-way through its marking: that is written on the paper (`score.half`), for its card.
++    if (marking.running && currentDocId) setDirty(true);
++    await leaveWorksheet();
++  }
+   if (still && !still()) { try { doc.destroy(); } catch (e) {} return false; }
+   // Nothing below waits for anything until the old page has gone.
++  markLeft = marking.running && currentDocId ? { name: docName, epoch: wsEpoch + 1 } : null;
++  if (markLeft) { markLeftNote(currentDocId); setTimeout(markLeftSay, 2500); }      // (a paper that is uploaded has no “Opened” to say it with)
+   resetPointerInput();
+   commitActiveTextEdit();
+@@ -6734,4 +6761,5 @@ async function loadPdf(bytes, name, still) {
+   kwQuizClose();                      // a quiz about the last worksheet must not sit over this one
+   mthClose();                         // …and nor must a working line about its questions
++  whoseAskShut();
+   _paperChild = { epoch: wsEpoch, child: mistChildNow() };      // whose it is, whoever is chosen while it stays open
+   tutorMarksClear();                  // …and nor must a finger or a line of working on one of its questions
+@@ -10658,5 +10686,46 @@ function keyReset() {
+   wsKey = { pages: [], rows: [], path: '', name: '', scanned: false, reading: false, shared: false,
+     scanVersion: 0, scanCursor: 0, scanFound: [], scanPending: true, scanHoldFrom: 1, manualShown: [],
+-    scanOpen: false, scanOffline: false, scanUnsure: [], scanUnchecked: null, textFlagged: null, textMaybe: [], wholeKey: false };
++    scanOpen: false, scanOffline: false, scanUnsure: [], scanUnchecked: null, textFlagged: null, textMaybe: [], wholeKey: false, was: null };
++}
++/* 🔑 THE MARKS ARE OF THE KEY AS IT WAS. He puts a wrong key right, the copies follow it
++   (`keyFollow`), and nobody said that a paper already marked still had the old key's marks.
++   `was` is what the key said when the marking `runAt` was made, written down when the
++   class's record changes it, and saved with the key. A newer marking makes it nothing by itself. */
++function keyWords(rows) {
++  var by = {};
++  (rows || []).forEach(function (r) {
++    var n = r && markNumKey(r.number), a = String((r && r.answer) || '').toLowerCase().replace(/\s+/g, '');
++    if (n) by[n] = by[n] === undefined ? a : by[n] + '|' + a;
++  });
++  return by;
++}
++function keyWasKeep(rows) {
++  if (!marking.runAt || (wsKey.was && wsKey.was.runAt === marking.runAt)) return;
++  wsKey.was = { runAt: marking.runAt, said: keyWords(rows) };
++}
++// ✅ Mark remaining, and pages read again: the marks that were kept are still the old key's.
++function keyWasCarry(from) {
++  if (wsKey.was && from && wsKey.was.runAt === from) wsKey.was = Object.assign({}, wsKey.was, { runAt: marking.runAt });
++}
++/* Only a question both keys answer can say that the key is another one: a key read again
++   with a row more or less is the same key. None in common, or none left at all, is a change. */
++function keyMovedSince() {
++  var was = wsKey.was;
++  if (!was || !marking.runAt || marking.running || was.runAt !== marking.runAt) return false;
++  var had = Object.keys(was.said || {});
++  if (!wsKey.rows.length) return !!had.length && !keyHasAnything();
++  var now = keyWords(wsKey.rows), both = had.filter(function (n) { return now[n] !== undefined; });
++  return !both.length || both.some(function (n) { return now[n] !== was.said[n]; });
++}
++// One line at the head of the marks. Put in and taken out by itself, so the cards under it are not built again.
++function keyMovedShow() {
++  var sum = $('markSummary'), old = $('keyMovedNote'), on = keyMovedSince();
++  if (old && !on) old.remove();
++  if (!sum || old || !on) return;
++  var n = document.createElement('div');
++  n.id = 'keyMovedNote';
++  n.className = 'buddyNudge';
++  n.textContent = '🔑 The answer key has changed since this was marked. Press ✅ Mark it again, then “Remark all questions”, to be marked with the new one.';
++  sum.insertBefore(n, sum.firstChild);
+ }
+ function keyHasAnything() { return !!(wsKey.rows.length || wsKey.pages.length || wsKey.path); }
+@@ -11951,5 +12020,5 @@ function renderKeyModal() {
+       : (wsKey.reading ? ''
+         : 'No answers have been read yet. Tick the key pages in the list below, or attach the key as its own PDF.'));
+-    if (assignments.some(function (a) { return a.id === currentDocId; })) bits.push('📌 This paper is set, and your students’ copies follow what you change here.');
++    if (assignments.some(function (a) { return a.id === currentDocId; })) bits.push('📌 This paper is set, and your students’ copies follow what you change here. Papers already marked keep their marks until the student presses <b>Mark it again → Remark all</b>.');
+     if (wsKey.path) bits.push('📎 Answer key PDF: <b>' + escHtml(wsKey.name || 'attached') + '</b>');
+     st.innerHTML = bits.filter(Boolean).join('<br>');
+@@ -12348,10 +12417,11 @@ async function hintLadderFor(p, pt) {
+ 
+ async function askHintAt(p, pt) {
++  /* 💡 is put down whatever comes of this tap: kept in the hand after "still working on
++     the last one", it made the first stroke of the answer another question. */
++  hintToolDone();
+   if (!currentDocId) { toast('Save the worksheet first — a hint is kept with it.'); return; }
+   if (aiTurnTaken()) { toast(aiEngineName() + ' is still working on the last one…'); return; }
+   if (!aiAvailable()) return;
+   var epoch = wsEpoch;
+-  // Asked. The next tap on the page is the pupil writing, not another question.
+-  hintToolDone();
+   // Asking about a new spot IS the tutor moving on, so the last gesture and
+   // the last line of working come off the page now rather than when this one
+@@ -12820,4 +12890,54 @@ async function kwQuizBuild(source, opts) {
+ }
+ 
++/* 🖐 A BOX NOBODY PRESSED FOR WAITS FOR THE HAND. A hint is read in seconds and the child
++   is writing again by the time its box is ready: it opened under the pencil, and what was
++   written next went onto the box and was lost. So a box that comes by itself waits until
++   the hand has rested (`handBusy`, the rule for all that comes unasked), and then opens
++   only if `still()` says they are at that question yet, and not where they were just
++   writing (`since`: when they asked). Otherwise it stays a button on the hint's card. One
++   waits at a time: the newest, or none once a box is opened by hand. True: opened now. */
++var BOX_WAIT_MS = 60000, BOX_ROOM = 260, BOX_ASKED_MS = 15000, boxWaits = null;
++function boxWhenStill(since, still, open) {
++  boxWaitDrop();
++  var held = { timer: null }, epoch = wsEpoch, till = Date.now() + BOX_WAIT_MS;
++  function look() {
++    if (boxWaits !== held || epoch !== wsEpoch || Date.now() > till) { if (boxWaits === held) boxWaits = null; return false; }
++    var busy = typeof handBusy === 'function' ? handBusy() : 0;
++    if (busy) { held.timer = setTimeout(look, busy); return false; }
++    boxWaits = null;
++    return !!(still() && !boxOnWriting(since) && open());
++  }
++  boxWaits = held;
++  return look();
++}
++function boxWaitDrop() { if (boxWaits) clearTimeout(boxWaits.timer); boxWaits = null; }
++/* Would it stand on what they have written since? It comes at the foot of the page. */
++function boxOnWriting(since) {
++  if (typeof handLast === 'undefined' || !(handLast.at > since)) return false;
++  var p = pages.filter(function (x) { return x.num === handLast.page; })[0], area = $('viewerArea');
++  if (!p || !p.wrap || !p.wrap.getBoundingClientRect || !(p.baseH > 0)) return false;
++  var r = p.wrap.getBoundingClientRect(), y = r.top + handLast.y / p.baseH * r.height, foot = worksheetSeenFoot(area.getBoundingClientRect());
++  return y > foot - BOX_ROOM && y < foot + 12;
++}
++/* Is the child still at the question of this hint? It is on the screen, they have not gone
++   on to write on another page, and it has not been marked since. */
++function boxNearHint(h) {
++  if (marking.running || Number(marking.runAt) > h.at) return false;
++  var p = pages.filter(function (x) { return x.num === h.page; })[0], area = $('viewerArea');
++  if (!p || !p.wrap || !p.wrap.getBoundingClientRect || !(p.baseH > 0)) return true;
++  if (typeof handLast !== 'undefined' && handLast.at > h.at && handLast.page !== h.page) return false;
++  var r = p.wrap.getBoundingClientRect(), y = r.top + h.y / p.baseH * r.height, a = area.getBoundingClientRect();
++  return r.height > 0 && y > a.top - 60 && y < a.bottom;
++}
++/* The marks are coming: a box that nobody has written in goes, and so does what the tutor
++   drew on the page. The hint's card brings each of them back. */
++function boxesPutAway() {
++  boxWaitDrop();
++  var some = function (o) { return Object.keys(o || {}).some(function (k) { return String(o[k] || '').trim(); }); };
++  if (kwQuiz.open && (kwQuiz.solved || kwQuiz.revealed || !some(kwQuiz.typed))) kwQuizClose();
++  if (mthPad.open && !mthPad.busy && !mthPad.typed && !mthPad.steps.length && !some(mthPad.modelTyped)) mthClose();
++  tutorMarksClear();
++}
++
+ /* ---- The box ---- */
+ function kwQuizShow(quiz, opts) {
+@@ -12825,4 +12945,5 @@ function kwQuizShow(quiz, opts) {
+   var box = $('kwQuiz');
+   if (!quiz || !box || (typeof view !== 'undefined' && view !== 'ws')) return false;
++  boxWaitDrop();
+   mthClose();                          // one floating box over the page at a time
+   kwQuiz.open = true;
+@@ -13187,6 +13308,7 @@ async function kwQuizForHint(id, opts) {
+   if (!h || h.working) return null;
+   var detail = h.number ? 'Q' + h.number : '';
++  var show = function () { return kwQuizShow(h.quiz, { from: 'hint', hintId: h.id, number: h.number, detail: detail, focus: !!opts.focus }); };
+   if (h.quiz) {
+-    kwQuizShow(h.quiz, { from: 'hint', hintId: h.id, number: h.number, detail: detail, focus: !!opts.focus });
++    show();
+     return h.quiz;
+   }
+@@ -13210,5 +13332,6 @@ async function kwQuizForHint(id, opts) {
+     h.quiz = quiz;
+     setDirty(true);
+-    kwQuizShow(quiz, { from: 'hint', hintId: h.id, number: h.number, detail: detail, focus: !!opts.focus });
++    if (opts.quiet) boxWhenStill(h.at, function () { return hints.indexOf(h) >= 0 && kwQuizAllowed() && boxNearHint(h) && !(kwQuiz.open && kwQuiz.hintId !== h.id && !kwQuiz.solved && !kwQuiz.revealed); }, show);
++    else show();
+     return quiz;
+   } catch (e) {
+@@ -13239,14 +13362,19 @@ function kwQuizForLive(generation, question, reply) {
+   if (Date.now() - kwQuiz.lastLiveAt < KWQ_LIVE_GAP_MS) return Promise.resolve(null);
+   if (kwQuiz.building) return Promise.resolve(null);
+-  var seq = ++kwQuiz.seq, epoch = wsEpoch;
++  var seq = ++kwQuiz.seq, epoch = wsEpoch, about = liveTutor.about || '', asked = Date.now() - BOX_ASKED_MS;
+   kwQuiz.building = true;
+   return kwQuizBuild({ question: question, context: reply, spoken: true }).then(function (quiz) {
+     kwQuiz.building = false;
+     if (!quiz || seq !== kwQuiz.seq || epoch !== wsEpoch || !liveCurrent(generation)) return null;
+-    if (kwQuiz.open && !kwQuiz.solved && !kwQuiz.revealed) return null;
+-    if (!kwQuizShow(quiz, { from: 'live', detail: 'live' })) return null;
+-    kwQuizTellTutor('A keyword check box is now on the student\'s screen. It says: "' + quiz.sentence +
+-      '" with ' + quiz.blanks.length + ' blank' + (quiz.blanks.length === 1 ? '' : 's') +
+-      ' for them to fill in. You may mention it if they ask; never read out the missing words.');
++    kwQuiz.lastLiveAt = Date.now();        // one that waits for the hand is this reply's: none is built beside it
++    boxWhenStill(asked, function () {
++      return liveCurrent(generation) && about === (liveTutor.about || '') && !(kwQuiz.open && !kwQuiz.solved && !kwQuiz.revealed);
++    }, function () {
++      if (!kwQuizShow(quiz, { from: 'live', detail: 'live' })) return false;
++      kwQuizTellTutor('A keyword check box is now on the student\'s screen. It says: "' + quiz.sentence +
++        '" with ' + quiz.blanks.length + ' blank' + (quiz.blanks.length === 1 ? '' : 's') +
++        ' for them to fill in. You may mention it if they ask; never read out the missing words.');
++      return true;
++    });
+     return quiz;
+   }, function () { kwQuiz.building = false; return null; });
+@@ -13489,4 +13617,5 @@ function mthShow(opts) {
+   var box = $('mthPad');
+   if (!box) return false;
++  boxWaitDrop();
+   // Which question the pad is on: a hint's, or whatever the live tutor just asked.
+   var about = opts.hintId || '', same = !!about && mthPad.modelFor === about && mthPad.epoch === wsEpoch;
+@@ -14264,10 +14393,12 @@ function mthAfterHint(h, epoch) {
+   // On a phone the pad would open over the hint that has just landed; the card has its own button.
+   if (typeof buddyOnPhone === 'function' && buddyOnPhone()) return;
+-  var shown = (h.rungs || []).slice(0, h.shown);
+-  mthShow({
+-    from: 'hint', hintId: h.id, number: h.number, detail: h.number ? 'Q' + h.number : '',
+-    question: h.question || '',
+-    context: shown.map(function (r) { return r.text; }).join(' '),
+-    ask: shown.length ? shown[shown.length - 1].text : ''
++  boxWhenStill(h.at || 0, function () { return hints.indexOf(h) >= 0 && mthAllowed() && boxNearHint(h) && !(mthPad.open && mthPad.busy); }, function () {
++    var shown = (h.rungs || []).slice(0, h.shown);
++    return mthShow({
++      from: 'hint', hintId: h.id, number: h.number, detail: h.number ? 'Q' + h.number : '',
++      question: h.question || '',
++      context: shown.map(function (r) { return r.text; }).join(' '),
++      ask: shown.length ? shown[shown.length - 1].text : ''
++    });
+   });
+ }
+@@ -14295,5 +14426,8 @@ function mthAfterLive(generation, question, reply) {
+   if (mthPad.open && (mthPad.busy || (mthPad.mode === 'model' && !other))) return false;
+   if (!other && Date.now() - mthPad.lastLiveAt < MTH_LIVE_GAP_MS) return false;
+-  return mthLiveOpen(question, reply);
++  if (mthPad.open) return mthLiveOpen(question, reply);        // it stands there already: only its words change
++  var about = liveTutor.about || '';
++  return boxWhenStill(Date.now() - BOX_ASKED_MS, function () { return liveCurrent(generation) && mthAllowed() && about === (liveTutor.about || ''); },
++    function () { return mthLiveOpen(question, reply); });
+ }
+ /* The lesson has moved to another question than the one the box is on. Its steps were
+@@ -15253,4 +15387,16 @@ function tutorWorkClear() {
+    EVERY DOM CALL IS DEFENSIVE, the rule the live block carries: the
+    harnesses run slices of this file with a mock document. */
++var workStepSeen = true, workStepTimer = null;
++function tutorWorkNear() {
++  var w = tutorWork, p = w && pages.filter(function (x) { return x.num === w.page; })[0], area = $('viewerArea');
++  if (!p || !w.at || !p.wrap || !p.wrap.getBoundingClientRect || !area || !area.getBoundingClientRect) return true;
++  var r = p.wrap.getBoundingClientRect(), a = area.getBoundingClientRect();
++  if (!a.height || !r.height) return true;
++  var y = r.top + (w.spot ? w.spot.y / p.baseH : w.at.y / 1000) * r.height;
++  // A little out of sight it stays: Next step brings the note back.
++  return y > a.top - a.height * .3 && y < a.bottom + a.height * .3;
++}
++// Asked as the page is scrolled: drawn again only when that changes.
++function workStepScroll() { if (tutorWork && workStepSeen !== tutorWorkNear()) renderWorkStep(); }
+ function renderWorkStep() {
+   var bar = typeof $ === 'function' ? $('workStep') : null;
+@@ -15258,4 +15404,11 @@ function renderWorkStep() {
+   var w = tutorWork;
+   var on = !!(w && w.epoch === wsEpoch && w.lines && w.lines.length > 1);
++  /* Not while its note is off the screen: "Step 1 of 2" stood over the next questions. Nor does
++     it come up under a pen: it waits for the hand to rest (`handBusy`). */
++  workStepSeen = tutorWorkNear();
++  clearTimeout(workStepTimer);
++  var busy = on && workStepSeen && bar.hidden && typeof handBusy === 'function' ? handBusy() : 0;
++  if (busy) workStepTimer = setTimeout(renderWorkStep, busy);
++  on = on && workStepSeen && !busy;
+   bar.replaceChildren();
+   bar.hidden = !on;
+@@ -15565,4 +15718,21 @@ function marksForDoc() {
+   return { score: s && s.attempted ? { correct: s.correct, attempted: s.attempted, last: true } : now, diagnostic: _lastGo.diagnostic };
+ }
++/* ⏸ A MARKING THAT WAS STOPPED SAYS SO. Opening the next paper ends the marking of the last
++   one, and nothing said it: the child came back to a paper with no marks. `score.half` is
++   on the document from the first save of a run until its last, like `last` always said. */
++var markLeft = null;               // { name, epoch }: the paper the one now open has taken over from
++function markLeftNote(id) {
++  var w = worksheets.find(function (x) { return x && x.id === id; });
++  if (w) w.score = Object.assign({}, w.score, { half: true });
++}
++function markLeftSay() {
++  var was = markLeft;
++  markLeft = null;
++  if (!was || was.epoch !== wsEpoch) return false;
++  renderWorksheets();            // its card was drawn while it was still being marked
++  toast('The marking of “' + was.name + '” stopped. Open it again to finish it.', 8000);
++  return true;
++}
++function markIsHalf() { return !!marking.running || (!marking.runAt && (marking.unread || []).length > 0); }
+ function scoreWords(s) { return (s.last ? 'Last go ' : '') + '✅ ' + s.correct + '/' + s.attempted; }
+ 
+@@ -17153,4 +17323,17 @@ function markSheetMoved(before, items) {
+      as practice. A paper saved before that is still read the old way.
+    ===================================================================== */
++/* 🔒 THE HELP CEILING IS KEPT HERE TOO, not only asked for (`markBlankRule`). A marker that
++   answered a blank question all the same, off the paper's key or its own working, handed the
++   answer to a child whose level stops below it. So a run takes it off again before anything is
++   shown, saved or filed: the card, the report, the mistake book and the print then agree. Its
++   explanation goes with it, being the working and not a place to start. */
++var MARK_START_WORDS = 'Read the question once more and find what it asks for. Then tap 💡 on it for a place to start.';
++function markHoldBlanks(items) {
++  if (guidanceDepth(wsMeta.guidance) >= HINT_RUNGS.length) return items;
++  return (items || []).map(function (it) {
++    if (!it || !it.answer || (it.marked && !it.blankWrong)) return it;
++    return Object.assign({}, it, { answer: '', explanation: MARK_START_WORDS });
++  });
++}
+ var _markBlanksWrong = { epoch: -1, set: false, on: false };
+ function markBlanksWrongOn() {
+@@ -17823,4 +18006,6 @@ async function runMarking(opts) {
+   var prior = { items: (marking.items || []).slice(), runAt: marking.runAt || null, unread: (marking.unread || []).slice() };
+   var finished = false;
++  // (`prior` is `marking.safe`, which takes in a marking made on another device meanwhile.)
++  var hadRun = !!prior.runAt, ownInk = !hadRun && !only && inkUnseen();
+   marking = { items: before, runAt: only ? marking.runAt : null, running: true, unread: unreadBefore, pages: {}, safe: prior };
+   renderMarking();
+@@ -17837,8 +18022,16 @@ async function runMarking(opts) {
+   premarkCancel();
+   if (typeof ContinuousMarking !== 'undefined') ContinuousMarking.batchStarted();
++  if (typeof boxesPutAway === 'function') boxesPutAway();
+   try {
+     await Promise.all([aiWithDeadline(function () { return loadTeachingNotes(); }, 10000, null, 'Teaching notes took too long to load. Please try again.'), keyEnsureReady(), paperLevelEnsure(),
+       typeof paperNewest === 'function' && !(opts && opts.looked) ? paperNewest() : null]);
+     if (stale()) return;
++    /* MARKED ON THE PHONE A MINUTE AGO, and this page had not heard: it was marked and paid
++       for again, and the teacher's totals had its questions twice. Those marks are shown.
++       With something written here that they have not seen, the marking goes on. */
++    if (!only && !mode && !hadRun && marking.safe && marking.safe.runAt && !ownInk && !(handLast.at > marking.safe.runAt - 10000)) {
++      tell('Already marked on your other device. Here are the marks.', 5000);
++      return;
++    }
+     await markRefsReady();       // 📖 after the key: only the student's own pages are read
+     if (stale()) return;
+@@ -17959,5 +18152,5 @@ async function runMarking(opts) {
+         marking.items = markAssemble(order, shown, keptFor(shown), foldCtx, { lost: gone });
+         if (keepMarks) marking.items = markKeepMarked(marking.items, keepFrom);
+-        marking.items = markApplyBlanks(marking.items, markBlanksWrongOn());
++        marking.items = markApplyBlanks(markHoldBlanks(marking.items), markBlanksWrongOn());
+         renderMarkingSoon();
+         say();
+@@ -17978,9 +18171,9 @@ async function runMarking(opts) {
+         marking.items = markAssemble(order, shown, keptFor(shown), foldCtx, { lost: gone });
+         if (keepMarks) marking.items = markKeepMarked(marking.items, keepFrom);
+-        marking.items = markApplyBlanks(marking.items, markBlanksWrongOn());   // 📝 exam conditions
++        marking.items = markApplyBlanks(markHoldBlanks(marking.items), markBlanksWrongOn());   // 📝 exam conditions
+         if (!prior.runAt && !marking.safe.runAt && (only || !prior.items.length)) {   // 🛟 nothing finished to fall back on: keep what has landed
+           var sure = markAssemble(order, use, keptFor(use), foldCtx, { final: true, lost: gone });
+           marking.safe = {
+-            items: markApplyBlanks(keepMarks ? markKeepMarked(sure, keepFrom) : sure, markBlanksWrongOn()), runAt: null,
++            items: markApplyBlanks(markHoldBlanks(keepMarks ? markKeepMarked(sure, keepFrom) : sure), markBlanksWrongOn()), runAt: null,
+             unread: order.filter(function (n) { return marking.unread.indexOf(n) >= 0 || (reading.indexOf(n) >= 0 && (use[n] ? use[n].complete === false : !beforeBy[n])); })
+           };
+@@ -18010,5 +18203,5 @@ async function runMarking(opts) {
+     marking.items = markAssemble(order, useGot, keptFor(useGot), foldCtx, { final: true, lost: result.lost });
+     if (keepMarks) marking.items = markKeepMarked(marking.items, keepFrom);
+-    marking.items = markApplyBlanks(marking.items, markBlanksWrongOn());   // 📝 exam conditions
++    marking.items = markApplyBlanks(markHoldBlanks(marking.items), markBlanksWrongOn());   // 📝 exam conditions
+     // Unread: listed before and not read now, or lost now with nothing to keep.
+     marking.unread = order.filter(function (n) {
+@@ -18023,4 +18216,5 @@ async function runMarking(opts) {
+     if (aheadPages) console.info('⏩ ' + aheadPages + ' page(s) were marked ahead and reused');
+     marking.runAt = Date.now();
++    if (only || keepMarks) keyWasCarry(prior.runAt);
+     finished = true;
+     /* A RE-READ OF SOME PAGES IS A REPAIR, NOT A SECOND SITTING: the paper
+@@ -18033,5 +18227,7 @@ async function runMarking(opts) {
+       if (typeof StudyAdventure !== 'undefined') StudyAdventure.marked(sat, adventureContext);
+       usageNote('mark', docName || '');
+-      markCountUsage(sat);
++      // Less what another device has counted of this same go (`marking.safe`, see above).
++      var there = !hadRun && !only && marking.safe && marking.safe.runAt ? marking.safe.items : null;
++      markCountUsage(sat, there && there.filter(function (it) { return it && keptBack.indexOf(it.page) < 0; }));
+     } else if (!keepMarks) {
+       // (A page that was only partly read had some of its questions counted then.)
+@@ -18068,4 +18264,6 @@ async function runMarking(opts) {
+     var sheet = markSheetNow();
+     mistOwe(sheet);          // written down before anything is waited for, so a closed tab costs nothing
++    // The teacher's table goes up now as well, not after its own pause: an app closed on the finished marks is not heard from again.
++    usageFlush();
+     // …and the marks go up now, not after auto-save's pause: a tab closed in those seconds left a paper half marked,
+     // and marked again it was in the teacher's totals twice.
+@@ -18110,4 +18308,5 @@ async function runMarking(opts) {
+       renderMarking();
+       setDirty(true);
++      if (!finished && typeof view !== 'undefined' && view === 'home') renderWorksheets();      // ⏸ its card may have something to say now
+       // A page drawn off the screen canvas as a last resort is given back
+       // here — through the debounced door, which waits out a pinch.
+@@ -18129,4 +18328,11 @@ async function runMarking(opts) {
+ }
+ 
++/* Is there ink on the page that no save has taken to the other devices yet? */
++function inkUnseen() {
++  if (typeof dirty === 'undefined' || !dirty || !wsSync || wsSync.id !== currentDocId) return false;
++  var had = syncHashes(wsSync) || {};
++  return annotations.some(function (a) { return a && had[a.id] !== itemHash(a); });
++}
++
+ /* A sum over the marks, asked of another marking than the one on screen:
+    what is safe to save, or only the questions a run has to count. */
+@@ -21256,6 +21462,17 @@ function mistakeBlocks(m) {
+   });
+ }
++/* "(b) Explain your answer in (a)." with no (a) in it cannot be answered: the picture of
++   the whole question, which has every part, is shown in place of such blocks. */
++function mistakeLeans(m) {
++  return !!(m && m.imagePath && m.shot === 'question' && Number(m.cropV) > 0) && partLeans(m.number, mistakeBlockWords(m));
++}
++function partLeans(number, text) {
++  return typeof MistakeClean !== 'undefined' && !!MistakeClean.pure.leansOut && MistakeClean.pure.leansOut(number, text);
++}
++function mistakeBlockWords(m) {
++  return mistakeBlocks(m).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('\n');
++}
+ function mistakeTier(m) {
+-  if (mistakeBlocks(m).length) return 'blocks';
++  if (mistakeBlocks(m).length) return mistakeLeans(m) ? 'question' : 'blocks';
+   if (m && m.imagePath) return m.shot === 'question' ? 'question' : 'page';
+   return 'text';
+@@ -28321,4 +28538,6 @@ function renderBuddyFoot() {
+     b.textContent = '💡 Tap the question you are stuck on';
+     b.addEventListener('click', function () {
++      // One is on its way: a tap on the page now would only be told to wait.
++      if (hints.some(function (h) { return h.working; }) && aiTurnTaken()) { toast(aiEngineName() + ' is still working on the last one…'); return; }
+       setTool('hint');
+       if (buddyCoversPage()) closeBuddy();   // a phone's panel lies over the questions to be tapped
+@@ -29062,4 +29281,5 @@ function renderMarking() {
+ 
+   markCardsInto(list);
++  keyMovedShow();
+   renderMarkFoot();
+   syncMarkPins();
+@@ -31999,4 +32219,6 @@ async function qpOpen(fresh) {
+   qp = { n: pref.n, own: '', subject: pref.subject, loading: !!fresh };
+   $('qpModal').classList.add('open');
++  // Two children on one sign-in: whose questions these are.
++  $('qpTitle').textContent = '⚡ Quick practice' + (mistChildNow() ? ' for ' + mistChildNow() : '');
+   qpRender();
+   // From the home screen the book may not have been read yet this visit.
+@@ -32351,5 +32573,8 @@ async function pracCheck() {
+     var lvl = m.level ? levelLabel(m.level) : '';
+     if (subj || lvl) lines.push('The student is doing ' + [lvl, subj].filter(Boolean).join(' ') + '.');
+-    lines.push('The question: ' + (m.question || '(see the picture on their sheet)'));
++    // Set out again, a part that leans on an earlier one has that one's words with it.
++    var full = m.question && partLeans(m.number, m.question) ? mistakeBlockWords(m) : '';
++    var asked = full && !partLeans(m.number, full) ? full : m.question;
++    lines.push('The question: ' + (asked || '(see the picture on their sheet)'));
+     if (m.answer) lines.push('The correct answer: ' + m.answer);
+     if (m.explanation) lines.push('Why: ' + m.explanation);
+@@ -35362,4 +35587,5 @@ function wsCardNode(w, opts) {
+       meta.appendChild(chipNode(scoreWords(w.score), 'chip chipScore'));
+     }
++    if (w.score && w.score.half && !(marking.running && w.id === currentDocId)) meta.appendChild(chipNode('⏳ Marking not finished', 'chip'));
+     // Which go this is, so ↻ Practise again is not an invisible button: a
+     // paper cleared with nothing anywhere saying it happened reads as work
+@@ -35413,4 +35639,12 @@ function wsCardNode(w, opts) {
+       foot.appendChild(lvl);
+     }
++    // 👤 Done under a brother's or a sister's name: this gives it to the child who did it.
++    if (whoseKids().length > 1) {
++      var whose = document.createElement('button');
++      whose.className = 'btn btnSm';
++      whose.textContent = '👤 Whose paper';
++      whose.addEventListener('click', function () { openWhoseModal(w.id); });
++      foot.appendChild(whose);
++    }
+     // 📌 The teacher's own button, and nobody else's. It is drawn only for
+     // the admin AND refused inside pushWorksheet — hiding a button that
+@@ -36451,5 +36685,6 @@ function bodyNow() {
+            scanHoldFrom: wsKey.scanHoldFrom || 1, manualShown: wsKey.manualShown || [],
+            scanOpen: !!wsKey.scanOpen, scanUnsure: wsKey.scanUnsure || [],
+-           scanUnchecked: wsKey.scanUnchecked == null ? null : wsKey.scanUnchecked, wholeKey: !!wsKey.wholeKey }
++           scanUnchecked: wsKey.scanUnchecked == null ? null : wsKey.scanUnchecked, wholeKey: !!wsKey.wholeKey,
++           was: wsKey.was || undefined }      // left out when there is none, so that a key saved before v1.114 is still the same key
+   };
+ }
+@@ -36526,5 +36761,5 @@ async function writeBody(id, json, payload, job) {
+   try {
+     await db.runTransaction(async function (tx) {
+-      var snap = await tx.get(ref), d = null, out = Object.assign({}, payload);
++      var snap = await tx.get(ref), d = null, out = Object.assign({}, payload), theirs = {};
+       check(snap);
+       // A name or a level changed on another device while it was not touched
+@@ -36534,6 +36769,7 @@ async function writeBody(id, json, payload, job) {
+       job.opened = stampOf(d.lastOpenedAt);
+       if (base && job.meta && !d.assignmentId) SAVE_META.forEach(function (k) {
+-        if (base.meta[k] !== undefined && job.meta[k] === base.meta[k] && d[k] && d[k] !== job.meta[k]) delete out[k];
++        if (base.meta[k] !== undefined && job.meta[k] === base.meta[k] && d[k] && d[k] !== job.meta[k]) { delete out[k]; theirs[k] = d[k]; }
+       });
++      job.theirs = theirs;
+       job.wrote = out;
+       tx.set(ref, out, { merge: true });
+@@ -36896,4 +37132,5 @@ async function performSave(quiet) {
+     if (saveIsLive(job)) {
+       wsSync = job.landed;
++      if (job.theirs) metaTake(job.theirs, wsSync.meta || {}).forEach(function (k) { wsSync.meta[k] = job.theirs[k]; });
+       wsGone = job.gone;
+       saveFails = 0;
+@@ -36988,4 +37225,5 @@ function saveIsLive(job) {
+ function saveJobNow() {
+   var body = bodyNow(), marks = marksForDoc();
++  marks.score.half = markIsHalf();
+   return {
+     id: currentDocId, uid: currentUser.uid, epoch: wsEpoch, edit: editCount, name: docName,
+@@ -37126,4 +37364,24 @@ async function handOffThePage() {
+   }
+ }
++/* A name, a level or a help level changed on another device, and not here, is this page's too. */
++function metaTake(d, was) {
++  var row = worksheets.find(function (x) { return x && x.id === currentDocId; }), taken = [];
++  SAVE_META.forEach(function (k) {
++    // A set paper's name and help level come live off the assignment.
++    if ((k === 'name' || k === 'guidance') && wsMeta.assignmentId) return;
++    var now = k === 'name' ? docName : (wsMeta[k] || '');
++    if (now !== (was[k] || '') || !d[k] || d[k] === now) return;
++    if (k === 'name') setWsTitle(d.name);
++    else wsMeta[k] = k === 'paperLevel' ? paperPrintedLevel(d[k]) : d[k];
++    if (row) row[k] = d[k];
++    taken.push(k);
++  });
++  if (d.child) wsMeta.child = paperChildNow(d);        // 👤 given to a brother or sister over there
++  if (taken.indexOf('guidance') >= 0) {
++    helpLevelMoved();
++    toast('💡 The help level is now “' + guidanceLabel(wsMeta.guidance) + '”.', 5000);
++  }
++  return taken;
++}
+ /* The other device's work, joined into the page that is open. */
+ function mergeIntoPage(theirs, d, raw) {
+@@ -37165,12 +37423,5 @@ function mergeIntoPage(theirs, d, raw) {
+   }
+   wsGone = m.gone;
+-  SAVE_META.forEach(function (k) {
+-    // A set paper's name and help level come live off the assignment.
+-    if ((k === 'name' || k === 'guidance') && wsMeta.assignmentId) return;
+-    var now = k === 'name' ? docName : (wsMeta[k] || '');
+-    if (now !== (was[k] || '') || !d[k] || d[k] === now) return;
+-    if (k === 'name') setWsTitle(d.name);
+-    else wsMeta[k] = k === 'paperLevel' ? paperPrintedLevel(d[k]) : d[k];
+-  });
++  metaTake(d, was);
+   attempts = Math.max(attempts, parseInt(d.attempts, 10) || 1);
+   wsSync = syncMake(currentDocId, d, raw, bodyIds(theirs), saveMetaOf(d));
+@@ -37676,5 +37927,9 @@ async function refreshOpenPaper() {
+     if (!snap.exists) { paperDeletedElsewhere(); return; }
+     var d = snap.data() || {};
+-    if (!bodyMoved(d, base)) return;
++    if (!bodyMoved(d, base)) {
++      // Nothing written, but the help level may have been changed on the phone.
++      metaTake(d, base.meta || {}).forEach(function (k) { base.meta[k] = d[k]; });
++      return;
++    }
+     rowSeen(id, d);
+     var raw = await readBodyRaw(d);
+@@ -37851,5 +38106,5 @@ async function readWorksheets(seq, quiet) {
+       });
+     }
+-    ownSheets = out.map(function (w) { return { id: w.id, level: w.level || '', subject: w.subject || '', child: w.child || '', children: w.children || null }; });   // 👧👦 whose mistake is whose
++    ownSheets = out.map(function (w) { return { id: w.id, assignmentId: w.assignmentId || '', level: w.level || '', subject: w.subject || '', child: w.child || '', children: w.children || null }; });   // 👧👦 whose mistake is whose
+     papersName(out, uid).then(mistakesName);
+     worksheets = out.filter(canSeeWorksheet);
+@@ -37979,4 +38234,5 @@ function applyKeyBody(k, w) {
+   wsKey.scanUnchecked = Number.isInteger(k.scanUnchecked) ? k.scanUnchecked : null;
+   wsKey.wholeKey = !!k.wholeKey;
++  wsKey.was = k.was && k.was.runAt && k.was.said ? k.was : null;
+ }
+ 
+@@ -38193,5 +38449,5 @@ async function openWorksheet(id) {
+       toast('Put back the writing this device was keeping for you.', 5000);
+       performSave(true).catch(saveCrashed);
+-    } else toast('Opened “' + docName + '”.');
++    } else if (!markLeftSay()) toast('Opened “' + docName + '”.');
+     offerLocalBackup(id, stampOf(w.updatedAt));
+     // Every worksheet older than covers gets one here, the first time it is
+@@ -39984,4 +40240,5 @@ async function uploadOne(file, s, keyFile, solo) {
+       if (solo) toast('✨ Chung GPT read the paper: ' + got.filled.join(' · '), 6000);
+     }
++    if (solo) whoseAsk(id, got.printed);
+   }
+   if (s.free) s.free();
+@@ -40628,5 +40885,5 @@ var keyLiveEpoch = -1;        // the open paper (`wsEpoch`) whose class record h
+ function keyFollow(a, w, live) {
+   if (!a) return 0;
+-  var added = 0, changed = false;
++  var added = 0, changed = false, rowsWere = wsKey.rows;
+   if (live && Array.isArray(a.keyPages) && Array.isArray(a.keyShown)) {
+     var back = wsKey.pages.filter(function (n) { return a.keyShown.indexOf(n) >= 0 && a.keyPages.indexOf(n) < 0; });
+@@ -40673,5 +40930,5 @@ function keyFollow(a, w, live) {
+   // The copy is written back so the next open does not have to work it out
+   // again — and so the page count and the marking read it too.
+-  if (added || changed) setDirty(true);
++  if (added || changed) { keyWasKeep(rowsWere); setDirty(true); }
+   return added;
+ }
+@@ -40730,4 +40987,5 @@ function assignmentLive(id, data, live) {
+     toast('📄 ' + setterName() + ' has put page' + (back.length === 1 ? ' ' : 's ') + markPageList(back) + ' back on your worksheet.', 5000);
+   }
++  keyMovedShow();
+   var rule = guidanceRule(worksheets.find(function (x) { return x.id === currentDocId; }) ||
+     { assignmentId: id, guidance: wsMeta.guidance, guidanceLocked: wsMeta.guidanceLocked });
+@@ -41737,5 +41995,5 @@ var MIST_NAME_CHUNK = 200;            // a long book is a thousand and more
+ async function mistakesWriteOwner(list) {
+   var coll = mistakesCollRef();
+-  function word(x) { return x.child ? { child: x.child } : { children: x.children }; }
++  function word(x) { return x.child ? Object.assign({ child: x.child }, x.level ? { level: x.level } : {}) : { children: x.children }; }
+   list.forEach(function (x) { var m = mistakeById(x.id); if (m) Object.assign(m, word(x)); });
+   _mineOf.all = null;
+@@ -41796,4 +42054,118 @@ async function mistakesKeepOwner(w) {
+   } catch (e) { console.warn('the mistakes of a deleted paper could not be given their names', e); }
+ }
++/* 👤 WHOSE PAPER — GIVEN TO THE CHILD WHO DID IT. The iPad was still on a sister's name: the
++   homework, its level, its marks and its mistakes were all in her book, with no way back.
++   The button is on every card of a sign-in with two children or more, and a paper just
++   uploaded that is printed for exactly one of the OTHERS asks once (`whoseAsk`). The paper
++   says it first; its questions in the book follow, those filed later too, by its name. */
++function whoseKids() {
++  if (!currentUser || isAdmin(currentUser) || (typeof CentreAdmin !== 'undefined' && CentreAdmin.isPractice())) return [];
++  return myStudents.filter(function (k) { return k.name && myStudents.filter(function (x) { return x.name === k.name; }).length === 1; });
++}
++function whoseBusy(id) { return id === currentDocId && (marking.running || _markFiling === wsEpoch); }
++/* PURE. The one brother or sister a paper printed for `level` looks like, or ''. */
++function paperLooksLike(level, now, kids) {
++  var me = (kids || []).filter(function (k) { return k.name === now; })[0];
++  if (!level || !me || !me.level || me.level === level) return '';
++  var who = kids.filter(function (k) { return k.level === level; });
++  return who.length === 1 ? who[0].name : '';
++}
++async function paperGive(id, name) {
++  var kid = whoseKids().filter(function (k) { return k.name === name; })[0], uid = currentUser && currentUser.uid;
++  var w = worksheets.find(function (x) { return x && x.id === id; }) || (ownSheets || []).find(function (x) { return x && x.id === id; });
++  if (!kid || !uid || (!w && id !== currentDocId)) return false;
++  if (whoseBusy(id)) { toast('One moment. This paper is still being marked.', 4000); return false; }
++  var set = w ? w.assignmentId : wsMeta.assignmentId;
++  if (set && (ownSheets || []).some(function (x) { return x.id !== id && x.assignmentId === set && x.child === name; })) {
++    toast(name + ' has a copy of this paper already.', 5000); return false;
++  }
++  // A paper the teacher set keeps the level it was set for. Any other is at its child's own.
++  var word = !set && kid.level ? { child: name, level: kid.level } : { child: name };
++  try {
++    if (navigator.onLine === false) throw new Error('offline');
++    await within(db.runTransaction(async function (tx) {
++      var ref = db.collection(COLLECTION).doc(id), d = await tx.get(ref);
++      if (!d.exists || (d.data() || {}).ownerUid !== uid) throw new Error('not on this sign-in');
++      tx.update(ref, word);
++    }), 15000);
++  } catch (e) {
++    console.warn('the paper could not be given to another child', e);
++    toast('That could not be saved just now. Please try again when you are online.', 5000);
++    return false;
++  }
++  if (!currentUser || currentUser.uid !== uid) return true;
++  worksheets.concat(ownSheets || []).forEach(function (x) { if (x && x.id === id) Object.assign(x, word); });
++  if (id === currentDocId) {
++    wsMeta.child = name;
++    if (word.level) { wsMeta.level = word.level; if (wsSync && wsSync.id === id && wsSync.meta) wsSync.meta.level = word.level; }
++  }
++  mistOwedList(uid).forEach(function (s) { if (s.docId === id) { s.child = name; if (word.level) s.level = word.level; mistOwe(s); } });
++  _mineOf.all = null;
++  worksheets = worksheets.filter(canSeeWorksheet);
++  renderWorksheets();
++  try {
++    // The whole book on the server is asked: a long one is not all here.
++    var snap = await mistakesCollRef().where('docId', '==', id).get({ source: 'server' }), list = [];
++    snap.forEach(function (d) { if (d.data().child !== name || (word.level && d.data().level !== word.level)) list.push(Object.assign({ id: d.id }, word)); });
++    if (list.length) await mistakesWriteOwner(list);
++    mistakeMirrorSync();
++  } catch (e) {
++    console.warn('the questions of that paper could not all be given over', e);
++    toast('The paper is ' + name + '’s now, but its questions in the mistake book could not be moved. Please choose ' + name + ' for it once more.', 7000);
++  }
++  if (view === 'mistake') renderMistakes();
++  return true;
++}
++function openWhoseModal(id) {
++  var w = worksheets.find(function (x) { return x.id === id; }), kids = whoseKids();
++  if (!w || kids.length < 2) return;
++  var mine = kids.filter(function (k) { return paperIsFor(w, k, myStudents); });
++  $('whoseSub').textContent = '“' + worksheetName(w, assignments, assignmentsLoaded) + '”, its marks and its questions in the mistake book go to the child you choose.';
++  $('whoseList').replaceChildren.apply($('whoseList'), kids.map(function (k) {
++    var b = document.createElement('button'), now = mine.length === 1 && mine[0] === k;
++    b.type = 'button';
++    b.className = 'btn';
++    b.textContent = k.name + (k.level ? ' · ' + levelLabel(k.level) : '') + (now ? ' (now)' : '');
++    b.disabled = now;
++    b.addEventListener('click', async function () {
++      $('whoseModal').classList.remove('open');
++      if (await paperGive(id, k.name)) toast('It is in ' + k.name + '’s papers now, with its questions in ' + k.name + '’s mistake book.', 6000);
++    });
++    return b;
++  }));
++  $('whoseModal').classList.add('open');
++}
++/* ASKED ONCE, above the page and never over it: the writing goes on. */
++function whoseAskShut() { var box = $('whoseAsk'); if (box) { box.hidden = true; box.replaceChildren(); } }
++function whoseAsk(id, printed) {
++  var kids = whoseKids(), now = paperChild(), name = kids.length > 1 ? paperLooksLike(printed, now, kids) : '', box = $('whoseAsk');
++  if (!box || !name) return;
++  var card = document.createElement('section'), says = document.createElement('p');
++  card.className = 'tutorFocusCard whoseAskCard';
++  says.textContent = 'This looks like a ' + levelLabel(printed) + ' paper. Is it ' + name + '’s?';
++  var yes = document.createElement('button'), no = document.createElement('button');
++  yes.type = no.type = 'button';
++  yes.className = 'btn btnSm btnPrimary';
++  no.className = 'btn btnSm';
++  yes.textContent = 'Yes, ' + name + '’s';
++  no.textContent = 'No, ' + now + '’s';
++  no.addEventListener('click', whoseAskShut);
++  yes.addEventListener('click', async function () {
++    if (whoseBusy(id)) { toast('One moment. This paper is still being marked.', 4000); return; }
++    yes.disabled = no.disabled = true;
++    var done = await paperGive(id, name);
++    yes.disabled = no.disabled = false;
++    if (!done || currentDocId !== id) return;
++    whoseAskShut();
++    // The child at the iPad is that one, so the name at the top is too. The paper stays open: it is theirs.
++    var at = myStudents.findIndex(function (k) { return k.name === name; });
++    if (at >= 0 && !liveActive()) { setActiveIdx(at); renderAuth(); loadWorksheets().catch(function () {}); }
++    toast('This is ' + name + '’s paper now.', 4000);
++  });
++  card.append(says, yes, no);
++  box.replaceChildren(card);
++  box.hidden = false;
++}
++
+ /* A NEW PAPER, WITH THE CHILD'S NAME ON IT. The live rules are older than the
+    field: if they ever refuse it, the paper is written without, and goes by level. */
+@@ -46526,5 +46898,5 @@ function lessonExportPanel(ctx, job, state) {
+     lessonExportWrap(ctx, job.subtitle, w, 2).forEach(function (line) { y += 32; ctx.fillText(line, x, y); });
+   }
+-  var chip = 'Page ' + state.view.page + ' of ' + job.infos.length;
++  var chip = 'Page ' + state.view.page + (job.whole ? ' of ' + job.infos.length : '');
+   ctx.font = 'bold 20px ' + LESSON_EXPORT_FONT;
+   var tw = ctx.measureText(chip).width;
+@@ -46725,4 +47097,5 @@ async function lessonExportPrepare(job) {
+   // screen of this app, and it is not put in the video either.
+   job.infos = studentPages().map(function (p) { return { num: p.num, baseW: p.baseW, baseH: p.baseH }; });
++  job.whole = job.infos.length === pages.length;      // with pages hidden the numbers have gaps: "Page 5 of 4"
+   job.stack = lessonExportStack(job.infos);
+   // The note cards and pictures, painted once, exactly as the replay shows them.
+@@ -49009,4 +49382,5 @@ function paperPickTake(p, btn) {
+ }
+ 
++$('whoseCancel').addEventListener('click', function () { $('whoseModal').classList.remove('open'); });
+ $('gradeCancel').addEventListener('click', function () { $('gradeModal').classList.remove('open'); });
+ $('gradeSave').addEventListener('click', saveGrade);
+@@ -49225,4 +49599,5 @@ $('buddyFab').addEventListener('click', function () {
+ $('viewerArea').addEventListener('scroll', scheduleRaster, { passive: true });
+ $('viewerArea').addEventListener('scroll', wsSpotRead, { passive: true });
++$('viewerArea').addEventListener('scroll', workStepScroll, { passive: true });
+ if (typeof ResizeObserver === 'function') new window.ResizeObserver(wsAreaMoved).observe($('viewerArea'));
+ $('viewerArea').addEventListener('scroll', function () { fastTutorPrepareSoon(); }, { passive: true });
+@@ -50549,12 +50924,12 @@ async function askGeminiDirect(prompt, { maxOutputTokens = 512, temperature = 0.
+ </script>
+ 
+-<script src="tutor-focus.js?v=1.113.0"></script>
+-<script src="functions/fast-tutor-intents.js?v=1.113.0"></script>
+-<script src="fast-tutor.js?v=1.113.0"></script>
+-<script src="consult-answer.js?v=1.113.0"></script>
+-<script src="consult.js?v=1.113.0"></script>
+-<script src="adventure-ui.js?v=1.113.0"></script>
+-<script src="adventure.js?v=1.113.0"></script>
+-<script src="premium.js?v=1.113.0"></script>
++<script src="tutor-focus.js?v=1.114.0"></script>
++<script src="functions/fast-tutor-intents.js?v=1.114.0"></script>
++<script src="fast-tutor.js?v=1.114.0"></script>
++<script src="consult-answer.js?v=1.114.0"></script>
++<script src="consult.js?v=1.114.0"></script>
++<script src="adventure-ui.js?v=1.114.0"></script>
++<script src="adventure.js?v=1.114.0"></script>
++<script src="premium.js?v=1.114.0"></script>
+ <!-- 📲 The Polymath install kit (v2.0.0): byte for byte the file every Polymath app carries. Its ?v= is
+      the KIT's version, not APP_VERSION, so a kit update reaches phones at once. Classic + defer, never a module. -->
+diff --git a/lesson-summary.js b/lesson-summary.js
+index dc8cd07..06346e3 100644
+--- a/lesson-summary.js
++++ b/lesson-summary.js
+@@ -67,5 +67,5 @@
+   'use strict';
+ 
+-  var VERSION = '1.113.0';
++  var VERSION = '1.114.0';
+ 
+   /* ---- Limits ---- */
