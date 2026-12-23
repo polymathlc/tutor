@@ -472,11 +472,14 @@
     if (quiet) return;
     if (next && toast?.isConnected) { clearTimeout(toastTimer); toastTimer = setTimeout(wonOver, TOAST_MS); }
     reward = reward || {};
-    won = { xp: number(won?.xp) + number(reward.xp), message: reward.message || won?.message,
-      badges: [...new Set([...(won?.badges || []), ...(Array.isArray(reward.badges) ? reward.badges : [])])] };
+    const badges = new Map();                                 // each badge once: every answer brings its own copy of it
+    [...(won?.badges || []), ...(Array.isArray(reward.badges) ? reward.badges : [])].forEach(b => badges.set(b?.id || b, b));
+    won = { xp: number(won?.xp) + number(reward.xp), message: reward.message || won?.message, badges: [...badges.values()] };
     showWon();
   }
   function settled() { line = false; quiet = false; }
+  // Another child has sat down: the prize on the screen is not theirs, and nothing of it is added to theirs.
+  function forget() { wonOver(); settled(); }
   function wonOver() { clearTimeout(toastTimer); toast?.remove(); toast = null; won = null; quiet = line; }
   function wonWords() {
     const reward = won || {}, detail = [];
@@ -508,7 +511,7 @@
     toastTimer = setTimeout(wonOver, TOAST_MS);
   }
   function destroy() {
-    closeModal(); wonOver(); settled();
+    closeModal(); forget();
     if (host) { host.replaceChildren(); host.classList.remove('adv-root'); }
     host = null; callback = null; state = {};
   }
@@ -519,5 +522,5 @@
     callback = options.onAction; render({ loading: true });
     return window.StudyAdventureUI;
   }
-  window.StudyAdventureUI = Object.freeze({ mount, render, celebrate, settled, destroy, open: openModal, close: closeModal });
+  window.StudyAdventureUI = Object.freeze({ mount, render, celebrate, settled, forget, destroy, open: openModal, close: closeModal });
 })();

@@ -3601,7 +3601,7 @@
     <div class="modalHead"><h2 id="pushTitle">📌 Set for my students</h2></div>
     <div class="modalBody">
       <p class="sub" id="pushSub">
-        Every signed-in student sees it on their home screen and gets their own copy to write on.
+        Every student of its level and subject sees it on their home screen and gets their own copy to write on.
         Its answer key goes with it — for their buddy, never for them.
       </p>
       <h3 style="margin-top:22px;font-size:1rem;font-weight:700">How much help may they have?</h3>
@@ -10787,6 +10787,8 @@ function renderKeyChip() {
   if (wsKey.rows.length) bits.push(wsKey.rows.length + ' answer' + (wsKey.rows.length === 1 ? '' : 's'));
   var lock = keyLocked();
   chip.classList.toggle('locked', lock);
+  // Nothing is hidden and nothing was read: there is no key to speak of, and nothing for a pupil to tap.
+  if (lock && !keyHasAnything()) { chip.classList.add('hidden'); if (typeof toolbarFit === 'function') toolbarFit(); return; }
   if (lock) {
     // NOT a list of pages with ticks beside them. What a student needs to
     // know is that some pages are their teacher's key and the buddy has it.
@@ -11919,7 +11921,7 @@ function toggleKeyPage(n, on) {
   applyKeyVisibility();
   renderKeyModal();
   setDirty(true);
-  if (typeof keyClassSync === 'function') keyClassSync();
+  if (typeof keyClassSync === 'function') keyClassSync(false, false, n, on);
 }
 
 /* =====================================================================
@@ -17653,6 +17655,15 @@ async function runMarking(opts) {
   markChoiceOpen = false;
   var remarkAll = mode === 'all' && !only;
   var keepMarks = mode === 'remaining';
+  /* WHAT IS LEFT is asked of the paper as it is on every device: a laptop left open read
+     again what the phone had finished, and the teacher's totals had those questions twice. */
+  if ((keepMarks || only) && opts.looked !== true && pages.length && !marking.running && _markFiling !== wsEpoch && typeof paperNewest === 'function') {
+    if (_markLooking) return;
+    var here = wsEpoch, slow = setTimeout(function () { toast('✨ ' + aiEngineName() + ' is getting your worksheet ready…', 3000); }, 500);
+    _markLooking = true;
+    try { await paperNewest(); } finally { _markLooking = false; clearTimeout(slow); }
+    return here === wsEpoch ? runMarking(Object.assign({}, opts, { looked: true })) : undefined;
+  }
   if (keepMarks && !only) {
     if (!pages.length) { toast('Open a worksheet first.'); return; }
     var left = markRemainingPages(marking.items, marking.unread, studentPages().map(function (p) { return p.num; }));
@@ -17726,7 +17737,7 @@ async function runMarking(opts) {
   if (typeof ContinuousMarking !== 'undefined') ContinuousMarking.batchStarted();
   try {
     await Promise.all([aiWithDeadline(function () { return loadTeachingNotes(); }, 10000, null, 'Teaching notes took too long to load. Please try again.'), keyEnsureReady(), paperLevelEnsure(),
-      typeof paperNewest === 'function' ? paperNewest() : null]);
+      typeof paperNewest === 'function' && !(opts && opts.looked) ? paperNewest() : null]);
     if (stale()) return;
     await markRefsReady();       // 📖 after the key: only the student's own pages are read
     if (stale()) return;
@@ -17955,6 +17966,9 @@ async function runMarking(opts) {
     _markFiling = epoch;
     var sheet = markSheetNow();
     mistOwe(sheet);          // written down before anything is waited for, so a closed tab costs nothing
+    // …and the marks go up now, not after auto-save's pause: a tab closed in those seconds left a paper half marked,
+    // and marked again it was in the teacher's totals twice.
+    if (typeof performSave === 'function') performSave(true).catch(saveCrashed);
     markProgress(total, total, 'Marks ready — preparing your mistake book…');
     /* THE LAST PASS IS THE ONE THAT CAN SEE THE WHOLE PAPER, so it is where
        🕳 the skipped blanks are judged — and where the paper's own count is
@@ -23022,6 +23036,8 @@ var WB_DRAFT_PREFIX = 'wbDraft:';
 var wb = {
   inst: null, id: '', uid: '', rec: null, list: null, listError: '', epoch: 0,
   thumbUrls: {}, status: '', owed: {}, deleted: {}, repairedAt: 0, indexLane: null, dbOff: false,
+  put: {},                     // board id → what was put on it while it was shut, until it is next opened
+  making: false,               // ➕ a new one is on its way to the cloud
   tab: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), flushedAt: 0
 };
 var wbRecs = {};               // uid:id → the record of a board that is open or still saving
@@ -23800,7 +23816,8 @@ function wbMount(rec) {
   wbEditorShow(true);
   $('wbHost').inert = false;
   wbRecs[rec.uid + ':' + rec.id] = rec;
-  wb.inst.load(rec.board);
+  wb.inst.load(rec.board, { show: wb.put[rec.id] });
+  delete wb.put[rec.id];
   rec.inst = wb.inst;
   wb.rec = rec;
   wb.id = rec.id;
@@ -23888,11 +23905,16 @@ async function wbNew(title) {
   return b;
 }
 async function wbCreateAndOpen() {
-  var ep = wb.epoch, b = await wbNew();
-  if (!b || ep !== wb.epoch || !currentUser) return;
+  if (wb.making) return;
+  var ep = wb.epoch, b = null;
+  wb.making = true;
+  wbRenderList();                              // the button says what it is doing, and is not pressed twice
+  try { b = await wbNew(); }
+  finally { wb.making = false; wbRenderList(); }
+  // On a slow line the child has gone on to a worksheet: the board is in the list, and stays there.
+  if (!b || ep !== wb.epoch || view !== 'board' || !currentUser) return;
   var rec = wbRecs[currentUser.uid + ':' + b.id];
   if (!rec) return;
-  if (view !== 'board') showView('board');
   wbMount(rec);
   usageNote('board', b.title);
 }
@@ -23917,7 +23939,7 @@ function wbCloseEditor() {
   return Promise.resolve();
 }
 /* Called when the app leaves the 🗒 view: the board is saved, never lost. */
-function wbLeaveView() { wbCloseEditor(); wbPaperSet(null); }
+function wbLeaveView() { wb.epoch++; wbCloseEditor(); wbPaperSet(null); }
 /* ← BACK TO THE PAPER a board was opened from: it was three presses, by way of two lists. */
 var wbPaper = null;
 function wbPaperSet(from) {
@@ -24024,7 +24046,9 @@ function wbRenderList() {
   var add = document.createElement('button');
   add.type = 'button';
   add.className = 'wbListNew';
-  add.innerHTML = '<span aria-hidden="true">＋</span><b>New whiteboard</b><small>An endless board for pictures, notes and questions to try again</small>';
+  add.innerHTML = '<span aria-hidden="true">＋</span><b>' + (wb.making ? 'Making your whiteboard…' : 'New whiteboard') +
+    '</b><small>An endless board for pictures, notes and questions to try again</small>';
+  add.disabled = wb.making;
   add.addEventListener('click', wbCreateAndOpen);
   grid.appendChild(add);
   if (wb.list === null) {
@@ -24115,7 +24139,7 @@ async function wbAppend(id, items) {
     items.forEach(function (x, i) {
       var c = Whiteboard.pure.cleanItem(Object.assign({}, x, { x: spots[i].x, y: spots[i].y,
         w: x.t === 'q' ? Whiteboard.pure.Q_W : x.w, h: x.t === 'q' ? Whiteboard.pure.Q_H : x.h }));
-      if (c && b.items.length < Whiteboard.pure.ITEMS_MAX) { b.items.push(c); added++; }
+      if (c && b.items.length < Whiteboard.pure.ITEMS_MAX) { b.items.push(c); added++; (wb.put[id] = wb.put[id] || []).push(c.id); }
     });
   });
   if (!up) wb.keptOnly = id;
@@ -24184,6 +24208,7 @@ async function wbSendItems(items, what, kindNote) {
   var choice = await wbChooseBoard(what);
   if (!choice) return;
   toast('Putting it on the whiteboard…', 6000);
+  var at = view, paper = wsEpoch, ep = wb.epoch;
   try {
     var id = await wbResolveTarget(choice);
     if (!id) return;
@@ -24192,7 +24217,8 @@ async function wbSendItems(items, what, kindNote) {
     if (kindNote) usageNote(kindNote, items[0] && (items[0].doc || (items[0].from && items[0].from.doc)) || '');
     var e = (wb.list || []).find(function (x) { return x.id === id; });
     wbTargetSet(id, e && e.who);
-    if (choice.open) {
+    // On a slow line the child may be somewhere else by now: nothing opens over that.
+    if (choice.open && view === at && wsEpoch === paper && ep === wb.epoch) {
       var from = view === 'ws' && currentDocId ? { id: currentDocId, name: docName } : null;
       if (view === 'ws') { commitActiveTextEdit(); if (dirty && currentDocId) performSave(true); }
       var opening = wbOpen(id);
@@ -27516,8 +27542,12 @@ async function rosterLook() {
    whoever comes back (the tab is shown again, or the window has the focus) gets today's
    answers, quietly: one reading of what is on the screen, at most every half a minute (less
    often for a shelf that is megabytes), never while something is typed, open or still on
-   its way, and nothing is drawn again unless it says something else. */
-var LOOK_MS = 30000, mistLookedAt = 0;
+   its way, and nothing is drawn again unless it says something else.
+   Two devices side by side never do either: a paper sent from the phone was not on the
+   laptop beside it for as long as nobody left its window. So a hand on the shelf or the
+   book asks as well, once a minute at most (`handLook`), and whoever comes back too soon
+   after the last reading gets one when the time is up. */
+var LOOK_MS = 30000, mistLookedAt = 0, lookTimer = null;
 function lookCalm() {
   var a = document.activeElement;
   return !document.querySelector('.modalBack.open:not(#progressModal), .lpBack.open, .adv-modal-backdrop') && !workOnItsWay() &&
@@ -27527,14 +27557,19 @@ function listLookMs() {
   return Math.max(LOOK_MS, worksheets.reduce(function (n, w) { return n + (typeof w.body === 'string' ? w.body.length : 0); }, 0) / 50);
 }
 function comeBack() {
+  clearTimeout(lookTimer); lookTimer = null;
   if (document.hidden || !currentUser || !db || navigator.onLine === false) return;
   versionLook();
   rosterLook();
   var pupil = !isAdmin(currentUser) && _rosterRead, calm = lookCalm();
   if (view === 'home') {
     if (_listGoing && Date.now() - _listRead.asked < LOOK_MS) return;
-    if (pupil && calm && worksheetsLoaded && Date.now() - _listRead.asked >= listLookMs()) listLook();
-    else setsRefresh(20000).catch(function () {});
+    var wait = listLookMs() - (Date.now() - _listRead.asked);
+    if (pupil && calm && worksheetsLoaded && wait <= 0) listLook();
+    else {
+      setsRefresh(20000).catch(function () {});
+      if (pupil && worksheetsLoaded && wait > 0) lookTimer = setTimeout(comeBack, wait + 50);
+    }
     if (calm && worksheetsLoaded) shelfRedraw();            // "just now" was yesterday
   } else if (view === 'mistake' && pupil && calm && mistakesKnown() && Date.now() - mistLookedAt >= LOOK_MS) {
     mistLookedAt = Date.now();
@@ -27557,6 +27592,14 @@ function listLook() {
 }
 document.addEventListener('visibilitychange', comeBack);
 window.addEventListener('focus', comeBack);
+/* A little after the hand, so that the card it pressed is not drawn again under it. */
+function handLook() {
+  if ((view !== 'home' && view !== 'mistake') || !currentUser || isAdmin(currentUser) || !worksheetsLoaded) return;
+  var due = Math.max(60000, listLookMs()), left = due - (Date.now() - (view === 'mistake' ? Math.max(mistLookedAt, _listRead.asked) : _listRead.asked));
+  if (left > 0 || handLook.on) return;
+  handLook.on = setTimeout(function () { handLook.on = null; comeBack(); }, 700);
+}
+['pointerdown', 'wheel'].forEach(function (k) { document.addEventListener(k, handLook, { passive: true, capture: true }); });
 $('newVersionGo').addEventListener('click', function () {
   if (workOnItsWay()) {
     toast('Your work is still being saved or marked. Try again in a moment.', 5000);
@@ -33747,8 +33790,9 @@ function pagesForReader(w) {
   var n = Number(w && w.pageCount) || 0;
   if (!n || isAdmin(currentUser)) return n;
   var a = w.set || assignmentFor(w), hide = {};
-  [w.keyPages, a && a.keyPages].forEach(function (list) {
-    (Array.isArray(list) ? list : []).forEach(function (p) { if (p >= 1 && p <= n) hide[p] = 1; });
+  var back = (a && Array.isArray(a.keyShown) && a.keyShown) || [];       // pages he gave back, still on the copy's own list
+  [w.keyPages, a && a.keyPages].forEach(function (list, i) {
+    (Array.isArray(list) ? list : []).forEach(function (p) { if (p >= 1 && p <= n && (i || back.indexOf(p) < 0)) hide[p] = 1; });
   });
   return n - Object.keys(hide).length || n;
 }
@@ -35530,7 +35574,8 @@ async function openPushModal(id) {
   $('pushSub').textContent = already
     ? 'They already have “' + (w.name || 'this worksheet') + '”. A locked level reaches ' +
       'everyone who has started it straight away. One they can change is for those who start it from now on.'
-    : 'Every signed-in student sees it on their home screen and gets their own copy to write on. ' +
+    : (w.level && w.subject ? 'Every ' + levelLabel(w.level) + ' ' + subjectLabel(w.subject) + ' student sees it on their home screen and gets their own copy to write on. '
+      : '⚠ It has no ' + tagsMissing(w, ' or ') + ' yet, so no student sees it until you choose with ✎ Rename on its card. ') +
       'Its answer key goes with it — for their buddy, never for them.';
   $('pushGo').textContent = already ? 'Save' : 'Set it';
   fillGradeGrid('pushGradeGrid', pushGrade, function (k) { pushGrade = k; pushKeep.level = false; });
@@ -35665,6 +35710,8 @@ async function pushWorksheet(id, level, locked, opts) {
       keyPages: (Array.isArray(key.pages) && key.pages.length)
         ? key.pages
         : (Array.isArray(w.keyPages) ? w.keyPages : []),
+      // …and the ones he gave back, for the copies already begun (`keyFollow`). One that is hidden again is not.
+      keyShown: Array.isArray(had.keyShown) ? had.keyShown : [],
       keyRows: rows,
       keyScanVersion: KEY_SCAN_VERSION,
       pageCount: w.pageCount || 0,
@@ -36861,7 +36908,8 @@ function mergeIntoPage(theirs, d, raw) {
   try { syncActiveTextEditValue(); } catch (e) { console.warn(e); }
   var was = (wsSync && wsSync.meta) || {}, hold = {};
   if (editingId) hold[editingId] = 1;
-  if (marking.running || _markFiling === wsEpoch) hold['#marking'] = 1;
+  // (A run that has ended and is only being filed is held against an OLDER marking: one that ended later over there is the newer.)
+  if (marking.running || (_markFiling === wsEpoch && !(Number((theirs.marking || {}).runAt) > Number(marking.runAt || 0)))) hold['#marking'] = 1;
   var ours = bodyNow();
   ours.chat = chat;                                 // with a question still being answered
   ours.hints = hints;                               // …and a hint still being read
@@ -37873,11 +37921,11 @@ async function openWorksheet(id) {
     // begun — and those are exactly the students who have the paper open.
     // Read live from the assignment, the same way the locked help level is.
     //
-    // It only ever ADDS. Un-hiding a page from here would mean one stale
-    // read putting the marking scheme back on screen, and between showing a
-    // page that need not be hidden and showing the answers, only one of
+    // HERE it only ever ADDS. Un-hiding a page off the list read earlier would
+    // mean one stale read putting the marking scheme back on screen, and between
+    // showing a page that need not be hidden and showing the answers, only one of
     // those is worth risking. A page hidden by mistake is un-ticked on the
-    // teacher's own copy.
+    // teacher's own copy, and comes back here when his record is heard live.
     wsSync.meta = saveMeta();
     setDirty(false);
     keyPagesFromAssignment(w);          // …which may leave something to save
@@ -38053,7 +38101,7 @@ async function deleteWorksheet(id) {
     name: worksheetName(w, assignments, assignmentsLoaded),
     classReads: classReads,
     teacher: isAdmin(currentUser),
-    open: currentDocId === id,
+    open: view === 'ws' && currentDocId === id,             // left by ←, it is still the current one, and nothing closes
     others: isAdmin(currentUser) || myStudents.length < 2 ? [] : myStudents.filter(function (k) { return k !== activeStudent() && paperIsFor(w, k, myStudents); }).map(function (k) { return k.name; }),
     setter: setterName(),
     withdrawn: worksheetIsBackup(w, assignments, assignmentsLoaded),
@@ -38119,7 +38167,7 @@ function wsDeleteSpec(w, o) {
   // A paper taken off the class list is not on anybody's list to start again.
   var backThere = copy && !o.withdrawn;
   if (copy && !classKeeps && backThere) {
-    keeps.push('The paper ' + (o.setter || 'your teacher') + ' set — it stays in 📌 Set for you, so you can start it again from the beginning');
+    keeps.push('The paper ' + (o.setter || 'your teacher') + ' set — it stays on your shelf, so you can start it again from the beginning');
   }
   var note = '';
   if (copy && !classKeeps && !backThere) {
@@ -38130,7 +38178,7 @@ function wsDeleteSpec(w, o) {
     keeps.push('Every student’s own copy');
     note = 'It is set for your students, so its PDF stays where the class reads it and anyone who has ' +
            'started it keeps their copy. Only your own marks and hints on it go. To withdraw it from the ' +
-           'class, use “Take off the list” in 📌 Set for you.';
+           'class, use “Take off the list” in 📌 Set for the class.';
   }
   // 👧👦 Nobody could say whose it was, so each child was given it, and there is only one of it.
   if (o.others && o.others.length) {
@@ -38156,7 +38204,7 @@ function wsDeleteSpec(w, o) {
     no: 'Keep it',
     busy: 'Deleting “' + name + '”…',
     done: classKeeps ? 'Deleted your copy. The class still has it.'
-        : (copy ? 'Deleted your copy.' + (backThere ? ' The paper is still in 📌 Set for you.' : '') : 'Deleted.')
+        : (copy ? 'Deleted your copy.' + (backThere ? ' The paper is still on your shelf.' : '') : 'Deleted.')
   };
 }
 
@@ -39093,7 +39141,7 @@ function freshPaint(plan) {
   keep.className = 'freshKeep';
   var bits = [];
   if (set) bits.push(set + (set === 1 ? ' of them was' : ' of them were') + ' set by your teacher: your copy and your marks go, ' +
-    'but the paper stays in 📌 Set for you to start again.');
+    'but the paper stays on your shelf to start again.');
   if (plan.left) bits.push(plan.left + (plan.left === 1 ? ' worksheet' : ' worksheets') + ' on this account ' +
     (plan.left === 1 ? 'belongs' : 'belong') + ' to another student or has no level, so ' + (plan.left === 1 ? 'it is' : 'they are') + ' kept.');
   if (plan.leftBook) bits.push(plan.leftBook + (plan.leftBook === 1 ? ' question' : ' questions') + ' in the mistake book may be another student’s, so ' +
@@ -40348,14 +40396,36 @@ function assignmentFor(w) {
 }
 /* The key pages the ASSIGNMENT names, folded into the open copy. Additive
    on purpose — see the note at the call site. */
-function keyPagesFromAssignment(w) { return keyFollow(assignmentFor(w), w); }
-function keyFollow(a, w) {
+function keyPagesFromAssignment(w) { return keyFollow(assignmentFor(w), w, keyLiveEpoch === wsEpoch); }
+var keyLiveEpoch = -1;        // the open paper (`wsEpoch`) whose class record has been heard live
+/* 🔑 A PAGE HE GAVE BACK. `keyShown` on the class's record is the pages he took
+   off the key in the 🔑 window (`keyClassSync`), and only those are ever taken
+   out of a copy: a page that is merely not named may be a list that is old, or
+   was never read. `live`: the record was read off the server this minute. The list
+   the shelf read earlier only ever hides, for he may have ticked the page again. */
+function keyFollow(a, w, live) {
   if (!a) return 0;
   var added = 0, changed = false;
+  if (live && Array.isArray(a.keyPages) && Array.isArray(a.keyShown)) {
+    var back = wsKey.pages.filter(function (n) { return a.keyShown.indexOf(n) >= 0 && a.keyPages.indexOf(n) < 0; });
+    if (back.length) {
+      var stays = function (n) { return back.indexOf(n) < 0; };
+      wsKey.pages = wsKey.pages.filter(stays);
+      wsKey.scanFound = (wsKey.scanFound || []).filter(stays);
+      wsKey.scanUnsure = (wsKey.scanUnsure || []).filter(stays);
+      if (wsKey.textFlagged) wsKey.textFlagged = wsKey.textFlagged.filter(stays);
+      wsKey.manualShown = (wsKey.manualShown || []).filter(stays).concat(back);      // his word is over this copy's own check
+      if (!a.keyPages.length && !a.keyPath && !(a.keyRows || []).length) wsKey.rows = [];
+      changed = true;
+    }
+  }
   (Array.isArray(a.keyPages) ? a.keyPages : []).forEach(function (n) {
     n = parseInt(n, 10);
     if (!(n >= 1)) return;
-    if (wsKey.pages.indexOf(n) === -1) { wsKey.pages.push(n); added++; }
+    if (wsKey.pages.indexOf(n) === -1) {
+      wsKey.pages.push(n); added++;
+      wsKey.manualShown = (wsKey.manualShown || []).filter(function (p) { return p !== n; });
+    }
   });
   /* A copy still waiting on its own check of a paper the teacher has since
      had checked: that check is the one every new copy starts with, so it is
@@ -40393,13 +40463,23 @@ function helpLevelMoved() {
   if (mthPad.open) mthRender();
   if (kwQuiz.open) kwQuizRender();
 }
+/* A page that comes back above the line being written on must not push that line away,
+   nor move anything under a pen that is down. */
+function keyPagesBack(epoch) {
+  if (epoch !== wsEpoch) return;
+  if (drawing || erasing || moving || resizingPic) { setTimeout(function () { keyPagesBack(epoch); }, 200); return; }
+  var at = view === 'ws' && placeWaits !== wsEpoch && $('viewerArea').scrollTop > 0 ? lessonView() : null;
+  applyKeyVisibility();
+  if (at) lessonApplyView({ page: at.page, x: at.x, y: at.y, zoom: scale }, true);
+}
 /* 📌 THE TEACHER'S RECORD CHANGED WHILE THIS COPY IS OPEN. The window that sets
    the level says "straight away", and it used to mean the next time the paper
    was opened. The same rules as opening it (`guidanceRule`, `keyFollow`), at the
    moment the change arrives. A lock let go leaves the level where it is, for the
    student to change. */
-function assignmentLive(id, data) {
+function assignmentLive(id, data, live) {
   if (!data || !currentDocId || wsMeta.assignmentId !== id) return;
+  if (live) keyLiveEpoch = wsEpoch;
   var i = assignments.findIndex(function (x) { return x.id === id; });
   // 📄 Its new name, on the open page and on the copy itself, which must still
   // carry it once the paper is off the class list.
@@ -40413,14 +40493,20 @@ function assignmentLive(id, data) {
   if (data.active === false) { if (i >= 0) assignments.splice(i, 1); }
   else if (i >= 0) Object.assign(assignments[i], data);
   else assignments.push(Object.assign({}, data, { id: id }));
-  var waiting = wsKey.scanPending;
-  var added = keyFollow(data, worksheets.find(function (x) { return x.id === currentDocId; }));
-  if (!added && waiting && !wsKey.scanPending) applyKeyVisibility();
+  var waiting = wsKey.scanPending, hidden = wsKey.pages.slice();
+  var added = keyFollow(data, worksheets.find(function (x) { return x.id === currentDocId; }), live);
+  var back = hidden.filter(function (n) { return !pageIsKey(n); });
+  if (!added && back.length) keyPagesBack(wsEpoch);
+  else if (!added && waiting && !wsKey.scanPending) applyKeyVisibility();
   if (added) {
     applyKeyVisibility();
     renderMarking();
     toast('🔑 ' + setterName() + ' has put ' + (added === 1 ? 'an answer page' : added + ' answer pages') + ' away. It is not part of your worksheet.', 5000);
   } else renderKeyChip();
+  if (back.length && !added) {
+    renderMarking();
+    toast('📄 ' + setterName() + ' has put page' + (back.length === 1 ? ' ' : 's ') + markPageList(back) + ' back on your worksheet.', 5000);
+  }
   var rule = guidanceRule(worksheets.find(function (x) { return x.id === currentDocId; }) ||
     { assignmentId: id, guidance: wsMeta.guidance, guidanceLocked: wsMeta.guidanceLocked });
   var level = rule.locked ? rule.level : wsMeta.guidance;
@@ -40477,8 +40563,11 @@ function keyModalSync() {
    opened. `drop` says the old answers belong to a file that is no longer the key;
    without it the class keeps the ones it has until the new ones are read.
    `found`: a check says it, and not his hand. Then pages are only ever ADDED: the
-   check behind the page (`owedWork`) may have hidden one that this one did not. */
-function keyClassSync(drop, found) {
+   check behind the page (`owedWork`) may have hidden one that this one did not.
+   `page`, `on`: the one page he has just ticked or unticked in the 🔑 window. That
+   and nothing else writes `keyShown`, the pages HE gave back (`keyFollow`): never a
+   check, and never a page he only never looked at. */
+function keyClassSync(drop, found, page, on) {
   if (!currentDocId || !isAdmin(currentUser) || keyLocked()) return;
   var id = currentDocId, has = assignments.find(function (x) { return x.id === id; }), theirs = (found && has && has.keyPages) || [];
   var patch = { keyPages: wsKey.pages.slice(), keyPath: wsKey.path || '', keyName: wsKey.name || '' };
@@ -40489,6 +40578,7 @@ function keyClassSync(drop, found) {
   if (found && !wsKey.pages.length) delete patch.keyPages;
   if (!Object.keys(patch).length) return;
   var send = Object.assign({}, patch);
+  if (page) send.keyShown = firebase.firestore.FieldValue[on ? 'arrayRemove' : 'arrayUnion'](page);
   if (found && patch.keyPages) {
     send.keyPages = firebase.firestore.FieldValue.arrayUnion.apply(null, patch.keyPages);
     patch.keyPages = Array.from(new Set(theirs.concat(patch.keyPages))).sort(function (a, b) { return a - b; });
@@ -45482,7 +45572,7 @@ function lessonVideosWatch(id, epoch) {
       // With no connection the first answer is "not there": that is the connection, not the teacher.
       if (snap && !snap.exists && snap.metadata && snap.metadata.fromCache) return;
       var data = snap && snap.exists ? (snap.data() || {}) : null;
-      if (typeof assignmentLive === 'function') assignmentLive(id, data);
+      if (typeof assignmentLive === 'function') assignmentLive(id, data, !(snap && snap.metadata && snap.metadata.fromCache));
       // Taken off the list, or gone: its videos go with it, as they do off the shelf.
       var list = data && data.active !== false ? lessonVideosClean(data.videos) : [];
       var a = assignments.find(function (x) { return x.id === id; });

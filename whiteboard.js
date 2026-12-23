@@ -117,8 +117,11 @@
   }
   function cleanView(v) {
     v = v || {};
-    return { x: r1(clamp(num(v.x, 0), -1e7, 1e7)), y: r1(clamp(num(v.y, 0), -1e7, 1e7)),
+    var out = { x: r1(clamp(num(v.x, 0), -1e7, 1e7)), y: r1(clamp(num(v.y, 0), -1e7, 1e7)),
              z: Math.round(clamp(num(v.z, 1), Z_MIN, Z_MAX) * 1000) / 1000 };
+    // The size of the screen it was seen on. Boards saved by an older Study Buddy do not say.
+    if (num(v.w, 0) > 0 && num(v.h, 0) > 0) { out.w = Math.round(clamp(v.w, 1, 20000)); out.h = Math.round(clamp(v.h, 1, 20000)); }
+    return out;
   }
   function cleanFrom(f) {
     if (!f || typeof f !== 'object') return null;
@@ -676,6 +679,21 @@
     return { x: r1(vw / 2 - cx * z), y: r1(vh / 2 - cy * z), z: Math.round(z * 1000) / 1000 };
   }
 
+  /* What a screen of vw × vh shows of the board at this view, as one box: every
+     thing at least half in sight, or so big that it fills a third of the screen.
+     null when there is nothing to be seen. */
+  function inSight(board, v, vw, vh) {
+    var a = toWorld(v, 0, 0), c = toWorld(v, vw, vh), out = null;
+    function look(b) {
+      var w = Math.max(1, b.x1 - b.x0), h = Math.max(1, b.y1 - b.y0);
+      var on = Math.max(0, Math.min(b.x0 + w, c.x) - Math.max(b.x0, a.x)) * Math.max(0, Math.min(b.y0 + h, c.y) - Math.max(b.y0, a.y));
+      if (on >= w * h / 2 || on >= (c.x - a.x) * (c.y - a.y) / 3) out = unionBounds(out, b);
+    }
+    (board.items || []).forEach(function (it) { look(itemBounds(it)); });
+    (board.strokes || []).forEach(function (s) { look(strokeBounds(s)); });
+    return out;
+  }
+
   /* ---- Where a new thing goes ----
      Somewhere free near (x, y): the first spot on a widening ring of grid
      positions that overlaps no item. A picture dropped exactly on top of
@@ -860,7 +878,7 @@
     simplify: simplify, strokePath: strokePath, strokeBounds: strokeBounds, itemBounds: itemBounds,
     boardBounds: boardBounds, unionBounds: unionBounds, rectsMeet: rectsMeet,
     hitStroke: hitStroke, hitStrokeAlong: hitStrokeAlong, strokeInRect: strokeInRect, moveStroke: moveStroke,
-    toWorld: toWorld, toScreen: toScreen, zoomAt: zoomAt, fitView: fitView,
+    toWorld: toWorld, toScreen: toScreen, zoomAt: zoomAt, fitView: fitView, inSight: inSight,
     freeSpot: freeSpot, placeBatch: placeBatch, fitImageSize: fitImageSize,
     snapshot: snapshot, History: History, wrapLines: wrapLines, defaultTitle: defaultTitle,
     indexEntry: indexEntry, cleanIndex: cleanIndex, indexUpsert: indexUpsert, indexRemove: indexRemove, INDEX_MAX: INDEX_MAX
@@ -1532,12 +1550,20 @@
         if (it) out.push(it);
       });
       changed('questions');
-      if (out.length) {
-        var b = null;
-        out.forEach(function (it) { b = unionBounds(b, itemBounds(it)); });
-        fit({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 + 200 });
-      }
+      showItems(out.map(function (it) { return it.id; }));
       return out;
+    }
+    /* These things on the screen, as big as they fit. A question card has its
+       picture still to come, so there is room left under it. */
+    function showItems(ids) {
+      var b = null, room = 0;
+      board.items.forEach(function (it) {
+        if (ids.indexOf(it.id) < 0) return;
+        b = unionBounds(b, itemBounds(it));
+        if (it.t === 'q') room = 200;
+      });
+      if (b) fit({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 + room });
+      return !!b;
     }
     function addTypedQuestion() {
       var text = win.prompt ? win.prompt('Write the question you want to try again:') : '';
@@ -2175,7 +2201,8 @@
     }
 
     /* ---- The instance ---- */
-    function load(raw) {
+    /* `o.show`: ids of what was put on the board while it was shut. It opens on them. */
+    function load(raw, o) {
       if (editing) finishEdit();
       board = cleanBoard(raw, { allowBlob: true });
       hist.clear();
@@ -2188,19 +2215,21 @@
       renderAll();
       /* The view the board was saved at was another screen's: a board saved
          on a laptop and opened on a phone can open on empty dots, with
-         everything off to the side and nothing saying where. So whenever
-         the saved view shows none of the board, it opens fitted. */
-      var v = raw && raw.view;
+         everything off to the side and nothing saying where. So on a screen
+         clearly wider or narrower it opens fitted to what was in sight on
+         the other one, and whenever the view shows nothing properly (a
+         corner of a card is not a card) it opens fitted to the whole board. */
+      var v = raw && raw.view, show = o && o.show;
       var fresh = !v || (v.x === 0 && v.y === 0 && v.z === 1);
       var mine = board;
       win.requestAnimationFrame(function () {
         if (destroyed || board !== mine) return;     // another board has been put on since
+        if (show && show.length && showItems(show)) return;
         if (fresh) { fit(); return; }
-        var bb = boardBounds(board);
-        if (!bb) return;
-        var s = stageSize();
-        var a = toScreen(board.view, bb.x0, bb.y0), c = toScreen(board.view, bb.x1, bb.y1);
-        if (c.x < 0 || c.y < 0 || a.x > s.w || a.y > s.h) fit();
+        if (!boardBounds(board)) return;
+        var s = stageSize(), was = board.view.w;
+        if (was && (s.w < was * 0.75 || s.w > was * 1.33)) fit(inSight(board, board.view, was, board.view.h));
+        else if (!inSight(board, board.view, s.w, s.h)) fit();
       });
     }
     function getBoard() {
@@ -2213,9 +2242,11 @@
           if (text !== board.items[i].text) { board.items = board.items.slice(); board.items[i] = Object.assign({}, board.items[i], { text: text }); }
         }
       }
+      var seen = Object.assign({}, board.view);
+      if (stage.clientWidth && stage.clientHeight) { seen.w = stage.clientWidth; seen.h = stage.clientHeight; }
       return {
         v: 1, id: board.id, title: board.title, created: board.created, updated: board.updated, who: board.who,
-        view: Object.assign({}, board.view),
+        view: seen,
         items: board.items.slice(), strokes: board.strokes.slice()
       };
     }
