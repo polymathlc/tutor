@@ -33018,11 +33018,38 @@ function shelfPaperOf(id) {
   var w = setId ? null : (worksheets || []).find(function (x) { return x && x.id === raw; });
   var aid = setId || (w ? (w.assignmentId || w.id) : '');
   var live = aid ? (assignments || []).find(function (x) { return x && x.id === aid; }) : null;
+  var copy = !!(w && w.assignmentId), first = copy ? w : live, then = copy ? live : w;
   return {
     w: w || null, live: live || null, aid: aid,
-    level: String((w && w.level) || (live && live.level) || ''),
-    subject: String((w && w.subject) || (live && live.subject) || '')
+    // His own paper: the class's record first, as for its name and its shelf, since his
+    // other device may have changed it. A copy of somebody's paper says it for itself.
+    level: String((first && first.level) || (then && then.level) || ''),
+    subject: String((first && first.subject) || (then && then.subject) || '')
   };
+}
+/* …AND THE SAME AS IT IS THIS MOMENT. His laptop's list is from when he last came home on
+   it: a paper set on his phone since was renamed, filed or moved to another class on the
+   laptop, which said so, and the class never heard of it. Both records are read again
+   before a paper is changed. With no answer the list stands, as before. */
+async function shelfPaperNow(id) {
+  var p = shelfPaperOf(id), uid = currentUser && currentUser.uid;
+  var keep = function (row, d) { ['name', 'level', 'subject', 'shelf'].forEach(function (k) { if (d[k] !== undefined) row[k] = d[k]; }); };
+  var sig = function () { return JSON.stringify([shelfPaperOf(id)].map(function (x) { return [x.live && x.live.name, x.live && x.live.shelf, x.w && x.w.name, x.w && x.w.shelf, x.level, x.subject]; })); };
+  if (!p.aid || !db) return p;
+  try {
+    var was = sig();
+    var got = await within(Promise.all([db.collection(ASSIGN_COLLECTION).doc(p.aid).get(),
+      p.w && !p.w.assignmentId ? db.collection(COLLECTION).doc(p.w.id).get() : null]), 2500);
+    if (!currentUser || currentUser.uid !== uid) return p;
+    var a = got[0].exists ? got[0].data() || {} : {}, i = assignments.findIndex(function (x) { return x && x.id === p.aid; });
+    if (a.active === true) {
+      if (i >= 0) Object.assign(assignments[i], a);
+      else assignments.push(Object.assign({}, a, { id: p.aid }));
+    } else if (i >= 0 && !(got[0].metadata && got[0].metadata.fromCache)) assignments.splice(i, 1);
+    if (p.w && got[1] && got[1].exists) keep(p.w, got[1].data() || {});
+    if (sig() !== was && view === 'home') renderWorksheets();
+  } catch (e) { console.warn('The class’s record could not be read again', e); }
+  return shelfPaperOf(id);
 }
 /* 🎓 Would this paper be allowed on this shelf? The `dragover`'s own
    question, so a shelf the mover is going to refuse never lights up — a
@@ -33778,7 +33805,7 @@ async function moveWorksheetToShelf(id, shelfId) {
   if (!isAdmin(currentUser)) { toast('Only ' + setterName() + ' arranges the shelves.', 5000); return false; }
   shelfId = String(shelfId || '');
   if (shelfId && !shelfFind(shelves, shelfId)) { toast('That shelf is not there any more.', 5000); return false; }
-  var p = shelfPaperOf(id);
+  var p = await shelfPaperNow(id);
   var w = p.w, live = p.live, aid = p.aid;
   if (!w && !live) { toast('That paper is not on your bookcase any more.', 5000); return false; }
   /* 🎓 A SHELF BELONGS TO A CLASS, so a paper can only go on one its own
@@ -33856,7 +33883,7 @@ async function renameWorksheet(id, name) {
   if (!isAdmin(currentUser)) { toast('Only ' + setterName() + ' renames a paper.', 5000); return false; }
   var nm = wsNameClean(name);
   if (!nm) { toast('Give it a name first.', 4000); return false; }
-  var p = shelfPaperOf(id);
+  var p = await shelfPaperNow(id);
   var w = p.w, live = p.live, aid = p.aid;
   if (!w && !live) { toast('That paper is not on your bookcase any more.', 5000); return false; }
   var was = worksheetName(w || { set: live }, assignments, assignmentsLoaded);
@@ -33916,6 +33943,8 @@ var shelfScope = (function () {
 })();
 function setShelfScope(level, subject) {
   shelfScope = { level: level || '', subject: subject || '' };
+  // He has seen where they are, and what he looks at from now on is his own choice.
+  Object.keys(uploadFresh).forEach(function (id) { if (uploadFresh[id] === 'told') delete uploadFresh[id]; });
   try { localStorage.setItem(SHELF_SCOPE_KEY, JSON.stringify(shelfScope)); } catch (e) {}
   renderWorksheets();
 }
@@ -34018,14 +34047,12 @@ async function shelfNameConfirm() {
 /* 📄 The ✎ dialog. Teacher-only here AND in `renameWorksheet` — this is
    one door onto a collection every student reads. */
 var wsNameTarget = '';
-function openRenameModal(id) {
+var wsNameHad = null;          // what the window opened with: only what he changed in it is written
+async function openRenameModal(id) {
   if (!isAdmin(currentUser)) return;
-  wsNameTarget = String(id || '');
-  var setId = wsNameTarget.indexOf('set:') === 0 ? wsNameTarget.slice(4) : '';
-  var w = setId ? null : (worksheets || []).find(function (x) { return x && x.id === wsNameTarget; });
-  var live = (assignments || []).find(function (x) {
-    return x && x.id === (setId || (w ? (w.assignmentId || w.id) : ''));
-  });
+  id = wsNameTarget = String(id || '');
+  var cls = await shelfPaperNow(id), w = cls.w, live = cls.live;
+  if (wsNameTarget !== id || !isAdmin(currentUser)) return;        // another card was pressed while it was read
   var was = worksheetName(w || { set: live }, assignments, assignmentsLoaded);
   $('wsNameSub').textContent = live
     ? 'Every ' + (live.level ? levelLabel(live.level) + ' ' : '') +
@@ -34036,7 +34063,7 @@ function openRenameModal(id) {
   $('wsNameInput').value = was;
   /* 🎓 The level and the subject too: they decide whose shelf a paper reaches,
      and until now they could be chosen at upload and nowhere else. */
-  var cls = shelfPaperOf(wsNameTarget);
+  wsNameHad = { name: was, level: cls.level, subject: cls.subject };
   shelfClassOptions($('wsNameLevel'), LEVELS.map(function (l) { return { value: l, label: levelLabel(l) }; }), 'Not chosen yet', cls.level);
   shelfClassOptions($('wsNameSubject'), SUBJECTS.map(function (x) { return { value: x.value, label: x.label }; }), 'Not chosen yet', cls.subject);
   document.querySelectorAll('.wsNameClass').forEach(function (n) { n.classList.toggle('hidden', !!(w && w.assignmentId)); });
@@ -34050,16 +34077,16 @@ async function wsNameConfirm() {
   var lv = $('wsNameLevel').value, sj = $('wsNameSubject').value;
   $('wsNameModal').classList.remove('open');
   if (!id) return;
-  var p = shelfPaperOf(id);
-  if (!(p.w && p.w.assignmentId) && (lv !== p.level || sj !== p.subject) && !(await setWorksheetClass(id, lv, sj))) return;
-  await renameWorksheet(id, nm);
+  var p = shelfPaperOf(id), had = wsNameHad || { name: '', level: p.level, subject: p.subject };
+  if (!(p.w && p.w.assignmentId) && (lv !== had.level || sj !== had.subject) && !(await setWorksheetClass(id, lv, sj))) return;
+  if (nm !== had.name) await renameWorksheet(id, nm);
 }
 /* 🎓 WHICH CLASS A PAPER IS FOR. The class's record first, then the teacher's
    own copy, the order a rename follows, and only these two fields. A copy a
    student has already started keeps the level it was started at. */
 async function setWorksheetClass(id, level, subject) {
   if (!isAdmin(currentUser)) return false;
-  var p = shelfPaperOf(id), w = p.w, live = p.live;
+  var p = await shelfPaperNow(id), w = p.w, live = p.live;
   if ((!w && !live) || (w && w.assignmentId)) return false;
   var patch = { level: LEVELS.indexOf(level) >= 0 ? level : '', subject: SUBJECT_OK[subject] ? subject : '' };
   var slow = notSavedYet();
@@ -34080,10 +34107,11 @@ async function setWorksheetClass(id, level, subject) {
 }
 
 var shelfPickTarget = '';
-function openShelfPick(id) {
+async function openShelfPick(id) {
   if (!isAdmin(currentUser)) return;
-  shelfPickTarget = String(id || '');
-  var pick = shelfPaperOf(shelfPickTarget);
+  id = shelfPickTarget = String(id || '');
+  var pick = await shelfPaperNow(id);
+  if (shelfPickTarget !== id || !isAdmin(currentUser)) return;     // another card was pressed while it was read
   var w = pick.w, live = pick.live;
   var nm = worksheetName(w || { set: live }, assignments, assignmentsLoaded);
   var on = worksheetShelfId(w || { set: live }, assignments, assignmentsLoaded);
@@ -34149,6 +34177,36 @@ function openShelfPick(id) {
   $('shelfPickModal').classList.add('open');
 }
 
+/* 🗂 A PAPER JUST UPLOADED THAT THE FILTER HIDES. With the shelf on P5 a P6 paper went
+   up, was set, and was nowhere to be seen. */
+function shelfHidesNote(box, sections) {
+  var there = {};
+  sections.forEach(function (sec) { sec.items.forEach(function (x) { if (x) there[x.id] = 1; }); });
+  var fresh = worksheets.filter(function (w) { return uploadFresh[w.id]; });
+  if (view === 'home') fresh.forEach(function (w) { uploadFresh[w.id] = 'told'; });
+  var gone = fresh.filter(function (w) { return !there[w.id] && !w.assignmentId; });
+  if (!gone.length) return;
+  var one = gone.length === 1, note = document.createElement('div'), go = document.createElement('button');
+  note.className = 'listNote';
+  note.setAttribute('role', 'status');
+  var kind = [levelLabel(gone[0].level), subjectLabel(gone[0].subject)].filter(Boolean).join(' ');
+  note.textContent = one
+    ? '“' + (gone[0].name || 'Your new paper') + '” is on your shelf, but not shown here: ' + (kind ? 'it is a ' + kind + ' paper. ' : 'it has no level or subject yet. ')
+    : gone.length + ' papers you just uploaded are on your shelf, but not shown here: they are for another class. ';
+  go.type = 'button';
+  go.className = 'btn btnSm';
+  go.id = 'shelfShowNew';
+  go.textContent = one ? 'Show it' : 'Show them';
+  go.addEventListener('click', function () {
+    setShelfScope('', '');
+    var name = one && worksheetName(gone[0], assignments, assignmentsLoaded);
+    var card = Array.prototype.find.call(document.querySelectorAll('#wsList .wsCard'), function (c) { return c.querySelector('h3').textContent === name; });
+    if (card) card.scrollIntoView({ block: 'center' });
+  });
+  note.appendChild(go);
+  box.appendChild(note);
+}
+
 /* ---- The worksheet list ---- */
 function renderWorksheets() {
   var box = $('wsList');
@@ -34212,6 +34270,7 @@ function renderWorksheets() {
   });
   var shown = 0;
   sections.forEach(function (sec) { shown += sec.items.length; });
+  shelfHidesNote(box, sections);
   // A class with nothing on its shelves is SAID, never left as a blank
   // page under a picker — a scope that quietly empties the screen reads
   // as an app that has lost the worksheets.
@@ -34650,7 +34709,10 @@ function wsCardNode(w, opts) {
     // 🔬 Sent across from the Science portal — the card says where it came from,
     // because a worksheet nobody uploaded reads as one that appeared by itself.
     if (w.source === 'cer') meta.appendChild(chipNode('🔬 From the Science portal', 'chip'));
-    meta.appendChild(chipNode((grule.locked ? '🔒 ' : '💡 ') + guidanceLabel(grule.level), 'chip chipGrade'));
+    // On his own set paper, what the CLASS has: his copy's own level said another thing.
+    var clsHas = isAdmin(currentUser) && !w.assignmentId ? assignments.find(function (x) { return x && x.id === w.id; }) : null;
+    var says = clsHas ? { level: clsHas.guidance || HINT_DEFAULT, locked: !!clsHas.guidanceLocked } : grule;
+    meta.appendChild(chipNode((says.locked ? '🔒 ' : '💡 ') + guidanceLabel(says.level), 'chip chipGrade'));
     if (w.score && w.score.attempted) {
       meta.appendChild(chipNode(scoreWords(w.score), 'chip chipScore'));
     }
@@ -34697,7 +34759,8 @@ function wsCardNode(w, opts) {
     foot.appendChild(open);
     // Not drawn when the teacher has locked it — and `openGradeModal`
     // refuses as well, because a button that is not there is not a lock.
-    if (!grule.locked) {
+    // Nor on a paper his class has: “💡 Level for the class” is the one that counts there.
+    if (!grule.locked && !clsHas) {
       var lvl = document.createElement('button');
       lvl.className = 'btn btnSm';
       lvl.textContent = '💡 Help level';
@@ -34717,6 +34780,13 @@ function wsCardNode(w, opts) {
         if (out) unpushAsk(w.id, w.name); else openPushModal(w.id);
       });
       foot.appendChild(push);
+      if (!out && w.setOwed && !w.setOwed.look) {
+        var stay = document.createElement('button');
+        stay.className = 'btn btnSm';
+        stay.textContent = '✕ Do not set it';
+        stay.addEventListener('click', function () { owedCancel(w.id); });
+        foot.appendChild(stay);
+      }
       if (out) {
         var reset = document.createElement('button');
         reset.className = 'btn btnSm';
@@ -35180,7 +35250,7 @@ async function pushWorksheet(id, level, locked, opts) {
     await db.runTransaction(async function (tx) {
     var last = await Promise.all([tx.get(mine), tx.get(theirs)]);
     var had = last[1].exists ? (last[1].data() || {}) : {}, lately = last[0].data() || {};
-    went = !last[0].exists ? 'gone' : opts.owed && !lately.setOwed ? (had.active === true ? 'set' : 'off')
+    went = !last[0].exists ? 'gone' : opts.onlyNew && had.active === true ? 'set' : opts.owed && !lately.setOwed ? (had.active === true ? 'set' : 'off')
       : (lately.bodyPath || '') !== (w.bodyPath || '') || (lately.body || '') !== (w.body || '') ? 'moved' : '';
     if (went) return;
     w = Object.assign({}, w, lately, { id: id });
@@ -35311,8 +35381,18 @@ async function pushWorksheet(id, level, locked, opts) {
       and the rules hint goes with it, because that failure is one missing
       line in the Firestore rules and a teacher told only “failed” has
       nowhere to start looking. */
+var _setAllBusy = false;
 async function setAllWorksheets() {
+  if (!isAdmin(currentUser) || _setAllBusy) return;
+  _setAllBusy = true;
+  try { await setAllNow(); } finally { _setAllBusy = false; }
+}
+async function setAllNow() {
+  // What the class has NOW: papers set on his other device had their help level and lock
+  // written over by this button. (`onlyNew` asks once more, in the write itself.)
+  await within(loadAssignments(), 6000).catch(function (e) { console.warn(e); });
   if (!isAdmin(currentUser)) return;
+  if (view === 'home') renderWorksheets();
   // The teacher's OWN papers: a copy of an assignment is not theirs to set.
   var mine = worksheets.filter(function (w) { return w && !w.assignmentId; });
   var todo = [], blocked = [];
@@ -35341,7 +35421,7 @@ async function setAllWorksheets() {
   var okN = 0, failed = [], denied = false;
   for (var i = 0; i < todo.length; i++) {
     var w = todo[i];
-    var res = await pushWorksheet(w.id, w.guidance || HINT_DEFAULT, true, { quiet: true });
+    var res = await pushWorksheet(w.id, w.guidance || HINT_DEFAULT, true, { quiet: true, onlyNew: true });
     if (res && res.ok) okN++;
     else {
       failed.push({ name: w.name || 'Untitled', why: (res && res.reason) || 'it could not be set' });
@@ -38742,6 +38822,9 @@ function openUploadModal(mode) {
     sel.appendChild(o);
   });
   $('upLevelWrap').classList.toggle('hidden', !(isAdmin(currentUser) || !st));
+  // The last pile's level and shelf went on being chosen, for a paper of another class.
+  $('upLevel').value = '';
+  $('upShelf').value = '';
   $('upSubjectWrap').classList.toggle('hidden', subs.length < 2);
   var line = $('upWhoLine');
   if (line) {
@@ -38901,6 +38984,7 @@ async function uploadRecord(bytes, count, name, s, owner) {
   }
   finally { uploadsGoing.splice(uploadsGoing.indexOf(owner), 1); }
 }
+var uploadFresh = {};        // papers put up on this page, by id: a filter that hides one says so (`shelfHidesNote`)
 var uploadsGoing = [];       // whose papers are not on the shelf yet: closing the page now loses them
 /* 📌 “Put it on my students’ shelves”, kept on the paper itself until it is done
    (see A PAPER THE CLASS IS STILL OWED). `who` and `at`: this tab is at it. */
@@ -38967,6 +39051,7 @@ async function uploadRecordNow(bytes, count, name, s, owner) {
     clearTimeout(slow);
     if (same()) uploadSays('');
   }
+  uploadFresh[id] = 'new';
   if (s.landed) s.landed.push(name);
   return same() ? id : '';
 }
@@ -39172,13 +39257,17 @@ async function uploadOne(file, s, keyFile, solo) {
   if (solo && view === 'ws' && studentPages().length && !wsKey.wholeKey) toast('Ready — write your answers on it, and tap 💡 when you get stuck.', 5000);
   if (!wsKey.scanPending && keyHasAnything()) await keyRefreshRows();
   if (!uploadCurrent()) return;
+  var noKey = !wsKey.scanPending && keyHasAnything() && !wsKey.rows.length;
+  // Still owed (`setOwed`): whatever is in the way now, it is finished by itself. He may
+  // also have said “Do not set it” meanwhile, and then nothing is missing.
+  function owing() { return !!owedHas[id]; }
   await performSave(true);
   if (!uploadCurrent()) return;
   // The key he chose with it did not go up: not for the class without it.
-  if (s.push && keyFile && !wsKey.path) return { id: id, name: docName || name, pushed: false,
-    setSkip: 'its answer key could not be attached', shelfSkip: '', level: got.level, subject: got.subject };
-  if (wsKey.scanPending) return { id: id, name: docName || name, pushed: false,
-    setSkip: s.push ? 'the answer-key check needs to finish; open the worksheet and retry the check' : '',
+  if (s.push && keyFile && !wsKey.path) return { id: id, name: docName || name, pushed: false, later: owing(),
+    setSkip: s.noOwed || owing() ? 'its answer key could not be attached' : '', shelfSkip: '', level: got.level, subject: got.subject };
+  if (wsKey.scanPending) return { id: id, name: docName || name, pushed: false, later: owing(),
+    setSkip: s.push && (s.noOwed || owing()) ? 'the answer-key check needs to finish; open the worksheet and retry the check' : '',
     shelfSkip: '', level: got.level, subject: got.subject };
   // AFTER the key scan: `studentPages()` is what the cover reads, and
   // before it has run a marking scheme on page 1 is still an ordinary page.
@@ -39218,8 +39307,8 @@ async function uploadOne(file, s, keyFile, solo) {
                  '. It is with the unsorted papers — use 🗂 on its card.', 9000);
     }
   }
-  var pushed = false, setSkip = '';
-  if (s.push) {
+  var pushed = false, setSkip = '', later = false;
+  if (s.push && (s.noOwed || owing())) {
     await loadWorksheets();
     if (got.level && got.subject) {
       // WHETHER IT REALLY WENT OUT IS THE ANSWER, not whether we asked.
@@ -39231,7 +39320,8 @@ async function uploadOne(file, s, keyFile, solo) {
       var res = await pushWorksheet(id, undefined, true, { quiet: !solo, owed: true });
       pushed = !!(res && res.ok);
       if (pushed) delete owedHas[id];
-      if (!pushed) setSkip = (res && res.reason) || 'it could not be set';
+      if (!pushed) setSkip = res && res.gone ? '' : (res && res.reason) || 'it could not be set';
+      later = !pushed && !(res && res.denied) && owing();
     } else {
       setSkip = 'Chung GPT could not tell its ' +
                 (!got.level && !got.subject ? 'level or subject' : !got.level ? 'level' : 'subject') +
@@ -39246,7 +39336,7 @@ async function uploadOne(file, s, keyFile, solo) {
                  '“📌 Set for my students”.', 10000);
     }
   }
-  return { id: id, name: docName || name, pushed: pushed, setSkip: setSkip,
+  return { id: id, name: docName || name, pushed: pushed, setSkip: setSkip, later: later, noKey: noKey,
            shelfSkip: shelfSkip, level: got.level, subject: got.subject };
 }
 
@@ -39350,7 +39440,7 @@ async function handleUpload(files) {
   }
 }
 async function uploadPile(pdfs, s, solo, skipped, over, owner) {
-  var done = [], failed = [], notSet = [], offShelf = [], pushed = 0, keyOn = '', quiet = null;
+  var done = [], failed = [], notSet = [], later = [], noKey = [], offShelf = [], pushed = 0, keyOn = '', quiet = null;
   for (var n = 0; n < pdfs.length; n++) {
     s.step = solo ? '' : '📚 ' + (n + 1) + ' of ' + pdfs.length + ' · ';
     try {
@@ -39381,7 +39471,10 @@ async function uploadPile(pdfs, s, solo, skipped, over, owner) {
         break;
       }
       done.push(out);
+      if (out.noKey) noKey.push('“' + out.name + '”');
       if (out.pushed) pushed++;
+      // It said “NOT set … retry” of a paper that was set by itself a few seconds later.
+      else if (out.setSkip && out.later) later.push('“' + out.name + '”');
       else if (out.setSkip) notSet.push({ name: out.name, why: out.setSkip });
       // 🗂🎓 …and a paper that could not go on the shelf the pile was sent
       // to, for the same reason the set skip is named: a count on its own
@@ -39420,6 +39513,9 @@ async function uploadPile(pdfs, s, solo, skipped, over, owner) {
   // shelves, and those are exactly the ones worth knowing about.
   if (notSet.length) msg += ' NOT set for the class: ' + blockedList(notSet) +
     ' They are on your own shelf — press “📌 Set … for my class” once their level and subject are right.';
+  if (later.length) msg += ' Still being checked for ' + (later.length === 1 ? 'its' : 'their') + ' answer pages, and set for the class by ' +
+    (later.length === 1 ? 'itself' : 'themselves') + ' after that: ' + later.join(', ') + '.';
+  if (noKey.length) msg += ' The answer key of ' + noKey.join(', ') + ' could not be read just now. ' + (noKey.length === 1 ? 'Open it once and it is' : 'Open each one once and it is') + ' read again.';
   if (offShelf.length) msg += ' NOT on that shelf: ' + blockedList(offShelf) +
     ' They are with the unsorted papers — use 🗂 on a card.';
   if (skipped.length) msg += ' Not PDFs, so skipped: ' + skipped.join(', ') + '.';
@@ -39537,6 +39633,27 @@ async function owedMark(id, patch) {
   }), OPEN_LIMIT_MS);
   var row = owedRow(id);
   if (row) { row.setOwed = now; if (view === 'home') renderWorksheets(); }
+}
+/* ✕ He sees it is the wrong file while it is still being checked. The promise goes, and
+   every check behind it asks for the promise before it gives the class anything. */
+async function owedCancel(id) {
+  if (!isAdmin(currentUser)) return;
+  var ref = db.collection(COLLECTION).doc(id), theirs = db.collection(ASSIGN_COLLECTION).doc(id), out = false, row = owedRow(id);
+  var name = '“' + ((row && row.name) || 'That worksheet') + '”', slow = notSavedYet();
+  try {
+    await db.runTransaction(async function (tx) {
+      var last = await Promise.all([tx.get(ref), tx.get(theirs)]);
+      out = last[1].exists && (last[1].data() || {}).active === true;
+      if (last[0].exists && !out) tx.update(ref, { setOwed: null });
+    });
+    delete owedHas[id];
+    if (row) row.setOwed = null;
+    if (out) await loadAssignments();
+    renderWorksheets();
+    toast(out ? name + ' has just gone to the class. Press “📌 Set — take it off” on its card to take it back.'
+      : name + ' stays on your own shelf. Press “📌 Set for my students” when you want the class to have it.', 7000);
+  } catch (e) { console.error(e); toast('That could not be stopped just now: ' + ((e && e.message) || e), 8000); }
+  finally { clearTimeout(slow); }
 }
 function owedChecked(k) { return !!k && Number(k.scanVersion) === KEY_SCAN_VERSION && !!k.scanned && !k.scanPending; }
 async function owedWork(id, uid) {
@@ -47925,6 +48042,7 @@ function paperPickDefaults() {
   var st = (!isAdmin(currentUser) && typeof activeStudent === 'function') ? activeStudent() : null;
   if (st && /^P[1-6]$/.test(String(st.level || ''))) lvl = st.level;
   else if ($('upLevel') && /^P[1-6]$/.test($('upLevel').value)) lvl = $('upLevel').value;
+  else if (/^P[1-6]$/.test(paperPick.level)) lvl = paperPick.level;      // where they were last looking in the list
   var subId = st ? studentSubject(st) : ($('upSubject') ? $('upSubject').value : '');
   if ($('upSubject') && $('upSubject').value && SUBJECT_OK[$('upSubject').value]) subId = $('upSubject').value;
   sub = { english: 'English', math: 'Maths', science: 'Science', chinese: 'Chinese' }[subId] || '';
@@ -48057,8 +48175,8 @@ function paperPickSet(key, value) {
 function paperPickTake(p, btn) {
   if (paperBusy) return;
   if ($('upLink')) $('upLink').value = p.u;
-  // Fill the dialog's level and subject when they were left to the read.
-  if ($('upLevel') && !$('upLevelWrap').classList.contains('hidden') && !$('upLevel').value) {
+  // The list says what this paper is: that is its level and subject, whatever the dialog held.
+  if ($('upLevel') && !$('upLevelWrap').classList.contains('hidden')) {
     $('upLevel').value = p.l;
     if ($('upLevel').value !== p.l) $('upLevel').value = '';
   }

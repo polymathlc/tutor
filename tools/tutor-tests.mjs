@@ -6958,7 +6958,7 @@ ok('openGradeModal refuses a locked one',
 ok('…and so does saving it',
    /async function saveGrade\(\)[\s\S]{0,500}?guidanceRule\(target\)\.locked : wsMeta\.guidanceLocked/.test(html));
 ok('the card does not draw a button the student cannot use',
-   /if \(!grule\.locked\) \{[\s\S]{0,200}Help level/.test(html));
+   /if \(!grule\.locked && !clsHas\) \{[\s\S]{0,200}Help level/.test(html));
 ok('a student is told WHO set it rather than left with a dead control',
    /function guidanceLockedNote\(\)[\s\S]{0,160}setterName\(\)/.test(html));
 
