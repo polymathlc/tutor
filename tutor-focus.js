@@ -7,6 +7,7 @@
   else root.TutorFocus = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
+  // `minQuote` is in letters; a Chinese character is a word's worth and counts as two.
   var LIMITS = Object.freeze({ quote: 180, label: 40, minQuote: 8, items: 20000, text: 500000, rects: 8 });
   function finite(value) { return typeof value === 'number' && Number.isFinite(value); }
   function normalize(text) {
@@ -113,7 +114,7 @@
     function result(status, rects) { return { status: status, rects: rects || [], quote: typeof quote === 'string' ? quote : '' }; }
     if (typeof quote !== 'string' || quote.length > LIMITS.quote || /[\u0000-\u001f\u007f-\u009f]/.test(quote)) return result('invalid');
     var needle = normalize(quote);
-    if (needle.replace(/\s/gu, '').length < LIMITS.minQuote) return result('too_short');
+    if (needle.replace(/\s/gu, '').length + (needle.match(/\p{Script=Han}/gu) || []).length < LIMITS.minQuote) return result('too_short');
     if (!index || !index.reliable || typeof index.text !== 'string' || !Array.isArray(index.runs)) return result('unreliable');
     var at = -1, found = [];
     while ((at = index.text.indexOf(needle, at + 1)) !== -1) {
