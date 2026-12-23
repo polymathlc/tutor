@@ -336,3 +336,21 @@ test('a warm-up checks the caller, answers empty and touches no worksheet', asyn
   assert.equal(io.res.headers['Access-Control-Max-Age'], '7200');
   const out = request({ action: 'warm' }, { authorization: '' }); await s.service.handler(out.req, out.res); assert.equal(out.res.statusCode, 401);
 });
+test('after a fresh answer the question in hand is the one that was answered, never the one before it', async () => {
+  const s = setup(), q = label => ({ ...RAW.questions[0], label });
+  s.provider.prepare = async () => ({ questions: [q('1'), q('Q2'), q('第3题')] });
+  const prep = await s.run(BODY), asked = async (message, reply, extra = {}) => {
+    s.provider.fresh = async () => reply; s.provider.select = async () => ({ responseId: 'FRESH', confidence: 1 });
+    return (await s.run({ ...BODY, action: 'reply', cacheKey: prep.cacheKey, questionId: 'q1', message, ...extra })).questionId;
+  };
+  assert.equal(await asked('Now help me with the pens', '[[focus p1 | 2 | 6 pens and 4 files]] Look here.'), 'q2');
+  assert.equal(await asked('Now help me with the pens', '[[work p1 200,100 | 4 files = ?]] [[focus p1 | Question 2 | 6 pens and 4 files]] Look here.'), 'q2');
+  assert.equal(await asked('Now help me with the pens', '[[focus p1 | 6 pens and 4 files]] Look here.'), '', 'nobody said which');
+  assert.equal(await asked('Now help me with the pens', '[[focus p1 | 7 | 6 pens and 4 files]] Look here.'), '', 'one that has no prepared hints');
+  assert.equal(await asked('Check question 2', '[[focus p1 | 1 | 6 pens and 4 files]] Look here.'), 'q2', 'the number they said comes first');
+  assert.equal(await asked('第三题我的答案对吗', 'Look here.'), 'q3');
+  assert.equal(await asked('next question please', '[[focus p1 | 2 | 6 pens and 4 files]] Look here.'), 'q2');
+  assert.equal(await asked('next hint', 'Look here.', { forceFresh: true }), 'q1', 'more of the same is the same question');
+  const two = { images: [{ page: 1, image: IMAGE }, { page: 2, image: 'data:image/jpeg;base64,cGFnZTI=' }] };
+  assert.equal(await asked('Now help me with the pens', '[[focus p2 | 2 | 6 pens and 4 files]] Look here.', two), '', 'a label on the other page');
+});

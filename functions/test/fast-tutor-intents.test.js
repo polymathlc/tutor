@@ -45,11 +45,19 @@ test('only one explicit question reference can identify a printed question', () 
   assert.equal(intents.questionNumber('Question 1 or question 2'), '');
   assert.equal(intents.questionNumber('three groups'), '');
 });
+test('a question is numbered in Chinese as it is in English, said or printed', () => {
+  for (const [text, n] of [['第三题', '3'], ['第3题', '3'], ['第一题我不会', '1'], ['帮我做第十二题', '12'], ['第二十一道题', '21'], ['第十題', '10'], ['第三题和第四题', ''], ['第一次考试', ''], ['第三段', '']])
+    assert.equal(intents.questionNumber(text), n, text);
+  for (const [label, n] of [['第三题', '3'], ['第3题', '3'], ['Q2 (b)', '2b'], ['3.', '3'], ['Question 4', '4'], ['a', ''], ['', ''], [null, '']]) assert.equal(intents.labelNumber(label), n, String(label));
+  assert.equal(intents.classify('第三题'), 'next');
+  for (const text of ['第一题我的答案对吗', '第2题我写了坚持', '帮我检查第三题']) assert.equal(intents.needsFresh(text), true, text);
+  assert.equal(intents.needsFresh('第一题我不会'), false);
+});
 test('browser and Node use the same pure classifier and produce identical results', () => {
   const context = vm.createContext({});
   vm.runInContext(fs.readFileSync(require.resolve('../fast-tutor-intents'), 'utf8'), context);
   assert.equal(typeof context.FastTutorIntents.classify, 'function');
-  for (const text of [...Object.values(accepted).flat(), ...rejected]) {
+  for (const text of [...Object.values(accepted).flat(), ...rejected, '第三题', '第十二题我不会']) {
     assert.equal(context.FastTutorIntents.classify(text), intents.classify(text));
     assert.equal(context.FastTutorIntents.questionNumber(text), intents.questionNumber(text));
     assert.equal(context.FastTutorIntents.needsFresh(text), intents.needsFresh(text));

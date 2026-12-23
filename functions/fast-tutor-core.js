@@ -69,13 +69,29 @@ const intent = intents.classify;
 function needsFresh(body) {
   return body.forceFresh || intents.needsFresh(body.message);
 }
+// A printed label is matched as the child says it: "Q2 (b)" is 2b, 第三题 is 3.
+const labelKey = label => intents.labelNumber(label) || label.toLowerCase().replace(/^(question|number|q)\s*/i, '').replace(/[^0-9a-z]/g, '');
+const labelled = (pack, label) => pack.questions.find(q => labelKey(q.label) === label) || null;
 function chosenQuestion(pack, body) {
   const explicit = explicitQuestion(body.message);
-  if (explicit) {
-    const label = explicit[1].replace(/\s/g, '').toLowerCase();
-    return pack.questions.find(q => q.label.toLowerCase().replace(/^(question|number|q)\s*/i, '').replace(/[^0-9a-z]/g, '') === label) || null;
-  }
+  if (explicit) return labelled(pack, explicit[1].replace(/\s/g, '').toLowerCase());
   return pack.questions.find(q => q.id === body.questionId) || (pack.questions.length === 1 ? pack.questions[0] : null);
+}
+/* Which question a FRESH answer was about, so that "what should I do next?" goes on with
+   that one. The one before is no guide: "now help me with the pens" names none, and was
+   followed by the next step of question 1. So: the number they said, or the label in the
+   answer's own [[focus p1 | 2 | …]], or the question in hand when they only asked for
+   more of it. Otherwise '', and the page is looked at again. */
+function answeredQuestion(pack, body, text) {
+  if (explicitQuestion(body.message)) return chosenQuestion(pack, body)?.id || '';
+  const mark = /^\s*(?:\[\[\s*work\b[\s\S]*?\]\]\s*)?\[\[\s*focus\s+p(?:age)?\s*(\d+)\s*\|([^|\]]*)\|/i.exec(text || '');
+  const label = mark && intents.labelNumber(mark[2]);
+  // Two pages went with it: the label may be the other page's.
+  if (label) return body.images?.length > 1 && Number(mark[1]) !== body.page ? '' : labelled(pack, label)?.id || '';
+  // "The next question", or "this one" with a finger on it, is a question nobody has named.
+  if (/\b(next|different|another)\s+(question|one)\b|\b(?:this|that)\s+(?:question|one|diagram|part)\b|\b(?:here|there|highlighted|circled|pointing)\b/i.test(body.message)) return '';
+  if (pack.questions.length === 1 || intent(body.message)) return pack.questions.find(q => q.id === body.questionId)?.id || '';
+  return '';
 }
 function candidates(question, body, ceiling) {
   const allowed = question.responses.filter(r => depth(r.level) <= depth(ceiling));
@@ -98,4 +114,4 @@ function selectDirect(question, body, ceiling) {
   }
   return null;
 }
-module.exports = { VERSION, LEVELS, POLICY, TeachError, hash, plain, clip, depth, validate, revision, normalizePack, intent, needsFresh, explicitQuestion, chosenQuestion, candidates, selectDirect };
+module.exports = { VERSION, LEVELS, POLICY, TeachError, hash, plain, clip, depth, validate, revision, normalizePack, intent, needsFresh, explicitQuestion, chosenQuestion, answeredQuestion, candidates, selectDirect };
