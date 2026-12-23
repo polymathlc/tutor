@@ -130,7 +130,7 @@ function fixtures() {
       answer: '3 × 10 → 10 + 10 + 10; 5 × 7 → 7 + 7 + 7 + 7 + 7', studentAnswer: '',
       imagePath: 'tutor-mistakes/u/m1.jpg', shot: 'page' },
     { ...base, id: 'm2', key: 'm2', docId: 'ws2', page: 2, number: '3', question: 'How long is the bar in metres?',
-      answer: '3.2 m', studentAnswer: '32 m', imagePath: 'tutor-mistakes/u/m2.jpg', shot: 'question', cropV: 3 }
+      answer: '3.2 m', studentAnswer: '32 m', imagePath: 'tutor-mistakes/u/m2.jpg', shot: 'question', cropV: 4 }
   ];
 }
 
@@ -216,7 +216,7 @@ try {
     const files = await page.evaluate(() => Object.keys(__files));
     assert.ok(!files.includes('tutor-mistakes/u/m1.jpg'), 'the whole page is deleted once the cut is saved');
     const w = await page.evaluate(() => __writes.find(x => x.id === 'm1'));
-    assert.equal(w.patch.cropV, 3);
+    assert.equal(w.patch.cropV, 4);
     assert.deepEqual(w.o, { merge: true });
     assert.ok(s.img, 'the question picture is on screen');
     /* The band runs from the "10." line (570/842 of the page) to above the
