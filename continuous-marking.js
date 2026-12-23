@@ -105,9 +105,30 @@ function installContinuousMarking(root) {
     review.textContent = last ? 'Review page ' + last.num : '';
   }
   function clearNotes(s) {
+    var on = Array.from(s.notes.keys());
     s.notes.forEach(function (entry) { entry.layer.remove(); });
     s.notes.clear();
+    on.forEach(pinsAgain);
     reviewLink(s);
+  }
+  // The saved mark of a question stands aside while this has a newer one (see `covers`).
+  function pinsAgain(p) {
+    if (marking.items.length && p.svg && pages.indexOf(p) >= 0) renderMarksOn(p);
+  }
+  function sameNumber(a, b) { return !!markNumKey(a.number) && markNumKey(a.number) === markNumKey(b.number); }
+  /* A question put right since Mark my work says 2/2 here and 0/2 in the panel. Both are
+     true, and only a new marking joins them: the line that says "checked" says that too. */
+  function behind(s) {
+    var from = marking.items.filter(function (it) { return it && it.marked; }), differs = false;
+    s.notes.forEach(function (entry) {
+      entry.items.forEach(function (item) {
+        from.forEach(function (it) {
+          if ((it.atPage || it.page) === entry.page.num && sameNumber(it, item) &&
+            (it.verdict !== item.verdict || (it.marks && item.marks && it.marks !== item.marks))) differs = true;
+        });
+      });
+    });
+    return differs ? ' Mark it again to update your score.' : '';
   }
   function reset() {
     var s = session;
@@ -140,6 +161,7 @@ function installContinuousMarking(root) {
         if (valid(entry, ctx)) return;
         entry.layer.remove();
         s.notes.delete(p);
+        pinsAgain(p);
         removed = true;
       });
       if (removed) {
@@ -162,7 +184,7 @@ function installContinuousMarking(root) {
     var list = studentPages();
     return list.length > 0 && list[list.length - 1] === s.here;
   }
-  function idle(s) { say(onLast(s) ? LAST_PAGE : 'Ready for your next page.'); }
+  function idle(s) { say((onLast(s) ? LAST_PAGE : 'Ready for your next page.') + behind(s)); }
   function away() {
     return marking.running || _markFiling === wsEpoch || document.hidden || lessonPlayback || lessonCapture || wsInkHidden;
   }
@@ -234,7 +256,7 @@ function installContinuousMarking(root) {
         if (!s.firm) s.settled.delete(before);
       }
       look(s, on ? before : null);
-      if (after !== before && !s.draining && !marking.running && (onLast(s) || status.textContent === LAST_PAGE)) idle(s);
+      if (after !== before && !s.draining && !marking.running && (onLast(s) || status.textContent.indexOf(LAST_PAGE) === 0)) idle(s);
     }, delay);
   }
   /* A check that failed is told once in each spell of trouble, where it can be read
@@ -373,7 +395,7 @@ function installContinuousMarking(root) {
     }
     put(s, entry, items);
     say((showMarkPins ? 'Page ' + p.num + ' checked. Select a mark to read about it.' :
-      'Page ' + p.num + ' checked. Turn on ticks to see the feedback.') + (over ? ' ' + over : '') + last);
+      'Page ' + p.num + ' checked. Turn on ticks to see the feedback.') + (over ? ' ' + over : '') + behind(s) + last);
     if (!document.hidden && !wsInkHidden && showMarkPins) toast('Page ' + p.num + ' marked', 2400);
   }
 
@@ -386,6 +408,7 @@ function installContinuousMarking(root) {
       draw(entry, items);
       s.notes.set(entry.page, entry);
     }
+    pinsAgain(entry.page);
     reviewLink(s);
   }
   /* Does the last question of this page go on at the top of the next? Half of it must
@@ -551,6 +574,7 @@ function installContinuousMarking(root) {
       if (!p.wrap.contains(event.target)) return;
       entry.layer.remove();
       session.notes.delete(p);
+      pinsAgain(p);
       reviewLink(session);
       say('Answer changed. Move on again for new feedback.');
     });
@@ -561,6 +585,23 @@ function installContinuousMarking(root) {
   root.ContinuousMarking = {
     get enabled() { return !!session; },
     changed: changed, reset: reset,
+    // Has this page a check of that question? Then its older, saved mark is not drawn.
+    covers: function (p, it) {
+      var entry = current(session) && session.notes.get(p);
+      return !!entry && entry.items.some(function (item) { return sameNumber(item, it); });
+    },
+    // What the notes on the page say, for the tutors. A pointer that gives the answer away is left out, as it is there.
+    told: function () {
+      if (!current(session) || !session.notes.size) return [];
+      var ctx = premarkCtxSig(), out = [];
+      session.notes.forEach(function (entry) {
+        if (valid(entry, ctx)) entry.items.forEach(function (item) {
+          out.push({ page: entry.page.num, number: item.number, verdict: item.verdict, marks: item.marks, studentAnswer: item.studentAnswer,
+            feedback: item.verdict === 'correct' || !feedbackTells(item) ? item.feedback : '' });
+        });
+      });
+      return out;
+    },
     layout: function () {
       if (!current(session)) return;
       session.notes.forEach(function (entry) {
