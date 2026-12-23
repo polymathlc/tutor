@@ -6,7 +6,7 @@ const open = async (lab, { release, size, subject = 'math', annotations = [] }) 
 };
 const inks = [1, 2, 3].flatMap(p => [1, 2, 3].map(k => ink(p, K.yOf(p * 3 - 3 + k)))).filter((_, i) => i !== 7);
 const type = async (lab, P, t) => { const k = lab.chatAsks.length; await K.tab(P, 'chat'); await P.fill('#chatInput', t); await P.keyboard.press('Enter'); await lab.until(P, () => chat.length > 1 && !chat.at(-1).pending && !aiTurnTaken(), null, 15000); return lab.chatAsks[k] || ''; };
-export const knows = text => [...String(text).matchAll(/"question":"Q(\d)","page":\d,"result":"([^"]+)"/g)].map(m => m[1] + ' ' + m[2]);
+const knows = text => [...String(text).matchAll(/"question":"Q(\d)","page":\d,"result":"([^"]+)"/g)].map(m => m[1] + ' ' + m[2]);
 /* She has her marks and sits on the last page: "Which questions did I get wrong?" */
 export async function whichOnesDidIGetWrong(lab) {
   for (const [release, size] of [['classic', 'ipad'], ['published', 'laptop']]) {
