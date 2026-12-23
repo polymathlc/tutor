@@ -1,0 +1,252 @@
+run 51214674872
+######## a-fit.mjs
+
+=== a-fit.mjs :: cuttingIn
+(node:5107) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   signed in as K7Syvu0VgK3r4WjV8nel53BO8bQD / kidxg4nc@example.com
+  ok   classic: the lesson starts
+  ..   classic, one after the other → A fresh look at: Can we do question two how do I start. What would you write first here? asked: Can we do question two how do I start number the page has: 2
+  ok   classic: (without the overlap it is question 2)
+  ok   no script errors
+  ..   signed in as KU4JOL2j2yKHBlaRMCF8nDQ132h6 / kidvysd9@example.com
+  ok   classic: the lesson starts
+  ..   classic, overlapping → A fresh look at: how do I start. What would you write first here? asked: how do I start number the page has: 1
+  FAIL classic: she cuts in, and it is still question 2
+         A fresh look at: how do I start. What would you write first here?
+  ok   no script errors
+  ..   signed in as Vrh3virl7k9DhXkTcEwVKw3DpuEc / kidhgtkj@example.com
+  ok   published: the lesson starts
+  ..   published, one after the other → A fresh look at: Can we do question two how do I start. What would you write first here? asked: Can we do question two how do I start number the page has: 2
+  ok   published: (without the overlap it is question 2)
+  ok   no script errors
+  ..   signed in as 5ZJAybaPp1WjxNJ6J41SHwwZq2RJ / kid59y65@example.com
+  ok   published: the lesson starts
+  ..   published, overlapping → A fresh look at: how do I start. What would you write first here? asked: how do I start number the page has: 1
+  FAIL published: she cuts in, and it is still question 2
+         A fresh look at: how do I start. What would you write first here?
+  ok   no script errors
+  (33 s)
+
+=== a-fit.mjs :: theNextStepOfTheOtherQuestion
+  ..   signed in as H9tfqRTB8YlFTHfwaaPr8SHU1DK8 / kidj73nu@example.com
+  ok   classic: the lesson starts
+  ok   (hints are ready)
+  ..   classic ▸  Give me a hint for question one → Question 1, step 1 of the prepared hints for you to try now.
+  ok   classic: (question 1 is helped with)
+  ..   classic ▸  Now help me with the one about pens and files → Suppose the files cost the same as the pens. What would change in the bill?
+  ok   classic: (then the pens question, freshly)
+  ..   state {"snap":true,"same":true,"refs":false,"routes":[],"timing":"fresh","pages":1} packs [["c_1","1,2,3,4"],["c_2","5,6,7,8"]]
+  ..   classic ▸  What should I do next → Suppose the files cost the same as the pens. What would change in the bill?
+  ok   classic: "what should I do next" is about the pens, not about question 1
+  ok   no script errors
+  ..   signed in as cA54LZAAKyzsLmiLroemvBqa5Puq / kidhfhbr@example.com
+  ok   published: the lesson starts
+  ok   (hints are ready)
+  ..   published ▸  Give me a hint for question one → Question 1, step 1 of the prepared hints for you to try now.
+  ok   published: (question 1 is helped with)
+  ..   published ▸  Now help me with the one about pens and files → Suppose the files cost the same as the pens. What would change in the bill?
+  ok   published: (then the pens question, freshly)
+  ..   state {"snap":true,"same":true,"refs":false,"routes":[],"timing":"fresh","pages":1} packs [["c_1","1,2,3,4"],["c_2","5,6,7,8"],["c_1","1,2,3,4"],["c_2","5,6,7,8"]]
+  ..   published ▸  What should I do next → Suppose the files cost the same as the pens. What would change in the bill?
+  ok   published: "what should I do next" is about the pens, not about question 1
+  ok   no script errors
+  (15 s)
+
+=== a-fit.mjs :: thePageBehindThePanel
+  ..   signed in as b5yL2JkSqmflW27eyVvxLINB7o6u / kidwcpyv@example.com
+  ok   classic: the lesson starts
+  ..   classic question at 0.42 of page 1. On her screen, by page:  {"1":391} the tutor was given pages [2,1]
+  FAIL classic, 42% down page 1: the tutor is shown the page she sees, first
+         {"sees":{"1":391},"given":[2,1]}
+  ..   classic question at 0.63 of page 1. On her screen, by page:  {"1":391} the tutor was given pages [2]
+  FAIL classic, 63% down page 1: the tutor is shown the page she sees, first
+         {"sees":{"1":391},"given":[2]}
+  ok   no script errors
+  ..   signed in as uZS45CWMv6hzboBBO1wIqV4m1Os8 / kid0krps@example.com
+  ok   published: the lesson starts
+  ..   published question at 0.42 of page 1. On her screen, by page:  {"1":391} the tutor was given pages [2,1]
+  FAIL published, 42% down page 1: the tutor is shown the page she sees, first
+         {"sees":{"1":391},"given":[2,1]}
+  ..   published question at 0.63 of page 1. On her screen, by page:  {"1":391} the tutor was given pages [2]
+  FAIL published, 63% down page 1: the tutor is shown the page she sees, first
+         {"sees":{"1":391},"given":[2]}
+  ok   no script errors
+  (12 s)
+
+=== a-fit.mjs :: whatDoesTheHintMean
+  ..   signed in as Tq6zsECDbeYPkHnVkEJk1DBLTd5c / kid61wfb@example.com
+  ok   (the hint is there)
+  ok   (the lesson starts)
+  FAIL the tutor knows the hint she means
+          of the question.\nKeep methods and notation appropriate to the worksheet level and the teacher's syllabus. Do not introduce unnecessary advanced methods or notation. Be respectful and encouraging; do not talk down to the student or assume an exact age or date of birth.\nIf the student is confused, simplify the vocabulary and reduce the step size; do not reveal more of the answer. These language guidelines never raise the allowed help ceiling or override the teacher's restrictions.","page":1,"attachedPages":[1],"currentStudentWork":"Student-typed worksheet answers (JSON data, including the active editor; handwriting remains in the images):\n[]\nCurrent page/work fingerprint: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945","recentConversation":[{"role":"user","text":" I do not understand the hint you gave me"}],"studentRequest":"I do not understand the hint you gave me"}
+  FAIL and what was said in Ask
+  ok   no script errors
+  (6 s)
+
+######## TOTAL 29 ok, 8 not ok, 0 threw
+######## c-day.mjs
+
+=== c-day.mjs :: theTeacherInTheMiddle
+(node:4986) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   signed in as mni9uEF4meiGbsjjvFHcGGd8Gvtn / chungzhikai@gmail.com
+  ..   signed in as mqbl1sV5yVvKShD8oPVfvWePK4wP / kidecavb@example.com
+  ok   starts
+  ..   day ▸ child: I need help with question three the cold can
+         tutor (4.5 s from first word): The droplets are on the outside, so the water did not come from the can. What is in the air around it?
+         was shown pages 1, asked: I need help with question three the cold can
+  ..   day ▸ child: is it water vapour
+         tutor (NOTHING): 
+         (no look at the page)
+  ok   the call connects
+  day    0.2  card=— | orb=logo | subs=— | focus=— | pad=— | quiz=— | note=— | chip=— | toast=Opening “P6 Science Revision”… | panel=hints | phase=idle
+  day    0.4  toast=Opened “P6 Science Revision”.
+  day    3.2  toast=—
+  day    4.2  card=Allow your microphone to start the conversation… | orb=connecting | panel=live | phase=connecting
+  day    4.4  card=Connecting your live tutor…
+  day    4.6  card=Listening — ask a question or interrupt at any time. | orb=listening | phase=live
+  day    5.2  orb=talking | subs=Hi! Which question would you like to work on?
+  day    8.4  card=Thinking…
+  day    8.8  orb=thinking
+  day   11.4  focus=Look here · Page 1 · 3 Water droplets formed on the outside of a cold can These words are highlighted on the w
+  day   11.8  card=Listening — ask a question or interrupt at any time. | orb=talking | subs=The droplets are on the outside, so the water did not come from the can. What is in the air around it?
+  day   18.0  card=Your lesson ended for your call. Press Start to go on. | orb=logo | subs=— | focus=— | toast=Your lesson ended for your call. Press Start to go on. | phase=idle
+  day   24.0  toast=—
+  ok   starts again after the call
+  ..   day ▸ child: ok carry on from just now
+         tutor (4.1 s from first word): Water vapour loses heat to the cold can. What does it change into?
+         was shown pages 1, asked: ok carry on from just now
+  ..   the tutor knows what they were doing before the call? false [{"role":"assistant","text":" Hi! Which question would you like to work on?"},{"role":"user","text":" ok carry on from just now"}]
+  ..   wifi gone for 5 s → I could not check the worksheet just now. Please try your question again.
+  ..   day ▸ child: does it condense
+         tutor (3.9 s from first word): Yes. Now put the three ideas in one sentence.
+         was shown pages 1, asked: does it condense
+  day   49.2  card=Allow your microphone to start the conversation… | orb=connecting | subs=— | focus=— | pad=— | quiz=— | note=— | chip=— | toast=— | panel=live | phase=connecting
+  day   49.4  card=Listening — ask a question or interrupt at any time. | orb=listening | phase=live
+  day   50.0  orb=talking | subs=Hi! Which question would you like to work on?
+  day   52.8  card=Thinking…
+  day   53.4  orb=thinking | subs=Water vapour loses
+  day   56.2  card=Listening — ask a question or interrupt at any time. | orb=talking | subs=change into?
+  day   59.0  card=Thinking…
+  day   59.2  card=Listening — ask a question or interrupt at any time. | subs=change into? I could not check the worksheet just now. Please try your question again.
+  day   64.4  orb=listening
+  day   65.4  card=Thinking… | orb=thinking
+  day   68.8  card=Listening — ask a question or interrupt at any time. | orb=talking | subs=Yes. Now put the three ideas in one sentence.
+  ok   no script errors
+  (74 s)
+
+=== c-day.mjs :: twoMore
+  ..   signed in as S93JSbLCjl61ziGwIaoYR5x4UwDr / kid5akdm@example.com
+  ok   c-phone starts
+  ..   c-phone ▸ child: question one please
+         tutor (3.6 s from first word): Equal sharing is a kind of sum you know. Which sum shares 72 among 3?
+         was shown pages 1, asked: question one please
+  ..   c-phone ▸ child: I got twenty four
+         tutor (3.9 s from first word): That works. Write it with its unit, then go on to the next one.
+         was shown pages 1, asked: I got twenty four
+  ..   c-phone ▸ child: ok the next one
+         tutor (4.3 s from first word): Suppose the files cost the same as the pens. What would change in the bill?
+         was shown pages 1, asked: ok the next one
+  ..   c-phone ▸ child: why take away the extra
+         tutor (4.0 s from first word): Because then every item costs the same as a pen, and you can share the money equally. What do you get?
+         was shown pages 2,1, asked: why take away the extra
+  c-phone    0.2  card=— | orb=logo | subs=— | focus=— | pad=— | quiz=— | note=— | chip=— | toast=Opened “P5 Maths Paper 2”. | panel=folded | phase=idle
+  c-phone    3.2  toast=—
+  c-phone    4.0  card=Ready when you are. | panel=live
+  c-phone    4.2  card=Connecting your live tutor… | orb=connecting | phase=connecting
+  c-phone    4.4  card=Listening — ask a question or interrupt at any time. | orb=listening | phase=live
+  c-phone    5.0  orb=talking | subs=Hi! Which question would you like to work on?
+  c-phone    7.0  card=— | toast=Your lesson is still on, and your tutor can hear you. Press “Open live controls” to mute or end it. | panel=folded
+  c-phone    8.6  orb=thinking
+  c-phone   10.4  focus=Look here · Page 1 · 1 72 tarts equally among 3 boxes These words are highlighted on the worksheet. Show page 
+  c-phone   10.6  orb=talking | subs=Equal sharing is
+  c-phone   10.8  subs=Equal sharing is a kind of sum you know. Which sum shares | pad=PAD work ask=Equal sharing is a kind of sum you know. Which sum shares 72 steps=0 typed=
+  c-phone   13.0  subs=Equal sharing is a kind of sum you know. Which sum shares 72 among 3? | toast=—
+  c-phone   15.2  pad=PAD work ask=Equal sharing is a kind of sum you know. Which sum shares 72 steps=0 typed=72 ÷ 3 = 24
+  c-phone   15.6  orb=listening
+  c-phone   18.6  pad=PAD work ask=What comes next? steps=1 typed=
+  c-phone   19.4  orb=thinking | focus=—
+  c-phone   20.4  subs=—
+  c-phone   22.4  orb=listening
+  c-phone   22.6  orb=talking | subs=That works. Write it with its unit, then go on to the next one.
+  c-phone   27.4  orb=listening
+  c-phone   27.8  orb=thinking
+  c-phone   30.6  focus=Look here · Page 1 · 2 Mrs Lim bought 6 pens and 4 files for $26 These words are highlighted on the worksheet.
+  c-phone   30.8  subs=Suppose the files | note=NOTE p1 1/3 4 files = 4 pens + extra | chip=✍️ Step 1 of 3 ▸ Next step ✕
+  c-phone   31.2  orb=talking | subs=Suppose the files cost the same as the pens. What would change in the bill? | pad=PAD work ask=Suppose the files cost the same as the pens. What would chan steps=0 typed=
+  c-phone   35.4  note=NOTE p1 2/3 4 files = 4 pens + extra | chip=✍️ Step 2 of 3 ▸ Next step ✕
+  c-phone   36.0  orb=listening
+  c-phone   37.0  orb=thinking | subs=Because then every | focus=—
+  c-phone   40.2  orb=talking | subs=Because then every item costs the same as a pen, and you can share the money equally. What do you get? | pad=—
+  c-phone   45.8  note=NOTE p1 3/3 4 files = 4 pens + extra | chip=✍️ Step 3 of 3 ✏️ My turn ↺ Again ✕
+  c-phone   46.4  pad=PAD work ask=Because then every item costs the same as a pen, and you can steps=0 typed= | chip=✍️ Step 3 of 3 ↺ From the start ✕
+  ok   no script errors
+  ..   signed in as LN6OTKQizSNZakwrkvnI9U7x64zF / kidsoj7u@example.com
+  ok   p-laptop starts
+  ..   p-laptop ▸ child: question one please
+         tutor (3.6 s from first word): Equal sharing is a kind of sum you know. Which sum shares 72 among 3?
+         was shown pages 1, asked: question one please
+  ..   p-laptop ▸ child: I got twenty four
+         tutor (4.0 s from first word): That works. Write it with its unit, then go on to the next one.
+         was shown pages 1, asked: I got twenty four
+  ..   p-laptop ▸ child: ok the next one
+         tutor (4.3 s from first word): Suppose the files cost the same as the pens. What would change in the bill?
+         was shown pages 1, asked: ok the next one
+  ..   p-laptop ▸ child: why take away the extra
+         tutor (3.9 s from first word): Because then every item costs the same as a pen, and you can share the money equally. What do you get?
+         was shown pages 1, asked: why take away the extra
+  p-laptop    0.2  card=— | orb=logo | subs=— | focus=— | pad=— | quiz=— | note=— | chip=— | toast=Opened “P5 Maths Paper 2”. | panel=hints | phase=idle
+  p-laptop    3.2  toast=—
+  p-laptop    4.0  card=Ready when you are. | panel=live
+  p-laptop    4.2  card=Connecting your live tutor… | orb=connecting | phase=connecting
+  p-laptop    4.4  card=Listening — ask a question or interrupt at any time. | orb=listening | phase=live
+  p-laptop    4.8  subs=Hi! Which question
+  p-laptop    5.0  card=Speaking… | orb=talking | subs=Hi! Which question would you like to work on?
+  p-laptop    8.4  card=Thinking… | orb=thinking
+  p-laptop   10.4  card=Reply on the way… | orb=listening | focus=Look here · Page 1 · 1 72 tarts equally among 3 boxes These words are highlighted on the worksheet. Show page 
+  p-laptop   10.6  card=Speaking… | orb=talking | subs=Equal sharing is a kind of sum you know. Which sum shares 72 among 3? | pad=PAD work ask=Equal sharing is a kind of sum you know. Which sum shares 72 steps=0 typed=
+  p-laptop   15.2  pad=PAD work ask=Equal sharing is a kind of sum you know. Which sum shares 72 steps=0 typed=72 ÷ 3 = 24
+  p-laptop   15.4  card=Listening — ask a question or interrupt at any time. | orb=listening
+  p-laptop   18.4  pad=PAD work ask=What comes next? steps=1 typed=
+  p-laptop   19.4  card=Thinking… | orb=thinking | focus=—
+  p-laptop   20.2  subs=—
+  p-laptop   22.4  card=Listening — ask a question or interrupt at any time. | orb=listening | subs=That works. Write
+  p-laptop   22.6  card=Speaking… | orb=talking | subs=That works. Write it with its unit, then go on to the next one.
+  p-laptop   27.4  card=Listening — ask a question or interrupt at any time. | orb=listening
+  p-laptop   27.6  card=Thinking… | orb=thinking
+  p-laptop   30.6  focus=Look here · Page 1 · 2 Mrs Lim bought 6 pens and 4 files for $26 These words are highlighted on the worksheet.
+  p-laptop   30.8  note=NOTE p1 1/3 4 files = 4 pens + extra | chip=✍️ Step 1 of 3 ▸ Next step ✕
+  p-laptop   31.0  card=Speaking… | orb=talking | subs=Suppose the files
+  p-laptop   31.2  subs=Suppose the files cost the same as the pens. What would change in the bill? | pad=PAD work ask=Suppose the files cost the same as the pens. What would chan steps=0 typed=
+  p-laptop   35.4  note=NOTE p1 2/3 4 files = 4 pens + extra | chip=✍️ Step 2 of 3 ▸ Next step ✕
+  p-laptop   36.0  card=Listening — ask a question or interrupt at any time. | orb=listening
+  p-laptop   37.0  card=Thinking… | orb=thinking | focus=—
+  p-laptop   40.0  card=Speaking… | orb=talking | subs=Because then every item costs the same as a pen, and you can share the money equally. What do you get? | pad=—
+  p-laptop   45.8  note=NOTE p1 3/3 4 files = 4 pens + extra | chip=✍️ Step 3 of 3 ✏️ My turn ↺ Again ✕
+  p-laptop   46.4  pad=PAD work ask=Because then every item costs the same as a pen, and you can steps=0 typed= | chip=✍️ Step 3 of 3 ↺ From the start ✕
+  ok   no script errors
+  (96 s)
+
+######## TOTAL 8 ok, 0 not ok, 0 threw
+2 shards reported
+[picture] qa/out/51214674872/0-other-classic.jpg
+[picture] qa/out/51214674872/1-other-published.jpg
+[picture] qa/out/51214674872/0-day-1calling.jpg
+[picture] qa/out/51214674872/1-day-2whilewaiting.jpg
+[picture] qa/out/51214674872/2-day-3incall.jpg
+[picture] qa/out/51214674872/3-day-4aftercall.jpg
+[picture] qa/out/51214674872/4-day-5wifi.jpg
+[picture] qa/out/51214674872/5-day-6back.jpg
+[picture] qa/out/51214674872/6-c-phone-1.jpg
+[picture] qa/out/51214674872/7-c-phone-2.jpg
+[picture] qa/out/51214674872/8-c-phone-3.jpg
+[picture] qa/out/51214674872/9-c-phone-4.jpg
+[picture] qa/out/51214674872/10-c-phone-5.jpg
+[picture] qa/out/51214674872/11-c-phone-6myturn.jpg
+[picture] qa/out/51214674872/12-p-laptop-1.jpg
+[picture] qa/out/51214674872/13-p-laptop-2.jpg
+[picture] qa/out/51214674872/14-p-laptop-3.jpg
+[picture] qa/out/51214674872/15-p-laptop-4.jpg
+[picture] qa/out/51214674872/16-p-laptop-5.jpg
+[picture] qa/out/51214674872/17-p-laptop-6myturn.jpg

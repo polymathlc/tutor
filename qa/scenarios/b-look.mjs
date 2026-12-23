@@ -27,3 +27,18 @@ export async function chineseNote(lab) {
   const r = await page.evaluate(() => { const g = document.querySelector('g[data-work]'), b = g.querySelector('rect').getBoundingClientRect(); return [...g.querySelectorAll('text')].map(t => Math.round(t.getBoundingClientRect().right - b.right)); }); lab.ok('the words stay inside their box', r.every(x => x <= 1), r); lab.ok('a short Chinese quotation is highlighted', (await seen(page)).seen, await seen(page)); await lab.shot(page, 'cn-note'); noErrors(lab, page);
 }
 lookHere.limit = 200000;
+
+/* A keyword check that is finished stands over the page while the lesson goes on. */
+export async function theFinishedBox(lab) {
+  const kid = await lab.student({ level: 'P6' }), id = await sheet(lab, kid, 'science'), { page } = await begin(lab, { user: kid, id, size: 'laptop' }), old = lab.ai.chat; lab.ai.chat = (b, e) => /ONE short fill/.test(String(b.messages[0].content)) ? JSON.stringify({ concept: 'Water changes state.', sentence: 'The puddle dries because water [1].', blanks: [{ n: 1, answer: 'evaporates', alt: [], clue: 'gas' }], praise: 'Well done!' }) : old(b, e);
+  reply(lab, 'What does water gain from the sun, and what does it turn into?'); await ask(lab, page, ' why does the puddle dry'); await lab.until(page, () => kwQuiz.open, null, 7000); await page.fill('#kwQuiz .kwqBlank', 'evaporates'); await page.keyboard.press('Enter'); await lab.wait(400); lab.ok('(the check is done)', await page.evaluate(() => kwQuiz.solved));
+  reply(lab, '[[focus p1 | 3 | Water droplets formed on the outside of a cold can]] The water did not come out of the can. What is in the air around it?'); await ask(lab, page, ' now question three'); await lab.wait(1200); const s = await seen(page); lab.ok('the finished box does not stand on question 3', !(s.over || []).includes('kwQuiz') && !(await page.evaluate(() => kwQuiz.open)), s); await lab.shot(page, 'finished'); noErrors(lab, page);
+}
+/* The tutor writes its working just under the question. Are both to be seen? */
+export async function theQuestionAndItsWorking(lab) {
+  for (const [release, size] of [['classic', 'laptop'], ['classic', 'ipad'], ['published', 'ipadWide']]) {
+    const kid = await lab.student({ level: 'P5' }), id = await sheet(lab, kid, 'tall'), { page } = await begin(lab, { release, size, user: kid, id, extra: { touch: size !== 'laptop' } });
+    await page.evaluate(() => { const s = pages[0].svg.getBoundingClientRect(), a = document.getElementById('viewerArea'); a.scrollTop += s.top + s.height * 0.27 - a.getBoundingClientRect().top - 150; }); await lab.wait(400);
+    reply(lab, '[[focus p1 | 2 | Mrs Lim bought 6 pens and 4 files for $26]] [[work p1 330,120 | 4 files = 4 pens + extra | 10 pens = $26 - extra | 1 pen = ?]] Suppose the files cost the same as the pens. What would change in the bill?'); await ask(lab, page, ' How do I start question 2'); await lab.voice.say(' Suppose the files cost the same as the pens. What would change in the bill?'); await lab.wait(900); const s = await seen(page), n = await page.evaluate(() => { const g = document.querySelector('g[data-work] rect'); if (!g) return 'no note'; const r = g.getBoundingClientRect(), h = document.elementFromPoint(r.left + 20, r.top + 12); return document.getElementById('viewerArea').contains(h) ? 'seen' : 'hidden by ' + (h?.closest('[id]')?.id); }); lab.ok(release + ' ' + size + ': the question and the working are both on the screen', s.seen && n === 'seen', [s, n]); await lab.shot(page, 'qw-' + size); noErrors(lab, page); await page.context().close();
+  }
+}
