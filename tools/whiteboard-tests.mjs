@@ -286,6 +286,15 @@ test('strokeInRect and the bounds', () => {
 });
 
 /* ---------------- the view ---------------- */
+test('inSight: what a screen really shows, and a view that knows its screen', () => {
+  const q = (id, x, y) => ({ id, t: 'q', x, y, w: 400, h: 300, text: 'Q' }), b = P.cleanBoard({ items: [q('a', 0, 0), q('b', 1000, 0)], strokes: [{ id: 's', c: '#000', w: 3, p: [0, 2000, 100, 2000] }] });
+  assert.deepEqual(P.inSight(b, { x: 0, y: 0, z: 1 }, 800, 600), { x0: 0, y0: 0, x1: 400, y1: 300 });
+  assert.equal(P.inSight(b, { x: -350, y: 0, z: 1 }, 600, 600), null, 'a strip of a card is not the card');
+  assert.ok(P.inSight(b, { x: -300, y: -300, z: 3 }, 600, 400), 'a card larger than the screen is in sight');
+  assert.ok(P.inSight(b, { x: 0, y: -1800, z: 1 }, 600, 400), 'a line written on its own is something');
+  assert.deepEqual(P.cleanView({ x: 1, y: 2, z: 1, w: 390.4, h: 600 }), { x: 1, y: 2, z: 1, w: 390, h: 600 });
+  assert.deepEqual(P.cleanView({ x: 1, y: 2, z: 1, w: 'a', h: 600 }), { x: 1, y: 2, z: 1 });
+});
 test('toWorld and toScreen are inverses', () => {
   const v = { x: 30, y: -40, z: 1.7 };
   const w = P.toWorld(v, 200, 300), s = P.toScreen(v, w.x, w.y);

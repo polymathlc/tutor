@@ -189,7 +189,7 @@ try {
     /* ④ A student's copy of a set paper: the class's PDF stays. */
     await page.click('#filesList .filesRow[data-id="w3"] .filesDel');
     assert.match(await page.textContent('#delTitle'), /Delete your copy\?/);
-    assert.match(await page.textContent('#delBody'), /Set for you/);
+    assert.match(await page.textContent('#delBody'), /stays on your shelf/);
     assert.ok(!/The PDF you uploaded/.test(await page.textContent('#delBody')));
     await page.waitForTimeout(700);
     await page.click('#delYes');

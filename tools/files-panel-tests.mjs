@@ -72,20 +72,21 @@ test('the box says what goes, what stays, and that it cannot be undone — an up
   assert.equal(s.done, 'Deleted.');
 });
 
-test('a student\'s copy of a set paper: only their copy goes, the paper stays in 📌 Set for you', () => {
+test('a student\'s copy of a set paper: only their copy goes, the paper stays on the shelf', () => {
   const w = { id: 'c1', name: 'P5 Fractions', sharedPdf: true, assignmentId: 'a1', storagePath: 'tutor-worksheets/teacher/a1.pdf' };
   const s = S.wsDeleteSpec(w, { name: 'P5 Fractions', setter: 'Mr Chung', classReads: true });
   assert.equal(s.title, '🗑 Delete your copy?');
   assert.equal(s.yes, '🗑 Delete my copy');
   assert.ok(!s.goes.includes('The PDF you uploaded'), 'the class\'s PDF is never said to go');
-  assert.ok(s.keeps.some(k => /Mr Chung/.test(k) && /Set for you/.test(k) && /start it again/.test(k)));
-  assert.match(s.done, /Set for you/);
+  assert.ok(s.keeps.some(k => /Mr Chung/.test(k) && /on your shelf/.test(k) && /start it again/.test(k)));
+  assert.match(s.done, /on your shelf/);
+  assert.ok(!/Set for you/.test(JSON.stringify(s)), 'there is no such place on a pupil\'s screen');
   assert.equal(s.note, '', 'the teacher\'s withdraw note is not for a student');
 });
 
 test('a copy of a paper taken off the class list is not promised back', () => {
   const s = S.wsDeleteSpec({ id: 'c1', sharedPdf: true, assignmentId: 'a1' }, { name: 'P5 Fractions', setter: 'Mr Chung', withdrawn: true });
-  assert.ok(!s.keeps.some(k => /start it again/.test(k)) && !/Set for you/.test(s.done));
+  assert.ok(!s.keeps.some(k => /start it again/.test(k)) && !/shelf/.test(s.done));
   assert.match(s.note, /Mr Chung.*cannot start it again/);
 });
 

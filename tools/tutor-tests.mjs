@@ -647,8 +647,12 @@ ok('a key marked later reaches copies already started',
    /keyPagesFromAssignment\(w\);/.test(html));
 ok('…read live from the assignment, like the locked help level',
    /function keyPagesFromAssignment[\s\S]{0,200}assignmentFor\(w\)/.test(html));
-ok('…and it only ever ADDS a page, never un-hides one',
-   /function keyPagesFromAssignment[\s\S]{0,600}if \(wsKey\.pages\.indexOf\(n\) === -1\) \{ wsKey\.pages\.push\(n\)/.test(html) &&
+/* v1.113.0: a page he takes off the key BY HAND comes back to copies already begun, and only that: it is named in
+   `keyShown`, the record is heard live, and no check may write that list (check-latency-tests runs the rule itself). */
+ok('…and it only ADDS a page, but for one he gave back by hand, heard live',
+   /function keyFollow[\s\S]{0,2200}if \(wsKey\.pages\.indexOf\(n\) === -1\) \{\s*wsKey\.pages\.push\(n\)/.test(html) &&
+   /if \(live && Array\.isArray\(a\.keyPages\) && Array\.isArray\(a\.keyShown\)\)/.test(html) &&
+   /if \(page\) send\.keyShown = /.test(html) && (html.match(/\.keyShown = /g) || []).length === 1 && (html.match(/keyClassSync\(false, false, n, on\)/g) || []).length === 1 &&
    !/wsKey\.pages = a\.keyPages/.test(html),
    'one stale read putting the marking scheme back on screen is the worse fault');
 
