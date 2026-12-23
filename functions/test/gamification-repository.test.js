@@ -237,3 +237,38 @@ test('teacher revocation can remove an old subject after a parent edits enrolmen
   const result = await h.repo.approveMember(adminContext, false, 'teacher', h.now);
   assert.equal(result.approved, false); assert.equal(result.memberships.science.approved, false); assert.equal(result.memberships.science.registered, false);
 });
+
+const quest = (snap, id) => snap.quests.find(q => q.id === id);
+const DAY = 86400000;
+test('an evening spent on old mistakes is a study day, for the quests\' own XP and nothing more', async () => {
+  const h = await setup(), q = i => ({ ...h.attempt, question: `Explain why substance number ${i} changes on heating.` }), retry = i => ({ ...q(i), kind: 'correction', answer: 'It gains heat from the warm air.' });
+  for (const i of [1, 2, 3, 4]) await earn(h, q(i));
+  for (const i of [1, 2, 3, 4]) await earn(h, retry(i), right, h.now + DAY);
+  let snap = await h.repo.snapshot(h.context, h.now + DAY);
+  assert.equal(quest(snap, 'practice').done, true, 'four different questions were practised');
+  assert.equal(snap.profile.corrected, 4);
+  const before = snap.profile.xp, got = [];
+  for (const i of [1, 2, 3, 4]) got.push(await earn(h, retry(i), right, h.now + 2 * DAY));      // the very same answers
+  assert.deepEqual(got.map(a => a.xp), [5, 0, 15, 0]); assert.ok(got.every(a => a.baseXp === 0 && a.reason === 'already_rewarded' && a.kind !== 'correction'));
+  assert.ok((await h.repo.reserve(h.context, retry(1), h.now + 2 * DAY)).award, 'and nothing more is checked today');
+  snap = await h.repo.snapshot(h.context, h.now + 2 * DAY);
+  assert.deepEqual([snap.profile.xp - before, snap.profile.corrected, snap.profile.streak, snap.profile.studyDays], [20, 4, 3, 3]);
+});
+test('a wrong retry and one never recorded as wrong count for the day; what cannot be checked does not', async () => {
+  const h = await setup(); await earn(h);
+  const retry = { ...h.attempt, kind: 'correction', answer: 'Ice becomes solid.' }, days = async n => (await h.repo.snapshot(h.context, h.now + n * DAY)).profile.studyDays;
+  const wrongAgain = await earn(h, retry, wrong, h.now + DAY); assert.equal(wrongAgain.reason, 'keep_trying'); assert.equal(wrongAgain.xp, 5); assert.equal(await days(1), 2);
+  await earn(h, { ...retry, answer: 'mmmm' }, { ...right, relevant: false }, h.now + 2 * DAY); assert.equal(await days(2), 2);
+  const unknown = { kind: 'correction', question: 'Name two materials that let light through.', answer: 'Glass and clear plastic.' };
+  const first = await earn(h, unknown, right, h.now + 2 * DAY); assert.equal(first.reason, 'practice_first'); assert.equal(first.baseXp, 0); assert.equal(await days(2), 3);
+  assert.equal((await earn(h, unknown, right, h.now + 2 * DAY)).xp, 0, 'once a day');
+  assert.equal((await earn(h, { ...h.attempt, kind: 'correction', answer: 'It gains heat.' }, right, h.now + 3 * DAY)).baseXp, POLICY.correctionXp, 'the comeback is still there to be won');
+});
+test('marking an old paper again with the same answers is not an evening\'s study; a new go at it is', async () => {
+  const h = await setup(); await earn(h);
+  const same = await earn(h, h.attempt, wrong, h.now + DAY); assert.equal(same.duplicate, true); assert.equal((await h.repo.snapshot(h.context, h.now + DAY)).profile.studyDays, 1);
+  const redone = { ...h.attempt, answer: 'It gains heat from the room.' }, go = await earn(h, redone, right, h.now + DAY);
+  assert.deepEqual([go.baseXp, go.xp], [0, 5]);
+  const snap = await h.repo.snapshot(h.context, h.now + DAY); assert.deepEqual([snap.profile.studyDays, snap.profile.completed], [2, 1]);
+  assert.equal((await earn(h, redone, right, h.now + 2 * DAY)).xp, 0);
+});

@@ -3,7 +3,7 @@ import { start, press, choose, ended, marks, ink, KEY } from './help-marking.mjs
 import { book } from './practice-help.mjs';
 export { start, press, choose, ended, marks, ink, KEY };
 export { door, until } from './help-marking.mjs';
-export { book, openBook, btn, mistake, cleared } from './practice-help.mjs';
+export { book, taken, openBook, btn, mistake, cleared } from './practice-help.mjs';
 export const quiet = (lab, page) => lab.ok('no script errors', !page.errors.length, page.errors);
 /* One question of a reply: Q('3(a)', 'partial', '1/2', { y: 2 }). An empty verdict is a blank. */
 export const Q = (number, verdict, mk, { y = 0, ...x } = {}) => ({ continuation: false, number, page: 1, type: 'open', question: 'Question ' + number + ' asks something of its own about shape ' + number + '.', options: [], option: '', answer: '24 beads', explanation: 'Because 72 divided by 3 is 24.', studentAnswer: verdict ? 'my answer to ' + number : '', verdict, marks: mk, at: [200 + 100 * y, 600], feedback: verdict ? 'A word about ' + number + '.' : '', tag: '', tagWhy: '', keyed: false, topic: 'Division', lo: '', objective: 'Divide', ...x });

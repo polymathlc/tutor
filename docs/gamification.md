@@ -48,6 +48,13 @@ browser-written profile fields can grant teacher authority.
 - Daily quests add **5 XP** for studying, **15 XP** for three distinct practice
   questions and **20 XP** for a successful correction. Each bonus is awarded
   once in the same transaction as the qualifying attempt.
+- **Any relevant answer that could be checked makes the day a study day**, right
+  or wrong, and counts once a day per question towards "Practise three
+  questions": also a mistake whose comeback was won before, one that is still
+  wrong, and one never recorded as wrong. Such an answer earns **0 XP** for
+  itself; only the day's quests can pay. It is checked only while today still
+  needs it (no study day yet, or fewer than three questions). Marking a paper
+  again with the very same answer is not a new attempt.
 - All daily XP, including bonuses, is capped at **200** per learner. Asking for
   hints never subtracts points or changes reward eligibility.
 - Levels advance every **200 XP**. Orbit is available immediately. Pip and the
@@ -172,6 +179,8 @@ because it includes only that approved subject's eligible XP.
 
 An `award.reason` of `earned` means the transaction succeeded. Other reasons are
 `already_rewarded`, `daily_cap`, `not_verified`, `keep_trying` and `practice_first`.
+An answer that earned nothing for itself keeps its reason and can still carry a
+quest's XP: `kind` is then `quest`, `baseXp` 0 and `xp` equals `questXp`.
 `practice_first` means that a mistake from before adventure scoring began has
 no server-verified incorrect attempt; it cannot earn a historical correction
 reward. Failures use `{error:{code,message}}` and appropriate HTTP status codes.

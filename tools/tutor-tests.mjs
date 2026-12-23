@@ -1219,7 +1219,7 @@ ok('…and a book that cannot be read is never filed against', /catch \(e\) \{[^
 ok('the same key is the same document, on any device', S.mistakeIdOf('d|1|3') === S.mistakeIdOf('d|1|3') && S.mistakeIdOf('d|1|3') !== S.mistakeIdOf('d|1|4') &&
    /^k[0-9a-z]{12,24}$/.test(S.mistakeIdOf('a/b|1|题 7')));
 ok('sorted and then wrong again on a new go is back under Still to redo; marking the same answers twice is not',
-   /doc\.attempt > \(Number\(had\.attempt\) \|\| 1\)/.test(FILING) && /if \(!newGo\) return null;/.test(FILING));
+   /doc\.attempt > \(Number\(had\.attempt\) \|\| 1\)/.test(FILING) && /if \(!newGo\) return some\(facts\);/.test(FILING));
 
 /* A multiple-choice question printed with nothing to choose between is a
    question nobody can answer — and the rebuild is TOLD to leave word

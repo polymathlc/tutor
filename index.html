@@ -16926,8 +16926,11 @@ function markBlanksWrongSet(on) {
   _markBlanksWrong.on = !!on;
   if (marking.running) return;   // the run applies it when it lands
   var before = JSON.stringify(marking.items || []);
-  marking.items = markApplyBlanks(marking.items, !!on);
+  var was = marking.items;
+  marking.items = markApplyBlanks(was, !!on);
   if (JSON.stringify(marking.items) !== before) {
+    // The teacher's totals were counted with the box as it was. The next marking takes off what is on the paper NOW, so they move with it.
+    if (marking.runAt) markCountUsage(marking.items, was);
     renderMarking();   // the score, the cards and the ticks on the page
     setDirty(true);
     loSheetSync();     // the teacher's objective table is of the same paper
@@ -18999,7 +19002,8 @@ function mcHost() {
     save: function (id, patch) { return mistakesCollRef().doc(id).update(patch); },
     latest: async function (id) {
       var snap = await mistakesCollRef().doc(id).get();
-      return snap.exists ? (snap.data() || {}) : null;
+      var d = snap.exists ? snap.data() || {} : null;
+      return d && !d.removed ? d : null;
     },
     changed: mcPaint,
     drained: function (n, stopped) {
@@ -20280,7 +20284,7 @@ async function fileMistakes(opts) {
       await within(coll.doc(had.id).update(patch), MIST_WRITE_MS);
       Object.assign(had, patch);
       var m = mistakeById(had.id);
-      if (m && m !== had) { Object.assign(m, patch); m._hay = null; }
+      if (m && m !== had) { Object.assign(m, patch); m._hay = null; m._place = null; }
       changed++;
     } catch (e) {
       if (/not-found/.test(String((e && e.code) || ''))) return;   // removed meanwhile, on the other device
@@ -20354,6 +20358,7 @@ async function fileMistakes(opts) {
       cleared: false,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     };
+    doc.option = mistOption(doc);
     if (!had) {
       var id = mistakeIdOf(key);
       try { had = await mistakeCreate(coll.doc(id), doc); }
@@ -20366,8 +20371,9 @@ async function fileMistakes(opts) {
         return;
       }
     }
-    var patch = isOld(had) ? null : mistakePatch(had, doc);
+    var patch = isOld(had) ? null : mistakePatch(had, doc), away = !!had.removed;
     if (patch) await change(had, patch);
+    if (away && !had.removed) { filed++; fresh.push(had.id); }      // back in the book, with its pictures to be cut again
   }));
   /* RIGHT NOW, so no longer a mistake: read again and marked right, or done
      since and right. Sorted by the marks and not by the student, which is what
@@ -20377,9 +20383,11 @@ async function fileMistakes(opts) {
       if (!it || !it.marked || it.verdict !== 'correct') return;
       var mine = (to[i] >= 0 ? [rows[to[i]]] : []).concat(mistakeCopies(rows, to, items, i));
       await Promise.all(mine.map(function (had) {
+        if (had.removed || isOld(had)) return null;
+        var facts = mistakeFacts(had, it);
         // One the student put back to do again stays there until a new go at the paper.
-        if (had.cleared || isOld(had) || (had.sortedBy === 'pupil' && !(attempt > (Number(had.attempt) || 1)))) return null;
-        return change(had, { cleared: true, sortedBy: 'marks', attempt: attempt });
+        if (had.cleared || (had.sortedBy === 'pupil' && !(attempt > (Number(had.attempt) || 1)))) return Object.keys(facts).length ? change(had, facts) : null;
+        return change(had, Object.assign(facts, { cleared: true, sortedBy: 'marks', attempt: attempt }));
       }));
     }));
   }
@@ -20454,37 +20462,77 @@ function mistSameAnswer(a, b) {
   a = markQText(a); b = markQText(b);
   return a === b || markAlike(a, b) >= 0.8;
 }
+/* WHICH OPTION IS RIGHT, said the same way as the answer. A question keeps both,
+   `option: "3"` and `answer: "(3) bar of cobalt"`, and marking a paper again used
+   to change the answer alone: ✏️ Practise goes by the option, so it told a child
+   that the very answer on the card was wrong. Where they differ the answer wins. */
+function mistOption(m) {
+  var own = String((m && m.option) || '');
+  if (!m || m.type !== 'mcq') return own;
+  var said = /^\s*[(\[（]\s*([0-9]|[a-h])\s*[)\]）]/i.exec(String(m.answer || ''));
+  if (!said || markOptLabel(own) === said[1].toLowerCase()) return own;
+  return (m.options || []).some(function (o) { return markOptLabel(o && o.label) === said[1].toLowerCase(); }) ? said[1] : own;
+}
+/* WHAT THE QUESTION IS, as the newest marking reads it: its right answer with the
+   option and the options that go with it, and where it files. Not what the child
+   wrote, so a sorted question follows too, and the book, the tracker and the
+   paper's own report never put one question under two topics. `blank`: nothing
+   was written, so there is no answer in it, only a first hint. */
+function mistakeFacts(had, it, blank) {
+  var patch = {};
+  function opts(list) {
+    return (list || []).slice(0, 8).map(function (o) { return { label: _mkStr(o && o.label, 4), text: _mkStr(o && o.text, 240) }; });
+  }
+  if (!blank) {
+    ['answer', 'explanation'].forEach(function (k) { if (it[k] && it[k] !== (had[k] || '')) patch[k] = it[k]; });
+    var now = opts(it.options);
+    if (now.length > 1 && JSON.stringify(now) !== JSON.stringify(opts(had.options))) patch.options = now;
+    if (now.length > 1 && it.type === 'mcq' && had.type !== 'mcq') patch.type = 'mcq';
+    var option = mistOption(Object.assign({}, had, patch, it.option ? { option: _mkStr(it.option, 8) } : {}));
+    if (option !== (had.option || '')) patch.option = option;
+  }
+  if (it.topic || it.lo || it.sylTopic) {
+    ['topic', 'lo', 'sylTopic'].forEach(function (k) { if ((it[k] || '') !== (had[k] || '')) patch[k] = it[k] || ''; });
+  }
+  return patch;
+}
 /* 📕 THE BOOK FOLLOWS THE MARKS. What an entry becomes when its question is
    marked wrong, partly right or gone past again (`doc` is what would be filed
    today), or null when nothing changes. */
 function mistakePatch(had, doc) {
-  var blank = '(left blank)';
+  var blank = '(left blank)', newer = doc.attempt > (Number(had.attempt) || 1);
+  function some(p) { return Object.keys(p).length ? p : null; }
+  /* 🗑 TAKEN OUT OF THE BOOK BY THE CHILD (`deleteMistake`), and it stays out however
+     often the same go is marked. Wrong again on a NEW go at the paper it is a new
+     mistake, whole: its date, its picture and all. So is one taken out while it was
+     only skipped, once it has really been answered, and wrongly. */
+  if (had.removed) {
+    return !doc.skipped && (newer || (had.skipped && doc.studentAnswer !== blank)) ? Object.assign({}, doc, { key: had.key || doc.key, removed: false, sortedBy: '' }) : null;
+  }
   if (doc.skipped) {
     // Still blank. What they once wrote there is never written over with nothing.
-    if (had.cleared || had.skipped || had.studentAnswer !== blank) return null;
-    return { skipped: true, verdict: '', studentAnswer: '', feedback: '', marks: doc.marks, tag: '', tagWhy: '' };
+    if (had.cleared || had.skipped || had.studentAnswer !== blank) return some(mistakeFacts(had, doc, true));
+    return Object.assign(mistakeFacts(had, doc, true), { skipped: true, verdict: '', studentAnswer: '', feedback: '', marks: doc.marks, tag: '', tagWhy: '' });
   }
   // …nor with "left blank" on a paper where blanks count as wrong, unless it was sorted and is wrong again.
-  if (doc.studentAnswer === blank && had.studentAnswer && had.studentAnswer !== blank && !had.cleared) return null;
-  var patch = {}, n = 0;
-  ['verdict', 'studentAnswer', 'feedback', 'marks', 'tag', 'tagWhy', 'keyed', 'answer', 'explanation'].forEach(function (k) {
-    if ((k === 'answer' || k === 'explanation') && !doc[k]) return;
-    if ((doc[k] || '') !== (had[k] || '')) { patch[k] = doc[k]; n++; }
+  if (doc.studentAnswer === blank && had.studentAnswer && had.studentAnswer !== blank && !had.cleared) return some(mistakeFacts(had, doc, true));
+  var facts = mistakeFacts(had, doc, doc.studentAnswer === blank && !!had.answer), patch = Object.assign({}, facts);
+  ['verdict', 'studentAnswer', 'feedback', 'marks', 'tag', 'tagWhy', 'keyed'].forEach(function (k) {
+    if ((doc[k] || '') !== (had[k] || '')) patch[k] = doc[k];
   });
-  if (had.skipped) { patch.skipped = false; n++; }
+  if (had.skipped) patch.skipped = false;
   if (had.cleared) {
     /* SORTED, AND WRONG AGAIN on a new go at the paper: back under "Still to
        redo", saying what was written this time. Marking the same answers a
        second time never undoes what the STUDENT has sorted; what the marks
        sorted, the marks bring back. */
-    var newGo = doc.attempt > (Number(had.attempt) || 1) || had.sortedBy === 'marks' || !mistSameAnswer(had.studentAnswer, doc.studentAnswer);
-    if (!newGo) return null;
+    var newGo = newer || had.sortedBy === 'marks' || !mistSameAnswer(had.studentAnswer, doc.studentAnswer);
+    if (!newGo) return some(facts);
     patch.cleared = false;
     patch.sortedBy = '';
-    n++;
   }
-  if (n && doc.attempt > (Number(had.attempt) || 1)) patch.attempt = doc.attempt;
-  return n ? patch : null;
+  if (newer) patch.attempt = doc.attempt;       // which go it was last wrong on, also when it says the very same
+  return some(patch);
 }
 /* Other entries of the very same question, from when a book could hold one
    twice: they are sorted together. Only where nothing else on the page has its
@@ -20678,7 +20726,8 @@ function myMistakes() {
    ③ A picture being drawn on is never swapped under the pen: the new cut
      shows the next time that question comes up.
    ===================================================================== */
-var QB_V = 3;                  // the crop rule a mistake's picture was cut with
+var QB_V = 4;                  // the crop rule a mistake's picture was cut with
+// 4: "4(a)", "4a)" and "4 (a)" end question 3 of a paper that prints "3.", and "6 小明有" is question 6.
 // 3: the next question ends one that begins with a figure, a sign or Chinese too, and two side by side are cut apart.
 // A picture cut before that is cut again as below: a few at a visit, and only a card that shows its picture.
 var QB_SWEEP_MAX = 6;          // re-cut per visit to the book, beyond a practice session's own
@@ -20974,6 +21023,8 @@ async function loadMistakes(quiet) {
     snap.forEach(function (d) {
       var m = d.data() || {};
       m.id = d.id;
+      if (m.removed) return;              // 🗑 kept only so that marking the paper again does not bring it back
+      m.option = mistOption(m);           // filed before both were kept in step
       mistakeCarry(was[d.id], m);
       out.push(m);
     });
@@ -21519,12 +21570,22 @@ async function setMistakeCleared(id, cleared) {
 async function deleteMistake(id) {
   var m = mistakes.find(function (x) { return x.id === id; });
   if (!m) return;
-  if (!confirm('Remove this from your mistake book? This cannot be undone.')) return;
+  if (!confirm('Remove this from your mistake book? This cannot be undone. It comes back only if you do the paper again and get it wrong again.')) return;
   var at = mistakes.indexOf(m);
   mistakes = mistakes.filter(function (x) { return x.id !== id; });
   renderMistakes();
-  try { await mistakesCollRef().doc(id).delete(); }
-  catch (e) {
+  /* What stays is a note that it was taken out, with the words it is known by: with
+     nothing there, marking the paper again (✅ Mark remaining too) filed it as new. It
+     has no `createdAt`, and the book is read by that, so it is in no list, no count and
+     no copy, in this version or an older one. `mistakePatch` says when it comes back. */
+  var refused = false;
+  try {
+    await mistakesCollRef().doc(id).update({
+      removed: true, removedAt: firebase.firestore.FieldValue.serverTimestamp(), createdAt: firebase.firestore.FieldValue.delete(),
+      cleared: true, sortedBy: 'pupil', blocks: [], imagePath: '', imageOrig: '', imageUrl: '', figUrls: null, shot: '', clean: { v: 1, state: 'done', tries: 0 }
+    });
+  } catch (e) { refused = !/not-found/.test(String((e && e.code) || '')); }      // (gone already, on the other device: that is what was asked for)
+  if (refused) {
     if (!mistakeById(id)) mistakes.splice(at, 0, m);
     renderMistakes();
     toast('That could not be removed, so it is still in your book. Please try again.');
@@ -31389,6 +31450,7 @@ function pracFile(m, verdict, mine, adventureContext, uid, inked) {
   usageNote('practice', m.docName || '');
   if (!verdict) return;
   if (typeof StudyAdventure !== 'undefined') StudyAdventure.practice(m, mine, adventureContext, inked);
+  if (verdict === 'wrong') pracBackToRedo(m);
   if (verdict !== 'correct') return;
   usageAdd('practiceRight', 1);
   /* Getting it right is what the book is FOR, so a correct retry files it
@@ -31397,8 +31459,29 @@ function pracFile(m, verdict, mine, adventureContext, uid, inked) {
      place the book empties itself, and it must be reversible. */
   var now = mistakeById(m.id);
   if (now) { if (!now.cleared) setMistakeCleared(m.id, true); }
-  else mistakesCollRef().doc(m.id).update({ cleared: true }).catch(function () {});   // the book is not in hand just now
+  else { m.cleared = true; mistakesCollRef().doc(m.id).update({ cleared: true }).catch(function () {}); }   // the book is not in hand just now
   if (typeof wbMistakeSorted === 'function') wbMistakeSorted(m.id);                   // 🗒 its card on the open board as well
+}
+/* ⚡ A SORTED QUESTION, asked again to keep it sharp, and wrong this time: it has not
+   stuck, so it is one to redo again. Partly right leaves it where it is. */
+function pracBackToRedo(m) {
+  var now = mistakeById(m.id);
+  if (!(now || m).cleared) return;
+  if (now) setMistakeCleared(m.id, false);
+  else { m.cleared = false; mistakesCollRef().doc(m.id).update({ cleared: false, sortedBy: 'pupil' }).catch(function () {}); }
+  toast((m.number ? markQNo(m.number) : 'This question') + ' is back under “Still to redo”.', 4200);
+}
+/* What the last page says of where the questions are NOW, read off the book itself. */
+function pracEndWords(S, judged) {
+  if (S.right === judged) return judged === 1 ? 'It is in Sorted now. Come back to it in a week and see if it sticks.'
+    : 'Every one of them. They are all in Sorted now. Come back to them in a week and see if they stick.';
+  var rows = S.ids.map(function (id) { return mistakeById(id) || (S.kept && S.kept[id]); }).filter(Boolean);
+  var redo = rows.filter(function (m) { return !m.cleared; }).length, stay = Math.max(0, rows.length - redo - S.right);
+  var out = S.right ? ['The ones you got right are in Sorted.'] : [];
+  if (redo) out.push((redo === 1 ? (rows.length === 1 ? 'It is' : 'One is') : (rows.length === redo ? 'They are all' : redo + ' are')) + ' under “Still to redo”, ready for next time.');
+  if (stay) out.push(stay + ' you had sorted before ' + (stay === 1 ? 'is' : 'are') + ' still in Sorted.');
+  if (!S.right) out.push('Read the answers through, then come back and try again.');
+  return out.join(' ');
 }
 /* What the question is WORTH, not what it scored. Last time's 0 out of 2 is
    the mark they are here to improve on, and hanging it over the retry is the
@@ -31887,10 +31970,7 @@ function pracRender(finished) {
     end.appendChild(h);
     var sub = document.createElement('div');
     sub.className = 'sub';
-    sub.textContent = !judged && unmarked ? '' : prac.right === judged
-      ? 'Every one of them. They have moved to Sorted — come back to them in a week and see if they stick.'
-      : (prac.right ? 'The ones you got right have moved to Sorted. The rest are still in the book, ready for next time.'
-                    : 'They are all still in the book. Read the answers through, then come back and try again.');
+    sub.textContent = !judged && unmarked ? '' : pracEndWords(prac, judged);
     if (unmarked) sub.textContent += (sub.textContent ? ' ' : '') + unmarked + ' could not be marked just now, so ' +
       (unmarked === 1 ? 'it is not counted. It is' : 'they are not counted. They are') + ' still in the book to try again.';
     end.appendChild(sub);
@@ -38309,8 +38389,9 @@ function freshPaint(plan) {
   list.className = 'freshList';
   freshRow(list, plan.sheets.length === 1 ? 'worksheet' : 'worksheets', plan.sheets.length,
     'with the marks, hints, chat and working on ' + (plan.sheets.length === 1 ? 'it' : 'them'));
-  freshRow(list, plan.book.length === 1 ? 'question in your mistake book' : 'questions in your mistake book', plan.book.length,
-    plan.book.length === 1 ? 'with its pictures' : 'with their pictures');
+  var shown = plan.book.filter(function (m) { return !m.removed; }).length;      // one they took out goes too, and is not one of theirs to count
+  freshRow(list, shown === 1 ? 'question in your mistake book' : 'questions in your mistake book', shown,
+    shown === 1 ? 'with its pictures' : 'with their pictures');
   freshRow(list, (marked === 1 ? 'marked paper' : 'marked papers') + ' of learning objective progress', marked,
     '📈 My progress and the objective table start empty');
   body.appendChild(list);
@@ -38328,7 +38409,7 @@ function freshPaint(plan) {
   keep.textContent = bits.join(' ');
   body.appendChild(keep);
 
-  if (!plan.sheets.length && !plan.book.length) {
+  if (!plan.sheets.length && !shown) {
     var none = document.createElement('div');
     none.className = 'freshProgress';
     none.textContent = 'Your slate is already clean — there is nothing to delete.';
@@ -41563,8 +41644,9 @@ function usageOf(p) {
 
      So nothing needs migrating, nothing needs a script, and the number is
      right on the very first render. */
+  // Never under nothing: a total could go to -1 before v1.111, when the exam box was changed after a marking.
   function n(k) {
-    return (Number(u[k]) || 0) + (Number(row['tutorUsage.' + k]) || 0);
+    return Math.max(0, (Number(u[k]) || 0) + (Number(row['tutorUsage.' + k]) || 0));
   }
   var marked = n('questions');
   return {
@@ -41572,7 +41654,7 @@ function usageOf(p) {
     hints: n('hints'), rungs: n('rungs'), chats: n('chats'),
     marked: n('marked'), questions: marked,
     correct: n('correct'), partial: n('partial'), wrong: n('wrong'), blank: n('blank'),
-    awarded: n('awarded'), total: n('total'),
+    awarded: Math.min(n('awarded'), n('total')), total: n('total'),
     practice: n('practice'), practiceRight: n('practiceRight'),
     cleared: n('cleared'), sheets: n('sheets'), papers: n('papers'),
     again: n('again'), reports: n('reports'),
