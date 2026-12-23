@@ -126,8 +126,14 @@
      "3. $4.50 is shared", "4. ¾ of 24", "5. 小明有". With a stop AND a space
      anything may follow; with no space a figure may not, for that is "5.12 kg".
      Those are not `sure`, because "1. 5 m" may be an answer in a list and
-     "(2) 36" an option: whoever asks looks at what is round them. */
+     "(2) 36" an option: whoever asks looks at what is round them.
+     `part` is a number with its first part straight after it and no stop between,
+     "4(a)", "4a)", "4 (a)": a paper that prints "3." prints those too. Without a
+     stop "6 小明有" and "Q6 小明有" are question numbers, never "6 个" or "6 元". */
   var SEP_OF = { '.': '.', '．': '.', '、': '.', ')': ')', '）': ')', ':': ':', '：': ':' };
+  var PART_RE = /^(?:[(（]\s*(?:[a-h]|i{1,3}|iv|v)|[a-f]|i{1,3})\s*[)）]/i;       // ("4 g)" ends a weight)
+  var CJK_RE = /^[\u3400-\u9fff]/;
+  var MEASURE_RE = /^(?:小时|[个只支枝本张条件元角分年月日号岁点时秒米厘毫千公克升斤双盒包箱瓶杯块颗粒次人位名群组家天周星倍页层排行棵朵辆匹头种题道段句字篇架台间座串袋筒打平立成与和到至、，])/;
   function numberAt(text) {
     var t = String(text || '').trim();
     var mm = /^(?:Q(?:uestion)?\s*)?([(（]?)(\d{1,3})(?:\s*([.):．、）：]))?(\s+|$)?/i.exec(t);
@@ -135,7 +141,9 @@
     var rest = t.slice(mm[0].length), spaced = mm[4] !== undefined;
     var out = { n: parseInt(mm[2], 10), sep: mm[3] ? SEP_OF[mm[3]] : '', open: !!mm[1], sure: true };
     if (!out.sep) {
-      return rest === '' || (/^[A-Za-z(\[“"']/.test(rest) && !/^(?:cm|mm|m|km|kg|g|ml|l|h|min|s|am|pm|x)\b/i.test(rest)) ? out : null;
+      out.part = !out.open && PART_RE.test(rest);
+      if (CJK_RE.test(rest) && !out.open && (/^q/i.test(t) || (spaced && !MEASURE_RE.test(rest)))) { out.sure = false; return out; }
+      return out.part || rest === '' || (/^[A-Za-z(\[“"']/.test(rest) && !/^(?:cm|mm|m|km|kg|g|ml|l|h|min|s|am|pm|x)\b/i.test(rest)) ? out : null;
     }
     if (rest === '' || /^[A-Za-z(\[“"']/.test(rest)) return out;
     out.sure = false;
@@ -160,7 +168,9 @@
      also be the one that would come next. */
   function isNext(line, n, st) {
     var q = numberAt(line.t || line.s);
-    if (!q || q.n === n || (st && st.sep && !q.sep)) return false;
+    if (!q || q.n === n) return false;
+    if (st && st.sep && q.part && q.n === n + 1) return true;      // "3." and then "4(a)"
+    if (st && st.sep && !q.sep) return false;
     if (q.open && !(st && st.open)) return false;
     if (st && q.sep !== st.sep && q.n <= 5) return false;
     if (q.sure) return true;

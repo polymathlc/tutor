@@ -262,8 +262,9 @@ function createLiveService({ auth, appCheck, repository, provider, now = Date.no
       await within(tidying, TIDY_WAIT_MS);
       /* `stopped: false` = the lesson is over and another may start, but the voice
          service has not confirmed: the page asks again later. `moved` = this
-         account already has a newer lesson, so the page can say where it went. */
-      return res.status(200).json({ stopped: closed, ...(moved ? { moved: true } : null) });
+         account already has a newer lesson, so the page can say where it went;
+         `sibling` = and it is another child's on the same sign-in. */
+      return res.status(200).json({ stopped: closed, ...(moved ? { moved: true } : null), ...(moved === 'sibling' ? { sibling: true } : null) });
     } catch (error) {
       if (abandoned()) return;
       if (error instanceof LiveError) return res.status(error.status).json({ error: { code: error.code, message: error.message } });

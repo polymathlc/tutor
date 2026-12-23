@@ -140,6 +140,16 @@
 .consultPanel.consultMin .consultNote,
 .consultPanel.consultMin .consultText { display: none; }
 .consultPanel.consultMin .consultRow { justify-content: space-between; }
+/* Waiting, and out of the way: one line that still says so, and that the microphone is on. */
+.consultPanel.consultPill {
+  left: auto; width: auto; max-width: calc(100vw - 20px);
+  padding: 5px 6px 5px 8px;
+  border-radius: 999px;
+}
+.consultPanel.consultPill .consultHead { gap: 7px; }
+.consultPanel.consultPill .consultIcon { width: 26px; height: 26px; font-size: 0.85rem; }
+.consultPanel.consultPill .consultTitle { font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.consultPillMic { flex: 0 0 auto; font-size: 0.8rem; }
 
 /* The teacher's writing on the student's own page. Above the ink, under
    nothing interactive, and never a target. */
@@ -450,6 +460,7 @@ svg.consultInk path {
     width: auto;
   }
   .consultPanel.consultMin { left: auto; width: 170px; }
+  .consultPanel.consultPill, .consultPanel.consultPill.consultMoved { left: auto; width: auto; }
   .cRoomBar { padding: 8px 10px; gap: 8px; }
   .cRoomTools { gap: 6px; overflow-x: auto; flex-wrap: nowrap; width: 100%; }
   .cGroup { flex: 0 0 auto; }
@@ -581,8 +592,10 @@ body.consultPicking .pageWrap { outline: 2px dashed rgba(216, 27, 96, 0.55); out
   width: min(330px, calc(100vw - 32px));
   max-height: calc(100vh - 36px);
   overflow: auto;
+  pointer-events: none;                        /* on a phone it is as wide as the screen; only what is in it is pressed */
 }
 .consultReply {
+  pointer-events: auto;
   background: var(--bg);
   border: 1px solid var(--accent-strong);
   border-radius: var(--radius);

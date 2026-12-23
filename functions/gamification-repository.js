@@ -8,6 +8,13 @@ const { SUBJECTS, LEVELS, POLICY, COMPANIONS, FRAMES, QUESTS, GameError, hash, d
 const COLLECTIONS = Object.freeze({ profiles: 'tutorGameProfiles', events: 'tutorGameEvents', boards: 'tutorGameBoards', groups: 'tutorGameGroups' });
 const groupId = (level, subject) => level + '_' + subject;
 const boardId = (week, level, subject) => week + '_' + groupId(level, subject);
+const PRACTICE_TARGET = QUESTS.find(q => q.id === 'practice').target;
+// Does this question still count for today, whatever it can earn? The study day, or one of the
+// three different questions of the practice quest. `tag` is the question, in few letters.
+function stillCounts(profile, tag, now) {
+  const day = dayProgress(profile, now);
+  return !day.study || ((day.practice || 0) < PRACTICE_TARGET && !(day.tried || []).includes(tag));
+}
 const blankAward = reason => ({ xp: 0, baseXp: 0, questXp: 0, kind: '', duplicate: reason === 'already_rewarded', reason });
 function eligible(profile, context) { return profile.memberships?.[context.subject]?.level === context.level; }
 
@@ -77,19 +84,29 @@ function createGameRepository(db) {
     // cannot bypass paid verification limits.
     const quotaRef = events.doc('_quota_' + hash(context.uid));
     const lease = { id: randomUUID(), key: eventRef.id || context.learnerKey + '_' + fingerprint, learnerKey: context.learnerKey, kind: attempt.kind,
-      inputHash: hash(normalize(attempt.answer) + '\n' + (attempt.questionImage ? hash(attempt.questionImage) : '')), subject: context.subject };
+      inputHash: hash(normalize(attempt.answer) + '\n' + (attempt.questionImage ? hash(attempt.questionImage) : '')), subject: context.subject,
+      tag: fingerprint.slice(0, 16), answerHash: hash(normalize(attempt.answer)) };
     return db.runTransaction(async tx => {
       const [profileSnap, eventSnap, quotaSnap] = await Promise.all([tx.get(profileRef), tx.get(eventRef), tx.get(quotaRef)]);
       const profile = profileSnap.data() || initialProfile(context);
       const event = eventSnap.data() || {};
-      if (event.completed && (attempt.kind === 'practice' || event.corrected || !event.wasIncorrect)) return { award: blankAward('already_rewarded') };
-      if (attempt.kind === 'correction' && !event.wasIncorrect) return { award: blankAward('practice_first') };
+      /* NOTHING LEFT TO EARN ON THIS QUESTION: its comeback was won before, it was right the
+         first time, or it was never checked as wrong. A child who spends the evening on such
+         questions has still studied, so while today still needs it the answer is checked like
+         any other and counts for the day and the quests. The very answer a marking has already
+         sent is no new work: marking an old paper again is not an evening's study. */
+      const won = event.completed && (attempt.kind === 'practice' || event.corrected || !event.wasIncorrect);
+      if (won || (attempt.kind === 'correction' && !event.wasIncorrect)) {
+        const again = attempt.kind === 'practice' && event.answerHash === lease.answerHash;
+        if (again || !stillCounts(profile, lease.tag, now)) return { award: blankAward(won ? 'already_rewarded' : 'practice_first') };
+      }
       // Past the day's limit a comeback waits for another day. A first answer is
       // still checked and kept, for 0 XP: a mistake that was never kept could
       // never earn its comeback. (Within the checks a day, below.)
       if (attempt.kind === 'correction' && dayProgress(profile, now).xp >= POLICY.dailyXpCap) return { award: blankAward('daily_cap') };
       if (event.pending && event.pendingAt > now - 45000) throw new GameError(409, 'already_checking', 'This answer is already being checked for rewards.');
-      if (event.lastInputHash === lease.inputHash && event.lastKind === attempt.kind && event.lastReason && !['verification_unavailable', 'daily_cap'].includes(event.lastReason)) return { award: blankAward(event.lastReason) };
+      if (event.lastInputHash === lease.inputHash && event.lastKind === attempt.kind && event.lastReason && !['verification_unavailable', 'daily_cap'].includes(event.lastReason) &&
+        (event.lastReason === 'not_verified' || !stillCounts(profile, lease.tag, now))) return { award: blankAward(event.lastReason) };
       const quota = quotaSnap.data() || {};
       const day = dayKey(now), minute = Math.floor(now / 60000);
       const dayCount = quota.day === day ? quota.dayCount || 0 : 0;
@@ -124,14 +141,23 @@ function createGameRepository(db) {
         return blankAward(reason);
       };
       if (!verdict.confident || !verdict.relevant) return finish('not_verified');
-      if (lease.kind === 'correction' && (!verdict.correct || !event.wasIncorrect || event.corrected)) return finish(verdict.correct ? 'already_rewarded' : 'keep_trying');
+      const kind = lease.kind;
+      // Why this answer earns nothing for itself, or '' when it does.
+      const why = event.completed && (kind === 'practice' || event.corrected || !event.wasIncorrect) ? 'already_rewarded' :
+        kind === 'practice' ? '' : !event.wasIncorrect ? 'practice_first' : verdict.correct ? '' : 'keep_trying';
       const daily = { ...dayProgress(profile, now), quests: [...(dayProgress(profile, now).quests || [])] };
       const full = daily.xp >= POLICY.dailyXpCap;
-      if (full && lease.kind === 'correction') return finish('daily_cap');
-      const kind = lease.kind;
+      if (full && kind === 'correction') return finish(why || 'daily_cap');
+      if (why && !stillCounts(profile, lease.tag, now)) return finish(why);
+      /* THE DAY IS STUDIED, right or wrong, paid or not: only the quests' own XP can come of an
+         answer that earns nothing for itself. */
       daily.study = 1;
-      daily[kind] = (daily[kind] || 0) + 1;
-      const baseXp = kind === 'practice' ? POLICY.practiceXp : POLICY.correctionXp;
+      if (!(daily.tried || []).includes(lease.tag)) {
+        daily.practice = (daily.practice || 0) + 1;
+        daily.tried = [...(daily.tried || []), lease.tag].slice(0, PRACTICE_TARGET);
+      }
+      if (!why && kind === 'correction') daily.correction = (daily.correction || 0) + 1;
+      const baseXp = why ? 0 : kind === 'practice' ? POLICY.practiceXp : POLICY.correctionXp;
       let questXp = 0;
       for (const quest of QUESTS) if (daily[quest.id] >= quest.target && !daily.quests.includes(quest.id)) {
         daily.quests.push(quest.id); questXp += quest.xp;
@@ -146,7 +172,7 @@ function createGameRepository(db) {
         profile.lastDay = day;
       }
       profile.xp = (profile.xp || 0) + xp;
-      profile[kind === 'practice' ? 'completed' : 'corrected']++;
+      if (!why) profile[kind === 'practice' ? 'completed' : 'corrected']++;
       profile.daily = daily;
       const weekly = profile.weekly?.week === week ? { ...profile.weekly, bySubject: { ...profile.weekly.bySubject } } : { week, xp: 0, bySubject: {} };
       weekly.xp += xp;
@@ -160,7 +186,13 @@ function createGameRepository(db) {
         tx.set(boardRef, { week, rows });
       }
       tx.set(profileRef, profile);
-      tx.set(eventRef, { ...event, pending: null, pendingAt: null, completed: true, wasIncorrect: event.completed ? Boolean(event.wasIncorrect) : !verdict.correct,
+      const answered = kind === 'practice' ? { answerHash: lease.answerHash } : {};
+      if (why) {
+        tx.set(eventRef, { ...event, ...answered, pending: null, pendingAt: null, lastInputHash: lease.inputHash, lastKind: kind, lastReason: why });
+        // ('quest', so that a page never calls a quest's XP a comeback.)
+        return { ...blankAward(why), xp, questXp: xp, kind: xp ? 'quest' : '' };
+      }
+      tx.set(eventRef, { ...event, pending: null, pendingAt: null, completed: true, ...answered, wasIncorrect: event.completed ? Boolean(event.wasIncorrect) : !verdict.correct,
         corrected: Boolean(event.corrected || kind === 'correction'), lastInputHash: lease.inputHash, lastKind: kind, lastReason: 'already_rewarded', awardedAt: now });
       return { xp, baseXp: Math.min(baseXp, xp), questXp: Math.max(0, xp - baseXp), kind, duplicate: false, reason: full ? 'daily_cap' : 'earned' };
     });

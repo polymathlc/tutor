@@ -129,10 +129,10 @@ function fixtures() {
       answer: '3 × 10 → 10 + 10 + 10; 5 × 7 → 7 + 7 + 7 + 7 + 7', studentAnswer: '',
       imagePath: 'tutor-mistakes/u/m1.jpg', shot: 'page' },
     { ...base, id: 'm2', key: 'm2', docId: 'ws2', page: 2, number: '3', question: 'How long is the bar in metres?',
-      answer: '3.2 m', studentAnswer: '32 m', imagePath: 'tutor-mistakes/u/m2.jpg', shot: 'question', cropV: 3 },
+      answer: '3.2 m', studentAnswer: '32 m', imagePath: 'tutor-mistakes/u/m2.jpg', shot: 'question', cropV: 4 },
     { ...base, id: 'm3', key: 'm3', docId: 'ws2', page: 2, number: '4', type: 'mcq', question: 'How long is the bar?',
       options: [{ label: '1', text: '32 cm' }, { label: '2', text: '320 cm' }, { label: '3', text: '3200 cm' }, { label: '4', text: '32 m' }], option: '2', answer: '2', studentAnswer: '1',
-      blocks: [{ type: 'text', text: 'How long is the bar?' }, { type: 'image', path: 'tutor-mistakes/u/m2.jpg' }], cropV: 3 }
+      blocks: [{ type: 'text', text: 'How long is the bar?' }, { type: 'image', path: 'tutor-mistakes/u/m2.jpg' }], cropV: 4 }
   ];
 }
 

@@ -459,8 +459,9 @@ const first = await book.evaluate(async () => {
 });
 ok('a forward move checks the inked page in the background, with blue ink in the JPEG',
     first.ink && JSON.stringify(first.calls) === '[[1,"bg"]]', JSON.stringify(first));
-ok('a verdict, feedback and explanation appear on the booklet for the attempt only',
-    first.pins === 1 && /Try again.*Start with Since.*Since gives the reason/.test(first.text), first.text);
+// The feedback of the stand-in gives the first word of the answer, and its explanation the rest.
+ok('a verdict and a way on appear on the booklet for the attempt only, and never the answer',
+    first.pins === 1 && /Try again.*Get a hint/.test(first.text) && !/Since/.test(first.text), first.text);
 ok('the view, ink and batch score are left alone', first.visible === 2 && !first.batch && first.anns === 2);
 await book.locator('#cmReview').click();
 await book.waitForFunction(() => visiblePage()?.num === 1);

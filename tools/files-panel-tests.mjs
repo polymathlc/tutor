@@ -114,6 +114,12 @@ test('deleting the paper that is open says it will close', () => {
   assert.match(s.open, /go back to your worksheets/);
 });
 
+test('a paper kept for two children says so before one of them deletes it', () => {
+  assert.equal(S.wsDeleteSpec({ id: 'w1' }, { name: 'X', others: [] }).note, '');
+  assert.match(S.wsDeleteSpec({ id: 'w1' }, { name: 'X', others: ['Ann'] }).note, /^Ann has this worksheet too, and it may be theirs\. Deleting it takes it away from everybody\.$/);
+  assert.match(S.wsDeleteSpec({ id: 'c1', sharedPdf: true }, { name: 'X', withdrawn: true, others: ['Ann', 'Cat'] }).note, /only one you have\. Ann and Cat have this worksheet too/);
+});
+
 test('who may delete what: the account\'s own papers, never the class\'s', () => {
   const me = { uid: 'u1' };
   assert.equal(S.filesCanDelete({ id: 'w1', ownerUid: 'u1' }, me), true);

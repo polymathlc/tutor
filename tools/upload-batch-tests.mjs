@@ -80,6 +80,7 @@ function makeCtx() {
     ADMIN_EMAIL: 'chungzhikai@gmail.com',
     isAdmin(u) { return !!u && u.email === 'chungzhikai@gmail.com'; },
     activeStudent() { return null; },
+    childToKeep() { return ''; },
     studentSubjectList() { return ['math']; },
     $(id) {
       if (id === 'uploadModal') return { classList: { remove() { state.modalClosed = true; } } };

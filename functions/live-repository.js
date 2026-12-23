@@ -40,7 +40,7 @@ function createRepository(db) {
     const shared = capOn(policy.concurrent) || capOn(policy.globalStartsPerDay);
     let replaced = null;
     const lease = {
-      id, uid, ownerKey, worksheetId, sessionId: null,
+      id, uid, ownerKey, worksheetId, sessionId: null, student: studentIndex,
       createdAt: now, expiresAt: now + seconds * 1000,
       cleanupAt: now + 60000, slot: shared
     };
@@ -81,6 +81,8 @@ function createRepository(db) {
       if (ownerData.currentLease) {
         const old = await tx.get(sessions.doc(ownerData.currentLease));
         if (old.exists) replaced = old.data();
+        // Whose place it took: the other page then says that somebody else at home has begun.
+        if (replaced) Object.assign(lease, { tookFrom: replaced.sessionId || null, sibling: Number.isInteger(replaced.student) && replaced.student !== studentIndex });
       }
       const starts = ownerData.day === day ? Number(ownerData.starts || 0) : 0;
       /* The count is KEPT whether or not it is capped — it is what the
@@ -220,12 +222,13 @@ function createRepository(db) {
     return rest.docs.map(doc => doc.data()).find(lease => lease.uid === uid) || null;
   }
 
-  // Whether this account's lock belongs to a different, newer lesson.
+  // Whether this account's lock belongs to a different, newer lesson: false, true, or 'sibling' for another child's.
   async function movedOn(uid, sessionId) {
     const id = (await limits.doc(userKey(uid)).get()).data()?.currentLease;
     if (!id) return false;
     const lease = (await sessions.doc(id).get()).data();
-    return !!lease && lease.sessionId !== sessionId;
+    if (!lease || lease.sessionId === sessionId) return false;
+    return lease.sibling && lease.tookFrom === sessionId ? 'sibling' : true;
   }
 
   async function expired(now, limit = 40) {

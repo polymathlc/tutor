@@ -174,7 +174,10 @@ function harness(options = {}) {
     currentDocId: 'worksheet-a', wsEpoch: 1, view: 'ws',
     aiTurnTaken: () => false, aiTurnStart: () => ({}), aiTurnEnd() {}, aiFailText: e => e.message,
     wsMeta: { subject: 'science', level: 'p5', guidance: 'nudge' },
-    docName: 'Water cycle', voice: { on: false, busy: false, starting: false },
+    docName: 'Water cycle', voice: { on: false, busy: false, starting: false, startSeq: 0 },
+    /* 🔈 What `soundTake` puts away outside the live section, and the marks a tutor is told of. */
+    lessonPlayback: null, lessonOpening: null, lessonPlaylist: null, lessonPlaylistStopAll() {},
+    voiceStartDrop() {}, stopVoice() {}, cancelVoice() {}, setterName: () => 'Mr Chung', marking: { items: [], running: false },
     pages: [{ num: 1, wrap: node(), svg: node(), baseW: 100, baseH: 100 }], aiBusy: false, chat: [],
     annotations: [], editingId: null, selectedId: null,
     studentPages: () => c.pages,
@@ -3225,6 +3228,50 @@ test('the tutor is told what is in the boxes and in its own note, and never a mi
   boxes({}); Object.assign(c.kwQuiz, { open: true, epoch: 1, solved: false, revealed: false, typed: { 1: 'melts' }, marks: { 1: 'wrong' },
     quiz: { concept: 'x', sentence: 'The puddle dries because water [1] into vapour.', blanks: [{ n: 1, answer: 'evaporates', alt: ['evaporate'], clue: 'It gains heat.' }] } });
   for (const how of ['open', 'revealed', 'solved']) { if (how !== 'open') c.kwQuiz[how] = true; assert.match(c.liveScreenNow(), /water ____ \(blank 1\) into vapour[\s\S]*blank 1 "melts" \(wrong\)/); assert.doesNotMatch(c.liveScreenNow(), /evaporate/, how); }
+});
+/* ✅ The marks a tutor is told of: what the card says, and never the answer under the level. */
+test('the tutors are told how a question was marked, and not its answer when the level forbids it', () => {
+  const c = harness({ globals: { markQNo: n => n ? 'Q' + n : '', markPretty: String, markUnsure: it => it.verdict === 'unclear', markPairOf: it => it.total ? { awarded: it.got, total: it.total } : null } }).c;
+  const row = o => ({ number: '3', page: 1, marked: true, verdict: 'wrong', got: 0, total: 2, question: '5 equal groups contain 120 beads.', studentAnswer: '25', answer: '24', explanation: '120 ÷ 5 = 24', feedback: 'Look again at the last line.', ...o });
+  const told = (items, top = false, nums = [1]) => { c.marking = { items, running: false }; return c.marksForTutor(nums, top); };
+  assert.match(told([row()]), /"question":"Q3"[\s\S]*"result":"wrong"[\s\S]*"marks":"0\/2"[\s\S]*"readAs":"25"[\s\S]*Look again at the last line/);
+  assert.doesNotMatch(told([row()], true), /\b24\b/, 'the answer and the explanation are never sent, at any level');
+  for (const feedback of ['It is 24, not 25.', 'You should have got 24 beads'])
+    { assert.doesNotMatch(told([row({ feedback })]), /24|feedback/, feedback); assert.match(told([row({ feedback })], true), /24/, 'at Full answers the remark goes whole'); }
+  assert.doesNotMatch(told([row({ answer: 'Evaporation', question: '', studentAnswer: 'melting', feedback: 'This is evaporation.' })]), /evaporation/i);
+  assert.doesNotMatch(told([row({ answer: 'B', question: '', studentAnswer: 'C', feedback: 'The answer is (B).' })]), /\(B\)/);
+  assert.match(told([row({ answer: '24', studentAnswer: '24', verdict: 'correct', got: 2, feedback: '24 is right.' })]), /24 is right/);
+  for (const none of [[], [row({ page: 2 })], [row({ marked: false })], [row({ early: true })]]) assert.equal(told(none), '');
+  c.marking = { items: [row({ early: true })], running: true, safe: { items: [row()] } }; assert.match(c.marksForTutor([1], false), /0\/2/, 'a run going on: the marks from before it');
+  assert.ok(told(Array.from({ length: 60 }, (_, i) => row({ number: String(i + 1) }))).length < 2400);
+  told([row()]); c.studentPages = () => c.pages; c.element = 0;
+  assert.equal(c.liveAsksOfScreen('Why did I get question 3 wrong'), true, 'a hint prepared from the page cannot answer that'); told([]); assert.equal(c.liveAsksOfScreen('Why did I get question 3 wrong'), false);
+});
+/* 🔈 One thing talks or listens at a time. */
+test('whatever talks or listens puts the rest away, and nothing starts in a call with the teacher', async () => {
+  const put = [], consult = { status: '' };
+  const h = await connected({ globals: { TutorConsult: { state: () => ({ student: consult }), hush: w => put.push('hush ' + w) }, ConsultAnswer: { closePlayer: () => put.push('player'), closeLibrary: () => put.push('library') },
+    lessonPlaylistStopAll: () => put.push('solution'), stopVoice: () => put.push('written down'), cancelVoice: () => put.push('thrown away'), voiceStartDrop: () => put.push('pending') } });
+  put.length = 0; const c = h.c; c.voice.on = true; c.lessonPlayback = {};
+  assert.equal(c.soundTake('answer'), true);
+  assert.notEqual(c.liveTutor.phase, 'live', 'the tutor does not hear his recorded answer'); assert.match(h.calls.toast.join(), /lesson ended so you can watch/);
+  assert.deepEqual(put, ['pending', 'written down', 'solution', 'hush answer', 'player']);
+  put.length = 0; c.soundTake('solution'); assert.deepEqual(put, ['pending', 'thrown away', 'hush solution', 'player']);
+  put.length = 0; consult.status = 'live'; h.calls.toast.length = 0;
+  for (const who of ['live', 'solution', 'answer', 'voice', 'question']) assert.equal(c.soundTake(who), false, who);
+  assert.deepEqual(put, []); assert.equal(h.calls.toast.length, 5); assert.match(h.calls.toast[0], /talking with Mr Chung/);
+  assert.equal(c.soundTake('call'), true); assert.ok(put.includes('library') && put.includes('solution') && put.includes('written down'));
+});
+/* ✏️ The working box, put away and opened again. */
+test('a box closed or moved from keeps the lines checked in it, each for its own question', () => {
+  const c = maths().c, hint = (id, text) => ({ id, number: id, question: 'Q' + id, rungs: [{ key: 'nudge', text }, { key: 'concepts', text: 'More' }], shown: 1 }), lines = () => c.mthPad.steps.map(s => s.text).join();
+  c.hints = [hint('1', 'One'), hint('2', 'Two')];
+  c.mthOpenForHint('1'); c.mthPad.steps = [{ text: '3 groups = 72', verdict: 'right' }]; c.mthPad.typed = '72 ÷'; c.mthPad.ask = 'What next?';
+  c.mthClose(); c.mthOpenForHint('1'); assert.equal(lines(), '3 groups = 72'); assert.equal(c.mthPad.typed, '72 ÷'); assert.equal(c.mthPad.ask, 'What next?');
+  c.mthOpenForHint('2'); assert.equal(lines(), '', 'never under another question'); assert.equal(c.mthPad.ask, 'Two');
+  c.mthOpenForHint('1'); assert.equal(lines(), '3 groups = 72');
+  c.mthClose(); c.hints[0].shown = 2; c.mthOpenForHint('1'); assert.equal(lines(), '3 groups = 72'); assert.equal(c.mthPad.ask, 'More', 'the rung read since is what it asks now');
+  c.mthClose(); c.wsEpoch++; c.mthOpenForHint('1'); assert.equal(lines(), '', 'nor on another worksheet');
 });
 test('the steps of one question are never shown or judged under another', async () => {
   const h = maths({ ai: async () => 'What would you do with the beads?' }); h.c.window.FastTutorIntents = { questionNumber: t => (/question (\d+)/.exec(t) || [])[1] || '' };

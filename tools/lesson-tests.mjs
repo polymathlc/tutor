@@ -187,6 +187,9 @@ function box(extra) {
      function liveActive() { return false; }
      function stopLiveTutor() {}
      function cancelVoice() {}
+     function soundMay() { return true; }
+     function soundTake() { return true; }
+     function floatBoxLayout() {}
      function commitActiveTextEdit() {}
      function closeBuddy() {}
      function applyScale() {}
@@ -768,7 +771,9 @@ test('the recorder mixes the microphone and nothing else, lets the preview go fi
   assert.match(start, /lessonCamConstraints\(choice\.camId, false\)/);
   assert.match(start, /choose “No camera” to record your voice and writing only/, 'a camera that will not open refuses the start, loudly');
   assert.match(start, /if \(liveActive\(\)\) stopLiveTutor\(\);/, 'the live tutor lets go of its microphone first');
-  assert.match(fnSrc('lessonPlay'), /if \(liveActive\(\)\) stopLiveTutor\(\);/, '…and does not hear a replay and try to answer it');
+  // The one rule for everything that talks or listens (`soundTake`), and what it does with the tutor.
+  assert.match(fnSrc('lessonPlay'), /if \(!soundTake\('solution'\)\) return;/, '…and does not hear a replay and try to answer it');
+  assert.match(fnSrc('soundTake'), /if \(who !== 'live' && liveActive\(\)[^)]*\) \{[\s\S]*?stopLiveTutor\(why\);/);
   assert.match(start, /if \(choice\.camera && !choice\.camId && lessonDev\.camState === 'opening'\)/, 'never a camera nobody has seen yet');
   assert.match(fnSrc('lessonCaptureTick'), /var busy = !!\(drawing \|\| editingId \|\| moving \|\| erasing \|\| resizingPic\);/);
   assert.match(fnSrc('setDirty'), /if \(v && lessonCapture\) lessonCapture\.annotationsChanged = true;/, 'every committed change is caught on the next tick');
@@ -832,7 +837,8 @@ test('🎬 the playlist: the button counts, closing the replay ends it, and its 
   assert.match(PLAYLIST, /if \(pl && pl\.phase === 'playing' && lessonPlayback && lessonMedia\(\) === \$\(key\)\) lessonPlaylistUpNext\(pl\);/,
     'the end of the video that is the clock — and only that — moves it on');
   assert.match(fnSrc('lessonPlaylistPlay'), /await lessonPlay\(a\);/, 'every video goes through the one replay a tap on its pill uses');
-  assert.match(RECORDING, /e\.target\.closest\('#lessonPlayer, #lessonCamWin, #playlistBar'\)/, 'the playlist bar stays live during a replay');
+  assert.match(RECORDING, /var LESSON_LIVE_BOXES = '#lessonPlayer, #lessonCamWin, #playlistBar';/, 'the playlist bar stays live during a replay');
+  assert.match(RECORDING, /e\.target\.closest\(LESSON_LIVE_BOXES\)/);
 });
 
 test('🎞 the export is Ans Key\'s machine: a 1920 × 1080 frame, the region the teacher saw, a file named for the paper', () => {

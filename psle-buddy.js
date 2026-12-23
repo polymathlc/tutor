@@ -120,18 +120,37 @@
     marks: { map: state.marks, out: m => m || undefined, read: v => cleanResult(v) }
   };
   const seen = {};              // each as this window last read or wrote it
-  function pagesIn(text) { try { const v = JSON.parse(text || 'null'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
+  const SAVES_KEPT = 12;        // how many saves a kept sheet names
+  const joined = {};            // the saves of both, after two in the same instant
+  const wrote = {};             // the last few this window read or wrote, by the name of the save
+  function pagesIn(text) { try { const v = JSON.parse(text || 'null'); return v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => /^\d+$/.test(k))) : {}; } catch (e) { return {}; } }
+  // The saves a kept sheet has in it, oldest first.
+  function savesIn(text) { try { const v = JSON.parse(text || 'null'); return v && Array.isArray(v._v) ? v._v.map(String) : []; } catch (e) { return []; } }
+  function remember(kind, text) {
+    const id = savesIn(text).pop(); seen[kind] = text; if (!id) return;
+    const kept = (wrote[kind] = (wrote[kind] || []).filter(w => w.id !== id)); kept.push({ id, text }); kept.splice(0, kept.length - SAVES_KEPT);
+  }
   function loadInk() { takeOthers(); }
   /* The same sheet can be open in two windows. Whatever another one has saved since
      this one last looked is taken in, page by page: a page not touched here becomes
      theirs; one written on in both keeps the lines (and messages) of both, less what
-     either of them rubbed out. Returns true when something new came. */
+     either of them rubbed out. When two windows save in the same instant the later
+     save does not have the earlier one in it (`_v` says which it has): it is
+     compared with what both had before, or this window's line would read as rubbed
+     out by the other, and both are saved again. Returns true when something new came. */
   function takeOthers() {
     let news = false;
     Object.keys(KEPT).forEach(kind => {
       const { map, out, read } = KEPT[kind], now = local(kind + ':' + sheetId);
       if (now == null || now === seen[kind]) return;      // nothing kept, or nothing new
-      const theirs = pagesIn(now), base = pagesIn(seen[kind]); seen[kind] = now;
+      const has = savesIn(now), had = savesIn(seen[kind]), last = had[had.length - 1];
+      // Only the last SAVES_KEPT are named. A full list with none of ours in it is a sheet saved many times
+      // since (this tab was asleep), not one saved in the same instant: it is newer than what is here.
+      const apart = !!last && has.length > 0 && !has.includes(last) && (has.length < SAVES_KEPT || had.some(id => has.includes(id)));
+      const before = apart ? (wrote[kind] || []).filter(w => has.includes(w.id)).pop() : null;
+      const theirs = pagesIn(now), base = pagesIn(apart ? before && before.text : seen[kind]);
+      const all = apart ? [...new Set(had.concat(has))] : null;
+      remember(kind, now); if (all) { joined[kind] = all; saveSoon(); }
       new Set(Object.keys(theirs).concat(Object.keys(base))).forEach(k => {
         const p = Number(k), mine = map.get(p), text = v => JSON.stringify(v) || '';
         const was = text(base[k]), is = text(theirs[k]), here = text(mine === undefined || mine === null ? undefined : out(mine));
@@ -164,9 +183,11 @@
     Object.keys(KEPT).forEach(kind => {
       const { map, out } = KEPT[kind], name = kind + ':' + sheetId, pages = {};
       map.forEach((v, p) => { const o = v && out(v); if (o) pages[p] = o; });
-      const before = local(name), text = JSON.stringify(pages);
-      local(name, text); seen[kind] = local(name);
-      if (kind === 'ink' && seen.ink === before && Object.keys(pages).length && before !== text) toast('This device is out of space, so your writing may not be kept.');
+      const before = local(name), some = Object.keys(pages).length > 0;
+      if (!joined[kind] && JSON.stringify(pagesIn(before)) === JSON.stringify(pages)) { remember(kind, before); return; }
+      const text = JSON.stringify(Object.assign(pages, { _v: (joined[kind] || savesIn(before)).slice(1 - SAVES_KEPT).concat(Date.now().toString(36) + Math.random().toString(36).slice(2, 7)) }));
+      local(name, text); remember(kind, local(name)); delete joined[kind];
+      if (kind === 'ink' && seen.ink === before && some && before !== text) toast('This device is out of space, so your writing may not be kept.');
     });
   }
   function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 400); }

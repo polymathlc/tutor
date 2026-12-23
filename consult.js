@@ -774,6 +774,8 @@
     strokes: {}, live: {}, laser: null, laserTimer: null,
     heartbeat: null, supervisor: null, lastSnap: 0, liveSince: 0, connectedAt: 0,
     notify: null, panel: null, minimized: false, asking: false, busy: 0, gen: 0,
+    sending: null,                    // the consult being written, until it has landed or was taken back
+    waitMin: false, waitOpen: false, nudged: false, gaveUp: false,  // the waiting card folded to one line; opened again by hand
     view: null, soundBlocked: false,
     seenNav: {}, seenNavOrder: [], navNoteAt: 0, navNoteText: '', navNoteTimer: null,
     pick: null, pickBound: false, goneBusy: false
@@ -790,8 +792,8 @@
     var u = user();
     b.hidden = !u || admin();
     var on = !!S.id && (S.status === 'waiting' || S.status === 'live' || S.status === 'later');
-    b.classList.toggle('consultOn', on);
-    b.textContent = on ? (S.status === 'live' ? '🙋 With ' + teacherName() : '🙋 Waiting…') : '🙋 Consult';
+    b.classList.toggle('consultOn', on || calling());
+    b.textContent = calling() ? '🙋 Calling…' : on ? (S.status === 'live' ? '🙋 With ' + teacherName() : '🙋 Waiting…') : '🙋 Consult';
     b.title = on ? 'Your consult with ' + teacherName() : 'Ask ' + teacherName() + ' to join you on this worksheet';
     syncLogButton();
   }
@@ -817,7 +819,7 @@
     if (b.hidden) return;
     // The teacher's count includes the cards they HID: hiding a card is "not
     // now", and the button is where it is found again.
-    var n = who === 'teacher' ? waitingCount() : (R && R.items ? R.items.length : 0);
+    var n = who === 'teacher' ? waitingCount() : (R && R.items ? myReplies().length : 0);
     if (who === 'teacher') {
       b.textContent = '🙋 Consults' + (n ? ' · ' + n : '');
       b.title = n ? n + ' waiting — every call and question students have sent you' : 'Every call and question students have sent you, and the videos you answered with';
@@ -834,29 +836,48 @@
     if (who === 'teacher') {
       if (typeof CA.openLog === 'function') CA.openLog({ join: function (id) { openRoom(id); renderAlerts(); }, heard: heardAt });
     } else if (typeof CA.openLibrary === 'function') {
-      CA.openLibrary();
+      CA.openLibrary({ another: forAnother, openWorksheet: openAsked });
     }
   }
 
   function onButton() {
     if (!user()) { toast('Sign in to ask ' + teacherName() + ' for help.'); return; }
     if (admin()) { toast('This is the button students press to call you.'); return; }
-    if (S.id && (S.status === 'waiting' || S.status === 'live' || S.status === 'later')) { S.minimized = false; renderPanel(); return; }
+    if (calling()) { renderPanel(); return; }
+    if (S.id && (S.status === 'waiting' || S.status === 'live' || S.status === 'later')) { S.minimized = false; S.waitMin = false; S.waitOpen = true; renderPanel(); return; }
     if (!onWorksheet()) { toast('Open a worksheet first, so ' + teacherName() + ' can see it.'); return; }
     S.asking = true;
     S.minimized = false;
     renderPanel();
   }
 
-  /* "Not now" on the question means nobody is called — also when the
-     microphone prompt is already up, or the call is on its way out: the new
-     `gen` is what `startConsult` finds changed when it comes back. */
-  function closeAsk() {
-    S.asking = false;
-    if (S.busy && S.busy === S.gen) S.gen++;
+  /* Between the press on "Ask for help" and the call being there to answer: the
+     microphone is being asked for, or the call is on its way over a slow line. */
+  function calling() { return !!S.busy && S.busy === S.gen; }
+  /* A call that is given up before it is there, whoever gives it up: "Not now",
+     Cancel, signing out, or a line that never answered. The microphone goes off at
+     once, not when the line comes back, and the call is taken back behind its own
+     write, so it never rings later. The new `gen` is what everything still on its
+     way finds changed. Only ever the call being made: a newer one has its own. */
+  function dropCall() {
+    if (!calling()) return;
+    var ref = S.sending;
+    S.gen++; S.busy = 0; S.sending = null;
+    stopMic();
+    if (ref) takeBack(ref);
     // The last consult's "Keep it" is still kept.
     if (S.status === 'ended' || S.status === 'cancelled') S.panelClosed = true;
-    renderPanel();
+  }
+  function takeBack(ref) {
+    try { ref.update({ status: 'cancelled', endedBy: 'student', endedAt: now() }).catch(function () {}); } catch (e) {}
+  }
+  /* "Not now" on the question means nobody is called, also when the microphone
+     prompt is already up, or the call is on its way out. */
+  function closeAsk() {
+    S.asking = false;
+    dropCall();
+    if (S.status === 'ended' || S.status === 'cancelled') S.panelClosed = true;
+    renderPanel(); syncButton();
   }
 
   // The live tutor holds the microphone. A consult with a person replaces a
@@ -864,9 +885,24 @@
   function stopTheMachine() {
     try { if (typeof global.liveActive === 'function' && global.liveActive() && typeof global.stopLiveTutor === 'function') global.stopLiveTutor(); } catch (e) {}
   }
+  /* 🔈 One thing talks or listens at a time: the app's own rule (`soundTake` in
+     index.html). False when it may not begin; the page has said why. */
+  function takeSound(who) {
+    if (typeof global.soundTake === 'function') return global.soundTake(who) !== false;
+    stopTheMachine();
+    hush(who);
+    return true;
+  }
+  /* What THIS file has that talks or listens, put away for `who`. A question being
+     said is written down; the call going live has no form left to write it in. */
+  function hush(who) {
+    closeReplyPlayer();
+    if (who !== 'question' && S.pick && S.pick.voice) voiceStopQ(who === 'call');
+  }
 
+  var CALL_WRITE_MS = 15000;    // a call that has not landed by then is given up, and says so
   async function startConsult() {
-    if (S.busy && S.busy === S.gen) return;
+    if (calling()) return;
     var u = user(), d = db();
     if (!u || !d) { toast('Study Buddy is still connecting. Try again in a moment.'); return; }
     if (typeof global.lessonCapture !== 'undefined' && global.lessonCapture) {
@@ -874,15 +910,18 @@
     }
     S.asking = false;
     var gen = ++S.gen;
-    S.busy = gen;
+    S.busy = gen; S.sending = null;
+    S.waitMin = S.waitOpen = S.nudged = S.gaveUp = false;
+    renderPanel(); syncButton();        // "Calling…", from the press itself
     try {
-      stopTheMachine();
+      takeSound('ring');
       // Asked for in the same tap, so the permission prompt is an answer to
       // the button rather than a surprise. Refused is fine: the teacher can
       // still see the page and write on it.
       await openMic();
       if (gen !== S.gen) return;
       watchMicEnd();
+      renderPanel();
       var ref = d.collection(COLLECTION).doc();
       var view = currentView();
       var ls = studentLevelSubject();
@@ -897,8 +936,22 @@
         at: t, seen: serverStamp(), createdAt: serverStamp(),
         rev: 0, offer: null, answer: null, arev: null, tc: [], sc: []
       };
-      await ref.set(doc);
-      if (gen !== S.gen) { try { await ref.update({ status: 'cancelled', endedAt: now() }); } catch (e) {} return; }
+      S.sending = ref;
+      // With no line this write waits for one, for as long as that takes.
+      var landed = ref.set(doc).then(function () {
+        if (gen !== S.gen) takeBack(ref);     // given up meanwhile; its own taking back may have gone out as somebody else
+        return true;
+      }), late;
+      var ok = await Promise.race([landed, new Promise(function (res) { late = setTimeout(function () { res(false); }, CALL_WRITE_MS); })]);
+      clearTimeout(late);
+      if (gen !== S.gen) return;
+      if (!ok) {
+        dropCall();
+        renderPanel(); syncButton();
+        toast('Could not reach ' + teacherName() + ': the internet is not answering. Your microphone is off. Check your Wi-Fi and press 🙋 Consult again.', 9000);
+        return;
+      }
+      S.busy = 0; S.sending = null;
       S.id = ref.id; S.ref = ref; S.data = doc; S.status = 'waiting'; S.endedBy = '';
       S.view = view; S.strokes = {}; S.live = {}; S.notify = { pending: true };
       mineRemember({ id: ref.id, uid: u.uid, at: now() });
@@ -914,8 +967,10 @@
       });
     } catch (e) {
       console.warn('consult: could not be asked for', e);
+      if (gen !== S.gen) return;
+      if (calling()) dropCall(); else resetStudent(true);
+      renderPanel(); syncButton();
       toast('Could not reach ' + teacherName() + ' just now: ' + ((e && e.message) || e), 7000);
-      if (gen === S.gen) resetStudent(true);
     } finally {
       if (S.busy === gen) S.busy = 0;
     }
@@ -1028,6 +1083,8 @@
       var keepOn = S.micOn;
       await openMic();
       if (gen !== S.gen) return false;
+      // The call ended, or was put off, while the microphone was being allowed.
+      if (S.status !== 'waiting' && S.status !== 'live') { stopMic(); return false; }
       S.micOn = keepOn !== false;
       watchMicEnd();
       attachMic();
@@ -1040,6 +1097,7 @@
   }
   async function turnOnMic() {
     var ok = await reopenMic();
+    if (!ok && S.status !== 'waiting' && S.status !== 'live') return;      // the call went meanwhile
     if (!ok) toast('Your microphone could not be turned on. Allow the microphone for this site in your browser settings, then tap again.', 8000);
     else { S.micOn = true; attachMic(); tellMic(); renderPanel(); }
   }
@@ -1095,7 +1153,9 @@
     S.tHeard = heardNote(S.tHeard, stampMs(data.tseen), true, now());
     var was = S.status;
     S.status = data.status || '';
-    if (S.status === 'live' && was !== 'live') stopTheMachine();
+    // He is here: the tutor, a video, his recorded answer and a recording all stop.
+    if (S.status === 'live' && was !== 'live') takeSound('call');
+    if (S.status === 'waiting' && was === 'live') S.waitMin = false;      // why he went is on the card
     if (S.status === 'cancelled' || S.status === 'ended') {
       stopPick();
       finishStudent(S.status, data.endedBy || '');
@@ -1113,6 +1173,7 @@
     // is asked for the question instead.
     if (S.status === 'later' && was !== 'later') {
       closePc(); S.handledRev = null;
+      stopMic();                 // nobody is coming to hear it; `answer` opens it again if he joins after all
       if (!S.pick) { S.minimized = false; startPick(); return; }
     }
     // The teacher joined after all (a "Not now" they changed their mind
@@ -1393,6 +1454,16 @@
   function supervise() {
     if (!S.ref) return;
     var t = now();
+    // Nobody is rung by a call this old. It does not go on listening for one: the iPad was put down.
+    var tooLong = S.status === 'waiting' && consultWaited(S.data) >= WAIT_FRESH_MS;
+    // With a question begun the form stays, to be finished. It has no microphone of the call's.
+    if (tooLong && S.pick && S.mic) { stopMic(); tellMic(); renderPanel(); }
+    if (tooLong && !S.pick && !S.gaveUp) {
+      S.gaveUp = true;
+      endStudent('cancelled');
+      toast(teacherName() + ' could not come this time, so your call has ended and your microphone is off. Press 🙋 Consult to ask again.', 12000);
+      return;
+    }
     if (S.status === 'live') {
       var connected = !!(S.pc && S.pc.connectionState === 'connected');
       var tseen = stampMs(S.data && S.data.tseen) ? (S.tHeard && S.tHeard.at) || t : 0;
@@ -1641,6 +1712,57 @@
     };
   }
 
+  /* WHERE THE CARD STANDS WHEN NOBODY HAS MOVED IT: the bottom corner on the right,
+     over the panel's buttons and never on them. "Keep working", it says, and it lay on
+     the box to ask in, the button for a hint and the one for marking. Asked again
+     whenever something on the screen changes size (`floatBoxLayout`). */
+  function standPanel() {
+    var root = S.panel;
+    if (!root || !root.isConnected || root.hidden) return;
+    if (S.panelPos) { root.style.maxHeight = ''; placePanel(root); return; }
+    var pill = root.classList.contains('consultPill');
+    // A video is there to be watched: the waiting card is one line beside it.
+    if (S.status === 'waiting' && !pill && global.document.body.classList.contains('lessonUp') && foldWait()) return;
+    root.style.bottom = root.style.maxHeight = '';
+    var at = clearOf(root, pill ? ['buddyFoot', 'buddyFab', 'barStack', 'workStep', 'mthPad', 'kwQuiz'] : ['buddyFoot', 'buddyFab', 'barStack']);
+    if (at) { root.style.bottom = at + 'px'; root.style.maxHeight = Math.max(160, Math.round((global.innerHeight || 0) - at - 10)) + 'px'; }
+  }
+  /* How far up from the foot of the window `n` has to stand so that it is on none of
+     `ids`, or 0 when it is on none as it is. */
+  function clearOf(n, ids) {
+    var h = global.innerHeight || 0, r = n.getBoundingClientRect(), at = h - r.bottom, tall = r.height, was = at;
+    for (var pass = 0; pass < 6; pass++) {
+      var up = at;
+      ids.forEach(function (id) {
+        var x = $(id), b = x && x.getClientRects().length ? x.getBoundingClientRect() : null;
+        if (!b || b.width < 2 || b.height < 2 || b.right <= r.left || b.left >= r.right) return;
+        if (h - b.bottom >= up + tall || h - b.top <= up) return;                 // above it, or under it
+        if (h - b.top + 10 + Math.min(tall, 80) < h - 60) up = h - b.top + 10;    // no room up there: it stays where it is
+      });
+      if (up === at) break;
+      at = up;
+    }
+    return at === was ? 0 : Math.round(at);
+  }
+  /* THE WAITING CARD FOLDS ITSELF as soon as the pupil goes back to work: the first press
+     anywhere else, or a video begun. It stays open while it has something they should see:
+     it was opened by hand, the microphone is off, or the teacher has had to go. */
+  function foldWait() {
+    if (S.status !== 'waiting' || S.asking || calling() || S.pick || S.waitMin || S.waitOpen || !micTrack() || (S.data && S.data.teacherLeft)) return false;
+    S.waitMin = true;
+    renderPanel();
+    return true;
+  }
+  // Both of the pupil's floating things. The app calls it when the screen under them has changed.
+  function placeAll() {
+    standPanel();
+    if (R.root && R.root.isConnected) {
+      R.root.style.bottom = '';
+      var at = clearOf(R.root, ['buddyFoot', 'buddyFab', 'mthPad', 'kwQuiz', 'consultPanel']);
+      if (at) R.root.style.bottom = at + 'px';
+    }
+  }
+
   function placePanel(root) {
     if (!root || !S.panelPos) return;
     var r = root.getBoundingClientRect ? root.getBoundingClientRect() : { width: 0, height: 0 };
@@ -1669,6 +1791,7 @@
         if (!drag.moved && Math.abs(ev.clientX - drag.sx) + Math.abs(ev.clientY - drag.sy) < 6) return;
         drag.moved = true;
         S.panelPos = { x: ev.clientX - drag.ox, y: ev.clientY - drag.oy };
+        root.style.maxHeight = '';
         placePanel(root);
         ev.preventDefault();
       }
@@ -1686,7 +1809,7 @@
     });
     if (!S.panelResizeBound && global.addEventListener) {
       S.panelResizeBound = true;
-      var again = function () { if (S.panel) placePanel(S.panel); };
+      var again = function () { placeAll(); };
       global.addEventListener('resize', again);
       global.addEventListener('orientationchange', again);
       if (global.visualViewport && global.visualViewport.addEventListener) global.visualViewport.addEventListener('resize', again);
@@ -1696,7 +1819,7 @@
   function renderPanel() {
     if (!global.document || !global.document.body) return;
     if (R.items.length && R.inCall !== inCall()) { if (inCall()) R.all = false; renderReplies(); }
-    var showing = S.asking || !!S.id;
+    var showing = S.asking || calling() || !!S.id;
     if (!showing) {
       if (S.panel && S.panel.parentNode) S.panel.parentNode.removeChild(S.panel);
       S.panel = null;
@@ -1704,7 +1827,7 @@
     }
     var root = panelRoot();
     // "Keep it" puts the ended panel away; the next question brings it back.
-    if (S.asking || !(S.status === 'ended' || S.status === 'cancelled')) S.panelClosed = false;
+    if (S.asking || calling() || !(S.status === 'ended' || S.status === 'cancelled')) S.panelClosed = false;
     root.hidden = !!S.panelClosed;
     /* The question being typed. Every heartbeat comes back as a snapshot, and
        building the box again under a child's fingers lost their words and sent
@@ -1714,25 +1837,51 @@
     if (typing && form && root._pickForm === form) {
       var head0 = root.querySelector('.consultTitle'), words0 = statusWords(S.status, S.endedBy) || 'Consult';
       if (head0 && head0.textContent !== words0) head0.textContent = words0;
+      var on0 = root.querySelector('.consultQOn');
+      if (on0) on0.hidden = !callListens();
       return;
     }
     root._pickForm = form;
     var caret = typing && global.document.activeElement === typing ? [typing.selectionStart, typing.selectionEnd] : null;
     var keepVideo = root.querySelector('video.consultCamVideo');
     while (root.firstChild) root.removeChild(root.firstChild);
-    root.classList.toggle('consultMin', !!S.minimized && S.status === 'live');
+    root.classList.toggle('consultMin', !!S.minimized && S.status === 'live' && !calling());
+    var waits = S.status === 'waiting' && !S.asking && !calling() && !S.pick;
+    // A minute and a half and nobody has come: what they can do instead is said once more.
+    if (waits && !S.nudged && S.data && stampMs(S.data.at) && now() - stampMs(S.data.at) >= LATER_NUDGE_MS) { S.nudged = true; S.waitMin = false; }
+    var pill = waits && S.waitMin;
+    root.classList.toggle('consultPill', pill);
 
     var head = el('div', 'consultHead');
     head.appendChild(el('span', 'consultIcon', '🙋'));
-    var title = el('div', 'consultTitle', S.asking ? 'Ask ' + teacherName() + ' for help?' : (statusWords(S.status, S.endedBy) || 'Consult'));
+    var title = el('div', 'consultTitle', S.asking ? 'Ask ' + teacherName() + ' for help?' : calling() ? 'Calling ' + teacherName() + '…' : (statusWords(S.status, S.endedBy) || 'Consult'));
     head.appendChild(title);
-    if (S.status === 'live') {
+    if (S.status === 'live' && !calling() && !S.asking) {
       head.appendChild(btn(S.minimized ? '▢' : '–', 'btnGhost consultMinBtn', function () { S.minimized = !S.minimized; renderPanel(); },
         S.minimized ? 'Show the video' : 'Make the window smaller'));
     }
+    // "Keep working", it says: so it can be one line, out of the way, that still says it is waiting.
+    if (waits) {
+      if (pill && micTrack()) { var on = el('span', 'consultPillMic', '🎤'); on.title = 'Your microphone is on, ready for the call'; head.appendChild(on); }
+      head.appendChild(btn(pill ? '▢' : '–', 'btnGhost consultMinBtn', function () { S.waitMin = !S.waitMin; S.waitOpen = !S.waitMin; renderPanel(); },
+        pill ? 'Show the buttons' : 'Make this small'));
+    }
     root.appendChild(head);
     bindPanelDrag(root, head);
-    placePanel(root);
+    if (!pill) fillPanel(root, caret, keepVideo);
+    placeAll();
+  }
+
+  // Everything under the panel's heading.
+  function fillPanel(root, caret, keepVideo) {
+    if (calling()) {
+      root.appendChild(el('p', 'consultText', S.sending ? 'Letting ' + teacherName() + ' know…' : 'If you are asked, allow the microphone, so ' + teacherName() + ' can hear you.'));
+      if (micTrack()) root.appendChild(el('p', 'consultNote', '🎤 Your microphone is on for the call.'));
+      var rc = el('div', 'consultRow');
+      rc.appendChild(btn('Cancel', 'btnGhost', closeAsk, 'Do not call ' + teacherName()));
+      root.appendChild(rc);
+      return;
+    }
 
     if (S.asking) {
       root.appendChild(el('p', 'consultText', teacherName() + ' will get an email and a pop-up. Once they join, they can see this page, write on it to show you, and talk to you on video.'));
@@ -1766,6 +1915,7 @@
         : 'Keep working — ' + teacherName() + ' will appear here as soon as they join.' + (waitedFor ? ' (asked ' + waitedFor + ')' : '')));
       var note = S.notify && S.notify.pending ? 'Sending ' + teacherName() + ' an email…' : notifyWords(S.notify);
       if (note) root.appendChild(el('p', 'consultNote', note));
+      if (micTrack()) root.appendChild(el('p', 'consultNote', '🎤 Your microphone is on, ready for the call.'));
       if (!micTrack()) {
         root.appendChild(el('p', 'consultNote', '🎤 Your microphone is off, so ' + teacherName() + ' will not hear you. Turn it on so you can talk to each other.'));
         var rm = el('div', 'consultRow');
@@ -1841,8 +1991,10 @@
      It never waits longer than END_WAIT_MS on a dead connection. */
   var END_WAIT_MS = 3000;
   async function endStudent(status) {
+    if (status === 'left') dropCall();
     var ref = S.ref, left = status === 'left', gen = S.gen;
     if (left) status = 'ended';
+    stopMic();                 // from the press, however long the line takes to carry the rest
     if (ref && (S.status === 'waiting' || S.status === 'live' || S.status === 'later')) {
       try {
         await Promise.race([
@@ -1891,6 +2043,7 @@
   }
 
   function resetStudent(silent) {
+    dropCall();
     S.gen++;
     mineRemember(null);
     stopPick();
@@ -1902,7 +2055,7 @@
     S.id = ''; S.ref = null; S.data = null; S.status = ''; S.endedBy = ''; S.asking = false;
     if (S.navNoteTimer) { clearTimeout(S.navNoteTimer); S.navNoteTimer = null; }
     S.seenNav = {}; S.seenNavOrder = []; S.tHeard = null;
-    S.notify = null; S.minimized = false; S.panelClosed = false; S.view = null; S.panelPos = null;
+    S.notify = null; S.minimized = false; S.waitMin = S.waitOpen = S.nudged = false; S.panelClosed = false; S.view = null; S.panelPos = null;
     renderPanel(); syncButton();
     if (!silent) { /* nothing more to say */ }
   }
@@ -1952,6 +2105,7 @@
      the teacher should still be shown. Best effort — a write in `pagehide`
      may never land, and the heartbeat's silence covers that case. */
   function studentPageHide() {
+    dropCall();
     if (S.ref && (S.status === 'waiting' || S.status === 'live' || S.status === 'later')) {
       try {
         var pr = S.ref.update({ status: 'ended', endedBy: 'student', endedAt: now(), offer: null, answer: null, tc: [], sc: [] });
@@ -1986,6 +2140,7 @@
   var Q_TAP_PX = 8;               // a press that moved less than this is a tap: the whole page
   var Q_SNAP_LONG = 1100;         // the picture of the page the teacher writes on
   var Q_VOICE_MAX_MS = 60000;     // one spoken question, not a lesson
+  var Q_DOUBLE_TAP_MS = 400;
   var LATER_NUDGE_MS = 90 * 1000; // after this long waiting, the panel offers the question first
   var Q_BOX_COLOR = '#D81B60';
 
@@ -2014,6 +2169,7 @@
   function startPick() {
     if (!S.id || !(S.status === 'waiting' || S.status === 'later')) return;
     if (!onWorksheet()) { toast('Open the worksheet your question is about first.'); return; }
+    if (S.pick && S.pick.voice) voiceStopQ(true);
     S.pick = { page: 0, box: null, form: false, drag: null, text: (S.pick && S.pick.text) || '', voice: null, sending: false };
     S.minimized = false;
     bindPick();
@@ -2030,6 +2186,8 @@
   function rePick() {
     if (!S.pick) return;
     if (!onWorksheet()) { toast('Open the worksheet your question is about first.'); return; }
+    // The button that stops it goes with the form. What was said is written down.
+    if (S.pick.voice) voiceStopQ(false);
     S.pick.form = false; S.pick.page = 0; S.pick.box = null;
     try { global.document.body.classList.add('consultPicking'); } catch (e) {}
     clearQBox();
@@ -2238,11 +2396,22 @@
       typeof global.MediaRecorder === 'function' && typeof global.transcribeAudio === 'function');
   }
   async function voiceStartQ() {
-    if (!S.pick || S.pick.voice) return;
+    var pick = S.pick;
+    if (!pick || pick.voice || pick.sending) return;
+    if (!takeSound('question')) return;
+    // From the press, not from the answer to it: a second tap opened a second
+    // microphone, and nothing on the screen could turn the first one off.
+    var v = pick.voice = { starting: true };
+    renderPanel();
     var stream;
     try { stream = await global.navigator.mediaDevices.getUserMedia({ audio: true }); }
-    catch (e) { toast('The microphone is not allowed — you can type your question instead.'); return; }
-    if (!S.pick) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+    catch (e) {
+      if (S.pick !== pick || pick.voice !== v) return;
+      pick.voice = null; renderPanel();
+      toast('The microphone is not allowed — you can type your question instead.'); return;
+    }
+    // Cancelled, sent, joined by the teacher or signed out while it was being allowed.
+    if (S.pick !== pick || pick.voice !== v) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
     var mime = '';
     ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].some(function (m) {
       try { if (global.MediaRecorder.isTypeSupported && global.MediaRecorder.isTypeSupported(m)) { mime = m; return true; } } catch (e) {}
@@ -2250,9 +2419,8 @@
     });
     var rec;
     try { rec = mime ? new global.MediaRecorder(stream, { mimeType: mime }) : new global.MediaRecorder(stream); }
-    catch (e) { stream.getTracks().forEach(function (t) { t.stop(); }); toast('This browser cannot record — type your question instead.'); return; }
-    var v = { rec: rec, stream: stream, chunks: [], mime: (rec.mimeType || mime || 'audio/webm'), cancelled: false, timer: null, busy: false };
-    S.pick.voice = v;
+    catch (e) { stream.getTracks().forEach(function (t) { t.stop(); }); pick.voice = null; renderPanel(); toast('This browser cannot record — type your question instead.'); return; }
+    v = pick.voice = { rec: rec, stream: stream, chunks: [], mime: (rec.mimeType || mime || 'audio/webm'), cancelled: false, timer: null, busy: false, onAt: now() };
     rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) v.chunks.push(ev.data); };
     rec.onstop = function () { voiceDoneQ(v); };
     v.timer = setTimeout(function () { voiceStopQ(false); }, Q_VOICE_MAX_MS);
@@ -2262,6 +2430,7 @@
   function voiceStopQ(cancel) {
     var v = S.pick && S.pick.voice;
     if (!v) return;
+    if (v.starting) { S.pick.voice = null; renderPanel(); return; }      // `voiceStartQ` lets go of it when it comes
     if (cancel) v.cancelled = true;
     if (v.timer) { clearTimeout(v.timer); v.timer = null; }
     try { if (v.rec && v.rec.state !== 'inactive') v.rec.stop(); else voiceDoneQ(v); } catch (e) { voiceDoneQ(v); }
@@ -2301,17 +2470,22 @@
     }
   }
 
+  // The call still rings while the question is written, and its microphone is on: the card says so.
+  function callListens() { return S.status === 'waiting' && !!micTrack(); }
   /* Everything the question form is drawn from except the words in it, or ''
      when it is not up. */
   function pickFormKey() {
     var q = S.pick;
     if (!q || !q.form || S.asking) return '';
-    return JSON.stringify([S.id, q.page, q.box || null, !!q.sending, q.voice ? (q.voice.busy ? 'writing' : 'on') : '', q.said || 0]);
+    return JSON.stringify([S.id, q.page, q.box || null, !!q.sending, q.voice ? (q.voice.starting ? 'starting' : q.voice.busy ? 'writing' : 'on') : '', q.said || 0]);
   }
 
   /* The pick and the form, drawn inside the student's panel. */
   function renderPickPanel(root) {
     var q = S.pick;
+    var on = el('p', 'consultNote consultQOn', '🎤 Your microphone is on, ready for the call.');
+    on.hidden = !callListens();
+    root.appendChild(on);
     if (!q.form) {
       root.appendChild(el('p', 'consultText', 'Tap the page your question is about — or drag a box round the part you need help with.'));
       var r = el('div', 'consultRow');
@@ -2335,11 +2509,13 @@
     var r2 = el('div', 'consultRow');
     if (voiceCanQ()) {
       var v = q.voice;
-      var label = v ? (v.busy ? 'Writing it down…' : '⏹ Done speaking') : '🎤 Say it';
-      var mb = btn(label, v && !v.busy ? 'btnPrimary consultQMic recording' : 'btnGhost consultQMic', function () {
-        if (S.pick && S.pick.voice) voiceStopQ(false); else voiceStartQ();
+      var label = v ? (v.starting ? '🎤 Turning on…' : v.busy ? 'Writing it down…' : '⏹ Done speaking') : '🎤 Say it';
+      var mb = btn(label, v && !v.busy && !v.starting ? 'btnPrimary consultQMic recording' : 'btnGhost consultQMic', function () {
+        var on = S.pick && S.pick.voice;
+        if (!on) voiceStartQ();
+        else if (!on.starting && now() - on.onAt > Q_DOUBLE_TAP_MS) voiceStopQ(false);      // not the second tap of the one that began it
       }, v ? 'Stop and write down what you said' : 'Say your question instead of typing it');
-      mb.disabled = !!(v && v.busy) || !!q.sending;
+      mb.disabled = !!(v && (v.busy || v.starting)) || !!q.sending;
       r2.appendChild(mb);
     }
     r2.appendChild(btn('Change the spot', 'btnGhost', rePick));
@@ -2380,7 +2556,7 @@
             var reply = CA ? CA.cleanReply(x.reply) : null;
             if (!reply) return;
             var question = CA ? CA.cleanQuestion(x.question) : null;
-            list.push({ id: doc.id, reply: reply, question: question, ws: cleanText(x.worksheetName, 120), at: stampMs(x.answeredAt) });
+            list.push({ id: doc.id, reply: reply, question: question, ws: cleanText(x.worksheetName, 120), at: stampMs(x.answeredAt), who: cleanText(x.studentName, NAME_MAX) });
           });
           list.sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
           R.items = list;
@@ -2394,10 +2570,38 @@
     closeReplyPlayer();
     renderReplies();
   }
+  /* TWO CHILDREN ON ONE SIGN-IN. An answer is for the child who asked: shown to the
+     other one it was "your question", and their Done put it away for good. True when
+     `name` is another child's; a name nobody here has (one of before, or renamed) is
+     shown to all of them. */
+  function forAnother(name) {
+    var kids = global.myStudents, st = null;
+    if (!name || !Array.isArray(kids) || kids.length < 2 || admin()) return false;
+    try { st = typeof global.activeStudent === 'function' ? global.activeStudent() : null; } catch (e) { st = null; }
+    if (!st || cleanText(st.name, NAME_MAX) === name) return false;
+    return kids.some(function (k) { return k && cleanText(k.name, NAME_MAX) === name; });
+  }
+  function myReplies() { return R.items.filter(function (x) { return !forAnother(x.who); }); }
+  // Another child has the iPad now, or the names have just been read.
+  function kidChanged() {
+    if (R.playing && forAnother(R.playing.who)) closeReplyPlayer();
+    if (R.items.length || R.root) renderReplies();
+  }
+  /* The worksheet a question was about. The one already open is not opened again:
+     that closed it first, and ended a live lesson on it. */
+  function openAsked(ws, page) {
+    if (ws && ws === global.currentDocId && onWorksheet()) {
+      var p = pageByNum(page || 1);
+      try { if (p && p.wrap) p.wrap.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {}
+      toast('It is the worksheet you have open' + (page > 1 ? ', page ' + page : '') + '.', 3500);
+      return;
+    }
+    try { global.openWorksheet(ws); } catch (e) {}
+  }
   function renderReplies() {
     if (!global.document || !global.document.body) return;
     syncLogButton();
-    var show = R.items.filter(function (x) { return !R.hidden[x.id]; });
+    var show = myReplies().filter(function (x) { return !R.hidden[x.id]; });
     /* ONE CARD, AND HOW MANY MORE. Three of them stood over most of the worksheet,
        and in a call with the teacher too, where they fold to a single line. */
     if (show.length < 2 && !inCall()) R.all = false;
@@ -2425,7 +2629,7 @@
       row.appendChild(btn('▶ Watch', 'btnPrimary', function () { playReply(x); }));
       if (x.question && x.question.ws && typeof global.openWorksheet === 'function') {
         row.appendChild(btn('Open the worksheet', 'btnGhost', function () {
-          try { global.openWorksheet(x.question.ws); } catch (e) {}
+          openAsked(x.question.ws, x.question.page);
         }));
       }
       row.appendChild(btn('Done', 'btnGhost', function () { replyDone(x); }, 'I have watched it'));
@@ -2437,6 +2641,7 @@
       R.root.appendChild(btn(most ? '+' + (show.length - most) + ' more' : '🎬 ' + show.length + (show.length === 1 ? ' answer' : ' answers') + ' to watch',
         'btnGhost consultAlertAll', function () { R.all = true; renderReplies(); }, 'Show the answers you have not watched'));
     }
+    placeAll();
   }
   function inCall() { return S.status === 'waiting' || S.status === 'live'; }
   function closeReplyPlayer() {
@@ -2452,6 +2657,7 @@
     var rep = x.reply;
     var CA = global.ConsultAnswer && global.ConsultAnswer.pure;
     if (!rep || !CA || !CA.replyUrlOk(rep.url)) { toast('That answer cannot be played.'); return; }
+    if (!takeSound('answer')) return;           // the tutor would hear it, and answer it
     var root = el('div', 'consultReplyPlayer');
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-label', 'Answer from ' + teacherName());
@@ -2472,7 +2678,7 @@
     if (rep.note) root.appendChild(el('p', 'consultText', rep.note));
     root.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Escape') closeReplyPlayer(); });
     global.document.body.appendChild(root);
-    R.playing = { id: x.id, root: root };
+    R.playing = { id: x.id, root: root, who: x.who };
     try { var pr = media.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
   }
   async function replyDone(x) {
@@ -2541,6 +2747,7 @@
       await global.lessonInterrupt('The recording was stopped and saved, so your talk with ' + (cleanText(data.studentName, NAME_MAX) || 'the student') + ' is not in it.');
       if (seq !== T.openSeq || !admin()) return false;
     }
+    takeSound('call');         // his own video or lesson, still playing under the room
     // The same pupil asking again has a new page: the old call is over.
     if (T.id) leaveRoom(endLast === true || samePupil(data, T.data));
     var gen = ++T.gen;
@@ -3802,7 +4009,7 @@
     var row = el('div', 'consultRow');
     var api = answerApi();
     if (api) {
-      row.appendChild(btn('📝 Answer', 'btnPrimary', function () { api.open(item.id); }, 'Write on their page and record your answer'));
+      row.appendChild(btn('📝 Answer', 'btnPrimary', function () { takeSound('call'); api.open(item.id); }, 'Write on their page and record your answer'));
     }
     row.appendChild(btn('Hide', 'btnGhost', function () { hideCard(item); }, 'Hide this for now — it stays in your list'));
     card.appendChild(row);
@@ -3858,7 +4065,7 @@
     var uid = u ? u.uid : '';
     if (uid !== lastUid) {
       // One account's consult is never the next person's.
-      if (S.id || S.asking) { sayBye(); resetStudent(true); }
+      if (S.id || S.asking || calling() || S.mic) { sayBye(); resetStudent(true); }
       if (T.id) teardownRoom();
       stopWatcher();
       W.dismissed = {}; W.seenIds = {}; HEARD = {};
@@ -3898,9 +4105,13 @@
       global.addEventListener('pagehide', function () { studentPageHide(); teacherPageHide(); });
       // The answer recorder has just been put on the screen (consult-answer.js).
       if (global.document) global.document.addEventListener('consult-answer-open', renderAsking);
+      if (global.document) global.document.addEventListener('pointerdown', function (e) {
+        // Not under a press on his answer: that card stands on this one, on a phone, and moved from under the finger.
+        if (S.status === 'waiting' && S.panel && !S.panel.contains(e.target) && !(R.root && R.root.contains(e.target))) foldWait();
+      }, true);
       global.addEventListener('keydown', function (e) {
         if (e.key !== 'Escape') return;
-        if (S.asking || (S.busy && S.busy === S.gen)) closeAsk();
+        if (S.asking || calling()) closeAsk();
       });
     }
     syncButton();
@@ -3936,11 +4147,14 @@
     leaveRoom: leaveRoom,
     startConsult: startConsult,
     endStudent: endStudent,
+    hush: hush,
+    place: placeAll,
+    kidChanged: kidChanged,
     // Read-only views of the two sides, for the harness and the console.
     state: function () {
       return {
         student: { id: S.id, status: S.status, rev: S.rev, strokes: Object.keys(S.strokes).length, live: Object.keys(S.live).length,
-          connection: S.pc ? S.pc.connectionState : '', mic: !!micTrack(), micOn: !!S.micOn, asking: S.asking },
+          connection: S.pc ? S.pc.connectionState : '', mic: !!micTrack(), micOn: !!S.micOn, asking: S.asking, calling: calling() },
         teacher: { id: T.id, rev: T.rev, strokes: Object.keys(T.strokes).length, connection: T.pc ? T.pc.connectionState : '',
           channel: T.channel ? T.channel.readyState : '', view: T.view, mode: T.mode },
         waiting: waitingList().map(function (w) { return w.id; }),

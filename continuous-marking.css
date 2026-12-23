@@ -30,7 +30,7 @@
 .cmPin[aria-expanded="true"] { box-shadow: 0 0 0 2px white,0 0 0 4px var(--cm-tone); }
 .cmNote {
   position: absolute; right: 8px; width: min(340px, calc(100% - 16px)); max-height: min(46%, 270px);
-  padding: 10px 14px 13px; overflow: auto; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text;
+  --cm-foot: 13px; padding: 10px 14px var(--cm-foot); overflow: auto; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text;
   color: #243d44; line-height: 1.5; font-size: 14px; background: #fff; border: 1px solid #d3dfe3;
   border-top: 3px solid var(--cm-tone); border-radius: 14px; box-shadow: 0 6px 26px #173e4e30;
 }
@@ -38,13 +38,16 @@
 .cmNote p { margin: 2px 0 6px; }
 .cmNote p:last-child { margin-bottom: 0; }
 @media (max-width: 460px) {
-  .cmNote { padding: 6px 11px 9px; line-height: 1.4; }
+  .cmNote { --cm-foot: 9px; padding: 6px 11px var(--cm-foot); line-height: 1.4; }
   .cmNote p { margin-bottom: 4px; }
 }
 .cmFeedback { font-weight: 600; }
 .cmNote button { color: var(--cm-tone); min-width: 38px; min-height: 38px; font-size: 22px; line-height: 1; }
+.cmNote .cmHint { font-size: 14px; font-weight: 650; line-height: 1.2; padding: 6px 12px; border: 1px solid currentColor; }
+.cmMore { font-size: 12.5px; color: #4d626a; }
 .cmNote button:hover { background: var(--cm-fill); }
-.cmNav { border-top: 1px solid #e3eaed; padding-top: 4px; font-size: 13px; }
+/* ‹ and › stay in reach under a long explanation on a small screen. */
+.cmNav { position: sticky; bottom: calc(0px - var(--cm-foot)); margin-bottom: calc(0px - var(--cm-foot)); background: #fff; border-top: 1px solid #e3eaed; padding: 4px 0 6px; font-size: 13px; }
 .cmLayer :focus-visible, #cmToggle:focus-visible { outline: 3px solid #147baa; outline-offset: 2px; }
 .pageWrap:has(> .cmLayer) g[data-mark], .wsInkHidden .cmLayer, .lessonPlaying .cmLayer { visibility: hidden !important; }
 @media print { .cmLayer, .cmPanel { display: none !important; } }

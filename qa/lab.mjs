@@ -294,7 +294,8 @@ export async function startLab() {
     const context = given || await (engine === 'webkit' ? safari : browser).newContext({ serviceWorkers: 'block', viewport: { width, height }, hasTouch: touch ?? width < 1300, colorScheme: dark ? 'dark' : 'light', ...(engine === 'webkit' ? {} : { permissions }) });
     const page = await context.newPage(); lab.open.push(page);
     page.errors = []; page.logs = []; page.leaks = [];
-    page.on('pageerror', e => page.errors.push(e.message + (e.stack ? ' @ ' + e.stack.split('\n').slice(1, 3).map(s => s.trim()).join(' < ') : '')));
+    // Not an exception: the browser puts a size it has just learnt off to the next frame, and says so. Nothing is lost by it.
+    page.on('pageerror', e => /^ResizeObserver loop/.test(e.message) || page.errors.push(e.message + (e.stack ? ' @ ' + e.stack.split('\n').slice(1, 3).map(s => s.trim()).join(' < ') : '')));
     page.on('console', m => { if (['error', 'warning'].includes(m.type())) page.logs.push(m.type() + ': ' + m.text().slice(0, 300)); });
     await page.route('https://**/*', route => gate(page, route));
     await page.addInitScript(([api, release, u, ok, owner]) => {

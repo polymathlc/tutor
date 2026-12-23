@@ -287,6 +287,18 @@ test('a lesson that is still open is taken over, and handed back to be closed', 
   assert.equal(await repo.movedOn('child', 'new-call'), false);
 });
 
+test('a lesson of another child on the same sign-in is told apart from the same child on another device', async () => {
+  const { repo, now } = setup();
+  const ann = await repo.reserve('child', 'sheet', now, LIMITS, 1); await repo.activate(ann, 'ann-call');
+  const ben = await repo.reserve('child', 'sheet', now + 1000, LIMITS, 2);
+  assert.equal(await repo.movedOn('child', 'ann-call'), 'sibling');
+  await repo.release({ ...ann, sessionId: 'ann-call' }); await repo.activate(ben, 'ben-call');
+  assert.equal(await repo.movedOn('child', 'ann-call'), 'sibling', 'also once her call is closed and forgotten');
+  assert.equal(await repo.movedOn('child', 'ben-call'), false);
+  await repo.reserve('child', 'sheet', now + 2000, LIMITS, 2);
+  assert.equal(await repo.movedOn('child', 'ben-call'), true, 'his own second device');
+});
+
 test('a refused start takes nothing over', async () => {
   const { db, repo, now } = setup();
   const first = await repo.reserve('child', 'sheet', now, LIMITS);
