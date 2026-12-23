@@ -1,0 +1,276 @@
+run 51284215451
+######## a-third.mjs
+
+=== a-third.mjs :: lessonC
+(node:4468) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   signed in as NLjVln8Z03ngNq0pVUaRHfbshSFD / chungzhikai@gmail.com
+  ..   signed in as jhM1FmU1JcQtlbPq9kChUDhtXeuO / kidpr4zx@example.com
+  ..   signed in as sRSkZU5YwDGPbuRWqVCw2jl3PJts / kid0nfs0@example.com
+  ..   signed in as E3itrtRWfjXPTHlJlzqhujJjzreo / kidzoqat@example.com
+  ..   signed in as n5vkk0fh2nKpmWNFwIZfkBGOeUgw / kidlq9qx@example.com
+  ..   signed in as saXeP4rsj6tb41fh7DFofukZ7Hfe / kidqzs79@example.com
+  ..   signed in as LW4YKLV8Qax6Kx85OGpv6VXzw8WN / kid84zvw@example.com
+  ..   signed in as E3itrtRWfjXPTHlJlzqhujJjzreo / kidzoqat@example.com
+  ..   signed in as E3itrtRWfjXPTHlJlzqhujJjzreo / kidzoqat@example.com
+  ..   signed in as jhM1FmU1JcQtlbPq9kChUDhtXeuO / kidpr4zx@example.com
+  ..   signed in as jhM1FmU1JcQtlbPq9kChUDhtXeuO / kidpr4zx@example.com
+  ..   signed in as n5vkk0fh2nKpmWNFwIZfkBGOeUgw / kidlq9qx@example.com
+  ..   signed in as E3itrtRWfjXPTHlJlzqhujJjzreo / kidzoqat@example.com
+  ..   signed in as n5vkk0fh2nKpmWNFwIZfkBGOeUgw / kidlq9qx@example.com
+  ..   signed in as n5vkk0fh2nKpmWNFwIZfkBGOeUgw / kidlq9qx@example.com
+  ..   signed in as LW4YKLV8Qax6Kx85OGpv6VXzw8WN / kid84zvw@example.com
+  ..   signed in as jhM1FmU1JcQtlbPq9kChUDhtXeuO / kidpr4zx@example.com
+  ..   signed in as sRSkZU5YwDGPbuRWqVCw2jl3PJts / kid0nfs0@example.com
+  ..   signed in as E3itrtRWfjXPTHlJlzqhujJjzreo / kidzoqat@example.com
+  ..   signed in as jhM1FmU1JcQtlbPq9kChUDhtXeuO / kidpr4zx@example.com
+  ..   signed in as n5vkk0fh2nKpmWNFwIZfkBGOeUgw / kidlq9qx@example.com
+  ..   signed in as sRSkZU5YwDGPbuRWqVCw2jl3PJts / kid0nfs0@example.com
+  ..   signed in as n5vkk0fh2nKpmWNFwIZfkBGOeUgw / kidlq9qx@example.com
+  !! THREW Error: scenario ran past 330000 ms
+    at Timeout._onTimeout (file:///home/runner/work/tutor/tutor/qa/run.mjs:26:89)
+    at listOnTimeout (node:internal/timers:585:17)
+    at process.processTimers (node:internal/timers:521:7)
+  (no picture: page.screenshot: Timeout 8000ms exceeded.)
+  (339 s)
+
+######## c-storm.mjs
+
+=== c-storm.mjs :: classicAgain
+  ..   signed in as xWgggZSt093QH3abHfG6PLTqBUwI / chungzhikai@gmail.com
+  ..   signed in as xWgggZSt093QH3abHfG6PLTqBUwI / chungzhikai@gmail.com
+  ..   signed in as xWgggZSt093QH3abHfG6PLTqBUwI / chungzhikai@gmail.com
+  ..   signed in as yBhbk9bfI8EPuAWdi9JGL55YReOZ / kidkyn0l@example.com
+  ..   signed in as EbWStMSNtd7LHmFjKHIlwX1kg25W / kidqd4ix@example.com
+  ..   signed in as Etbu9jH2pw6hx77xPk3XCGTbaSk0 / kidulozk@example.com
+  ..   signed in as yBhbk9bfI8EPuAWdi9JGL55YReOZ / kidkyn0l@example.com
+  ..   signed in as Etbu9jH2pw6hx77xPk3XCGTbaSk0 / kidulozk@example.com
+  ..   signed in as EbWStMSNtd7LHmFjKHIlwX1kg25W / kidqd4ix@example.com
+  ..   signed in as xWgggZSt093QH3abHfG6PLTqBUwI / chungzhikai@gmail.com
+  ..   signed in as EbWStMSNtd7LHmFjKHIlwX1kg25W / kidqd4ix@example.com
+  FAIL seed 84003 (83 s): nothing lost, nothing mixed up
+         A TYPED WORD IS NOT THERE ×1 [{"kind":"A TYPED WORD IS NOT THERE","step":67,"dev":0,"word":"w18","net":"refuse","now":[null,"mthLine",["w"]]}]
+  ..   seed 84003 169 acts odd: 12/1:same(the same)@8802 21/0:tick(no mistakes)@14020 36/0:same(the same)@17013 37/0:same(the same)@17101 42/1:same(the same)@20482 44/1:draw(covered by HEADER in app)@21291 46/1:same(the same)@21894 53/1:hint(covered by HEADER in app)@24004 71/1:tick(no mistakes)@34312 73/0:speak(covered by HEADER in app){k0p2m0s0}@34834 76/0:same(the same)@36045 77/0:tick(no mistakes)@36330 93/T:tJoin(joined)@50728 100/1:draw(covered by HEADER in app)@56991 105/T:tLevel(in a call)@58040 109/T:tSet(in a call)@61386 120/0:same(the same)@71360 121/T:tSet(in a call)@71463 122/0:say(no lesson)@71511 134/1:same(the same)@74329
+  ..     end | {"Apple":"0/0","Banana":"5/5","Cherry":"0/0","Durian":"0/0","Photo":"15/13","Mango S84003u2j":"11/8","book EbWS":6,"book UCcq":0} checks {"place":43,"kept":15,"newest":3,"took":0,"shelf":7,"book":3,"look":7,"joined":0,"tick":3}
+  ..     LOG 0/T:tSet@558 1/T:tSet@1015 (open) 2/1:more{k0p0m0s0}@1546 3/1:reload@2080 4/0:del(nothing to delete){k0p0m0s0}@2151 (open) 5/0:pencil@2544 6/T:tEnd@3261 7/1:ok@3348 8/T:tKey@7518 (open) 9/1:erase@7949 10/1:same@8450 11/1:type@8717 12/1:same(the same)@8802 13/0:bk{k0p1m0s0}@10008 14/1:undo@10215 (open) 15/0:type@10852 16/1:zoom@11160 17/T:tJoin(nobody asks)@11211 18/0:draw@11451 19/0:ok@11501 20/0:look@14000 21/0:tick(no mistakes)@14020 22/1:shelf{k0p1m0s0}@14311 23/0:ok@14374 24/0:redo@14442 25/0:start@14486 26/1:start@15200 27/1:erase@15460 28/0:ok@15480 29/0:erase@15819 30/0:again@15842 31/1:erase@16048 32/T:tName@16134 33/T:tEnd@16848 34/0:ok@16859 35/1:hide{k1p1m0s0}@16947 36/0:same(the   …  delete){k0p0m0s0}@2151 (open) 5/0:pencil@2544 6/T:tEnd@3261 7/1:ok@3348 8/T:tKey@7518 (open) 9/1:erase@7949 10/1:same@8450 11/1:type@8717 12/1:same(the same)@8802 13/0:bk{k0p1m0s0}@10008 14/1:undo@10215 (open) 15/0:type@10852 16/1:zoom@11160 17/T:tJoin(nobody asks)@11211 18/0:draw@11451 19/0:ok@11501 20/0:look@14000 21/0:tick(no mistakes)@14020 22/1:shelf{k0p1m0s0}@14311 23/0:ok@14374 24/0:redo@14442 25/0:start@14486 26/1:start@15200 27/1:erase@15460 28/0:ok@15480 29/0:erase@15819 30/0:again@15842 31/1:erase@16048 32/T:tName@16134 33/T:tEnd@16848 34/0:ok@16859 35/1:hide{k1p1m0s0}@16947 36/0:same(the same)@17013 37/0:same(the same)@17101 38/1:mark{k0p1m0s0}@17142 39/0:erase@17171 40/1:ok@17257 41/0:book@20318 42/1:same(the same)@20482 (open) 43/0:pencil@20966 44/1:draw(covered by HEADER in app)@21291 45/0:same{k0p2m0s0}@21868 46/1:same(the same)@21894 47/1:shelf@22207 (open) 48/1:draw@22653 49/1:shelf{k0p2m0s0}@23019 50/1:shelf@23293 51/0:undo@23461 52/0:finger@23676 (open) 53/1:hint(covered by HEADER in app)@24004 54/1:shelf@24421 55/0:mark@24436 (open) 56/1:finger@24886 57/0:refuse@24999 58/0:look@25037 59/1:ok@25131 60/0:pencil@25230 61/1:erase@25535 62/0:mark{k1p2m0s0}@32159 63/1:same{k0p3m0s0}@32605 64/0:maths@32771 65/0:undo@32837 66/1:ok@32898 67/0:type@33318 68/0:reload@33992 69/1:ok@34086 70/1:draw@34263 71/1:tick(no mistakes)@34312 72/1:ok@34436 (open) 73/0:speak(covered by HEADER in app){k0p2m0s0}@34834 74/1:start@35623 75/0:ask@35884 76/0:same(the same)@36045 77/0:tick(no mistakes)@36330 78/1:draw@38278 (open) 79/0:finger@38910 80/0:type@39704 81/1:look@40862 82/0:maths@40934 83/0:live@41318 84/1:save@41503 85/0:turn@41949 86/1:draw@42068 87/1:mark@42664 88/0:look@43597 89/0:call@44281 90/0:finger@44536 91/0:pencil@44733 92/T:tKey@49227 93/T:tJoin(joined)@50728 94/0:tick@51619 95/0:look@52602 (open) 96/0:more@53837 97/0:look@56683 98/0:ok@56818 99/1:ok@56868 100/1:draw(covered by HEADER in app)@56991 101/1:more@57031 102/0:ok@57231 103/1:draw@57381 104/1:same@57796 105/T:tLevel(in a call)@58040 106/0:look@58123 107/1:start@58746 108/0:paste@61339 109/T:tSet(in a call)@61386 110/1:pencil@61603 111/0:mark@64254 112/1:callEnd@65223 113/0:look@67377 114/0:dropPic@70030 115/1:hide@70168 116/1:look@70417 117/1:shelf@70802 118/1:same@71183 119/T:tJoin(nobody asks)@71279 120/0:same(the same)@71360 121/T:tSet(in a call)@71463 122/0:say(no lesson)@71511 123/0:redo@71844 124/1:window@72250 125/T:tEnd@72572 126/1:draw@72776 127/1:draw@72934 128/0:ok@73075 129/T:tJoin(nobody asks)@73303 130/1:ask@73449 131/0:draw@73768 132/0:ok@73927 133/1:erase@74199 134/1:same(the same)@74329 135/0:draw@74619 136/0:hint@74768 137/0:turn@75012 138/0:ok@75080 139/T:tSet(is set)@75318 140/0:reload{k1p2m0s0}@75768 141/0:look@76214 (open) 142/0:mark@79204 143/0:pencil@79668 144/0:ok@79822 145/1:type@79995 146/1:pencil@80268 147/1:draw@80515 148/0:tick@81100 149/0:tick@81625 150/0:look@82548 151/0:zoom@82582 [0 {"lit":0,"live":"idle","call":"","view":"home","toast":""}] [1 {"lit":0,"live":"idle","call":"","view":"home","toast":""}] ups  checks {"place":43,"kept":15,"newest":3,"took":0,"shelf":7,"book":3,"look":7,"joined":0,"tick":3} | {"Apple":"0/0","Banana":"5/5","Cherry":"0/0","Durian":"0/0","Photo":"15/13","Mango S84003u2j":"11/8","book EbWS":6,"book UCcq":0}
+  ..   signed in as yBhbk9bfI8EPuAWdi9JGL55YReOZ / kidkyn0l@example.com
+  FAIL seed 84002 (86 s): nothing lost, nothing mixed up
+         AT HOME AND STILL ON ×1 [{"kind":"AT HOME AND STILL ON","dev":1,"l":{},"m":{"lit":1,"live":"idle","call":"waiting","view":"home","toast":""}}]
+  ..   seed 84002 166 acts odd: 4/1:tick(no mistakes){k0p0m0s0}@2632 8/1:tick(no mistakes)@3033 16/1:same(the same)@5301 28/1:same(the same)@6354 37/0:same(the same)@12230 38/0:same(the same)@12384 84/0:same(the same)@33920 88/1:same(the same)@35166 102/0:dropPic(no picture yet (2206))@39417 142/0:say(no lesson)@77786
+  ..     end | {"Apple":"22/15","Banana":"2/2","Cherry":"0/0","Durian":"0/0","Photo":"1/1","Mango S84002r7o":"2/1","book yBhb":8,"book RL4w":0,"board":" 2"} checks {"place":37,"kept":14,"newest":7,"took":2,"shelf":7,"book":2,"look":9,"joined":1,"tick":5}
+  ..     LOG 0/T:tSet@194 1/T:tSet@498 (open) 2/0:live{k0p0m0s0}@2120 3/0:ok@2417 4/1:tick(no mistakes){k0p0m0s0}@2632 5/1:save@2663 6/0:pencil@2797 7/1:type(no paper)@2816 8/1:tick(no mistakes)@3033 9/1:maths@3075 10/1:save@3250 11/1:look@4262 12/0:pencil@4431 13/1:ok@4511 14/1:same@5124 15/0:slow@5167 16/1:same(the same)@5301 17/0:look@5374 18/1:ok@5412 19/1:look@5532 20/0:redo@5735 21/T:tJoin(nobody asks)@5776 22/0:ok@5829 23/1:mark@5944 24/0:ok@5969 25/0:draw@6066 26/1:rotate@6124 27/0:hide{k1p1m0s0}@6301 28/1:same(the same)@6354 29/1:draw@6619 30/1:turn@6863 31/0:ok{k0p1m0s0}@6960 32/0:ok@6966 33/T:tKey@11113 34/1:board{k0p1m0s0}@11783 35/0:turn@12085 36/0:look@12144 37/0:same(the same)@12230 38/0:s  … 0/T:tSet@194 1/T:tSet@498 (open) 2/0:live{k0p0m0s0}@2120 3/0:ok@2417 4/1:tick(no mistakes){k0p0m0s0}@2632 5/1:save@2663 6/0:pencil@2797 7/1:type(no paper)@2816 8/1:tick(no mistakes)@3033 9/1:maths@3075 10/1:save@3250 11/1:look@4262 12/0:pencil@4431 13/1:ok@4511 14/1:same@5124 15/0:slow@5167 16/1:same(the same)@5301 17/0:look@5374 18/1:ok@5412 19/1:look@5532 20/0:redo@5735 21/T:tJoin(nobody asks)@5776 22/0:ok@5829 23/1:mark@5944 24/0:ok@5969 25/0:draw@6066 26/1:rotate@6124 27/0:hide{k1p1m0s0}@6301 28/1:same(the same)@6354 29/1:draw@6619 30/1:turn@6863 31/0:ok{k0p1m0s0}@6960 32/0:ok@6966 33/T:tKey@11113 34/1:board{k0p1m0s0}@11783 35/0:turn@12085 36/0:look@12144 37/0:same(the same)@12230 38/0:same(the same)@12384 39/1:mark@12646 40/0:draw@12765 41/1:maths@12929 42/0:look@15357 43/0:look@15569 44/1:type(no paper)@15726 45/1:bk@16775 (open) 46/1:type@17542 47/1:look@20096 48/0:erase@20281 49/0:look@22915 50/1:pencil@23047 51/1:ok@23127 52/1:finger@23342 53/0:ok@23414 54/0:mark@23990 55/0:ok@24014 56/0:erase@24130 57/0:draw@24256 58/1:draw@24364 59/1:ok@24394 60/1:ok@24462 61/1:ok@24756 62/1:draw@25054 63/1:undo@25221 64/0:window@25521 65/1:erase@25799 66/0:pencil@26238 67/0:shelf{k0p0m0s0}@26967 68/0:look@27209 69/1:draw@27431 (open) 70/0:mark@27952 71/1:refuse@27967 72/0:type@28150 73/0:erase@28303 74/0:tick{k0p1m0s0}@28830 75/1:ok@28885 76/1:turn@29196 (open) 77/0:ask@29523 78/0:undo@29668 79/1:ok@29779 80/1:maths@29875 81/T:tKey@30630 82/0:look@33560 83/0:redo@33820 84/0:same(the same)@33920 85/0:tick@34765 86/1:draw@34996 87/0:pause@35070 88/1:same(the same)@35166 89/1:hint@35542 90/1:child{k1p1m0s0}@35790 (open) 91/0:erase@36398 92/0:ok@36419 93/1:same{k0p1m0s0}@36941 94/0:pencil@37024 95/1:look@37452 96/1:more@37814 97/0:del(nothing to delete)@37899 98/0:shelf{k0p2m0s0}@38210 99/0:del(nothing to delete)@38328 100/0:look@38573 101/0:look@39014 (open) 102/0:dropPic(no picture yet (2206))@39417 103/1:ok@39662 104/0:same@40325 105/1:turn@40859 106/1:pencil@40997 107/1:start@42192 108/T:tOff@43465 109/T:tKey@47761 110/0:mark@48146 111/1:open@49301 112/0:erase@50151 113/1:mark@51077 114/1:shelf@58744 (open) 115/1:hint@59236 116/T:tName@59531 117/1:ask@59702 118/0:mark@60105 119/T:tName@60345 120/1:redo@60396 121/T:tKey@61473 122/0:save@61649 123/1:tick{k0p2m0s0}@62346 124/0:ok@62463 125/0:mark@63222 126/1:same@63890 127/1:look@64114 128/0:more@64462 129/0:tick@65525 130/1:finger@65825 131/1:ask@66119 132/1:erase@66474 133/1:mark@67217 134/1:type@67850 135/1:call@68284 136/0:same@69051 137/0:mark@69511 138/T:tEnd@70291 139/1:ok@70421 140/0:mark@77581 141/1:finger@77674 142/0:say(no lesson)@77786 143/0:shelf@78216 (open) 144/0:erase@79112 145/1:draw@79534 146/1:tick@80622 147/1:dead@80659 148/0:ok@80755 149/1:turn@80782 (open) 150/1:undo@85398 151/1:ok@85597 [0 {"lit":0,"live":"idle","call":"","view":"home","toast":""}] [1 {"lit":1,"live":"idle","call":"waiting","view":"home","toast":""}] ups  checks {"place":37,"kept":14,"newest":7,"took":2,"shelf":7,"book":2,"look":9,"joined":1,"tick":5} | {"Apple":"22/15","Banana":"2/2","Cherry":"0/0","Durian":"0/0","Photo":"1/1","Mango S84002r7o":"2/1","book yBhb":8,"book RL4w":0,"board":" 2"}
+  ..   signed in as Etbu9jH2pw6hx77xPk3XCGTbaSk0 / kidulozk@example.com
+  FAIL seed 84001 (100 s): nothing lost, nothing mixed up
+         AT HOME AND STILL ON ×1 [{"kind":"AT HOME AND STILL ON","dev":0,"l":{},"m":{"lit":1,"live":"idle","call":"waiting","view":"home","toast":""}}]
+  ..   seed 84001 175 acts odd: 12/0:tick(no mistakes)@7303 19/T:tJoin(joined)@9919 22/1:same(the same)@10905 29/1:mdel(no mistakes)@15037 33/0:same(the same)@15261 52/0:call(already)@32433 61/1:call(already)@38030 76/T:tJoin(joined)@48727 84/0:same(the same)@55009 86/T:tLevel(in a call)@55803 91/1:same(the same)@60920 117/1:same(the same)@75936 128/0:paste(no picture yet (2206))@78814 139/1:same(the same)@82168
+  ..     end | {"Apple":"6/5","Banana":"10/9","Cherry":"0/0","Durian":"0/0","Photo":"10/6","Up29S840011zz":"0/0","Mango S840011zz":"0/0","book Etbu":7,"book pdUU":0} checks {"place":45,"kept":24,"newest":4,"took":0,"shelf":4,"book":7,"look":7,"joined":2,"tick":2}
+  ..     LOG 0/T:tSet@621 1/T:tSet@1025 (open) 2/1:type{k0p0m0s0}@2038 3/0:bk{k0p0m0s0}@3038 4/0:look@4076 5/1:draw@4389 6/1:home{k1p1m0s0}@4633 7/0:ok@4839 8/0:look@5813 (open) 9/1:type{k0p1m0s0}@6240 10/1:turn@6553 11/T:tEnd@7256 12/0:tick(no mistakes)@7303 13/1:hide{k1p2m0s0}@7525 14/1:draw{k0p2m0s0}@7807 15/1:ok@7850 (open) 16/0:call@8754 17/0:erase@8898 18/1:redo@9014 19/T:tJoin(joined)@9919 20/1:ok@10081 21/0:reload{k1p1m0s0}@10870 22/1:same(the same)@10905 23/1:ok@10966 (open) 24/0:mark@11454 25/1:maths@11602 26/0:draw@11777 27/0:turn@12114 28/0:look{k1p2m0s0}@14746 29/1:mdel(no mistakes)@15037 30/0:open@15106 31/1:turn@15199 32/0:ok@15223 33/0:same(the same)@15261 34/1:fwd@15382 35/T:tKey@19321 (  … 5 (open) 2/1:type{k0p0m0s0}@2038 3/0:bk{k0p0m0s0}@3038 4/0:look@4076 5/1:draw@4389 6/1:home{k1p1m0s0}@4633 7/0:ok@4839 8/0:look@5813 (open) 9/1:type{k0p1m0s0}@6240 10/1:turn@6553 11/T:tEnd@7256 12/0:tick(no mistakes)@7303 13/1:hide{k1p2m0s0}@7525 14/1:draw{k0p2m0s0}@7807 15/1:ok@7850 (open) 16/0:call@8754 17/0:erase@8898 18/1:redo@9014 19/T:tJoin(joined)@9919 20/1:ok@10081 21/0:reload{k1p1m0s0}@10870 22/1:same(the same)@10905 23/1:ok@10966 (open) 24/0:mark@11454 25/1:maths@11602 26/0:draw@11777 27/0:turn@12114 28/0:look{k1p2m0s0}@14746 29/1:mdel(no mistakes)@15037 30/0:open@15106 31/1:turn@15199 32/0:ok@15223 33/0:same(the same)@15261 34/1:fwd@15382 35/T:tKey@19321 (open) 36/1:draw@19786 37/1:rotate@19840 38/0:offline@19966 39/0:look@20003 40/1:erase@20118 41/1:turn@20481 42/0:look@20497 43/0:home@20534 (open) 44/0:more(no paper)@25267 (open) 45/0:speak@29915 46/1:reload{k0p3m0s0}@30552 47/1:ok@30712 48/1:ok@30746 49/0:ok@30881 (open) 50/1:call@31438 (open) 51/0:call@32400 52/0:call(already)@32433 53/0:same@32852 54/0:more{k0p2m0s0}@32895 55/T:tReload@34188 56/0:ok@34216 57/1:shelf@34574 (open) 58/1:draw@35100 59/0:draw@35432 60/0:look@37965 61/1:call(already)@38030 62/1:draw@38306 63/0:mark@39029 64/T:tName@39370 65/0:same@40163 66/0:slow@40203 67/1:ok@40253 68/0:start@46528 69/1:finger@46731 70/1:ok@46837 71/1:pencil@47000 72/0:ok@47070 73/0:pencil@47143 74/0:ok@47186 75/0:turn@47451 76/T:tJoin(joined)@48727 77/0:bk@50109 78/1:tick@51152 (open) 79/1:draw@52019 80/1:mark@52789 (open) 81/0:speak@54248 82/0:ok@54326 83/0:erase@54747 84/0:same(the same)@55009 85/1:back@55544 86/T:tLevel(in a call)@55803 (open) 87/1:hint@57487 88/1:ok@57567 89/1:mark@60256 90/1:erase@60870 91/1:same(the same)@60920 92/1:bk@62294 93/0:ok@62302 94/1:tick@62835 95/1:reload@63985 96/1:ok@64015 97/1:undo@64133 98/1:look@65043 (open) 99/1:draw@65835 100/1:ok@66104 101/T:tEnd@66880 102/1:pencil@67003 103/T:tSet(is set)@67158 104/1:look@69613 105/1:bk@70703 106/0:callEnd@71634 107/0:look@72420 108/0:draw@72794 109/1:turn@72831 110/1:ok@72860 111/0:undo@72923 112/1:same@73447 113/0:ok@73589 114/0:look{k0p3m0s0}@75561 115/0:erase@75722 116/0:more@75853 117/1:same(the same)@75936 118/0:pencil@76286 119/1:shelf@76747 120/0:draw@76917 121/1:ok@76970 122/1:open@77332 123/1:look@77605 124/0:ok@77679 125/0:ok@77718 126/0:home{k1p3m0s0}@77838 (open) 127/0:draw{k0p3m0s0}@78736 128/0:paste(no picture yet (2206))@78814 129/1:turn@79053 130/0:draw@79256 131/1:zoom@79601 132/1:offline@79762 133/1:bk@79879 134/0:bk@81019 135/0:shelf@81253 136/0:offline@81353 137/T:tEnd@82080 138/0:shelf@82156 139/1:same(the same)@82168 140/1:ok@82285 (open) 141/0:undo@86802 142/1:look@86851 143/0:tick@86909 144/0:same@92121 145/T:tKey@92559 146/1:pencil@92695 147/1:dropPdf@93817 (open) 148/1:type@94992 149/1:draw@95188 (open) 150/0:finger(no paper)@99715 151/1:mark@100028 [0 {"lit":1,"live":"idle","call":"waiting","view":"home","toast":""}] [1 {"lit":0,"live":"idle","call":"","view":"home","toast":"📕 3 questions added to your mistake book."}] ups 147:1 checks {"place":45,"kept":24,"newest":4,"took":0,"shelf":4,"book":7,"look":7,"joined":2,"tick":2} | {"Apple":"6/5","Banana":"10/9","Cherry":"0/0","Durian":"0/0","Photo":"10/6","Up29S840011zz":"0/0","Mango S840011zz":"0/0","book Etbu":7,"book pdUU":0}
+  (134 s)
+
+=== c-storm.mjs :: newLookSafari
+  ..   signed in as LqbiSR2cOHM18rnlsTpVqXPkO9dI / chungzhikai@gmail.com
+  ..   signed in as LqbiSR2cOHM18rnlsTpVqXPkO9dI / chungzhikai@gmail.com
+  ..   signed in as LqbiSR2cOHM18rnlsTpVqXPkO9dI / chungzhikai@gmail.com
+  ..   signed in as IPcDBI8k8dAo2iBs10GwfmP7YYji / kidhcplx@example.com
+  ..   signed in as sr4QiZ1FdguoBifWSSoceL8LpvjW / kidaf07e@example.com
+  ..   signed in as qHKoEG8xa5g5OdS6TcouER4SsFEc / kidhlkzj@example.com
+  ..   signed in as IPcDBI8k8dAo2iBs10GwfmP7YYji / kidhcplx@example.com
+  ..   signed in as sr4QiZ1FdguoBifWSSoceL8LpvjW / kidaf07e@example.com
+  ..   signed in as qHKoEG8xa5g5OdS6TcouER4SsFEc / kidhlkzj@example.com
+  ..   signed in as qHKoEG8xa5g5OdS6TcouER4SsFEc / kidhlkzj@example.com
+  FAIL seed 84013 (88 s): nothing lost, nothing mixed up
+         OPENS AT THE WRONG PLACE ×1 [{"kind":"OPENS AT THE WRONG PLACE","step":105,"dev":0,"doc":"Photo","want":{"page":1,"y":2444,"step":91},"got":{"who":"qHKoEG8xa5g5OdS6TcouER4SsFEc|Mei84013|wsd0pa37n","page":2,"y":2914.994494818653,"top":1526,"max":1552,"held":false,"of":2},"gap":-1170}]
+  ..   seed 84013 139 acts odd: 14/1:say(no lesson)@11593 20/0:same(alone)@14635 30/0:tick(no mistakes)@22171 34/0:same(alone)@22587 41/1:mdel(no mistakes){k0p1m0s0}@29017 70/1:mdel(no mistakes)@53297
+  ..     end | {"Apple":"7/7","Banana":"3/2","Cherry":"0/0","Durian":"2/1","Photo":"9/7","Mango S84013fdo":"4/4","book qHKo":0,"book PkJH":0} checks {"place":43,"kept":19,"newest":0,"took":0,"shelf":5,"book":3,"look":3,"joined":0,"tick":0}
+  ..     LOG 0/T:tSet@692 1/T:tSet@1234 2/1:home{k0p0m0s0}@1299 (open) 3/0:draw{k0p0m0s0}@2796 (open) 4/1:draw@5128 5/1:open@5308 6/0:ok@5416 7/0:pencil@5778 8/0:same@7562 9/1:pause(checked)@8078 10/1:ok@8157 11/0:hint@10415 12/1:person@11295 13/0:undo@11532 14/1:say(no lesson)@11593 15/0:shelf{k0p1m0s0}@12540 (open) 16/1:draw@14284 17/0:half@14360 18/0:ok@14423 19/0:window@14475 20/0:same(alone)@14635 (open) 21/0:finger@15792 22/1:undo@15856 23/0:draw@16792 24/0:draw@17614 25/1:ok@17925 26/1:ok@18093 27/0:dropPic@18399 28/0:bk{k0p2m0s0}@19872 (open) 29/0:more@21052 30/0:tick(no mistakes)@22171 31/0:dead@22368 32/0:turn@22404 33/1:finger@22541 34/0:same(alone)@22587 (open) 35/0:draw(no paper)@27475 36/0:  … 0/T:tSet@692 1/T:tSet@1234 2/1:home{k0p0m0s0}@1299 (open) 3/0:draw{k0p0m0s0}@2796 (open) 4/1:draw@5128 5/1:open@5308 6/0:ok@5416 7/0:pencil@5778 8/0:same@7562 9/1:pause(checked)@8078 10/1:ok@8157 11/0:hint@10415 12/1:person@11295 13/0:undo@11532 14/1:say(no lesson)@11593 15/0:shelf{k0p1m0s0}@12540 (open) 16/1:draw@14284 17/0:half@14360 18/0:ok@14423 19/0:window@14475 20/0:same(alone)@14635 (open) 21/0:finger@15792 22/1:undo@15856 23/0:draw@16792 24/0:draw@17614 25/1:ok@17925 26/1:ok@18093 27/0:dropPic@18399 28/0:bk{k0p2m0s0}@19872 (open) 29/0:more@21052 30/0:tick(no mistakes)@22171 31/0:dead@22368 32/0:turn@22404 33/1:finger@22541 34/0:same(alone)@22587 (open) 35/0:draw(no paper)@27475 36/0:call@27581 37/0:pencil(no paper)@27649 38/1:zoom@28035 39/1:maths@28295 40/1:ok@28576 41/1:mdel(no mistakes){k0p1m0s0}@29017 42/1:reload@31440 43/1:redo@31540 44/0:start@37843 45/0:ok@37996 46/1:look@38816 47/0:ok@39027 48/0:twice@39730 49/1:maths@39926 50/0:ok@40317 51/0:turn@41285 (open) 52/1:pencil@42185 53/0:zoom@42974 54/0:draw@43369 55/1:look@44882 56/0:open@45997 57/1:turn@46459 58/1:person@47867 59/0:look@48146 60/1:zoom@48410 61/1:fwd@48659 62/0:look@49271 63/0:pencil@49506 64/T:tEnd@50262 65/0:finger@50588 66/0:ok@50619 67/1:look@51426 68/0:draw@51776 69/1:open@52814 70/1:mdel(no mistakes)@53297 71/0:ok@53409 (open) 72/1:undo@54137 73/1:type@55319 74/1:pause(checked)@57926 75/0:slow@58127 76/1:erase@58618 77/0:paste@58805 78/0:redo@58989 79/1:ok@59268 80/0:half@59418 81/1:ok@59634 82/0:ok@59740 83/1:half@59902 84/1:same@61133 85/T:tSet(is set)@61264 86/0:ok@61631 87/0:turn@61923 88/1:tick@62033 89/1:type@63337 90/0:start@63520 91/0:turn@64194 92/1:open{k0p2m0s0}@66156 93/1:draw@69450 94/1:book@72638 95/0:draw{k0p3m0s0}@72739 96/1:back{k1p2m0s0}@73215 97/0:type@73646 98/0:bk{k0p4m0s0}@74787 99/0:rotate@74819 100/0:zoom@75145 101/1:open{k0p2m0s0}@75480 102/1:back@75762 103/T:tJoin(nobody asks)@75899 (open) 104/1:undo@76343 (open) 105/0:type@77449 106/1:ok@77619 107/1:bk@79003 108/1:shelf@80420 (open) 109/1:erase@81291 110/1:more@81554 111/1:undo@81817 112/0:reload{k1p4m0s0}@83571 113/1:half@83607 114/0:shelf@84176 115/1:type@84312 116/1:ok@84397 (open) 117/0:type@86251 118/1:draw@86383 119/0:fwd@86419 120/0:ok@86500 121/1:start@88206 [0 {"lit":0,"live":"idle","call":"","view":"home","toast":""}] [1 {"lit":0,"live":"idle","call":"","view":"home","toast":""}] ups  checks {"place":43,"kept":19,"newest":0,"took":0,"shelf":5,"book":3,"look":3,"joined":0,"tick":0} | {"Apple":"7/7","Banana":"3/2","Cherry":"0/0","Durian":"2/1","Photo":"9/7","Mango S84013fdo":"4/4","book qHKo":0,"book PkJH":0}
+  ..   signed in as sr4QiZ1FdguoBifWSSoceL8LpvjW / kidaf07e@example.com
+  ok   seed 84011 (121 s): nothing lost, nothing mixed up
+  ..   seed 84011 139 acts odd: 16/1:mdel(no mistakes)@31388 42/1:same(the same)@43257 51/1:say(no lesson)@49379 113/0:same(alone)@114745 (left the app)
+  ..     end | {"Apple":"1/1","Banana":"2/2","Cherry":"1/0","Durian":"3/3","Photo":"1/1","Mango S84011z7p":"4/4","book sr4Q":7,"book 7yzW":2,"board":" 7 7"} checks {"place":38,"kept":13,"newest":2,"took":0,"shelf":2,"book":3,"look":3,"joined":0,"tick":0}
+  ..   signed in as IPcDBI8k8dAo2iBs10GwfmP7YYji / kidhcplx@example.com
+  ok   seed 84012 (130 s): nothing lost, nothing mixed up
+  ..   seed 84012 142 acts odd: 20/0:same(the same)@26042 21/1:same(the same)@26777 27/1:same(the same)@35167 31/0:tick(no mistakes)@35748 60/1:say(no lesson)@78553 (left the app) 76/1:hint(covered by HEADER in app)@94003 83/0:same(the same)@103448 (left the app) 103/0:same(the same)@119619
+  ..     end | {"Apple":"9/8","Banana":"0/0","Cherry":"0/0","Durian":"0/0","Photo":"8/7","Mango S84012zvz":"3/3","Up33S84012zvz":"0/0","Nectar S84012zvz v25":"0/0","book IPcD":7,"book c3zj":0,"board":" 7"} checks {"place":46,"kept":17,"newest":2,"took":0,"shelf":2,"book":2,"look":2,"joined":0,"tick":3}
+  (173 s)
+
+######## TOTAL 2 ok, 4 not ok, 1 threw
+######## a-second.mjs
+
+=== a-second.mjs :: thursdayOnTheIpad
+(node:5330) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   signed in as lN7BGtWJdpGlCdNcBeUnusY0wHPy / chungzhikai@gmail.com
+  ..   signed in as Iu7DznuxvuQJnNNHAm7naTE3XM9o / kid213ir@example.com
+  ..   signed in as h41jbkrToz8iWLV2rIvWInHchNqs / kidc7wzo@example.com
+  ..   signed in as w26vcwwXgATp2Zqx6kw56XHBclX3 / kido2uwo@example.com
+  ..   signed in as iylp6whWe0efMQaVNycUXie9cfA9 / kidmo2t6@example.com
+  ..   signed in as BkblvC7yNfEba3ayxVz9ooVTuKeV / kidyynk2@example.com
+  ..   signed in as cWYVAsij1zw7erBXxUgmacp0QAzv / kidhgof6@example.com
+  ..   --- a video, deleted, made again
+  ok   recording
+  ok   all four have it
+  ..   he is asked Delete the video solution “Q1 · worked solution · 0:02”?
+
+It goes from this worksheet and from every student’s copy of it, and the recording itself is deleted — it cannot be brought back. Export it as a 1080p video first if you want to keep a copy.
+  ok   it is gone for all
+  ok   again
+  ok   all four have the new one
+  ..   --- the summary
+  ..   📝 Summary — the video solutions in words
+✕
+
+Every video on this worksheet is written up below, each with a link to watch it. Send it to a parent or a student by email.
+
+✓ All written
+Q1
+worked solution (voice) · 0:03 · page 1
+Look at how many beads there are altogether. What could you do to share them equally?
+What was said, word for word
+▶ Watch
+🎬 Recording
+↻ Write again
+✎ Edit
+🗑
+📧 Email the summary
+To (up to 10 addresses, separated by commas)
+A line from you at the top (optional)
+📧 Send
+✉
+  ..   --- three leave questions; one is answered twice
+  ok   sent
+  ok   sent
+  ok   sent
+  ok   Caius hears “For Caius”
+  ok   Dina hears “For Dina”
+  ok   Gopal hears “For Gopal”
+  ..   To do (0) Answered (3) Calls (0) All (3) || Gopal Nair / Answered · watched / Today 8:16 am / Ratio · page 1 · P6 Maths · in Study Buddy / “Why, for Gopal?” / Your note: For Gopal / ▶ Watch / 📝 Answer again / 🗑 Delete  ##  Dina Lim / Answered · watched / Today 8:16 am / WA1 · page 2 · P5 Maths · in Study Buddy / “Why, for Dina?” / Your note: For Dina / ▶ Watch / 📝 Answer again / 🗑 Delete  ##  Caius Tan / Answered · watched / Today 8:16 am / WA1 · page 2 · P5 Maths · in Study Buddy / “Why, for Caius?” / Your note: For Caius / ▶ Watch / 📝 Answer again / 🗑 Delete
+  ok   sent again
+  ok   Dina hears “Second words”
+  ..   --- Drill was for P6: ✎ Rename moves it
+  ..   ["📨 Sent — Dina Lim is told in whichever app they open, and it stays in their list of answers.","🎓 It is a P6 Mathematics paper now, on every such student’s shelf."]
+  ..   signed in as h41jbkrToz8iWLV2rIvWInHchNqs / kidc7wzo@example.com
+  ..   signed in as iylp6whWe0efMQaVNycUXie9cfA9 / kidmo2t6@example.com
+  ok   Bryan (P5) has no Drill
+  ok   Hui Min (P6) has it
+  ..   --- all mark, one after the other hears the bell
+  ok   Bryan is marked
+  ok   Caius is marked
+  ok   Gopal is marked
+  ok   Hui is marked
+  ok   Dina is marked
+  ok   Aisha is marked
+  ok   Thursday Aisha: the open paper is the class’s
+  ok   Thursday Bryan: the open paper is the class’s
+  ok   Thursday Caius: the open paper is the class’s
+  ok   Thursday Dina: the open paper is the class’s
+  ok   Thursday Gopal: the open paper is the class’s
+  ok   Thursday Hui: the open paper is the class’s
+  ok   Thursday: his table is Aisha’s papers
+  ok   Thursday: his list is Aisha’s book
+  ok   Thursday: his table is Bryan’s papers
+  ok   Thursday: his list is Bryan’s book
+  ok   Thursday: his table is Caius’s papers
+  ok   Thursday: his list is Caius’s book
+  ok   Thursday: his table is Dina’s papers
+  ok   Thursday: his list is Dina’s book
+  ok   Thursday: his table is Gopal’s papers
+  ok   Thursday: his list is Gopal’s book
+  ok   Thursday: his table is Hui’s papers
+  ok   Thursday: his list is Hui’s book
+  ..   ["Aisha Rahman (P5 Maths & Science) kidyynk2@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 16 | 57% | — | 1 | Dec 23, 08:17 AM","Dina Lim (P5 Maths & Science) kidhgof6@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 16 | 57% | — | 1 | Dec 23, 08:17 AM","Hui Min Lee (P6 Mathematics) kidmo2t6@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 24 | 59% | — | 1 | Dec 23, 08:17 AM","Gopal Nair (P6 Mathematics) kido2uwo@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 24 | 59% | — | 1 | Dec 23, 08:17 AM","Caius Tan (P5 Maths & Science) kid213ir@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 16 | 57% | — | 1 | Dec 23, 08:17 AM","Bryan Koh (P5 Maths & Science) kidc7wzo@example.com | Parent Tan | 🎓 Enrolled — free | 1 | 16 | 57% | — | 1 | Dec 23, 08:17 AM"]
+  ok   the class list counts every mistake
+  ..   --- a mistake sorted at home is sorted in his list
+  ok   evening: his table is Aisha’s papers
+  ok   evening: his list is Aisha’s book
+  ok   evening: his table is Bryan’s papers
+  ok   evening: his list is Bryan’s book
+  ok   evening: his table is Caius’s papers
+  ok   evening: his list is Caius’s book
+  ok   evening: his table is Dina’s papers
+  ok   evening: his list is Dina’s book
+  ok   evening: his table is Gopal’s papers
+  ok   evening: his list is Gopal’s book
+  ok   evening: his table is Hui’s papers
+  ok   evening: his list is Hui’s book
+  ok   end: no microphone or camera is left on
+  ok   end: no microphone or camera is left on
+  ok   end: no microphone or camera is left on
+  ok   end: no microphone or camera is left on
+  ok   end: no microphone or camera is left on
+  ok   end: no microphone or camera is left on
+  ok   end: no microphone or camera is left on
+  ok   no answer was ever on the screen of Aisha
+  ok   no answer was ever on the screen of Bryan
+  ok   no answer was ever on the screen of Caius
+  ok   no answer was ever on the screen of Dina
+  ok   no answer was ever on the screen of Gopal
+  ok   no answer was ever on the screen of Hui
+  ok   no script errors
+  (144 s)
+
+######## b-photo.mjs
+
+=== b-photo.mjs :: photoAndWifi
+  ..   signed in as rnxNx0oAAC38Y55RKgH4lRBH1JQe / kidfkm2a@example.com
+  ..   signed in as qTa0vdmu08vmL5uP3XeOozC8rQHv / kidqj6nm@example.com
+  ..   signed in as JWhwoqZ3pZKdDrKGm8lNw9y8xpU9 / kidpwoof@example.com
+  ..   signed in as HskdXgOaACyiXqFJ8kMagxjsa7bZ / kidn4t0c@example.com
+  ..   signed in as M12ttq76pEOgOK4igqEdWKUy8zWN / kidv0drz@example.com
+  ..   signed in as 6MmkcmU8iIsrnReWf0In9oR5JWoD / kid1wbog@example.com
+  ..   signed in as cKGgHax2faELY1LTlY8sZ1QzRfTf / kidh7kh0@example.com
+(node:5330) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [PassThrough]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:5330) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [PassThrough]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:5330) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [PassThrough]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:5330) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [PassThrough]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:5330) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [PassThrough]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:5330) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [PassThrough]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:5330) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [PassThrough]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:5330) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [PassThrough]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:5330) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [PassThrough]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:5330) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [PassThrough]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:5330) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 error listeners added to [PassThrough]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(node:5330) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 close listeners added to [PassThrough]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+  ..   {"engine":"chromium","photo":1,"gone":"","next":0,"chars":1003896,"safe":1,"other":0,"now":["✓ Saved",false,false]}
+  ok   ["chromium",1,"",0]: on the server within 40 s of the wifi, and the next paper too
+  ..   {"engine":"chromium","photo":1,"gone":"now","next":0,"chars":1003896,"safe":3,"other":0,"now":["✓ Saved",false,false]}
+  ok   ["chromium",1,"now",0]: on the server within 40 s of the wifi, and the next paper too
+  ..   {"engine":"chromium","photo":1,"gone":"late","next":0,"chars":1003896,"safe":5,"other":0,"now":["✓ Saved",false,false]}
+  ok   ["chromium",1,"late",0]: on the server within 40 s of the wifi, and the next paper too
+  ..   {"engine":"chromium","photo":1,"gone":"now","next":1,"chars":1003896,"safe":5,"other":3,"now":["✓ Saved",false,false]}
+  ok   ["chromium",1,"now",1]: on the server within 40 s of the wifi, and the next paper too
+  ..   {"engine":"chromium","photo":0,"gone":"now","next":1,"chars":352,"safe":4,"other":3,"now":["✓ Saved",false,false]}
+  ok   ["chromium",0,"now",1]: on the server within 40 s of the wifi, and the next paper too
+  ..   {"engine":"webkit","photo":1,"gone":"now","next":0,"chars":1042300,"safe":2,"other":0,"now":["✓ Saved",false,false]}
+  ok   ["webkit",1,"now",0]: on the server within 40 s of the wifi, and the next paper too
+  ..   {"engine":"webkit","photo":1,"gone":"now","next":1,"chars":1042300,"safe":2,"other":0,"now":["✓ Saved",false,false]}
+  ok   ["webkit",1,"now",1]: on the server within 40 s of the wifi, and the next paper too
+  (22 s)
+
+######## TOTAL 73 ok, 0 not ok, 0 threw
+2 shards reported
+[picture] qa/out/51284215451/0-stuck-mark-Caius.jpg
+[picture] qa/out/51284215451/1-stuck-mark-Caius.jpg
+[picture] qa/out/51284215451/2-stuck-mark-Eva.jpg
+[picture] qa/out/51284215451/3-threw-lessonC-0.jpg
+[picture] qa/out/51284215451/4-threw-lessonC-1.jpg
+[picture] qa/out/51284215451/5-threw-lessonC-2.jpg
+[picture] qa/out/51284215451/6-threw-lessonC-3.jpg
+[picture] qa/out/51284215451/7-threw-lessonC-4.jpg
+[picture] qa/out/51284215451/8-threw-lessonC-5.jpg
+[picture] qa/out/51284215451/9-still-on-84002.jpg
+[picture] qa/out/51284215451/10-still-on-84001.jpg
+[picture] qa/out/51284215451/0-q0-his-ipad.jpg
+[picture] qa/out/51284215451/1-q1-window.jpg
+[picture] qa/out/51284215451/2-q1-recording.jpg
+[picture] qa/out/51284215451/3-q2-menu.jpg
+[picture] qa/out/51284215451/4-q3-summary.jpg
+[picture] qa/out/51284215451/5-q4-three.jpg
+[picture] qa/out/51284215451/6-q5-open.jpg
+[picture] qa/out/51284215451/7-q5-recording.jpg
+[picture] qa/out/51284215451/8-q5-review.jpg
+[picture] qa/out/51284215451/9-q6-Caius.jpg
+[picture] qa/out/51284215451/10-q6-Dina.jpg
+[picture] qa/out/51284215451/11-q6-Gopal.jpg
+[picture] qa/out/51284215451/12-q6-Dina.jpg
+[picture] qa/out/51284215451/13-q7-people.jpg
+[picture] qa/out/51284215451/14-q8-class.jpg

@@ -1,16 +1,17 @@
 /* (Round 7's, with three of the six in the new look and “Mark as I go” on.) A lesson in which everybody does ordinary things in no order: the teacher changes what he has set while six pupils work. At the end everything must agree. */
 import { K, first, step, tool, open, said, on, doc, sets, cards, errs, reach, tap, record, markIt, people, rows, linked, tally, words } from '../r7c-kit.mjs';
 import { ai7, leaks, eight, EIGHT, ready7, watch } from '../r7-kit.mjs';
+import { execSync } from 'node:child_process';
 import { devices } from '../r8-kit.mjs';
 import { turnOn } from '../asigo-kit.mjs';
 const rng = s => () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
 const spy = () => { const g = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); window.__streams = []; navigator.mediaDevices.getUserMedia = async c => { const s = await g(c); window.__streams.push(s); return s; }; };
 const both = '(' + spy + ')();(' + watch + ')();';
-const lesson = seed => async lab => {
+const lesson = (seed, safari) => async lab => {
   const r = rng(seed), any = a => a[Math.floor(r() * a.length)], T0 = Date.now(), end = T0 + 170000, log = [], say = (w, x) => { log.push(Math.round((Date.now() - T0) / 1000) + ' ' + w + ' ' + x); };
   await lab.teacher(); ai7(lab, { first: 1500, mark: 3000 }); const ids = { 'WA1': await ready7(lab, 'MID', 'WA1'), 'Heat': await ready7(lab, 'END', 'Heat'), 'Drill': await ready7(lab, 'NONE', 'Drill') };
   const T = await open(lab, lab.TEACHER, { size: 'laptop', init: spy }); for (const n of ['WA1', 'Heat', 'Drill']) { await reach(lab, T, n); await K.set(lab, T, n); }
-  const who = EIGHT.slice(0, 6).map((w, i) => [w[0], w[1], w[2], w[3], w[4] || 'chromium', i % 2 === 1]), kids = await Promise.all(who.map(([name, level, subject]) => lab.student({ name, level, subject }))), Ps = await devices(lab, kids, who, 0), N = who.map(w => first(w[0])); const ink = kids.map(() => ({})), online = kids.map(() => true);
+  const who = EIGHT.slice(0, 6).map((w, i) => [w[0], w[1], w[2], w[3], safari ? 'webkit' : w[4] || 'chromium', i % 2 === 1]), kids = await Promise.all(who.map(([name, level, subject]) => lab.student({ name, level, subject }))), Ps = await devices(lab, kids, who, 0), N = who.map(w => first(w[0])); const ink = kids.map(() => ({})), online = kids.map(() => true);
   const where = P => P.evaluate(() => ({ view, name: docName, id: currentDocId, open: [...document.querySelectorAll('.modalBack.open')].map(m => m.id).join(), call: TutorConsult.state().student.status, busy: marking.running, n: annotations.length }));
   const home = async P => { if (await P.evaluate(() => view) === 'ws') { await P.click('#backBtn', { timeout: 5000 }); await lab.until(P, () => view === 'home', null, 8000); } };
   /* ---- a pupil ---- */
@@ -23,6 +24,7 @@ const lesson = seed => async lab => {
     watch: async (i, P) => { const v = P.locator('.vidPill').first(); if (!await v.count() || (await where(P)).view !== 'ws') return '-'; await v.evaluate(b => b.scrollIntoView({ block: 'center' })); await v.click({ timeout: 4000 }); await lab.wait(1500); if (await P.locator('#lessonPlayerClose').isVisible()) await P.click('#lessonPlayerClose'); return 'watched'; },
     reload: async (i, P) => { P.once('dialog', d => d.accept().catch(() => {})); await lab.until(P, () => !dirty && !savingNow, null, 8000); await P.reload(); await lab.again(P, kids[i]); return ''; },
     offline: async (i, P) => { await P.context().setOffline(true); await lab.wait(4000); await P.context().setOffline(false); return '4 s'; }, home: async (i, P) => { await home(P); return ''; } };
+  const beat = setInterval(async () => { for (const [i, P] of Ps.entries()) { const t = Date.now(); const ok = await Promise.race([P.evaluate(() => 1).catch(e => e.message.slice(0, 80)), new Promise(r => setTimeout(() => r('SILENT'), 9000))]); if (ok !== 1 && !P.told) { if (ok === 'SILENT') P.told = 1; lab.note('PULSE', N[i], ok, Math.round((t - T0) / 1000), log.filter(x => x.includes(N[i])).slice(-6), P.logs.slice(-4)); if (ok === 'SILENT') console.log(execSync('ps -eo pid,pcpu,etime,args --sort=-pcpu | cut -c1-150 | head -12').toString()); } } }, 12000); lab.beat = beat;
   const PLAN = ['open', 'write', 'write', 'write', 'write', 'hint', 'mark', 'call', 'watch', 'watch', 'reload', 'offline', 'home'];
   const busy = async (i) => { const P = Ps[i]; P.on('dialog', d => d.accept().catch(() => {})); while (Date.now() < end) { const a = any(PLAN); try { say(N[i], a + ' ' + await pupil[a](i, P)); } catch (e) { say(N[i], a + ' !! ' + e.message.split('\n').slice(0, 14).join(' ').replace(/\s+/g, ' ').slice(0, 700) + ' ' + JSON.stringify(await where(P).catch(() => 0))); if (a === 'mark') await lab.shot(P, 'stuck-mark-' + N[i]); if (await P.evaluate(() => document.querySelector('.modalBack.open')).catch(() => 0)) await P.keyboard.press('Escape'); } await lab.wait(1200 + r() * 2500); } };
   /* ---- Mr Chung ---- */
@@ -45,6 +47,7 @@ const lesson = seed => async lab => {
   lab.ok('his microphone and camera are off', await T.evaluate(() => (window.__streams || []).every(s => s.getTracks().every(t => t.readyState !== 'live'))));
   await Promise.all(Ps.map(async (P, i) => { await home(P); try { await P.reload(); } catch (e) { lab.note(N[i], 'RELOAD', e.message.split('\n')[0], await P.evaluate(() => 1).catch(x => x.message)); await P.goto(lab.site + '/index.html'); } await lab.again(P, kids[i]); await lab.wait(1500); })); for (const [i, P] of Ps.entries()) { const c = Object.keys(await cards(P)).sort(); lab.ok(N[i] + '’s shelf has the three papers by their names', JSON.stringify(c) === JSON.stringify(Object.values(name).sort()), [c, name]); }
   await people(lab, T); const R = await rows(T); for (const [i, k] of kids.entries()) { const ws = (await lab.db.collection('tutorWorksheets').where('ownerUid', '==', k.uid).get()).docs; let q = 0; const cut = []; for (const d of ws) { const m = (await lab.saved(d.id)).body.marking; if (m.runAt) q += m.items.length; else if (m.items.length) cut.push(d.data().name + ' ' + m.items.length); } if (cut.length) lab.note(N[i], 'marking cut short, to carry on:', cut); const u = (await doc(lab, 'studentProfiles', k.uid)).tutorUsage || {}; lab.ok(N[i] + ': the questions in his table are those on the papers', (u.questions || 0) === q, { table: u.questions, papers: q, marked: u.marked, row: R.find(x => x.startsWith(who[i][0])) }); }
-  await leaks(lab, Ps, N); errs(lab, T, ...Ps);
+  await leaks(lab, Ps, N); clearInterval(beat); errs(lab, T, ...Ps);
 };
+export const lessonD = lesson(8147, 1); lessonD.limit = 330000;
 export const lessonC = lesson(8131); lessonC.limit = 330000;
