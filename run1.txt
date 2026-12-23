@@ -1,0 +1,149 @@
+run 51212653296
+######## r5t-second.mjs
+
+=== r5t-second.mjs :: theNextDay
+(node:4738) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   signed in as xG6lHgXTFyKS7VWql7bsdBzdiGtG / chungzhikai@gmail.com
+  ..   signed in as tosA0Yk8Xrqv9RU7qqNuZzIAPFhK / kidqpeox@example.com
+  ..   signed in as Lk0J74pypWLn9LxtTOECei14H0aK / kidyyoyd@example.com
+  ..   signed in as 4UEAASC6JPezwKTNTCFnQ5AGcicj / kidvkz43@example.com
+  ..   signed in as IKtQEVYHx3zvQjUJcugLe7kNFxwh / kidehiwz@example.com
+  ok   Bryan Koh marked
+  ok   Hui Min Lee marked
+{"result":{"permit":true},"id":29,"status":"ok"}
+{"result":{"permit":true},"id":30,"status":"ok"}
+  ok   Farid Osman marked
+  ok   Aisha Rahman marked
+{"result":{"permit":true},"id":44,"status":"ok"}
+{"result":{"permit":true},"id":45,"status":"ok"}
+  ..   --- Tuesday morning, iPad
+  ..   signed in as xG6lHgXTFyKS7VWql7bsdBzdiGtG / chungzhikai@gmail.com
+  ..   alerts 📝
+Farid Osman left a question
+Ratio Revision · page 3 (a part of it) · P6 Maths · just now
+“I do not know which ratio to simplify in question 2.”
+📝 Answer
+Hide
+📚 All consults
+  !! THREW page.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('#moreBtn')
+    - locator resolved to <button id="moreBtn" title="More" type="button" aria-label="More" class="btn hasNews" aria-expanded="false" aria-controls="morePanel">…</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <b>Farid Osman left a question</b> from <div role="alert" id="consultAlerts" class="consultAlerts">…</div> subtree intercepts pointer events
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <b>Farid Osman left a question</b> from <div role="alert" id="consultAlerts" class="consultAlerts">…</div> subtree intercepts pointer events
+    - retrying click action
+      - waiting 100ms
+    56 × waiting for element to be visible, enabled and stable
+       - element is visible, enabled and stable
+       - scrolling into view if needed
+       - done scrolling
+       - <b>Farid Osman left a question</b> from <div role="alert" id="consultAlerts" class="consultAlerts">…</div> subtree intercepts pointer events
+     - retrying click action
+       - waiting 500ms
+
+    at header (/home/runner/work/tutor/tutor/qa/r5t-kit.mjs:15:90)
+    at async log (/home/runner/work/tutor/tutor/qa/r5t-kit.mjs:18:40)
+    at async theNextDay (/home/runner/work/tutor/tutor/qa/scenarios/r5t-second.mjs:12:228)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  (82 s)
+
+######## TOTAL 4 ok, 0 not ok, 1 threw
+######## r5t-lesson.mjs
+
+=== r5t-lesson.mjs :: aTuesdayLesson
+(node:5223) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   signed in as 6Fnvj8w2aN4BZP8Rz1jCD40ILAes / chungzhikai@gmail.com
+  ..   --- sets two papers
+  ..   said Uploading “p5_wa1”… | Checking the pages — they will show in a moment…
+  ..   said Uploading “p5_wa1”… | Checking the pages — they will show in a moment… | ✨ Chung GPT read the paper: P5 · Mathematics · “P5 Maths WA1 Whole Numbers” · topic Whole Numbers | Ready — write your answers on it, and tap 💡 when you get stuck. | 🔑 12 answers read from the key — Chung GPT has them now. | Setting it… | 📌 Set at “Show me how”, locked. It is on every P5 Mathematics student’s shelf. The key went with it (12 answers).
+  ..   his shelf
+        P5 Maths WA1 Whole Numbers | P5 · Mathematics1 paper‹› | P5 ; Mathematics ; 📖 Whole Numbers ; 🔒 Show me how ; 📌 Set for the class | 4 pages · 23 Dec 2026 | Open, 📌 Set — take it off, Level for the class, ✎ Rename, 🗂 Shelf, Delete
+        P6 Maths Ratio Revision | P6 · Mathematics1 paper‹› | P6 ; Mathematics ; 📖 Ratio ; 🔒 Show me how ; 📌 Set for the class | 6 pages · 23 Dec 2026 | Open, 📌 Set — take it off, Level for the class, ✎ Rename, 🗂 Shelf, Delete
+  ..   --- pupils arrive
+  ..   signed in as CL70vLSYRX8rnrEQutco2BLZR4nr / kidarobr@example.com
+  ..   signed in as r7rBXmffw9oJSPAhZMgOe360J5rt / kidaqs6v@example.com
+  ..   signed in as 3UdngXaj2dxWWmmgid4lfVKZWoN2 / kidwhopq@example.com
+  ..   signed in as ztzkDRVCbbjEgFZXGQebK8fxFmdG / kidfcqzb@example.com
+  ..   signed in as yeX8hXPDVeryb6OwpOKlcaLYBvXt / kiduoyjl@example.com
+  ..   signed in as 6pgRS6oM7ZnCp427hFqqEU2n19bo / kidta8nw@example.com
+  ..   signed in as xQUoLXx7Bz0flxktBGsQN8uQdYxj / kid4mari@example.com
+  ..   signed in as rB7L0AMyYivA9f1T5nXxGyEcvDSd / kidqu84m@example.com
+  ..   --- he records a video on the P5 paper
+  ..   said ["📌 Set at “Show me how”, locked. It is on every P6 Mathematics student’s shelf. The key went with it (12 answers).","Opening “P5 Maths WA1 Whole Numbers”…","Opened “P5 Maths WA1 Whole Numbers”.","Worked solution saved for Q1. Every student with this worksheet can watch it now."]
+  ..   --- Aisha calls; Bryan calls while he is with her; Caius leaves a question
+  ..   room 🙋 Bryan Koh is also asking
+Join
+  ok   Bryan has him
+  ..   --- he answers Caius
+  ..   log To do (2) Answered (0) Calls (2) All (3) || Aisha Rahman / Calling now / Today 12:54 am / P5 Maths WA1 Whole Numbers · P5 Maths · in Study Buddy / Join / 🗑 Delete  ##  Caius Tan / Question waiting / Today 12:54 am / P5 Maths WA1 Whole Numbers · page 1 · P5 Maths · in Study Buddy / “Why must I divide by 5 first?” / 📝 Answer / 🗑 Delete
+  ok   the answer is sent
+  ..   said ["Opened “P5 Maths WA1 Whole Numbers”.","Worked solution saved for Q1. Every student with this worksheet can watch it now.","📨 Sent — Caius Tan is told in whichever app they open, and it stays in their list of answers."]
+  ..   player [[null,0,null],[null,0,null],[null,0,null],[4.221,1.425208,null]]
+  ..   --- Dina calls and gives up; Gopal calls and nobody comes
+  ..   log To do (1) Answered (1) Calls (4) All (5) || Aisha Rahman / Calling now / Today 12:54 am / P5 Maths WA1 Whole Numbers · P5 Maths · in Study Buddy / Join / 🗑 Delete
+  !! THREW locator.click: Error: strict mode violation: locator('.caChip').filter({ hasText: 'All' }) resolved to 2 elements:
+    1) <button type="button" aria-pressed="false" class="btn btnSm caChip">Calls (4)</button> aka getByRole('button', { name: 'Calls (4)' })
+    2) <button type="button" aria-pressed="false" class="btn btnSm caChip">All (5)</button> aka getByRole('button', { name: 'All (5)' })
+
+Call log:
+  - waiting for locator('.caChip').filter({ hasText: 'All' })
+
+    at aTuesdayLesson (/home/runner/work/tutor/tutor/qa/scenarios/r5t-lesson.mjs:16:536)
+    at async file:///home/runner/work/tutor/tutor/qa/run.mjs:26:7
+  (67 s)
+
+######## TOTAL 2 ok, 0 not ok, 1 threw
+2 shards reported
+[picture] qa/out/51212653296/0-g01-morning.jpg
+[picture] qa/out/51212653296/1-threw-theNextDay-5.jpg
+[picture] qa/out/51212653296/0-a00-empty-home.jpg
+[picture] qa/out/51212653296/1-a01-upload.jpg
+[picture] qa/out/51212653296/2-a02-just-uploaded.jpg
+[picture] qa/out/51212653296/3-a03-set.jpg
+[picture] qa/out/51212653296/4-a04-home.jpg
+[picture] qa/out/51212653296/5-b01-his-paper.jpg
+[picture] qa/out/51212653296/6-b02-window.jpg
+[picture] qa/out/51212653296/7-b02-recording.jpg
+[picture] qa/out/51212653296/8-b03-stopped.jpg
+[picture] qa/out/51212653296/9-b04-saved.jpg
+[picture] qa/out/51212653296/10-b05-caius-sees-video.jpg
+[picture] qa/out/51212653296/11-c01-aisha-rings.jpg
+[picture] qa/out/51212653296/12-c02-room.jpg
+[picture] qa/out/51212653296/13-c02-aisha.jpg
+[picture] qa/out/51212653296/14-c03-caius-form.jpg
+[picture] qa/out/51212653296/15-c04-room-asking.jpg
+[picture] qa/out/51212653296/16-c05-bryan.jpg
+[picture] qa/out/51212653296/17-c05-aisha-after.jpg
+[picture] qa/out/51212653296/18-c06-after-calls.jpg
+[picture] qa/out/51212653296/19-d01-log.jpg
+[picture] qa/out/51212653296/20-d02-open.jpg
+[picture] qa/out/51212653296/21-d02-recording.jpg
+[picture] qa/out/51212653296/22-d02-review.jpg
+[picture] qa/out/51212653296/23-d03-sent.jpg
+[picture] qa/out/51212653296/24-d04-caius-card.jpg
+[picture] qa/out/51212653296/25-d05-caius-watches.jpg
+[picture] qa/out/51212653296/26-e01-hidden.jpg
+[picture] qa/out/51212653296/27-e02-gopal-waits.jpg
+[picture] qa/out/51212653296/28-e03-log-todo.jpg
+[picture] qa/out/51212653296/29-threw-aTuesdayLesson-0.jpg
+[picture] qa/out/51212653296/30-threw-aTuesdayLesson-1.jpg
+[picture] qa/out/51212653296/31-threw-aTuesdayLesson-2.jpg
+[picture] qa/out/51212653296/32-threw-aTuesdayLesson-3.jpg
+[picture] qa/out/51212653296/33-threw-aTuesdayLesson-4.jpg
+[picture] qa/out/51212653296/34-threw-aTuesdayLesson-5.jpg
+[picture] qa/out/51212653296/35-threw-aTuesdayLesson-6.jpg
+[picture] qa/out/51212653296/36-threw-aTuesdayLesson-7.jpg
+[picture] qa/out/51212653296/37-threw-aTuesdayLesson-8.jpg
