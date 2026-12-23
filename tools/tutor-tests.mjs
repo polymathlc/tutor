@@ -4223,6 +4223,9 @@ ok('…and a line of the length that is asked for fits inside that cap at the fu
 ok('…and a longer one is written smaller, never out of its box',
    wkLongest.w <= 1000 * S.WORK_MAX_W + 0.001 && wkLongest.size < wkWidest.size && wkLongest.size > wkWidest.size * 0.75 &&
    S.WORK_CHARS_MAX * wkLongest.size * S.WORK_CHAR_W + wkLongest.pad * 2 <= wkLongest.w + 0.001, JSON.stringify(wkLongest));
+const wkChinese = S.tutorWorkGeom(S.tutorWorkMake({ at: [100, 20], lines: ['坚持 = 一直做下去，不放弃 ?'] }, 1, true), 1000, 1400);
+ok('…and a Chinese line has a box as wide as its characters',
+   wkChinese.w >= wkChinese.pad * 2 + 11 * wkChinese.size + 5 * wkChinese.size * 0.5, JSON.stringify(wkChinese));
 ok('a line that must be cut is cut between numbers, and says so',
    S.tutorWorkFit('Total = 125 + 125 + 125 + 125 + 1250') === 'Total = 125 + 125 + 125 + 125 + 1250' &&
    S.tutorWorkFit('Total cost of the pens = 1250 + 1250 + 12500 + 125') === 'Total cost of the pens = 1250 + 1250 +…' &&

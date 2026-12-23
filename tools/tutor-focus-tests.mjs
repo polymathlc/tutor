@@ -59,6 +59,9 @@ test('normalization preserves decimals, units, exponents and mathematical punctu
 });
 test('short quotes, scanned pages and non-text PDF items produce quote cards without guessed boxes', () => {
   assert.equal(focus.match(index([item('60 cm')]), '60 cm').status, 'too_short');
+  // A Chinese character is a word's worth: four are enough, three are not.
+  assert.equal(focus.match(index([item('每天早上都')]), '每天早上').status, 'matched');
+  assert.equal(focus.match(index([item('每天早上都')]), '每天早').status, 'too_short');
   assert.equal(focus.match(index([]), 'diameter 60 cm').status, 'not_found');
   assert.equal(focus.match(index([{ type: 'beginMarkedContent', id: 'mc0' }]), 'diameter 60 cm').status, 'not_found');
 });
