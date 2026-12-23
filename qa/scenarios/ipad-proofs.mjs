@@ -12,7 +12,7 @@ const home = async (lab, page) => { await page.tap('#backBtn'); await lab.until(
 async function threePapers(lab, engine) {
   await lab.teacher(); const T = await lab.page({ user: lab.TEACHER, size: 'laptop' }); await mine(lab, 'Set paper', [7], { pdf: await lab.pdf([...many(6, 'Set paper'), '<h2>Answer Key</h2><p>1) 24</p>']), pageCount: 7, body: keyed([7]) }); await T.evaluate(() => loadWorksheets()); await reach(lab, T, 'Set paper'); await set(lab, T, 'Set paper'); await T.context().close();
   const kid = await lab.student({ name: 'Tan Mei Lin', level: 'P5' }), ids = {}; for (const n of ['Long paper', 'Other paper']) ids[n] = await lab.worksheet(kid, { name: n, pageCount: 6, pdf: await lab.pdf(many(6, n)), body: KEYED });
-  const page = engine === 'webkit' ? await ipad(lab, kid) : await lab.page({ user: kid, size: 'ipad', init: tape }); await lab.until(page, () => assignments.length && worksheets.length === 2); return { kid, ids, page };
+  const page = engine === 'webkit' ? await ipad(lab, kid) : await lab.page({ user: kid, size: 'ipad', init: tape }); page.asked = page.asked || []; await lab.until(page, () => assignments.length && worksheets.length === 2); return { kid, ids, page };
 }
 export async function aNewPaperOpensAtItsFirstPage(lab) {
   for (const engine of ['webkit', 'chromium']) {
@@ -36,6 +36,18 @@ export async function theNextDayTheQuestsAreNew(lab) {
 export async function theChipSaysHowLongAgo(lab) {
   const kid = await lab.student({ name: 'Tan Mei Lin' }); await lab.worksheet(kid, { name: 'Long paper', pageCount: 1, body: KEYED }); const page = await ipad(lab, kid); await openCard(lab, page, 'Long paper'); await home(lab, page); const chip = () => page.evaluate(() => [...document.querySelectorAll('#wsList .wsCard *')].map(n => n.childElementCount ? '' : n.textContent).find(t => /ago|just now|yesterday/.test(t))); const a = await chip();
   await morning(lab, page, 2, false); await lab.wait(4000); const b = await chip(); lab.ok('two days later the card does not say “just now”', !/just now/.test(b), { a, b });
+}
+/* Twelve right answers checked one after another, two seconds each, as they are after a paper is marked. */
+export async function thePrizeCardLetsThePaperBeRead(lab) {
+  game(lab); lab.ai.times.respFirst = 1800; const kid = await lab.student({ name: 'Tan Mei Lin', subject: 'math' }); await lab.worksheet(kid, { name: 'Long paper', pageCount: 2, body: KEYED });
+  for (const shut of [false, true]) { const page = await ipad(lab, kid); await openCard(lab, page, 'Long paper'); const o = shut ? 40 : 0;
+    await page.evaluate(o => { window.__on = []; let n = 0; const m = new MutationObserver(l => { for (const x of l) for (const a of x.addedNodes) if (a.className === 'adv-celebration') n++; }); m.observe(document.body, { childList: true }); const t0 = performance.now(); setInterval(() => { const c = document.querySelector('.adv-celebration'); window.__on.push([Math.round((performance.now() - t0) / 100) / 10, !!c, n]); }, 100); StudyAdventure.marked(Array.from({ length: 12 }, (_, i) => ({ marked: true, verdict: 'correct', page: 1, question: 'There are ' + (o + i + 2) * 24 + ' beads in ' + (o + i + 2) + ' groups. How many in each?', studentAnswer: '24 beads' })), StudyAdventure.capture('math')); }, o);
+    let presses = 0; const end0 = Date.now() + 42000; while (Date.now() < end0) { if (shut && await page.locator('.adv-toast-close').isVisible().catch(() => false)) { await page.locator('.adv-toast-close').tap({ timeout: 700 }).then(() => presses++).catch(() => {}); } await lab.wait(250); if (!shut && Date.now() > end0 - 20000 && !presses) { presses = -1; await lab.shot(page, 'prize'); } }
+    const r = await page.evaluate(() => ({ covered: window.__on.filter(x => x[1]).length / 10, cards: window.__on.at(-1)[2], first: (window.__on.find(x => x[1]) || [])[0], last: (window.__on.filter(x => x[1]).at(-1) || [])[0] })); lab.note(shut ? 'closed with ✕ each time' : 'left alone', { ...r, presses }); lab.ok(shut ? 'one press of ✕ is enough' : 'the card is gone within ten seconds', shut ? presses <= 1 : r.covered <= 10, { ...r, presses }); await page.context().close(); }
+} thePrizeCardLetsThePaperBeRead.limit = 150000;
+/* A short worksheet after a long one: what is the first thing on the screen? */
+export async function aShortPaperAfterALongOne(lab) {
+  const kid = await lab.student({ name: 'Tan Mei Lin' }); await lab.worksheet(kid, { name: 'Long paper', pageCount: 6, pdf: await lab.pdf(many(6, 'Long paper')), body: KEYED }); await lab.worksheet(kid, { name: 'Short one', pageCount: 1, body: KEYED }); const page = await ipad(lab, kid); await openCard(lab, page, 'Long paper'); await down(lab, page, 4); await home(lab, page); await openCard(lab, page, 'Short one'); const n = await at(page); await lab.shot(page, 'short-one'); lab.ok('the first question of a one-page worksheet is on the screen', n.scroll < 40, n); end(lab, page, 'short');
 }
 export async function theToolbarAfterAnUpload(lab) {
   for (const size of [[1180, 820], [820, 1180]]) {
