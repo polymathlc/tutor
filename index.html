@@ -14417,6 +14417,7 @@ function mthAfterLive(generation, question, reply) {
     var untouched = mthPad.from === 'live' && mthPad.mode === 'work' && !mthPad.steps.length && !mthPad.typed && !mthPad.busy;
     if (mthPad.open && untouched) mthClose();
     if (!mthPad.open) {
+      boxWaitDrop();                 // …the box of the answer before this one, if it still waits for the hand
       mthPad.waiting = { made: note.made, question: question || '', reply: reply || '' };
       renderWorkStep();
       return false;
@@ -18004,7 +18005,7 @@ async function runMarking(opts) {
      have landed, with every other page listed as unread. */
   markBlanksPin();
   var prior = { items: (marking.items || []).slice(), runAt: marking.runAt || null, unread: (marking.unread || []).slice() };
-  var finished = false;
+  var finished = false, began = Date.now();
   // (`prior` is `marking.safe`, which takes in a marking made on another device meanwhile.)
   var hadRun = !!prior.runAt, ownInk = !hadRun && !only && inkUnseen();
   marking = { items: before, runAt: only ? marking.runAt : null, running: true, unread: unreadBefore, pages: {}, safe: prior };
@@ -18028,8 +18029,9 @@ async function runMarking(opts) {
     if (stale()) return;
     /* MARKED ON THE PHONE A MINUTE AGO, and this page had not heard: it was marked and paid
        for again, and the teacher's totals had its questions twice. Those marks are shown.
-       With something written here that they have not seen, the marking goes on. */
-    if (!only && !mode && !hadRun && marking.safe && marking.safe.runAt && !ownInk && !(handLast.at > marking.safe.runAt - 10000)) {
+       With something written here that they have not seen, the marking goes on: they saw the
+       page as it was when that run began (`from`), which may be minutes before it ended. */
+    if (!only && !mode && !hadRun && marking.safe && marking.safe.runAt && !ownInk && !(handLast.at > (marking.safe.from || marking.safe.runAt) - 10000)) {
       tell('Already marked on your other device. Here are the marks.', 5000);
       return;
     }
@@ -18215,6 +18217,7 @@ async function runMarking(opts) {
     var aheadPages = targets.filter(function (p) { return result.state[p.num] === 'ahead'; }).length;
     if (aheadPages) console.info('⏩ ' + aheadPages + ' page(s) were marked ahead and reused');
     marking.runAt = Date.now();
+    marking.from = began;
     if (only || keepMarks) keyWasCarry(prior.runAt);
     finished = true;
     /* A RE-READ OF SOME PAGES IS A REPAIR, NOT A SECOND SITTING: the paper
@@ -36692,7 +36695,7 @@ function bodyNow() {
    `runMarking`), and 📝 whether blanks count as wrong on this paper. */
 function markForSave() {
   var m = (marking.running && marking.safe) || marking;
-  return { items: m.items, runAt: m.runAt, unread: m.unread || [],
+  return { items: m.items, runAt: m.runAt, unread: m.unread || [], from: m.from,
            blanksWrong: typeof markBlanksWrongOn === 'function' ? markBlanksWrongOn() : undefined };
 }
 /* ✂️ A boxed part's thumbnail is NOT saved (v1.74.0): twenty boxed questions
@@ -36770,6 +36773,8 @@ async function writeBody(id, json, payload, job) {
       if (base && job.meta && !d.assignmentId) SAVE_META.forEach(function (k) {
         if (base.meta[k] !== undefined && job.meta[k] === base.meta[k] && d[k] && d[k] !== job.meta[k]) { delete out[k]; theirs[k] = d[k]; }
       });
+      // 👤 Given to a brother or sister over there: what is marked here next is that child's.
+      if (typeof job.child === 'string' && d.child && d.child !== job.child) theirs.child = d.child;
       job.theirs = theirs;
       job.wrote = out;
       tx.set(ref, out, { merge: true });
@@ -37227,7 +37232,7 @@ function saveJobNow() {
   marks.score.half = markIsHalf();
   return {
     id: currentDocId, uid: currentUser.uid, epoch: wsEpoch, edit: editCount, name: docName,
-    body: JSON.stringify(body), ids: bodyIds(body), gone: body.gone, meta: saveMeta(),
+    body: JSON.stringify(body), ids: bodyIds(body), gone: body.gone, meta: saveMeta(), child: wsMeta.child || '',
     base: wsSync && wsSync.id === currentDocId ? wsSync : null,
     payload: {
       name: docName,
@@ -37412,7 +37417,7 @@ function mergeIntoPage(theirs, d, raw) {
   var made = theirs.marking;
   if (marking.running && marking.safe && made && Number(made.runAt) > Number(marking.safe.runAt || 0) &&
       (syncHashes(wsSync) || {})['#marking'] !== itemHash(markingPlain(made))) {      // (the old marks, after ↻ Practise again here, are not new ones)
-    Object.assign(marking.safe, { items: markDedupe(made.items || []), runAt: made.runAt, unread: markUnreadFrom(made) });
+    Object.assign(marking.safe, { items: markDedupe(made.items || []), runAt: made.runAt, from: made.from, unread: markUnreadFrom(made) });
   }
   if (d.diagnostic) lastGoKeep(d);                 // marked and done again over there: those marks are on no page, only on the document
   if (m.fromThem.key) {
@@ -42097,7 +42102,8 @@ async function paperGive(id, name) {
   worksheets.concat(ownSheets || []).forEach(function (x) { if (x && x.id === id) Object.assign(x, word); });
   if (id === currentDocId) {
     wsMeta.child = name;
-    if (word.level) { wsMeta.level = word.level; if (wsSync && wsSync.id === id && wsSync.meta) wsSync.meta.level = word.level; }
+    // (Not in `wsSync`: a save on its way would take the old level for one chosen here, and put it back.)
+    if (word.level) wsMeta.level = word.level;
   }
   mistOwedList(uid).forEach(function (s) { if (s.docId === id) { s.child = name; if (word.level) s.level = word.level; mistOwe(s); } });
   _mineOf.all = null;
@@ -42112,6 +42118,8 @@ async function paperGive(id, name) {
   } catch (e) {
     console.warn('the questions of that paper could not all be given over', e);
     toast('The paper is ' + name + '’s now, but its questions in the mistake book could not be moved. Please choose ' + name + ' for it once more.', 7000);
+    if (view === 'mistake') renderMistakes();
+    return false;
   }
   if (view === 'mistake') renderMistakes();
   return true;
@@ -42126,7 +42134,7 @@ function openWhoseModal(id) {
     b.type = 'button';
     b.className = 'btn';
     b.textContent = k.name + (k.level ? ' · ' + levelLabel(k.level) : '') + (now ? ' (now)' : '');
-    b.disabled = now;
+    // The child it is with now can be chosen too: that is how the questions follow when the line dropped after the paper (`paperGive`).
     b.addEventListener('click', async function () {
       $('whoseModal').classList.remove('open');
       if (await paperGive(id, k.name)) toast('It is in ' + k.name + '’s papers now, with its questions in ' + k.name + '’s mistake book.', 6000);
