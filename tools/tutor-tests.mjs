@@ -7549,8 +7549,8 @@ ok('the size control stands down for a picture', /if \(annPastePic\(a\)\) return
 const pasteDoor = between('function pasteGoesToWorksheet(e) {', '/* The picture, onto the page in view.', 'the paste door');
 ok('a paste while typing keeps its own paste',
    /input, textarea, select, \[contenteditable="true"\]/.test(pasteDoor));
-ok('…and so does a dialog, the buddy and the floating boxes',
-   /\.modalBack, #buddy, #kwQuiz, #mthPad/.test(pasteDoor));
+ok('…and so does a dialog and the floating boxes; the tutor’s panel only where it is typed in (v1.111.0 lost every paste after a typed answer)',
+   /\.modalBack, #kwQuiz, #mthPad/.test(pasteDoor) && !/#buddy/.test(pasteDoor));
 ok('…and a text annotation being written', /if \(editingId\) return false;/.test(pasteDoor));
 ok('text on the clipboard is never claimed at all',
    /if \(!hasImage\) return;   \/\/ text on the clipboard is not this feature's/.test(html));
@@ -7922,8 +7922,8 @@ section('⏩ Marking ahead');
      })(), 'a fingerprint over a different prompt is a kept mark reused after the prompt changed');
   ok('marking ahead never touches what the student sees',
      !/renderMarking\(|marking\s*=|marking\.items\.push|markProgress\(|toast\(/.test(PM_SRC.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')));
-  ok('…and it is started when the scrolling STOPS',
-     /\$\('viewerArea'\)\.addEventListener\('scroll', function \(\) \{ premarkSoon\(\); \}, \{ passive: true \}\);/.test(html) &&
+  ok('…and it is started when the scrolling STOPS (never by the page being put back where it was left)',
+     /\$\('viewerArea'\)\.addEventListener\('scroll', function \(\) \{ if \(!wsSpotPut\) premarkSoon\(\); \}, \{ passive: true \}\);/.test(html) &&
      /_premark\.timer = setTimeout\(premarkTick, PREMARK_IDLE_MS\);/.test(PM_SRC));
   ok('…and ONE door in and ONE door out for a kept page, shared with the run',
      /keep: function \(num, ink, rows\) \{ if \(!stale\(\)\) premarkPageKeep\(num, ink, ctx, rows\); \}/.test(html) &&
@@ -9110,7 +9110,7 @@ section('🔑 Key-first marking and 🎯 concept tags');
   section('📐 Against index.html — the year, the marking and the roster row');
   ok('the marking asks the paper\'s year in both prompts',
      (html.match(/markSyllabusBlock\(wsMeta\.subject, markLoLevel\(\)\)/g) || []).length === 2);
-  ok('the run reads the cover\'s text for an older paper before it marks', /keyEnsureReady\(\), paperLevelEnsure\(\)\]\);/.test(html));
+  ok('the run reads the cover\'s text for an older paper before it marks', /keyEnsureReady\(\), paperLevelEnsure\(\),\n[^\n]*paperNewest\(\) : null\]\);/.test(html));
   ok('the cover\'s year is saved with the worksheet and read back', /paperLevel: wsMeta\.paperLevel \|\| '',/.test(html) &&
      /wsMeta\.paperLevel = paperPrintedLevel\(w\.paperLevel\);/.test(html) && /wsMeta\.paperLevel = got\.printed \|\| '';/.test(html));
   ok('the summary is filed by the paper\'s year', /level: markLoLevel\(\),\n    at: marking\.runAt/.test(html));

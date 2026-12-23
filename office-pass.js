@@ -101,7 +101,23 @@
     stripPass: stripPass, errorWords: errorWords, ENDPOINT: ENDPOINT };
 
   /* ---------------- the sign-in ---------------- */
-  var S = { busy: false, status: '', bad: false, seq: 0, pin: '' };
+  var S = { busy: false, status: '', bad: false, seq: 0, pin: '', opening: false, look: false };
+
+  /* WHILE A LINK IS BEING OPENED the page says so in place of the sign-in card. On a phone the
+     card's Google button filled the screen and these words were under it, so a parent pressed
+     Google and landed in a second, empty account. A link that opened stays "opening" until its
+     child is on the page, or for a while at most: the card always comes back. */
+  var openingTimer = null;
+  function openingFor(ms) {
+    S.opening = ms > 0;
+    clearTimeout(openingTimer);
+    if (ms > 0) openingTimer = setTimeout(function () { openingFor(0); }, ms);
+    if (!global.currentUser && typeof global.renderAuth === 'function') global.renderAuth();
+  }
+  function opening() {
+    if (S.opening && global.currentUser) { S.opening = false; clearTimeout(openingTimer); }
+    return S.opening;
+  }
 
   function authOf() { return global.auth || null; }
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
@@ -172,13 +188,16 @@
     if (!code && !pinReady(pin)) { say(what && what.code ? errorWords('pass_unknown') : 'Type the four numbers of your PIN.', true); return false; }
     var payload = code ? { action: 'study', code: code } : { action: 'study', pin: pin };
     S.busy = true;
-    var seq = ++S.seq;
+    var seq = ++S.seq, done = false;
+    if (code) openingFor(60000);
     say(code ? 'Opening your Study Buddy…' : 'Checking your PIN…', false);
     var anon = null;
     function tell(words) {
+      S.look = true;
       say(words, true);
-      // The card with the message on it is not on screen while somebody is signed in.
-      if (current && typeof global.toast === 'function') global.toast(words, 6000);
+      // The card with the message on it is not on screen while somebody is signed in, and a link's
+      // refusal must be seen by whoever opened it, wherever the card stands.
+      if ((current || code) && typeof global.toast === 'function') global.toast(words, code ? 8000 : 6000);
     }
     var current = null;
     try {
@@ -187,7 +206,7 @@
       current = await whoIsHere();
       if (current && current.isAnonymous) current = null;
       if (current) {
-        if (code && current.uid === codeUid(code)) { say('', false); return true; }   // their own link again
+        if (code && current.uid === codeUid(code)) { done = true; say('', false); return true; }   // their own link again
         var who = current.displayName || current.email || 'the student signed in now';
         if (!global.confirm('Sign out ' + who + ' and sign in with this ' + (code ? 'link' : 'PIN') + '?')) { say('', false); return false; }
         // Checked before anybody is signed out: a dead link must not cost them their place.
@@ -210,6 +229,7 @@
         anon = null;
       }
       await auth.signInWithCustomToken(data.token);
+      done = true;
       S.pin = '';
       var me = data.me || {};
       say('', false);
@@ -222,6 +242,7 @@
       var left = anon && authOf().currentUser;
       if (left && left.uid === anon.uid) { try { await anon.delete(); } catch (x) { try { await authOf().signOut(); } catch (y) {} } }
       if (seq === S.seq) S.busy = false;
+      if (code) openingFor(done ? 15000 : 0);
       paint();
     }
   }
@@ -261,13 +282,22 @@
     });
     go.addEventListener('click', function () { signInWith({ pin: S.pin }); });
     row.appendChild(input); row.appendChild(go);
-    box.appendChild(row);
+    // Above the box they type in: under it, a phone's keyboard hides it.
     if (S.status) {
       var st = node('p', 'opStatus' + (S.bad ? ' bad' : ''), S.status);
       st.setAttribute('role', S.bad ? 'alert' : 'status');
       box.appendChild(st);
     }
+    box.appendChild(row);
     mountEl.appendChild(box);
+    shown();
+  }
+  // What went wrong is brought into view once, as soon as the card is on the screen.
+  function shown() {
+    var st = S.look && mountEl && mountEl.querySelector('.opStatus.bad');
+    if (!st || !st.getClientRects().length) return;
+    S.look = false;
+    st.scrollIntoView({ block: 'center' });
   }
   function mount(el) { mountEl = el || null; paint(); }
 
@@ -278,6 +308,7 @@
     var code = passFromSearch(loc.search);
     if (!code && /[?&]pass=/.test(str(loc.search))) {
       try { global.history.replaceState(null, '', stripPass(loc.href)); } catch (e) {}
+      S.look = true;
       say(errorWords('pass_unknown'), true);
       // The card with those words on it is not on the page of somebody signed in.
       if (typeof global.toast === 'function') global.toast(errorWords('pass_unknown'), 8000);
@@ -292,9 +323,11 @@
 
   global.OfficePass = {
     pure: pure, mount: mount, boot: boot, signInWith: signInWith,
-    busy: function () { return S.busy; }
+    busy: function () { return S.busy; }, opening: opening, shown: shown
   };
   if (typeof document !== 'undefined') {
+    // Known from the address before anything is drawn: Firebase can answer "nobody" before `boot`.
+    if (global.location && passFromSearch(global.location.search)) S.opening = true;
     var slot = function () { var el = document.getElementById('officePassSlot'); if (el) mount(el); boot(); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', slot);
     else slot();

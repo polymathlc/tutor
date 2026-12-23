@@ -115,6 +115,21 @@
     await work;
     if (refreshPromise === work) refreshPromise = null;
   }
+  /* A PAGE LEFT OPEN OVERNIGHT still had yesterday's quests, all done. On coming back to it the
+     day in Singapore is asked, and a new one is read behind the screen: the old adventure
+     stays until then, and an iPad whose wifi is not up yet is simply asked again. */
+  var dayAsked = 0, dayTimer = 0;
+  function dayLook(again) {
+    var c = context();
+    if (!c || !state || !state.today || (global.document && global.document.hidden) || refreshPromise ||
+        state.today === new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10) || (again !== true && Date.now() - dayAsked < 60000)) return;
+    dayAsked = Date.now(); clearTimeout(dayTimer);
+    request({ action: 'snapshot' }, c).then(function (data) { accept(data, c); }).catch(function () {
+      if (again !== true && current(c)) dayTimer = setTimeout(function () { dayLook(true); }, 8000);
+    });
+  }
+  if (global.addEventListener) global.addEventListener('focus', dayLook);
+  if (global.document && global.document.addEventListener) global.document.addEventListener('visibilitychange', dayLook);
   /* `same`: the account is the same and only the child is not known yet. */
   function reset(same) { generation++; pending = same === true ? ofThisAccount() : []; if (same !== true) restoredFor = ''; identity = ''; learner = ''; state = null; profileOwner = null; lastAward = ''; refreshPromise = null; selectedSubject = ''; acceptedSequence = 0; acceptedServerTime = 0; preferencePending = false; if (ui && ui.close) ui.close(); paint(); }
   function sync() {
@@ -234,7 +249,10 @@
           state = Object.assign({}, state || {}, { loading: false, error: e.message }); paint(); break;
         }
       }
-    } finally { draining = false; retryLater(); }
+    } finally {
+      draining = false; retryLater();
+      if (ui && ui.settled && !pending.some(isReady)) ui.settled();     // the prize card may speak again
+    }
   }
   function questionText(item) {
     var q = String(item.question || '').trim();
