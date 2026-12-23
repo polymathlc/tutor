@@ -26,8 +26,14 @@ function feedbackTells(item) {
     for (var i = 0; i + 1 < h.length; i++) words.push(h.slice(i, i + 2));
   });
   words = words.filter(function (w, i) { return words.indexOf(w) === i && (!/[\u3400-\u9fff]/.test(w) || hers.indexOf(w) < 0); });
+  // “The water evaporated” says “evaporation”.
+  function kin(a, b) {
+    var m = Math.min(a.length, b.length), n = 0;
+    while (n < m && a[n] === b[n]) n++;
+    return a === b || (m >= 4 && n >= Math.max(4, m - 3));
+  }
   var told = words.filter(function (w) {
-    return /[\u3400-\u9fff]/.test(w) ? says.indexOf(w) >= 0 : all(/[a-zÀ-ɏ]{2,}/g, says).indexOf(w) >= 0;
+    return /[\u3400-\u9fff]/.test(w) ? says.indexOf(w) >= 0 : all(/[a-zÀ-ɏ]{2,}/g, says).some(function (x) { return kin(x, w); });
   });
   return words.length > 0 && told.length * 2 >= words.length;
 }
