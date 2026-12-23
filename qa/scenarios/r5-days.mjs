@@ -30,11 +30,11 @@ export async function theIPadWasLeftOpen(lab) {
 }
 theIPadWasLeftOpen.limit = 120000;
 /* One mishap each while a paper is being marked, then on with it. */
-export async function oneMishapWhileMarking(lab) {
-  const W = K.setup(lab, { mark: 4000 }), kinds = [['wifi', 'Hana Yeo', {}], ['wifi', 'Ravi Kumar', { engine: 'webkit' }], ['reload', 'Emma Koh', { engine: 'webkit' }], ['lock', 'Ben Ong', { size: 'ipad' }]];
+const mishap = (kinds, ms = 5000) => { const f = async lab => {
+  const W = K.setup(lab, { mark: 4000 });
   await Promise.all(kinds.map(async ([kind, who, o], i) => {
-    const kid = await lab.student({ name: who, level: 'P5' }), D = await K.device(lab, kid, who, o), tag = kind + (o.engine ? ' (Safari)' : ''); people(D); let page = await K.visit(lab, D, 0); const P = await paper(lab, D, 'P5 Science ' + who.split(' ')[0], 'P5', 70 + i, { shape: 1 }), st = K.stateOf(P, [0.6, 0.1, 0.25]); await K.open(lab, D, P, st, true); await page.evaluate(() => openBuddy('marking')); await press(page); await lab.until(page, () => marking.running); await lab.wait(1500);
-    if (kind === 'wifi') { await D.context.setOffline(true); await lab.wait(5000); await lab.shot(page, tag + '-out'); await D.context.setOffline(false); }
+    const kid = await lab.student({ name: who, level: 'P5' }), D = await K.device(lab, kid, who, o), tag = kind + (o.engine ? ' (Safari)' : ''); people(D); let page = await K.visit(lab, D, 0); const P = await paper(lab, D, 'P5 Science ' + who.split(' ')[0], 'P5', 70 + i, { shape: 1 }), st = K.stateOf(P, [0.6, 0.1, 0.25]); await K.open(lab, D, P, st, true); if (kind === 'wifi') W.now[who].gem = true; await page.evaluate(() => openBuddy('marking')); await press(page); await lab.until(page, () => marking.running); await lab.wait(1500);
+    if (kind === 'wifi') { await D.context.setOffline(true); await lab.wait(ms); await lab.shot(page, tag + '-out'); await D.context.setOffline(false); }
     if (kind === 'lock') { const c = await D.context.newCDPSession(page); await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => window.__vis || 'visible' }); window.__vis = 'hidden'; document.dispatchEvent(new Event('visibilitychange')); }); await c.send('Page.setWebLifecycleState', { state: 'frozen' }); await lab.wait(8000); await c.send('Page.setWebLifecycleState', { state: 'active' }); await page.evaluate(() => { window.__vis = 'visible'; document.dispatchEvent(new Event('visibilitychange')); }); }
     if (kind === 'reload') { await page.reload(); await lab.signIn(page); await K.open(lab, D, P, st); await page.evaluate(() => openBuddy('marking')); }
     await settle(lab, page); await lab.wait(1500);
@@ -43,9 +43,12 @@ export async function oneMishapWhileMarking(lab) {
       await press(page); const c = page.locator('.markChoiceBtn:has-text("Mark remaining")'); if (await c.waitFor({ timeout: 1200 }).then(() => true, () => false)) await c.click(); await lab.until(page, () => marking.running, null, 4000); await settle(lab, page);
     }
     K.tally(lab, tag, D, P, st, await readPaper(page)); await K.checkMine(lab, tag, D); await lab.wait(1500); await K.checkCopy(lab, tag, kid, [D]); await K.checkUse(lab, tag, kid, [D]); await K.checkHome(lab, tag, page, { totals: D.A.totals, scores: D.A.scores, book: D.A.book }); lab.ok(tag + ': no script errors', !clean(page).length, clean(page));
-  }));
-}
-oneMishapWhileMarking.limit = 200000;
+  })); lab.note('the backups were asked', W.by);
+}; f.limit = 200000; return f; };
+export const wifiDropsWhileMarking = mishap([['wifi', 'Hana Yeo', {}]]);
+export const wifiDropsWhileMarkingSafari = mishap([['wifi', 'Ravi Kumar', { engine: 'webkit' }]]);
+export const wifiGoneForHalfAMinute = mishap([['wifi', 'Hana Yeo', {}]], 30000);
+export const reloadedOrLocked = mishap([['reload', 'Emma Koh', { engine: 'webkit' }], ['lock', 'Ben Ong', { size: 'ipad' }]]);
 /* One iPad for two: she sees her marks and hands it over at once; he marks his, and hands it back. */
 export async function handedOverAtOnce(lab) {
   K.setup(lab, { mark: 2500 }); const fam = await lab.student(FAM), D = await K.device(lab, fam, 'Mei Tan', { engine: 'webkit', size: 'ipadWide' }); await K.visit(lab, D, 0); const page = D.page, mei = { ...D }, jun = { ...D, who: 'Jun Tan' }; people(mei, jun);

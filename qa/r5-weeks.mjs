@@ -1,6 +1,6 @@
 /* Three weeks of ordinary marking. Not a scenario file. The past is real: every visit's page believes it is that day (Singapore time),
    and when the day is over the server's own stamps are moved back to it, so the last visit, and the teacher, are at today's date. */
-import { wire, makePaper, los, seat, answer, roll, rng, readPaper, checkPaper, bookAfter, uidOf, tok, sums, listOf, ledger, addTo, sorted, session, checkHome, touch, settle } from './r4-life.mjs';
+import { rowsFor, wire, makePaper, los, seat, answer, roll, rng, readPaper, checkPaper, bookAfter, uidOf, tok, sums, listOf, ledger, addTo, sorted, session, checkHome, touch, settle } from './r4-life.mjs';
 import { press, choose } from './help-marking.mjs';
 export { los, rng, answer, roll, sums, listOf, ledger, tok, uidOf, checkHome, session, sorted };
 export const DAY = 86400000, G = n => String(Math.round(n * 100) / 100);
@@ -8,6 +8,8 @@ export function setup(lab, { mark = 3500 } = {}) {
   const W = wire(lab); W.markWait = mark; lab.known = true;
   // three weeks are lived in minutes: the day's allowance of clean-ups is not what is tested
   const M = lab.require('./mistake-clean-service'); lab.services.studyBuddyMistake = M.createCleanService({ auth: lab.auth, appCheck: { verifyToken: async () => ({ appId: lab.require('./live-service').APP_ID }) }, repository: { reserve: async () => {} }, run: M.createCleanProvider({ openaiKey: () => 'k', geminiKey: () => 'g', kimiKey: () => 'm', fetchImpl: lab.upstream }), report: c => console.log('  (clean: ' + c + ')') });
+  // The backups mark as the first engine does: Gemini is asked from the page itself.
+  const gem = lab.ai.gemini; W.by = []; lab.ai.gemini = async req => { const p = Number(/picture is page (\d+)/.exec(req.text || '')?.[1] || 0), on = p && Object.values(W.now).find(o => String(req.text).includes(o.P.name) || o.gem); if (!p) return gem(req); W.by.push('gemini page ' + p + (on ? '' : ' (whose?)')); if (!on) return '{}'; await lab.wait(mark); return rowsFor(on.P, on.state, p, on.style); };
   W.fresh = [];
   W.hook = (body, said, on, u) => {
     const sys = String(body.messages.find(m => m.role === 'system')?.content || '');

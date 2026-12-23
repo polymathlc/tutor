@@ -1,6 +1,6 @@
 /* Three weeks of ordinary marking: a family of two on one sign-in, each on their own device, and a single child. qa/r5-weeks.mjs */
 import * as K from '../r5-weeks.mjs';
-import { los } from '../r4-life.mjs';
+import { los, checkPictures } from '../r4-life.mjs';
 const { G } = K;
 const PLAN = {
   'Mei Tan': { level: 'P6', skill: 0.5, w: [0.42, 0.16, 0.3], seed: 600, papers: [['P6 Maths Weekly 1', 'math', 0], ['P6 Science Energy WA1', 'science', 1], ['P6 Maths Weekly 2', 'math', 2], ['P6 Science Term 1 Revision', 'science', 0], ['P6 Maths Prelim Practice', 'math', 1, { sheet: true }], ['P6 Science Prelim Practice', 'science', 1, { key: true }], ['P6 Maths Weekly 3', 'math', 0]] },
@@ -8,7 +8,8 @@ const PLAN = {
   'Priya Nair': { level: 'P5', skill: 0.9, w: [0.85, 0.07, 0.06], seed: 500, papers: [['P5 Maths Weekly 1', 'math', 0], ['P5 Science Cycles WA1', 'science', 1], ['P5 Maths Weekly 2', 'math', 2], ['P5 Science Systems', 'science', 0], ['P5 Maths SA1 2025', 'math', 1, { key: true }], ['P5 Science SA1 2025', 'science', 1], ['P5 Maths Weekly 3', 'math', 0]] },
 };
 const ago = [20, 18, 16, 13, 11, 9, 6, 3, 0];
-const home = async (lab, D) => { await K.checkHome(lab, D.who, D.page, { totals: D.A.totals, scores: D.A.scores, book: D.A.book }); };
+// (the whole book is drawn 60 at a time: the count is what is asked here)
+const home = async (lab, D) => { await D.page.evaluate(() => { _mistRoom = 500; }); await K.checkHome(lab, D.who, D.page, { totals: D.A.totals, scores: D.A.scores, book: D.A.book }); };
 async function newPaper(lab, D, i) { const c = PLAN[D.who], [name, subject, shape, o = {}] = c.papers[i]; const P = K.paperOf({ name, subject, level: c.level, seed: c.seed + i, shape, ...o, los: await los(D.page, subject, c.level, 6 + i) }); return P; }
 async function whole(lab, D, i, w) { const P = await newPaper(lab, D, i), st = K.stateOf(P, w); await K.open(lab, D, P, st, true); await K.mark(lab, D, P, st); P.state = st; return P; }
 /* The four that say the same thing: My progress on the screen, its Copy, its paper-by-paper table, the teacher's copy. */
@@ -48,6 +49,7 @@ export async function threeWeeks(lab) {
     await lab.wait(1500); await Promise.all([fam, one].map(k => K.dayOver(lab, k, a, since)));
   }
   for (const D of Ds) { const e = D.page.errors.filter(m => !/access control checks|ResizeObserver loop/.test(m)); lab.ok(D.who + ': no script errors', !e.length, e); console.log(D.who + '\n' + log.filter(l => l[0] === D.who).map(l => '    ' + JSON.stringify(l.slice(1))).join('\n')); }
+  await Promise.all(Ds.map(D => checkPictures(lab, D.who + ', three weeks of pictures', D.page, D.A.book, 40000).catch(e => lab.ok(D.who + ' pictures', false, e.message))));
   await teacher(lab, [[fam, Ds.slice(0, 2)], [one, Ds.slice(2)]]);
 }
 threeWeeks.limit = 660000;
@@ -63,6 +65,6 @@ async function teacher(lab, all) {
     lab.note(name, x.box); lab.note('feed', x.feed.length, x.feed.slice(0, 14)); lab.note('rows', x.rows.slice(0, 3).map(r => r.head), x.rows.slice(-2).map(r => r.head)); await lab.shot(T, 'person-' + Ds[0].who.split(' ')[0]); await T.evaluate(() => document.querySelector('#personBody .mmSec').scrollIntoView()); await lab.wait(800); await lab.shot(T, 'person-rows-' + Ds[0].who.split(' ')[0]); await T.click('#personClose');
     const los = (await lab.db.collection('studentProfiles').doc(kid.uid).get()).data().tutorLos || {}; for (const D of Ds) for (const P of D.A.papers.filter(p => p.subject === 'math')) { const e = los[P.id]; if (!e) bad.push('no objectives for ' + P.name); else if (Math.abs(Number(e.at) - P.day) > 600000) bad.push(P.name + ' at ' + new Date(e.at).toISOString() + ' want ' + P.day.toISOString()); }
   }
-  await T.click('#peopleClose, #peopleModal .modalFoot .btnPrimary').catch(() => {}); await T.evaluate(() => openClassMistakes()); await lab.wait(800); await lab.shot(T, 'class'); lab.note('class', await T.evaluate(() => [...document.querySelectorAll('#personBody h3')].map(n => n.innerText).slice(0, 30)));
+  await T.locator('button', { hasText: 'What the class gets wrong' }).click(); await lab.wait(1200); await lab.shot(T, 'class'); { const heads = await T.evaluate(() => [...document.querySelectorAll('#personBody .mmSec, #personBody h3')].map(n => n.innerText.replace(/\s+/g, ' '))), by = {}; for (const [, Ds] of all) for (const D of Ds) for (const [u, b] of Object.entries(D.A.book)) { const t = lab.W.all.get(u).topic; by[t] = (by[t] || 0) + 1; } lab.note('class', heads.slice(0, 40)); for (const [t, n] of Object.entries(by)) if (!heads.some(h => h.startsWith(t + ' — ' + n + ' '))) bad.push('class: ' + t + ' want ' + n + ' got ' + heads.filter(h => h.startsWith(t))); }
   lab.ok('the teacher reads what the pupils did', !bad.length, bad.slice(0, 20)); lab.ok('teacher: no script errors', !T.errors.length, T.errors);
 }
