@@ -1,0 +1,138 @@
+run 51237828877
+######## e-friday.mjs
+
+=== e-friday.mjs :: fridayOnTwoDevices
+(node:4739) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   signed in as okBD0X69MB2VmHCMR4DaSbvLgVQU / chungzhikai@gmail.com
+  ..   signed in as okBD0X69MB2VmHCMR4DaSbvLgVQU / chungzhikai@gmail.com
+  ..   signed in as YlafiZVPCptgkoyXx2qD4nZZ63d1 / kid5pfup@example.com
+  ..   signed in as 6MZxCcSjNMOrtCNRrNQ1qJSwK6V0 / kidewnez@example.com
+  ..   signed in as EXJgOBkdP2V9urWl4sGeyzONwgpA / kidr2tly@example.com
+  ..   signed in as LdqWx7xY2tHVnjmXCgcsR6L8K9dy / kid5ls8c@example.com
+  ..   signed in as fDZWEwFU3P9qDHuO1VZQ1mihZlMM / kidyohps@example.com
+  ..   iPad ["🙋 / Aisha Rahman is asking for help / P5 Maths · WA1 Whole Numbers · page 1 · just now / Join / ✋ Not now / Hide","🙋 / Aisha Binte Omar is asking for help / P5 Maths · WA1 Whole Numbers · page 1 · just now / Join / ✋ Not now / Hide","🙋 / Bryan Koh is asking for help / P5 Maths · WA1 Whole Numbers · page 1 · just now / Join / ✋ Not now / Hide"] phone ["🙋 / Aisha Rahman is asking for help / P5 Maths · WA1 Whole Numbers · page 1 · just now / Join / ✋ Not now / Hide"]
+  ok   Aisha Rahman has him, and not the other one
+  ..   phone, while he talks ["🙋 / Aisha Binte Omar is asking for help / P5 Maths · WA1 Whole Numbers · page 1 · just now / Join / ✋ Not now / Hide"]
+  ..   --- the wifi drops for ten seconds
+  ..   Aisha connected 🙋 / Mr Chung is with you / – / 🎤 Mute me / End
+  ..   --- he ends, and joins the other Aisha from the phone
+  ok   Aisha Binte Omar has him on the phone
+  ..   iPad, while he talks on the phone ["📝 / Bryan Koh left a question / WA1 Whole Numbers · page 1 (a part of it) · P5 Maths · just now / “What is a remainder?” / 📝 Answer / Hide"]
+  ..   left on the iPad ["📝 / Bryan Koh left a question / WA1 Whole Numbers · page 1 (a part of it) · P5 Maths · just now / “What is a remainder?” / 📝 Answer / Hide"]
+  ok   Bryan is answered
+  ..   phone []
+  ..   the log on the phone To do (0) Answered (1) Calls (2) All (3) || Nothing is waiting for you — every call and question has been dealt with.
+  ..   all To do (0) Answered (1) Calls (2) All (3) || Bryan Koh / Answered / Today 3:29 am / WA1 Whole Numbers · page 1 · P5 Maths · in Study Buddy / “What is a remainder?” / ▶ Watch / 📝 Answer again / 🗑 Delete  ##  Aisha Binte Omar / Talked on a call / Today 3:29 am / WA1 Whole Numbers · P5 Maths · in Study Buddy / 🗑 Delete  ##  Aisha Rahman / Talked on a call / Today 3:29 am / WA1 Whole Numbers · P5 Maths · in Study Buddy / 🗑 Delete
+  ..   Aisha Rahman 🙋 / Mr Chung ended the consult. / Close mics 0
+  ..   Aisha Binte Omar 🙋 / Mr Chung ended the consult. / Close mics 0
+  ..   Bryan Koh null mics 0
+  ..   Dina Lim null mics 0
+  ..   Eva Ng null mics 0
+  ok   no microphone is left on
+  ok   no script errors
+  (51 s)
+
+######## TOTAL 5 ok, 0 not ok, 0 threw
+######## f-mishaps.mjs
+
+=== f-mishaps.mjs :: oneMishapEach
+(node:4935) MetadataLookupWarning: received unexpected error = All promises were rejected code = UNKNOWN
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ..   signed in as XTX0VJRXDz5OupN36AB5z58RsXpi / chungzhikai@gmail.com
+  ..   signed in as 3Ufdqxtx3GhshkVWFDGAEPbuK4WT / kidz8qa3@example.com
+  ..   signed in as cFKXpcQrxkr0ecXG2xoDStYzwuWX / kidxvxj7@example.com
+  ..   signed in as N3LkKhUweH4aksJ22P8h7448dJl0 / kid8mkjr@example.com
+  ..   signed in as gJvWCSSdrctytSJP9eW0E6Cm4FDr / kiduow2g@example.com
+  ..   signed in as g8hQuK16XNoHtaXYf0JLlRNLf4b2 / kids97ug@example.com
+  ..   signed in as sAkx4XX4JrkFO77Oni4RIP0TttRh / kid2ezlz@example.com
+  ..   signed in as TYZV2iGKFDu7otqjnUQAnje8mVlk / kidq8iko@example.com
+  ..   signed in as ALI5kuil5oshwPz84lqPFa5mYDH9 / kidkmshe@example.com
+  ..   signed in as g8hQuK16XNoHtaXYf0JLlRNLf4b2 / kids97ug@example.com
+  ..   signed in as cFKXpcQrxkr0ecXG2xoDStYzwuWX / kidxvxj7@example.com
+  ..   Bryan after the reload [4,false]
+  ok   Farid is signed out
+  ..   Caius 3 / ✅ right / 3 / 🟡 nearly / 3 / ❌ to redo / 3 / ○ blank / 9 / 18 marks on what you attempted · 6 more marks were there to be had / 3 out of 9 right — 3 questions still blank, with a place to start below. Go and try them, then tap 💡 if you get stuck. / 📊 My report / 📐 Objective report / ✓ Ticks on the page / Pages read — tap a page to read it again / 1 / ✓ / 2 / ✓ / 3 / ✓ / Q1 / Page 1 / ❌ Not Getting “WA1 Whole Numbers” ready… | Opening “WA1 Whole Numbers”… | Opened “WA1 Whole Numbers”. | You are offline. Your work is kept on this device and I will keep trying. | Your marks are ready. Your mistake book could not be reached just now: it will be filled in by itself when the connection is back.
+  ..   Gopal Getting “WA1 Whole Numbers” ready… | Opening “WA1 Whole Numbers”… | Opened “WA1 Whole Numbers”. | Getting “WA2 Decimals” ready… | Opening “WA2 Decimals”… | Opened “WA2 Decimals”.
+  ..   Dina on the shelf
+        WA1 Whole Numbers | P5 · Mathematics2 papers‹› | P5 ; Mathematics ; 🔒 Show me how ; ✅ 3/9 | 3 pages · 23 Dec 2026 | Open, Delete
+        WA2 Decimals | P5 · Mathematics2 papers‹› | 📌 Set by Mr Chung ; 🔒 Show me how ; P5 ; Mathematics ; ✨ Not opened yet | 3 pages · Not started yet | Start it
+  ..   Gopal
+        WA2 Decimals | P5 · Mathematics2 papers‹› | P5 ; Mathematics ; 🔒 Show me how | 3 pages · 23 Dec 2026 | Open, Delete
+        WA1 Whole Numbers | P5 · Mathematics2 papers‹› | P5 ; Mathematics ; 🔒 Show me how | 3 pages · 23 Dec 2026 | Open, Delete
+  ..   Gopal must mark again
+  ..   Hui’s phone [4,12]
+  ..   Dina 12
+  ok   Aisha nothing: the paper is marked
+  ok   Aisha nothing: the ink is all there
+  ok   Aisha nothing: his counts are the paper’s
+  ok   Aisha nothing: his list of mistakes is the book
+  ok   Aisha nothing: his table shows it
+  FAIL Bryan reloads while it marks: the paper is marked
+         4
+  ok   Bryan reloads while it marks: the ink is all there
+  FAIL Bryan reloads while it marks: his counts are the paper’s
+         {"got":{"questions":0,"correct":0,"partial":0,"wrong":0,"blank":0},"want":{"questions":4,"correct":1,"partial":1,"wrong":1,"blank":1}}
+  FAIL Bryan reloads while it marks: his list of mistakes is the book
+         {"his":0,"book":0}
+  FAIL Bryan reloads while it marks: his table shows it
+         Bryan (P5 Mathematics) kidxvxj7@example.com | Parent Tan | 🎓 Enrolled — free | 1 | — | — | — | 1 | Dec 23, 03:29 AM
+  ok   Caius the wifi drops for eight seconds: the paper is marked
+  ok   Caius the wifi drops for eight seconds: the ink is all there
+  ok   Caius the wifi drops for eight seconds: his counts are the paper’s
+  ok   Caius the wifi drops for eight seconds: his list of mistakes is the book
+  ok   Caius the wifi drops for eight seconds: his table shows it
+  ok   Dina goes back to the shelf while it marks: the paper is marked
+  ok   Dina goes back to the shelf while it marks: the ink is all there
+  ok   Dina goes back to the shelf while it marks: his counts are the paper’s
+  ok   Dina goes back to the shelf while it marks: his list of mistakes is the book
+  ok   Dina goes back to the shelf while it marks: his table shows it
+  FAIL Eva closes the tab when the marks are up: the paper is marked
+         4
+  ok   Eva closes the tab when the marks are up: the ink is all there
+  FAIL Eva closes the tab when the marks are up: his counts are the paper’s
+         {"got":{"questions":12,"correct":3,"partial":3,"wrong":3,"blank":3},"want":{"questions":4,"correct":1,"partial":1,"wrong":1,"blank":1},"marked":1}
+  FAIL Eva closes the tab when the marks are up: his list of mistakes is the book
+         {"his":6,"book":8,"count":6}
+  ok   Eva closes the tab when the marks are up: his table shows it
+  ok   Farid signs out when the marks are up: the paper is marked
+  ok   Farid signs out when the marks are up: the ink is all there
+  ok   Farid signs out when the marks are up: his counts are the paper’s
+  ok   Farid signs out when the marks are up: his list of mistakes is the book
+  ok   Farid signs out when the marks are up: his table shows it
+  ok   Gopal opens the next paper while it marks: the paper is marked
+  ok   Gopal opens the next paper while it marks: the ink is all there
+  ok   Gopal opens the next paper while it marks: his counts are the paper’s
+  ok   Gopal opens the next paper while it marks: his list of mistakes is the book
+  ok   Gopal opens the next paper while it marks: his table shows it
+  ok   Hui has it open on the phone too: the paper is marked
+  ok   Hui has it open on the phone too: the ink is all there
+  ok   Hui has it open on the phone too: his counts are the paper’s
+  ok   Hui has it open on the phone too: his list of mistakes is the book
+  ok   Hui has it open on the phone too: his table shows it
+  ok   no script errors
+  (75 s)
+
+######## TOTAL 35 ok, 7 not ok, 0 threw
+2 shards reported
+[picture] qa/out/51237828877/0-f1-ipad.jpg
+[picture] qa/out/51237828877/1-f1-phone.jpg
+[picture] qa/out/51237828877/2-f2-phone-while-he-talks.jpg
+[picture] qa/out/51237828877/3-f3-bryan-asked.jpg
+[picture] qa/out/51237828877/4-f4-aisha-offline.jpg
+[picture] qa/out/51237828877/5-f4-ipad.jpg
+[picture] qa/out/51237828877/6-f5-ipad-back.jpg
+[picture] qa/out/51237828877/7-f6-phone-room.jpg
+[picture] qa/out/51237828877/8-f6-ipad.jpg
+[picture] qa/out/51237828877/9-f7-log.jpg
+[picture] qa/out/51237828877/0-z1-bryan-reloaded.jpg
+[picture] qa/out/51237828877/1-z2-caius-offline.jpg
+[picture] qa/out/51237828877/2-z2-caius-after.jpg
+[picture] qa/out/51237828877/3-z4-gopal.jpg
+[picture] qa/out/51237828877/4-z3-dina-shelf.jpg
+[picture] qa/out/51237828877/5-z5-hui-phone.jpg
+[picture] qa/out/51237828877/6-z6-people.jpg
+
+real	2m49.969s
+user	0m2.059s
+sys	0m0.812s

@@ -1,2 +1,2 @@
-e-friday
-f-mishaps
+g-closed
+d-words
