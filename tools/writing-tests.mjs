@@ -21,12 +21,12 @@ const source = [
   section('var overlayRebuilding = 0;', '/* ================= Flattening a page'),
   section('function drawAnnsOnCtx(ctx, kx, ky, anns, pageNum)', '/* The whole page, with every annotation'),
   section('function eventPoint(e, p, rect)', 'function setTool(t)'),
-  section('var stylusOnly = (function () {', 'function translateAnn(a, dx, dy)'),
+  section('/* Pencil-only mode, remembered per device.', 'function translateAnn(a, dx, dy)'),
   section('function translateAnn(a, dx, dy)', '\n\n\n/* ====================================================================='),
 ].join('\n');
 
-function setup(savedMode) {
-  const frames = new Map(), store = new Map(), metrics = { nodes: 0, rects: 0, writes: 0 };
+function setup(savedMode, seed = {}) {
+  const frames = new Map(), store = new Map(Object.entries(seed)), metrics = { nodes: 0, rects: 0, writes: 0 };
   let frameId = 0, clock = 1000, annId = 0;
   // The page's RENDERED size. A test changes it to simulate zoom: `eventPoint`
   // turns screen pixels into page units by baseW / rect.width.
@@ -459,4 +459,71 @@ test('nothing on the overlay can switch the tool out of a hand that is writing',
     assert.equal(h.S.tool, t, `${t} lost the tool to two quick taps on existing ink`);
     assert.equal(h.S.moving, null, `${t} armed a drag on the student's own writing`);
   }
+});
+
+/* 👆 ONE FINGER SCROLLS AGAIN (v1.115.0) */
+test('an iPad the finger tip switched to finger-writing is put back to one-finger scrolling, once', () => {
+  const h = setup(false, { tutorFingerTip: '1' });
+  assert.equal(h.S.stylusOnly, true);
+  assert.equal(h.store.get('tutorStylusOnly'), '1');
+  assert.equal(h.store.get('tutorStylusFix'), '1');
+  // …and a finger now pans the page instead of drawing.
+  h.pointer('pointerdown', { pointerType: 'touch', pointerId: 7, clientY: 300 });
+  h.pointer('pointermove', { pointerType: 'touch', pointerId: 7, clientY: 200 });
+  assert.equal(h.S.annotations.length, 0); assert.equal(h.S.nav.mode, 'pan');
+});
+
+test('a choice made after the fix is kept, and a device that never saw the tip keeps its own', () => {
+  assert.equal(setup(false, { tutorFingerTip: '1', tutorStylusFix: '1' }).S.stylusOnly, false);
+  assert.equal(setup(false).S.stylusOnly, false);
+  const h = setup(true); h.S.setStylusOnly(false, true);
+  assert.equal(h.store.get('tutorStylusOnly'), '0'); assert.equal(h.store.get('tutorStylusFix'), '1');
+});
+
+test('short flicks up and down are scrolling, never a try at writing', () => {
+  const h = setup(); let tipped = 0; h.S.fingerTipDone = () => { tipped++; };
+  for (let i = 0; i < 6; i++) {
+    h.pointer('pointerdown', { pointerType: 'touch', pointerId: 20 + i, clientX: 100, clientY: 300 });
+    h.pointer('pointermove', { pointerType: 'touch', pointerId: 20 + i, clientX: 104 + i, clientY: 300 - 40 - i * 5 });
+    h.pointer('pointerup', { pointerType: 'touch', pointerId: 20 + i, clientX: 104 + i, clientY: 300 - 40 - i * 5 });
+  }
+  assert.equal(tipped, 0); assert.equal(h.S.fingerTries, 0); assert.equal(h.S.stylusOnly, true);
+});
+
+function tapKit(h) {
+  h.S.PointerEvent = class { constructor(type, o) { Object.assign(this, o); this.type = type; } preventDefault() { this.defaultPrevented = true; } stopPropagation() { this.stopped = true; } };
+  h.svg.isConnected = true;
+  h.svg.dispatchEvent = ev => { ev.target = h.svg; h.emit(h.area, 'pointerdown', ev); if (!ev.stopped) h.emit(h.svg, 'pointerdown', ev); return true; };
+}
+for (const t of ['hint', 'speak', 'select']) {
+  test('one finger on the ' + t + ' tool moves the page, and a still tap still reaches the tool', () => {
+    const h = setup(); tapKit(h); h.S.tool = t; const top0 = h.area.scrollTop;
+    h.pointer('pointerdown', { pointerType: 'touch', pointerId: 7, clientY: 300 });
+    h.pointer('pointermove', { pointerType: 'touch', pointerId: 7, clientY: 200 });
+    h.pointer('pointerup', { pointerType: 'touch', pointerId: 7, clientY: 200 });
+    assert.equal(h.area.scrollTop, top0 + 100, 'the finger scrolled');
+    assert.equal(h.S.hints + h.S.voices, 0, 'a drag is not a tap');
+    h.time(5000);
+    h.S.selectedId = 'x';
+    h.pointer('pointerdown', { pointerType: 'touch', pointerId: 8, clientX: 50, clientY: 300 });
+    h.pointer('pointerup', { pointerType: 'touch', pointerId: 8, clientX: 50, clientY: 300 });
+    if (t === 'hint') assert.equal(h.S.hints, 1);
+    if (t === 'speak') assert.equal(h.S.voices, 1);
+    if (t === 'select') assert.equal(h.S.selectedId, null, 'a tap on bare paper still deselects');
+    assert.equal(h.area.scrollTop, top0 + 100, 'a tap does not move the page');
+  });
+}
+
+test('with select, a finger on a picture or stroke still picks it up rather than scrolling', () => {
+  const h = setup(); tapKit(h); h.S.tool = 'select';
+  h.S.annotations = [{ id: 'a1', page: 1, type: 'pen', points: [{ x: 1, y: 1 }, { x: 5, y: 5 }] }];
+  h.svg.attrs['data-id'] = 'a1';
+  h.pointer('pointerdown', { pointerType: 'touch', pointerId: 7, clientY: 300 });
+  assert.equal(h.S.nav.mode, null); assert(h.S.moving, 'the stroke is being moved');
+});
+
+test('the text tool is left as it was: its tap opens the keyboard inside the touch', () => {
+  const h = setup(); tapKit(h); h.S.tool = 'text';
+  try { h.pointer('pointerdown', { pointerType: 'touch', pointerId: 7, clientY: 300 }); } catch (e) { /* the box itself needs a real page */ }
+  assert.equal(h.S.nav.mode, null); assert.equal(h.S.nav.tap, null);
 });

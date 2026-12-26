@@ -66,7 +66,7 @@
 (function (global) {
   'use strict';
 
-  var VERSION = '1.114.1';
+  var VERSION = '1.115.0';
 
   /* ---- Limits ---- */
   var NOTE_MAX = 2400;            // the written lines kept per video (saved)
