@@ -2,6 +2,20 @@
 
 Guidance for Claude when working in this repo.
 
+## 👆 ONE FINGER SCROLLS AGAIN (v1.115.0)
+
+Zhi Kai: "my children on ipad pro suddenly cannot scroll with one finger".
+- **Cause:** v1.110.0's "Write with my finger" tip (`fingerTryEnd`) counted every short up/down flick as a try at writing, so a
+  child scrolling in small flicks got the tip, whose button sits where the next flick lands. One tap = `setStylusOnly(false)`,
+  saved on the device: one finger then DREW and only two fingers moved the page.
+- Now only a clearly SIDEWAYS stroke counts (`w >= 24 && w >= 1.5h`, never on a page wider than the screen), two are needed,
+  and `#fingerWriteBtn` is disabled for `FINGER_TIP_ARM_MS`. A device left at '0' with `tutorFingerTip` set and no
+  `tutorStylusFix` is put back to pencil-only ONCE at load; `setStylusOnly` writes `tutorStylusFix`, so later choices stand.
+- **💡 hint, 🎤 speak and 🖱️ select on bare paper now pan with one finger** (`navTapTool`); a still, quick touch is handed back
+  to the page on lift as a synthetic pointerdown (`navTapReplay`; `navReplaying` keeps the engine out of it). 🅣 text is left
+  as it was (its tap must open the keyboard inside the touch): one finger still cannot scroll with 🅣 in hand.
+- Checks: `node --test tools/writing-tests.mjs`, qa/regress/finger9.mjs, page3.mjs `aFingerIsToldHowToWrite`.
+
 ## 🧪 WHAT THE CONFIRMING ROUND CHANGED (v1.114.1)
 
 - **`mistFollow(uid, id, word)`** is the one way a paper's mistakes change hands: `paperGive` uses it here, and `metaTake` (through `mistFollowSoon`)
