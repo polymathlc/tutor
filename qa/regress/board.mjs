@@ -37,7 +37,7 @@ export async function theListIsNeverLost(lab) {
 }
 export async function deletedOnTheOtherDevice(lab) {
   const kid = await lab.student(), a = await lab.page({ user: kid }), id = await newBoard(lab, a); await line(a, 120); await saved(lab, a); const b = await lab.page({ user: kid, size: 'laptop' }); await openBoard(lab, b, id);
-  await closeBoard(lab, a); a.on('dialog', d => d.accept()); await a.locator('.wbListCard button', { hasText: 'Delete' }).click(); await poll(lab, async () => !(await cloud(lab, kid.uid, id)));
+  await closeBoard(lab, a); a.on('dialog', d => d.accept()); await a.locator('.wbListCard button', { hasText: 'Delete' }).click(); await a.waitForFunction(() => { const y = document.getElementById('delYes'); return y && !y.disabled && document.getElementById('delModal').classList.contains('open'); }); await a.click('#delYes'); await poll(lab, async () => !(await cloud(lab, kid.uid, id)));
   await b.evaluate(() => wbLook()); lab.ok('it closes on the other device', await lab.until(b, () => !document.getElementById('wbEditor').classList.contains('open'))); await lab.wait(1500);
   lab.ok('and is not written back', !(await cloud(lab, kid.uid, id)) && !(await listed(lab, kid.uid)).length, await listed(lab, kid.uid)); quiet(lab, a); quiet(lab, b);
 }
