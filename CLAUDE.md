@@ -2,6 +2,15 @@
 
 Guidance for Claude when working in this repo.
 
+## 🧪 WHAT THE TESTERS FOUND AFTER THE SCROLL FIX (v1.115.1)
+
+- **A tap is a touch that did not MOVE** (`NAV_TAP_SLOP_PX` 14), however long it was held. Never time-limit it again: a 0.7 s press with 💡 asked nothing.
+- **The finger tip needs its two sideways strokes within `FINGER_TRY_GAP_MS`** (20 s, measured on the gesture's own `timeStamp`).
+- **`mistSearchHit` matches from the start of a word** (`mistWordStart`).
+- **`askSure(spec)`** asks through `askDelete` (falls back to `confirm` where a harness lifts a function alone). Removing a mistake, deleting a whiteboard and taking a shelf off use it. ↻ Practise again still uses `confirm()`: a dozen lab scenarios accept that dialog.
+- **`reportUnreadWords()`**: the report and its copy say which pages were not read.
+- Under `pointer: coarse`, ✕ buttons and `.lmCell` are at least 44 px (in index.html; `lo-marks.css` is shared with Ans Key and was not touched).
+
 ## 👆 ONE FINGER SCROLLS AGAIN (v1.115.0)
 
 Zhi Kai: "my children on ipad pro suddenly cannot scroll with one finger".

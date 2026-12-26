@@ -17,6 +17,19 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.115.1 — What the testers found after the scroll fix
+
+- **A long still press with 💡, 🎤 or 🖱️ works again.** v1.115.0 only took a touch shorter than 0.6 s as a tap, so a child pressing deliberately got nothing. Now any touch that does not move (14 px) is a tap.
+- **The "Write with my finger" tip needs two sideways strokes within 20 s**, not two at any time in a session.
+- **The mistake book's search matches from the start of a word**: "ratio" no longer finds every "Four Operations" card.
+- **Removing a mistake, deleting a whiteboard and taking a shelf off ask in the app's own box**, not the browser's `confirm()`, which Safari can switch off for good.
+- **📊 The report says when a page could not be read**, so its totals are not taken for the whole paper.
+- **On an iPad every ✕ and every objective cell is at least 44 px** to aim at.
+
+## v1.115.0 — One finger scrolls the worksheet again on iPad
+
+See 👆 ONE FINGER SCROLLS AGAIN in CLAUDE.md.
+
 ## v1.114.1 — The confirming round, and the last small faults
 
 Two new testers played two ordinary weeks each, one as pupils and families, one as the teacher with six pupils, and 24 random runs on top. No
