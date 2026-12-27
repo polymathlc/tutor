@@ -378,6 +378,11 @@ await page.waitForTimeout(400);
 ok('✎ Rename renames a board that is not open', await page.evaluate(() => wb.list.some(b => b.title === 'Fractions board')));
 const countBefore = await page.locator('.wbListCard').count();
 await page.locator('.wbListCard').first().locator('button:has-text("Delete")').click();
+/* Since v1.115.1 it asks in the app's own box (#delModal), not confirm(). */
+await page.waitForSelector('#delModal.open', { timeout: 3000 }).catch(() => {});
+ok('Delete asks in the app\'s own box first', await page.locator('#delModal.open').count() === 1);
+await page.waitForFunction(() => !document.getElementById('delYes').disabled, null, { timeout: 3000 }).catch(() => {});
+await page.click('#delYes');
 await page.waitForTimeout(500);
 const del = await page.evaluate(() => ({ n: wb.list.length, files: Object.keys(__files) }));
 ok('Delete takes the board off the list and out of Storage', del.n === countBefore - 1 && await page.locator('.wbListCard').count() === countBefore - 1, JSON.stringify(del));

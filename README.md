@@ -17,6 +17,15 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.116.1 — What the testers found after the scroll fix
+
+- **A long still press with 💡, 🎤 or 🖱️ works again.** v1.115.0 only took a touch shorter than 0.6 s as a tap, so a child pressing deliberately got nothing. Now any touch that does not move (14 px) is a tap.
+- **The "Write with my finger" tip needs two sideways strokes within 20 s**, not two at any time in a session.
+- **The mistake book's search matches from the start of a word**: "ratio" no longer finds every "Four Operations" card. A plain question number still does: "12" finds Q12.
+- **Removing a mistake, deleting a whiteboard and taking a shelf off ask in the app's own box**, not the browser's `confirm()`, which Safari can switch off for good.
+- **📊 The report says when a page could not be read**, so its totals are not taken for the whole paper.
+- **On an iPad every ✕ and every objective cell is at least 44 px** to aim at.
+
 ## v1.116.0 — 📚 Polymath Papers, 👥 My students, and “Who is this for?”
 
 **📚 Polymath Papers** is a new site at **polymathlc.com.sg/papers** (`papers.html` here). It is Study Buddy, with every function
@@ -49,6 +58,10 @@ name yet is read from the server and given its owner (with one student, theirs; 
 refused and the family is told, so a second student is never added over a book that was not split. Tests:
 `tools/students-tests.mjs` and `tools/students-browser-check.mjs` (99 checks: both sites, uploads and the paper library, a
 failed read, a refused write, a second device, a level change, a link, a dropped PDF, a phone, the teacher).
+
+## v1.115.0 — One finger scrolls the worksheet again on iPad
+
+See 👆 ONE FINGER SCROLLS AGAIN in CLAUDE.md.
 
 ## v1.114.1 — The confirming round, and the last small faults
 
