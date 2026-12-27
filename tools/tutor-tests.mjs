@@ -3678,6 +3678,16 @@ S.mistakes = [book({ id: 'g', question: 'heat travels through metal' })];
 S.mistQuery = 'heat metal';
 ok('every term has to appear, so a second word NARROWS',
    S.mistakesShown().length === 1);
+S.mistakes = [book({ id: 'h', question: 'Four Operations: divide 12 by 3' }), book({ id: 'i', question: 'Find the ratio of boys to girls' })];
+S.mistQuery = 'ratio';
+ok('a term matches from the START of a word: "ratio" does not find "Operations"',
+   S.mistakesShown().map(m => m.id).join() === 'i', S.mistakesShown().map(m => m.id).join());
+S.mistQuery = 'rat';
+ok('…while the start of a word still finds it', S.mistakesShown().map(m => m.id).join() === 'i');
+S.mistakes = [book({ id: 'j', number: '12', question: 'Name the metal' }), book({ id: 'k', number: '3', question: 'Name the gas' })];
+S.mistQuery = '12';
+ok('…and a plain question number finds its card: "12" is Q12', S.mistakesShown().map(m => m.id).join() === 'j', S.mistakesShown().map(m => m.id).join());
+S.mistakes = [book({ id: 'g', question: 'heat travels through metal' })];
 S.mistQuery = 'heat rabbit';
 ok('…and a term that appears nowhere leaves nothing',
    S.mistakesShown().length === 0,
@@ -6257,7 +6267,8 @@ section('The bookshelf');
      /shelfTool/.test(html) && !/'iconBtn shelfBtn shelfTool'/.test(html) &&
      /\.shelfHead \.shelfTool \{/.test(html));
   ok('taking a shelf off asks first, and says the papers are not going with it',
-     /confirm\('Take the shelf “' \+ s\.name \+ '” off the bookcase\?/.test(html));
+     /askSure\(\{ title: '🗂 Take this shelf off the bookcase\?'[\s\S]{0,160}open: ' ' \+ note/.test(html) &&
+     /Nothing is deleted\./.test(html));
   ok('the scope is remembered per device and a junk one reads as “every”',
      /var SHELF_SCOPE_KEY = 'tutorShelfScope';/.test(html) &&
      /LEVELS\.indexOf\(String\(raw\.level \|\| ''\)\) >= 0 \? String\(raw\.level\) : ''/.test(html));

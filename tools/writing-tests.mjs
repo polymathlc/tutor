@@ -514,6 +514,26 @@ for (const t of ['hint', 'speak', 'select']) {
   });
 }
 
+test('a still finger held down a long while is still a tap: 💡 asks its hint', () => {
+  const h = setup(); tapKit(h); h.S.tool = 'hint';
+  h.pointer('pointerdown', { pointerType: 'touch', pointerId: 9, clientX: 50, clientY: 300 });
+  h.time(1200);
+  h.pointer('pointermove', { pointerType: 'touch', pointerId: 9, clientX: 58, clientY: 306 });
+  h.pointer('pointerup', { pointerType: 'touch', pointerId: 9, clientX: 58, clientY: 306 });
+  assert.equal(h.S.hints, 1, 'a 1.2 s press that wobbled a few pixels asks a hint');
+});
+
+test('the finger tip needs its two sideways strokes close together', () => {
+  const h = setup();
+  const swipe = (id) => {
+    h.pointer('pointerdown', { pointerType: 'touch', pointerId: id, clientX: 100, clientY: 300 });
+    h.pointer('pointermove', { pointerType: 'touch', pointerId: id, clientX: 180, clientY: 310 });
+    h.pointer('pointerup', { pointerType: 'touch', pointerId: id, clientX: 180, clientY: 310 });
+  };
+  swipe(11); h.time(60000); swipe(12);
+  assert.equal(h.S.fingerTries, 1, 'a swipe a minute later starts the count again');
+});
+
 test('with select, a finger on a picture or stroke still picks it up rather than scrolling', () => {
   const h = setup(); tapKit(h); h.S.tool = 'select';
   h.S.annotations = [{ id: 'a1', page: 1, type: 'pen', points: [{ x: 1, y: 1 }, { x: 5, y: 5 }] }];

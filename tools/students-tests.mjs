@@ -147,8 +147,10 @@ test('index.html holds what students.js and Papers lean on', () => {
     'function pickStudent(', 'function papersAppDress(']) {
     assert.ok(html.includes(fn), fn);
   }
-  assert.match(html, /<script src="students\.js\?v=1\.116\.0"><\/script>/);
-  assert.match(html, /<link rel="stylesheet" href="students\.css\?v=1\.116\.0">/);
+  // Stamped with the app's own version, whichever that is.
+  const v = html.match(/APP_VERSION = 'v([\d.]+)'/)[1];
+  assert.ok(html.includes(`<script src="students.js?v=${v}"></script>`), 'students.js?v=' + v);
+  assert.ok(html.includes(`<link rel="stylesheet" href="students.css?v=${v}">`), 'students.css?v=' + v);
   assert.match(html, /id="studentsBtn"/);
   // Papers keeps Study Buddy's upload: no rule in the page differs between the two sites.
   for (const gone of ['papersOnlyFromLibrary', 'papersInLibrary', 'paperLibraryUpload']) assert.ok(!html.includes(gone), gone + ' is gone');
