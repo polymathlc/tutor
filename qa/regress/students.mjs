@@ -8,9 +8,9 @@ const KIDS = [{ name: 'Ann Goh', level: 'P5', subject: 'math' }, { name: 'Ben Go
 
 /* Each activity asks, the answer is who it is for, and “Not now” does nothing. */
 export async function everyActivityAsksAndFilesItUnderTheChild(lab) {
-  for (const at of ['/index.html', '/papers.html']) {
+  // Study Buddy. Polymath Papers asks once a visit, from its own three buttons: papers.mjs.
+  for (const [at, app] of [['/index.html', 'Tutor']]) {
     const fam = await lab.student({ students: KIDS }), page = await lab.page({ user: fam, size: 'ipad', path: at, answer: false }); await home(lab, page);
-    const app = at === '/papers.html' ? 'Papers' : 'Tutor';
     await page.click('#mistakesBtn'); lab.ok(app + ': the mistake book asks first', await asked(lab, page));
     await page.click('#stuClose'); lab.ok(app + ': “Not now” opens nothing', await page.evaluate(() => view === 'home' && !document.querySelector('#studentsModal.open')));
     await page.click('#mistakesBtn'); await asked(lab, page); await pick(page, 'Ben Goh');

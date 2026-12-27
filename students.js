@@ -56,12 +56,17 @@
 
    The pure half (names, drafts, lists, which button is which activity)
    is exported for node: tools/students-tests.mjs.
+   📚 ON POLYMATH PAPERS (v1.117.0) the student stands at the top left of
+   every screen (papers-home.js), so the question comes once a visit and only
+   with two students or more; five can be added there; and the teacher's own
+   sign-in may carry students too, which Study Buddy never sees.
    ===================================================================== */
 (function (root) {
   'use strict';
 
   var VERSION = '1.116.0';
   var MAX_STUDENTS = 8;          // the roster's own cap (`onboardClean`)
+  var MAX_ON_PAPERS = 5;         // 📚 Polymath Papers adds up to five; a family that has more keeps every one of them
   var NAME_MAX = 80;
 
   /* ------------------------------------------------------------------
@@ -92,7 +97,8 @@
     var name = cleanName(d.name);
     if (!name) return 'Type the student’s name.';
     if (hasName(list, name)) return name + ' is on this account already.';
-    if ((list || []).length >= MAX_STUDENTS) return 'An account can have up to ' + MAX_STUDENTS + ' students.';
+    var most = (rules && rules.max) || MAX_STUDENTS;
+    if ((list || []).length >= most) return 'An account can have up to ' + most + ' students.';
     var levels = (rules && rules.levels) || [];
     if (!d.level || levels.indexOf(d.level) === -1) return 'Choose ' + name + '’s level.';
     var subs = rules && typeof rules.subjectsFor === 'function' ? rules.subjectsFor(d.level) : [];
@@ -205,6 +211,9 @@
      The first that matches wins, so the narrow ones come first.
      ------------------------------------------------------------------ */
   var GATES = [
+    { sel: '#paNew', kind: 'find', words: 'Start a new paper' },
+    { sel: '#paMistakes', kind: 'practice', words: 'Practise mistakes' },
+    { sel: '#paContinue', kind: 'continue', words: 'Continue a worksheet' },
     { sel: '#wsList .wsCardFoot .btnPrimary', kind: 'open', words: 'Open this paper' },
     { sel: '.filesPanel .filesGo', kind: 'open', words: 'Open this paper' },
     { sel: '#wbPaperBtn', kind: 'open', words: 'Open this whiteboard’s paper' },
@@ -225,7 +234,7 @@
       var at = el.closest(GATES[i].sel);
       if (at) {
         var words = GATES[i].words;
-        if (papersApp && GATES[i].kind === 'find') words = 'Browse the paper library';
+        if (papersApp && GATES[i].sel === '#findPaperBtn') words = 'Browse the paper library';
         return { kind: GATES[i].kind, words: words, at: at };
       }
     }
@@ -239,7 +248,7 @@
   }
 
   var pure = {
-    VERSION: VERSION, MAX_STUDENTS: MAX_STUDENTS, GATES: GATES,
+    VERSION: VERSION, MAX_STUDENTS: MAX_STUDENTS, MAX_ON_PAPERS: MAX_ON_PAPERS, GATES: GATES,
     cleanName: cleanName, sameName: sameName, hasName: hasName,
     draftProblem: draftProblem, withAdded: withAdded, withEdited: withEdited,
     keepEveryone: keepEveryone, ownersForUnnamed: ownersForUnnamed, gateOf: gateOf, statLine: statLine
@@ -267,7 +276,14 @@
   }
   function papersApp() { return root.POLYMATH_PAPERS_APP === true; }
   function practice() { return typeof root.CentreAdmin !== 'undefined' && root.CentreAdmin.isPractice && root.CentreAdmin.isPractice(); }
-  function students() { var s = g('myStudents'); return Array.isArray(s) ? s : []; }
+  /* 📚 The teacher's sign-in on Polymath Papers: his own students, before one of them is working. */
+  function teacherOnPapers() { return papersApp() && !!root.PapersHome && !!g('currentUser') && !!call('isAdmin', g('currentUser')); }
+  function students() {
+    if (teacherOnPapers()) return root.PapersHome.kids();
+    var s = g('myStudents');
+    return Array.isArray(s) ? s : [];
+  }
+  function most() { return papersApp() ? MAX_ON_PAPERS : MAX_STUDENTS; }
   function activeIndex() {
     var st = call('activeStudent');
     var list = students();
@@ -275,6 +291,7 @@
   }
   function rules() {
     return {
+      max: most(),
       levels: (g('STUDENT_LEVELS') || ['P3', 'P4', 'P5', 'P6']).slice(),
       subjectsFor: function (level) { return call('levelSubjects', level) || []; }
     };
@@ -287,6 +304,9 @@
   function askable() {
     var user = g('currentUser');
     if (!user || call('isAdmin', user) || practice()) return false;
+    /* 📚 On Polymath Papers the student stands at the top left of every screen, so the
+       question comes once a visit, and only where there is more than one to choose from. */
+    if (papersApp() && root.PapersHome && !root.PapersHome.mustAsk()) return false;
     return students().length > 0;
   }
 
@@ -295,7 +315,7 @@
      is this for?”) and the manager (👥 My students) are two faces of it,
      so a child added from either is added the same way.
      ------------------------------------------------------------------ */
-  var modal = null, ask = null, addOpen = false, editing = '', busy = false;
+  var modal = null, ask = null, addOpen = false, addOnly = false, editing = '', busy = false;
 
   function build() {
     if (modal) return modal;
@@ -334,7 +354,7 @@
      caller waiting on `askFirst` is told no. */
   function forget() {
     var held = ask;
-    ask = null; addOpen = false; editing = ''; busy = false;
+    ask = null; addOpen = false; addOnly = false; editing = ''; busy = false;
     if (held && typeof held.done === 'function') held.done(false);
   }
   function close() {
@@ -385,7 +405,7 @@
   function addForm(after) {
     var box = el('div', 'stuAdd');
     box.id = 'stuAdd';
-    box.appendChild(el('div', 'obSectionHead', 'Add a student'));
+    if (!addOnly) box.appendChild(el('div', 'obSectionHead', 'Add a student'));
     var f = el('div', 'field obField');
     var lab = el('label', '', 'Student’s name');
     lab.setAttribute('for', 'stuName');
@@ -415,7 +435,7 @@
     var row = el('div', 'stuAddRow');
     var cancel = el('button', 'btn', 'Cancel');
     cancel.type = 'button';
-    cancel.addEventListener('click', function () { addOpen = false; draft = { name: '', level: '', subject: '' }; paint(); });
+    cancel.addEventListener('click', function () { if (addOnly) { draft = { name: '', level: '', subject: '' }; close(); return; } addOpen = false; draft = { name: '', level: '', subject: '' }; paint(); });
     var save = el('button', 'btn btnPrimary', ask ? 'Add and continue' : 'Add student');
     save.type = 'button';
     save.id = 'stuAddSave';
@@ -457,6 +477,7 @@
     draft = { name: '', level: '', subject: '' };
     var at = -1;
     students().forEach(function (st, i) { if (sameName(st.name, want.name)) at = i; });
+    if (teacherOnPapers()) { close(); root.PapersHome.act(want.name); return; }     // the page opens again as that student's
     say(want.name + ' is on this account now.', 3500);
     if (after) after(at); else paint();
   }
@@ -541,6 +562,12 @@
     var picking = !!ask;
     document.getElementById('stuTitle').textContent = picking ? 'Who is this for?' : '👥 My students';
     var forLine = document.getElementById('stuFor');
+    if (addOnly) {
+      document.getElementById('stuTitle').textContent = 'Add a student';
+      forLine.textContent = 'Each student has their own papers and their own mistakes.';
+      body.appendChild(addForm(function (at) { close(); if (at >= 0) root.PapersHome.pick(at); }));
+      return;
+    }
     forLine.textContent = picking ? ask.words + (list.length > 1 ? ' — tap the student.' : '.')
       : 'Everyone on this sign-in. Each student has their own papers, mistake book and progress.';
     if (!picking) {
@@ -556,14 +583,14 @@
     body.appendChild(rows);
     if (addOpen) {
       body.appendChild(addForm(picking ? function (at) { if (at >= 0) choose(at); else paint(); } : null));
-    } else if (list.length < MAX_STUDENTS) {
+    } else if (list.length < most()) {
       var add = el('button', 'btn stuAddBtn', '➕ Add a student');
       add.type = 'button';
       add.id = 'stuAddOpen';
       add.addEventListener('click', function () { addOpen = true; paint(); });
       body.appendChild(add);
     } else {
-      body.appendChild(el('p', 'hint', 'This account has ' + MAX_STUDENTS + ' students, the most it can have.'));
+      body.appendChild(el('p', 'hint', 'This account has ' + list.length + ' students, the most it can have.'));
     }
     if (picking) {
       var manage = el('button', 'btn btnGhost', '👥 Manage students');
@@ -588,6 +615,7 @@
     if (!list[i]) return;
     var was = activeIndex();
     ask = null;               // chosen, so closing is not “Not now”
+    if (papersApp() && root.PapersHome) root.PapersHome.chosen();
     close();
     /* The page under the window is made usable again NOW, not when the
        page's window watcher next looks: the tap let through below may open
@@ -637,7 +665,7 @@
   function openPicker(gate) {
     if (!askable()) return false;
     ask = gate || { kind: 'switch', words: 'Choose who is working', at: null };
-    addOpen = false;
+    addOpen = addOnly = false;
     editing = '';
     paint();
     modal.classList.add('open');
@@ -667,8 +695,19 @@
     if (call('isAdmin', user)) { say('The teacher’s account has no students of its own. 👥 People lists the class.', 5000); return false; }
     if (practice()) { say('In centre practice the student is chosen by the teacher.', 4000); return false; }
     ask = null;
+    addOnly = false;
     addOpen = students().length === 0;
     editing = '';
+    paint();
+    modal.classList.add('open');
+    return true;
+  }
+
+  /* 📚 ➕ on Polymath Papers: the form by itself. The new student is the one working next. */
+  function openAdd() {
+    var user = g('currentUser');
+    if (!user || practice() || !root.PapersHome || students().length >= most()) return false;
+    ask = null; editing = ''; addOpen = true; addOnly = true;
     paint();
     modal.classList.add('open');
     return true;
@@ -685,6 +724,7 @@
     openPicker: openPicker,
     askFirst: askFirst,
     openManager: openManager,
+    openAdd: openAdd,
     close: close,
     isOpen: isOpen,
     refresh: refresh,

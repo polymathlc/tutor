@@ -2,6 +2,24 @@
 
 Guidance for Claude when working in this repo.
 
+## 📚 POLYMATH PAPERS IS THREE BUTTONS (v1.117.0)
+
+Zhi Kai: "I want just 3 buttons": New paper, Practice mistakes, Continue worksheet; the student top left, up to 5; each their own mistakes; "a
+timestamp, the date, and the time it was last opened". Only /papers: `index.html` as Study Buddy must not change.
+- **`papers-home.js` + `papers-home.css`** are loaded by papers.html alone (`tools/papers-app.mjs` puts them in; edit index.html, run it, commit both).
+  They hide Study Buddy's home and header and press ITS buttons and functions; no rule about papers, marks or mistakes lives there. If the file does
+  not load, the page falls back to Study Buddy's look. **A new home-screen button in index.html is hidden on Papers: add it to `menuRows()`.**
+- index.html's hooks are all behind `PAPERS_APP`: `papersRefresh()`, `PapersHome.seen(view)` from `showView`, `navInside()` for the browser's Back,
+  `uploadGiven(s)` (what a tapped library paper says about itself), `qp.only` (practice opened for one subject).
+- **`paperUrl`** on a worksheet is its address in papers/sgexam.json; `lastOpenedAt` is written from the start. Older papers are matched by name
+  (`findOld`: a tie is nobody's). Never make up a date: "No opening date kept".
+- **Finished** = marked, with under a quarter blank (`progressOf`). **Five** is `MAX_ON_PAPERS` in students.js; nobody over it is ever dropped.
+- "Who is this for?" on Papers: once a visit (4 h, this tab), and only with two or more students (`mustAsk`).
+- **The teacher's children**: `papersAsFamily(user)` (Papers + his sign-in + `papersActing:<uid>` on the device, read once a page) makes `isAdmin`
+  false for that page. Their list is `tutor-mistakes/<uid>/papers-students.json`, never `studentProfiles`. Such a page writes no usage, mirror,
+  gap or class record, and the teacher's own shelf leaves out papers with a `child`. Anything new that writes for a pupil must ask `papersAsFamily` too.
+- Checks: `tools/papers-home-tests.mjs`, `tools/students-browser-check.mjs`, qa/regress/papers.mjs.
+
 ## 🧪 WHAT THE TESTERS FOUND AFTER THE SCROLL FIX (v1.116.1)
 
 - **A tap is a touch that did not MOVE** (`NAV_TAP_SLOP_PX` 14), however long it was held. Never time-limit it again: a 0.7 s press with 💡 asked nothing.

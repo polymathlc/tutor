@@ -17,6 +17,25 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.117.0 — 📚 Polymath Papers: three buttons
+
+Only **polymathlc.com.sg/papers** changes. Study Buddy looks and works as before.
+
+- **The home screen is three buttons.** **New paper** picks from the paper library by level, subject, school, exam and year (or a
+  search), and “Hide papers already opened” leaves only new ones. **Practice mistakes** splits the mistakes into Math, Science,
+  English and Chinese, each with its own practice and list. **Continue worksheet** lists the papers not finished, the last one
+  opened first, with the finished ones folded away under it.
+- **The student stands at the top left.** Tap the name to change student or add one, up to five on an account. Each has their own
+  papers, mistakes and opening dates. A family that already has more than five keeps them all. With two or more students, “Who is
+  this for?” comes up once a visit instead of before every button.
+- **A paper opened before says so**, with the date and time it was last opened, and tapping it asks first: continue it, start a new
+  copy, or choose another. A paper from before this version is known by its name, and one with no date kept says so.
+- **Everything else is in ☰ Menu**: All my papers (Study Buddy's own shelf), Mistake book, My progress, Use my own PDF, Whiteboards,
+  Adventure, answers from the teacher, Install, Sign out and the other Polymath apps, with the teacher's own tools for the teacher.
+- **The teacher's own sign-in can have students on Papers** (his children), kept apart from the centre's roster, the class papers
+  and Study Buddy. The name at the top left goes between them and the teacher.
+- A library paper brought in on Papers is that student's own and is never set for a class.
+
 ## v1.116.1 — What the testers found after the scroll fix
 
 - **A long still press with 💡, 🎤 or 🖱️ works again.** v1.115.0 only took a touch shorter than 0.6 s as a tap, so a child pressing deliberately got nothing. Now any touch that does not move (14 px) is a tap.

@@ -1,0 +1,278 @@
+/* =====================================================================
+   📚 POLYMATH PAPERS — THREE BUTTONS  (v1.117.0)
+   ---------------------------------------------------------------------
+   Loaded by papers.html only (tools/papers-app.mjs), after every other
+   stylesheet. Colours, corners and depth are the shared --ui-* tokens
+   (premium.css), so the page follows them.
+
+   ① What Study Buddy puts on its home screen and in its header is hidden
+     here, never removed: papers-home.js's Menu presses the same buttons.
+   ② The header, the three buttons, and the screens behind them.
+   Everything pressed is at least 44px; the three buttons far more.
+   ===================================================================== */
+@media screen {
+
+/* ---------- ① Study Buddy's own header and home, out of sight ----------
+   [data-pa] is put on the page by papers-home.js: without that file there would be
+   nothing in their place, so without it nothing here is hidden (see also the
+   script tag's onerror in tools/papers-app.mjs). */
+.papersApp #app > header > :not(.paWhoWrap):not(.paBrand):not(.paMenuBtn):not(.centrePracticeBanner) { display: none !important; }
+.papersApp[data-pa]:not([data-pa="shelf"]) #homeSignedIn > :not(.paHome):not(#newVersion):not(#upState) { display: none !important; }
+/* “All my papers” is those shelves, whole; what Menu has already is not said twice. */
+.papersApp[data-pa="shelf"] #homeSignedIn > :is(#whoSwitch, #adventureSubjectBar, #adventureHome, .adventureRewardLine) { display: none !important; }
+.papersApp[data-pa] #homeSignedIn > .sectionHead > :is(h2, .spacer, #quickPracBtn, #boardBtn, #progressBtn, #studentsBtn, #findPaperBtn, #uploadBtn) { display: none !important; }
+
+/* ---------- ② The header ---------- */
+.papersApp #app > header {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center; gap: 8px;
+  padding-top: 8px; padding-bottom: 8px;
+  background: var(--ui-surface); border-bottom: 1px solid var(--ui-line);
+}
+.papersApp #app > header > .centrePracticeBanner { grid-column: 1 / -1; }
+.paWhoWrap { grid-column: 1; grid-row: 1; justify-self: start; min-width: 0; max-width: 100%; position: relative; }
+.paBrand {
+  grid-column: 2; grid-row: 1; border: 0; background: none; padding: 0 8px; min-height: 44px; cursor: pointer;
+  font: 650 15px/1.2 var(--font); letter-spacing: -.012em; color: var(--ui-ink); white-space: nowrap;
+}
+.paMenuBtn {
+  grid-column: 3; grid-row: 1; justify-self: end; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: none; cursor: pointer;
+  font: 550 15px/1 var(--font); color: var(--ui-ink);
+}
+.paWho {
+  display: inline-flex; align-items: center; gap: 10px; max-width: 100%; min-height: 44px; padding: 3px 12px 3px 4px;
+  border: 1px solid var(--ui-line-strong); border-radius: 999px; background: var(--ui-surface); cursor: pointer;
+  font: 550 15px/1.15 var(--font); color: var(--ui-ink); text-align: left;
+}
+.paWho:disabled { cursor: default; opacity: 1; padding-right: 16px; }
+.paWho[hidden], .paMenuBtn[hidden], .paPop[hidden] { display: none; }
+.paAv {
+  flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--ui-accent); color: #fff; font: 650 16px/1 var(--font);
+}
+.paWhoText { display: flex; flex-direction: column; min-width: 0; }
+.paWhoText b { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.25; }
+.paWhoText small { font-size: 12px; color: var(--ui-ink-3); line-height: 1.25; }
+.paIcon {
+  flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.paDown { width: 18px; height: 18px; color: var(--ui-ink-3); }
+:is(.paWho, .paMenuBtn):hover:not(:disabled) { background: var(--ui-sunken); }
+
+.paPop {
+  position: absolute; left: 0; top: calc(100% + 8px); z-index: 130; width: min(330px, calc(100vw - 24px));
+  max-height: calc(100vh - 90px); overflow-y: auto; padding: 8px;
+  background: var(--ui-surface); border: 1px solid var(--ui-line); border-radius: 18px; box-shadow: var(--ui-shadow-3);
+}
+.paPopHead { margin: 6px 10px 8px; font-size: 13px; font-weight: 550; color: var(--ui-ink-3); }
+.paPopRow {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 10px; border: 0; border-radius: 12px;
+  background: none; cursor: pointer; text-align: left; font: 400 15px/1.2 var(--font); color: var(--ui-ink);
+}
+.paPopRow:hover { background: var(--ui-sunken); }
+.paPopRow.on { background: var(--ui-accent-wash); }
+.paPopRow .paWhoText { flex: 1; }
+.paPopRow .paWhoText b { white-space: normal; overflow-wrap: anywhere; }
+.paTick { color: var(--ui-accent); }
+.paPopAdd {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; margin-top: 4px; padding: 8px 17px; border: 0; border-radius: 12px;
+  background: none; cursor: pointer; font: 600 15px/1.2 var(--font); color: var(--ui-accent);
+}
+.paPopAdd:hover { background: var(--ui-accent-wash); }
+.paPopNote { margin: 4px 10px 8px; font-size: 13px; color: var(--ui-ink-3); }
+.paPopEdit {
+  display: block; width: 100%; min-height: 44px; margin-top: 2px; padding: 8px 10px; border: 0; border-top: 1px solid var(--ui-line);
+  background: none; cursor: pointer; text-align: left; font: 400 14px/1.2 var(--font); color: var(--ui-ink-2);
+}
+
+/* ---------- ② The three buttons ---------- */
+.papersApp #homeView { background: var(--ui-canvas); }
+.papersApp #homeView main { max-width: 1040px; padding-top: 0; }
+.paHome :is(h1, h2, h3, p) { margin: 0; }
+.paScreen, .paBar { display: none; }
+.papersApp[data-pa="home"] .paScreenHome,
+.papersApp[data-pa="new"] .paScreen-new,
+.papersApp[data-pa="mistakes"] .paScreen-mistakes,
+.papersApp[data-pa="continue"] .paScreen-continue { display: block; }
+.papersApp[data-pa]:not([data-pa="home"]) .paBar { display: flex; }
+.paHello {
+  padding: clamp(28px, 9vh, 96px) 0 clamp(20px, 4vh, 36px); text-align: center; outline: none;
+  font: 650 clamp(26px, 4vw, 36px)/1.15 var(--font); letter-spacing: -.024em; color: var(--ui-ink); overflow-wrap: anywhere;
+}
+.paThree { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding-bottom: 32px; }
+.paBig {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; min-height: 236px; padding: 24px 16px;
+  border: 1px solid var(--ui-line); border-radius: 24px; background: var(--ui-surface); box-shadow: var(--ui-shadow-1);
+  cursor: pointer; text-align: center; font: 400 15px/1.35 var(--font); color: var(--ui-ink);
+  transition: transform var(--ui-fast) var(--ui-ease), box-shadow var(--ui-fast) var(--ui-ease), border-color var(--ui-fast) var(--ui-ease);
+}
+.paBig:hover { transform: translateY(-2px); box-shadow: var(--ui-shadow-2); border-color: var(--ui-line-strong); }
+.paBig:active { transform: none; }
+.paBigIcon {
+  flex: none; display: grid; place-items: center; width: 72px; height: 72px; border-radius: 22px;
+  background: var(--ui-accent-wash); color: var(--ui-accent);
+}
+.paBigIcon .paIcon { width: 34px; height: 34px; stroke-width: 1.7; }
+.paBigText { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.paBigText b { font-weight: 650; font-size: 20px; line-height: 1.2; letter-spacing: -.016em; }
+.paBigText small { font-size: 14px; color: var(--ui-ink-3); }
+.paBig-new { background: var(--ui-accent); border-color: var(--ui-accent); color: #fff; }
+.paBig-new:hover { background: var(--ui-accent-hover); border-color: var(--ui-accent-hover); }
+.paBig-new .paBigIcon { background: rgba(255, 255, 255, .16); color: #fff; }
+.paBig-new small { color: rgba(255, 255, 255, .86); }
+
+/* ---------- ② Behind them ---------- */
+.paBar { align-items: center; gap: 12px; padding: 18px 0 14px; }
+.paBack {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px 0 12px; border: 1px solid var(--ui-line-strong);
+  border-radius: 12px; background: var(--ui-surface); cursor: pointer; font: 550 15px/1 var(--font); color: var(--ui-ink);
+}
+.paBack:hover { background: var(--ui-sunken); }
+.paTitle { outline: none; font: 650 clamp(21px, 3vw, 27px)/1.2 var(--font); letter-spacing: -.02em; color: var(--ui-ink); }
+.paScreen { padding-bottom: 40px; }
+.paLead { padding-bottom: 16px; font-size: 15px; line-height: 1.5; color: var(--ui-ink-2); }
+.paSub { padding: 14px 0 10px; font: 650 16px/1.3 var(--font); color: var(--ui-ink); }
+.paSet[hidden] { display: none; }
+
+.paFilters {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; padding: 16px; border: 1px solid var(--ui-line);
+  border-radius: 18px; background: var(--ui-surface);
+}
+.paWaiting :is(.paFilters, .paHide) { display: none; }
+.paField { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 13px; font-weight: 550; color: var(--ui-ink-2); }
+.paField :is(select, input) {
+  width: 100%; min-width: 0; min-height: 46px; padding: 0 12px; border: 1px solid var(--ui-line-strong); border-radius: 12px;
+  background-color: var(--ui-surface); color: var(--ui-ink); font: 400 16px/1.2 var(--font); text-overflow: ellipsis;
+}
+.paField input { -webkit-appearance: none; appearance: none; }
+.paLine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding: 10px 4px; }
+.paCount { font-size: 14px; color: var(--ui-ink-3); }
+.paHide { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; color: var(--ui-ink); cursor: pointer; }
+.paHide input { width: 20px; height: 20px; margin: 0; accent-color: var(--ui-accent); }
+.paMsg { padding: 12px 16px; margin-bottom: 12px !important; border-radius: 12px; background: var(--ui-accent-wash); font-size: 15px; color: var(--ui-ink); }
+.paMsg:empty { display: none; }
+.paMsg.bad { background: var(--ui-bad-wash); color: var(--ui-bad); }
+
+.paList { display: flex; flex-direction: column; gap: 8px; }
+.paRow {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 68px; padding: 12px 16px; border: 1px solid var(--ui-line); border-radius: 16px;
+  background: var(--ui-surface); cursor: pointer; text-align: left; font: 400 15px/1.35 var(--font); color: var(--ui-ink);
+}
+.paRow:hover:not(:disabled) { border-color: var(--ui-accent-line); background: #FDFCFF; }
+.paRow:disabled { cursor: default; opacity: .55; }
+.paRow.paRowBusy { opacity: 1; border-color: var(--ui-accent); }
+.paRowMain { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.paRowMain b { font-weight: 600; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+.paRowWhat { font-size: 14px; color: var(--ui-ink-2); overflow-wrap: anywhere; }
+.paRowWhen { font-size: 14px; color: var(--ui-ink-3); }
+.paRowHad { background: var(--ui-warn-wash); border-color: #EBDDB4; }
+.paRowHad:hover:not(:disabled) { background: #F8EDD2; border-color: #DEC985; }
+.paRowHadLine { font-size: 14px; font-weight: 600; color: var(--ui-warn); }
+.paRowHadLine i { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--ui-good-wash); color: var(--ui-good); font-style: normal; font-size: 12px; }
+.paRowGo { flex: none; font-size: 15px; font-weight: 600; color: var(--ui-accent); white-space: nowrap; }
+.paCover {
+  flex: none; width: 46px; height: 60px; border: 1px solid var(--ui-line); border-radius: 8px; overflow: hidden; display: grid; place-items: center;
+  background: var(--ui-canvas); color: var(--ui-ink-3);
+}
+.paCover img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.paMore {
+  display: block; width: 100%; min-height: 48px; margin-top: 10px; border: 1px solid var(--ui-line-strong); border-radius: 14px; background: var(--ui-surface);
+  cursor: pointer; font: 550 15px/1 var(--font); color: var(--ui-ink);
+}
+.paMore[hidden] { display: none; }
+.paOwn { padding: 20px 0 0; text-align: center; font-size: 15px; color: var(--ui-ink-3); }
+.paLink { min-height: 44px; padding: 0 6px; border: 0; background: none; cursor: pointer; font: 550 15px/1.2 var(--font); color: var(--ui-accent); text-decoration: underline; text-underline-offset: 3px; }
+.paEmpty { padding: 36px 20px; border: 1px dashed var(--ui-line-strong); border-radius: 18px; text-align: center; font-size: 15px; line-height: 1.5; color: var(--ui-ink-2); }
+.paEmpty b { font-size: 17px; font-weight: 650; color: var(--ui-ink); }
+.paEmpty p { padding-top: 6px; }
+.paEmpty .paPrimary { margin-top: 16px; }
+.paPrimary, .paPlain { min-height: 48px; padding: 0 20px; border-radius: 14px; cursor: pointer; font: 600 16px/1.2 var(--font); }
+.paPrimary { border: 1px solid var(--ui-accent); background: var(--ui-accent); color: #fff; }
+.paPrimary:hover { background: var(--ui-accent-hover); }
+.paPlain { border: 1px solid var(--ui-line-strong); background: var(--ui-surface); color: var(--ui-ink); }
+.paPlain:hover { background: var(--ui-sunken); }
+
+.paSubjects { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.paSubject { display: flex; flex-direction: column; align-items: center; border: 1px solid var(--ui-line); border-radius: 22px; background: var(--ui-surface); --pa-c: var(--ui-accent); --pa-w: var(--ui-accent-wash); }
+.paSubject-math { --pa-c: #1F6B45; --pa-w: #E9F4EE; }
+.paSubject-science { --pa-c: #1D5B9E; --pa-w: #EAF2FB; }
+.paSubject-english { --pa-c: #9C2A5C; --pa-w: #FAEDF3; }
+.paSubject-chinese { --pa-c: #A8432A; --pa-w: #FBEFEB; }
+.paSubjectGo {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; width: 100%; min-height: 176px; flex: 1; padding: 22px 12px 12px;
+  border: 0; border-radius: 22px; background: none; cursor: pointer; text-align: center; font: 400 15px/1.35 var(--font); color: var(--ui-ink);
+}
+.paSubjectGo:hover:not(:disabled) { background: var(--pa-w); }
+.paSubjectGo:disabled { cursor: default; color: var(--ui-ink-3); }
+.paSubject .paBigIcon { width: 60px; height: 60px; border-radius: 18px; background: var(--pa-w); color: var(--pa-c); }
+.paSubject .paBigIcon .paIcon { width: 30px; height: 30px; }
+.paNone .paBigIcon { background: var(--ui-sunken); color: var(--ui-ink-3); }
+.paSee { color: var(--pa-c); margin-bottom: 8px; }
+.paNone .paSubjectGo { padding-bottom: 22px; }
+
+.paDone { margin-top: 24px; }
+.paDone summary { display: flex; align-items: center; min-height: 48px; cursor: pointer; font: 600 16px/1.3 var(--font); color: var(--ui-ink); }
+.paDone summary::before { content: '›'; width: 22px; font-size: 22px; line-height: 1; color: var(--ui-ink-3); transition: transform var(--ui-fast); transform-origin: 5px 55%; }
+.paDone[open] summary::before { transform: rotate(90deg); }
+.paDone summary::-webkit-details-marker { display: none; }
+
+/* ---------- ② Menu, and “You have done this paper” ---------- */
+.paMenuCard, .paAgainCard { max-width: 440px; padding: 20px; }
+.paMenuTop { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 8px; }
+:is(.paMenuCard, .paAgainCard) h2 { margin: 0; font: 650 21px/1.25 var(--font); letter-spacing: -.018em; color: var(--ui-ink); }
+.paMenuTop .paPlain { min-height: 44px; font-size: 15px; font-weight: 550; }
+.paMenuList { display: flex; flex-direction: column; }
+.paMenuRow {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 50px; padding: 8px 10px; border: 0; border-radius: 12px; background: none; cursor: pointer;
+  text-align: left; font: 500 16px/1.25 var(--font); color: var(--ui-ink);
+}
+.paMenuRow:hover { background: var(--ui-sunken); }
+.paMenuRow .paIcon { color: var(--ui-ink-2); }
+.paMenuCard .paSub { margin: 8px 0 0; padding: 14px 10px 8px; border-top: 1px solid var(--ui-line); font-size: 13px; font-weight: 550; color: var(--ui-ink-3); }
+.paApps { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 10px; }
+.paApp { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--ui-line-strong); border-radius: 999px; font: 500 15px/1 var(--font); color: var(--ui-ink); text-decoration: none; }
+.paMenuFoot { margin: 16px 10px 0; font-size: 12px; color: var(--ui-ink-3); }
+.paAgainName { margin: 10px 0 0; font-weight: 600; color: var(--ui-ink); }
+.paAgainWhen { margin: 4px 0 0; color: var(--ui-ink-2); line-height: 1.5; }
+.paAgainActs { display: flex; flex-direction: column; gap: 10px; padding-top: 20px; }
+
+.papersApp :is(.paWho, .paBrand, .paMenuBtn, .paPopRow, .paPopAdd, .paPopEdit, .paBig, .paBack, .paRow, .paMore, .paLink, .paPrimary, .paPlain, .paSubjectGo, .paMenuRow, .paApp, .paDone summary):focus-visible {
+  outline: 3px solid var(--ui-accent); outline-offset: 2px;
+}
+
+/* ---------- Use my own PDF: the library is behind New paper, not here a second time ---------- */
+.papersApp #uploadModal :is(#upFindHead, #upPick) { display: none; }
+.papersApp #uploadModal .upFind { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+
+/* ---------- An iPad standing up, and a phone ---------- */
+@media (max-width: 900px) {
+  .paFilters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .paSubjects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  /* Whose papers these are comes before the app's own name: a long name takes the room it needs. */
+  .papersApp #app > header { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .paBrand { font-size: 14px; padding: 0 2px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .paMenuBtn { padding: 0 8px; }
+  .paMenuBtn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .paWho { gap: 8px; padding-right: 9px; }
+  .paWho .paWhoText b { max-width: 46vw; }
+  .paHello { padding: 28px 0 20px; }
+  .paThree { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .paBig { flex-direction: row; justify-content: flex-start; text-align: left; min-height: 124px; padding: 20px; gap: 18px; }
+  .paBigIcon { width: 64px; height: 64px; border-radius: 20px; }
+  .paFilters { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 14px; gap: 10px; }
+  .paRow { padding: 12px 14px; gap: 12px; }
+  .paSubjects { gap: 10px; }
+  .paSubjectGo { min-height: 158px; }
+}
+/* A phone lying down: the three stay side by side, and all on the screen. */
+@media (max-height: 520px) and (min-width: 641px) {
+  .paHello { padding: 14px 0 12px; font-size: 24px; }
+  .paBig { min-height: 170px; gap: 10px; padding: 14px 12px; }
+  .paBigIcon { width: 52px; height: 52px; border-radius: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .paBig, .paDone summary::before { transition: none; } .paBig:hover { transform: none; } }
+}

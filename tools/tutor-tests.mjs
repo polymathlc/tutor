@@ -9312,7 +9312,7 @@ section('🔑 Key-first marking and 🎯 concept tags');
   eq('…and the paper\'s own picture behind each redrawn one', JSON.parse(JSON.stringify(ctx.freshMistakePaths({ imagePath: 'p/1', imageOrig: 'p/0',
      blocks: [{ type: 'image', path: 'p/2', orig: 'p/3' }] }))), ['p/1', 'p/0', 'p/2', 'p/3']);
 
-  ok('the teacher never gets the button', /function freshAllowed\(\) \{\s*return !!\(currentUser && db && !isAdmin\(currentUser\)\);/.test(src));
+  ok('the teacher never gets the button', /function freshAllowed\(\) \{\s*return !!\(currentUser && db && !isAdmin\(currentUser\) && !papersAsFamily\(currentUser\)\);/.test(src));
   ok('the window says it is permanent', /This is permanent\. It cannot be undone\./.test(src));
   ok('the delete button starts off and waits for "I understand"', /id="freshGo" type="button" disabled/.test(html) &&
      /go\.disabled = !box\.checked/.test(src) && /if \(!plan \|\| _freshBusy \|\| !box \|\| !box\.checked\) return;/.test(src));
