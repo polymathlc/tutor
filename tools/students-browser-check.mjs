@@ -260,12 +260,30 @@ for (const [file, label, papers] of [['index.html', 'Study Buddy (index.html)', 
   ok('“Not now” closes it and nothing happens', await picker(page).count() === 0 && await page.evaluate(() => view) === 'home');
 
   await page.locator('#mistakesBtn').click();
+  await page.waitForTimeout(100);
+  ok('(while the window is up the page under it is shut)', await page.evaluate(() => document.getElementById('app').inert === true));
+  // What the let-through tap finds: a window opened by it (✦ Adventure) remembers the page as it is at that moment.
+  await page.evaluate(() => { window.__appShutAtTap = null; document.getElementById('mistakesBtn').addEventListener('click', () => { window.__appShutAtTap = document.getElementById('app').inert; }, { once: true }); });
   await rowsIn(page).first().click();
   await page.waitForFunction(() => view === 'mistake', null, { timeout: 3000 }).catch(() => {});
   ok('choosing Mei lets the same tap through: the mistake book opens', await page.evaluate(() => view) === 'mistake');
+  ok('…and the page is open again by the time that tap arrives', await page.evaluate(() => window.__appShutAtTap) === false, await page.evaluate(() => window.__appShutAtTap));
   ok('…Mei has all four of her mistakes', await page.evaluate(() => myMistakes().length) === 4);
   await page.evaluate(() => goHome());
   await page.waitForTimeout(200);
+
+  // ⌨ The same with the keyboard: Enter on 📈 Progress, Enter on the child, and the window has the keyboard; Escape gives it back.
+  for (const [btn, win] of [['#progressBtn', '#progressModal'], ['#uploadBtn', '#uploadModal']]) {
+    if (!await page.locator(btn).isVisible()) continue;
+    await page.evaluate(s => document.querySelector(s).focus(), btn); await page.keyboard.press('Enter'); await page.waitForTimeout(120);
+    ok('⌨ ' + btn + ': Enter asks, with the child working now under the keyboard', await picker(page).count() === 1 && await page.evaluate(() => !!document.activeElement.closest('#studentsModal .stuRow.on')));
+    await page.keyboard.press('Enter');
+    const inIt = await page.waitForFunction(s => { const m = document.querySelector(s); return m && m.classList.contains('open') && m.contains(document.activeElement); }, win, { timeout: 3000 }).then(() => true, () => false);
+    ok('⌨ ' + btn + ': Enter on the child opens ' + win + ' with the keyboard in it', inIt, await page.evaluate(s => [document.querySelector(s).className, document.activeElement.id || document.activeElement.className, document.getElementById('app').inert], win));
+    await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+    ok('⌨ ' + btn + ': Escape gives the keyboard back to the button, and the page is alive', await page.evaluate(s => document.activeElement === document.querySelector(s) && !document.getElementById('app').inert, btn), await page.evaluate(() => document.activeElement.id || document.activeElement.className));
+    await page.evaluate(s => document.querySelector(s).classList.remove('open'), win); await page.waitForTimeout(100);
+  }
 
   // ➕ Add a student from the window, and carry on as them.
   await page.locator('#findPaperBtn').click();

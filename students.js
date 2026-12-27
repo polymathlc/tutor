@@ -589,6 +589,11 @@
     var was = activeIndex();
     ask = null;               // chosen, so closing is not “Not now”
     close();
+    /* The page under the window is made usable again NOW, not when the
+       page's window watcher next looks: the tap let through below may open
+       something that remembers what was shut while it is up (✦ Adventure
+       does), and it would remember the page as shut and leave it so. */
+    call('dialogSync');
     if (i !== was) call('pickStudent', i);
     if (!held) return;
     // A caller that asked in code (`askFirst`: a link, a dropped PDF) goes on by itself.

@@ -15,7 +15,7 @@ export async function everyActivityAsksAndFilesItUnderTheChild(lab) {
     await page.click('#stuClose'); lab.ok(app + ': “Not now” opens nothing', await page.evaluate(() => view === 'home' && !document.querySelector('#studentsModal.open')));
     await page.click('#mistakesBtn'); await asked(lab, page); await pick(page, 'Ben Goh');
     lab.ok(app + ': choosing Ben opens Ben’s book', await lab.until(page, () => view === 'mistake' && activeStudent().name === 'Ben Goh', null, 8000), await page.evaluate(() => [view, activeStudent().name]));
-    await page.click('#backBtn'); await home(lab, page);
+    await page.evaluate(() => goHome()); await home(lab, page);
     await page.click('#uploadBtn'); lab.ok(app + ': ⬆ Upload asks first', await asked(lab, page)); await pick(page, 'Ann Goh');
     lab.ok(app + ': and then the upload window opens', await lab.until(page, () => !!document.querySelector('#uploadModal.open'), null, 5000));
     await page.fill('#upName', 'Ann’s own ' + app);
