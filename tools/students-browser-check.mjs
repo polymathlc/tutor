@@ -5,7 +5,7 @@
    Opens index.html (Study Buddy) and papers.html (Polymath Papers) in
    Chromium, signs a fake family in, and drives it with real taps:
 
-   Both apps
+   Study Buddy
    • a sign-in with one child: every activity (📕 Mistakes, 🔎/📚 papers,
      📈 progress, a paper's Open…) asks “Who is this for?” first, and the
      same tap goes on once a child is chosen; “Not now” does nothing;
@@ -18,7 +18,7 @@
      under the child it was asked for;
    • the teacher is never asked.
 
-   Uploads, in both apps (Study Buddy's own flow, unchanged in Papers)
+   Uploads
    • ⬆ Upload a worksheet asks who it is for, opens Study Buddy's upload
      window, and a picked PDF goes up filed under that child;
    • the record written is the uploader's own paper (tutorWorksheets,
@@ -26,8 +26,10 @@
      and nothing is added to the paper library;
    • a dropped PDF opens the same upload window;
 
-   Polymath Papers only
-   • its name and 📚 Browse papers as the main button, beside ⬆ Upload.
+   Polymath Papers (v1.117.0, papers-home.js), on a laptop and a phone
+   • its home screen is three buttons, with the student at the top left;
+   • ➕ Add a student from there; one student is never asked about, two are
+     asked about once a visit; a library paper is filed under the child.
 
    Firebase, the paper endpoint and the list are faked in the page, so
    nothing leaves the machine.
@@ -225,27 +227,25 @@ async function openApp(file, label, opts = {}) {
   return { ctx, page, errors, fetched };
 }
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
+const windowFits = async page => {
+  const fit = await page.evaluate(() => {
+    const card = document.querySelector('#studentsModal .modalCard'), row = document.querySelector('#studentsModal .stuRow');
+    return { overflow: card.scrollWidth - card.clientWidth, row: row.getBoundingClientRect().height, right: card.getBoundingClientRect().right, vw: innerWidth };
+  });
+  ok('the window fits: no sideways scroll, rows finger-sized', fit.overflow <= 1 && fit.row >= 44 && fit.right <= fit.vw + 0.5, JSON.stringify(fit));
+};
 const picker = page => page.locator('#studentsModal.open');
 const rowsIn = page => page.locator('#studentsModal .stuRow');
 
-/* ---------------- the same family, in both apps ---------------- */
-for (const [file, label, papers] of [['index.html', 'Study Buddy (index.html)', false], ['papers.html', 'Polymath Papers (papers.html)', true]]) {
-  const { ctx, page, errors, fetched } = await openApp(file, label);
-  const tag = papers ? 'papers' : 'tutor';
+/* ---------------- a family in Study Buddy ---------------- */
+{
+  const { ctx, page, errors } = await openApp('index.html', 'Study Buddy (index.html)');
+  const tag = 'tutor';
   await signInFamily(page);
   await page.evaluate(() => paperListLoad());
 
-  if (papers) {
-    ok('it is called Polymath Papers', (await page.title()).startsWith('Polymath Papers') &&
-      (await page.locator('.brandTitle').textContent()) === 'Polymath Papers');
-    ok('📚 Browse papers is the main button', /Browse papers/.test(await page.locator('#findPaperBtn').textContent()) &&
-      await page.locator('#findPaperBtn.btnPrimary').isVisible());
-    ok('⬆ Upload a worksheet is there too, as in Study Buddy', await page.locator('#uploadBtn').isVisible());
-    ok('the shelf is “My papers”', (await page.locator('#homeSignedIn .sectionHead h2').textContent()) === 'My papers');
-  } else {
-    ok('Study Buddy keeps its own name and its ⬆ Upload', (await page.locator('.brandTitle').textContent()) === 'Study Buddy' &&
-      await page.locator('#uploadBtn').isVisible());
-  }
+  ok('Study Buddy keeps its own name and its ⬆ Upload', (await page.locator('.brandTitle').textContent()) === 'Study Buddy' &&
+    await page.locator('#uploadBtn').isVisible());
   ok('👥 My students is on the home screen', await page.locator('#studentsBtn').isVisible());
 
   // 📕 with ONE child: asked, one tap, and the tap goes on.
@@ -287,8 +287,8 @@ for (const [file, label, papers] of [['index.html', 'Study Buddy (index.html)', 
 
   // ➕ Add a student from the window, and carry on as them.
   await page.locator('#findPaperBtn').click();
-  ok((papers ? '📚 Browse papers' : '🔎 Find exam paper') + ' asks too', await picker(page).count() === 1 &&
-    (papers ? /paper library/ : /Find a paper/).test(await page.locator('#stuFor').textContent()));
+  ok('🔎 Find exam paper asks too', await picker(page).count() === 1 &&
+    /Find a paper/.test(await page.locator('#stuFor').textContent()));
   await page.locator('#stuAddOpen').click();
   ok('➕ opens the form with Add disabled until it is filled', await page.locator('#stuName').isVisible() &&
     await page.locator('#stuAddSave').isDisabled());
@@ -423,7 +423,7 @@ for (const [file, label, papers] of [['index.html', 'Study Buddy (index.html)', 
 
 /* ---------------- what can go wrong with the roster and the book ---------------- */
 {
-  const { ctx, page, errors } = await openApp('index.html', 'When things go wrong (Study Buddy; papers.html is the same page)');
+  const { ctx, page, errors } = await openApp('index.html', 'When things go wrong (Study Buddy)');
   const add = async name => {
     await page.locator('#studentsBtn').click();
     await page.locator('#stuAddOpen').click();
@@ -535,15 +535,61 @@ for (const [file, label, papers] of [['index.html', 'Study Buddy (index.html)', 
 
 /* ---------------- a phone ---------------- */
 {
-  const { ctx, page, errors } = await openApp('papers.html', 'Polymath Papers on a phone', { context: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } });
+  const { ctx, page, errors } = await openApp('index.html', 'Study Buddy on a phone', { context: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } });
   await signInFamily(page);
   await page.locator('#mistakesBtn').tap();
-  const fit = await page.evaluate(() => {
-    const card = document.querySelector('#studentsModal .modalCard'), row = document.querySelector('#studentsModal .stuRow');
-    return { overflow: card.scrollWidth - card.clientWidth, row: row.getBoundingClientRect().height, right: card.getBoundingClientRect().right, vw: innerWidth };
-  });
-  ok('the window fits a phone: no sideways scroll, rows finger-sized', fit.overflow <= 1 && fit.row >= 44 && fit.right <= fit.vw + 0.5, JSON.stringify(fit));
-  await shot(page, 'papers-7-phone');
+  await windowFits(page);
+  await shot(page, 'tutor-7-phone');
+  ok('no page errors', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+}
+
+/* ---------------- 📚 Polymath Papers: three buttons (papers-home.js) ----------------
+   The whole of it, against real emulators, is qa/regress/papers.mjs. */
+for (const [label, context] of [['Polymath Papers (papers.html)', undefined], ['Polymath Papers on a phone', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]]) {
+  const { ctx, page, errors } = await openApp('papers.html', label, context ? { context } : {});
+  const phone = !!context, tag = phone ? 'papers-phone' : 'papers';
+  await signInFamily(page);
+  await page.evaluate(() => { loadMistakes = async () => {}; });      // the pretend book is already in the page
+  await page.waitForTimeout(200);
+  ok('it is called Polymath Papers', (await page.title()).startsWith('Polymath Papers') && (await page.locator('#paBrand').textContent()) === 'Polymath Papers');
+  const seen = await page.evaluate(() => [...document.querySelectorAll('#homeView button, #homeView a, #homeView input, #homeView select')].filter(n => n.checkVisibility()).map(n => n.id));
+  ok('three buttons on its home screen, and nothing else', JSON.stringify(seen) === '["paNew","paMistakes","paContinue"]', JSON.stringify(seen));
+  ok('the student working is at the top left', /Mei/.test(await page.locator('#paWho').textContent()) && (await page.locator('#paWho').boundingBox()).x < 40);
+  await shot(page, tag + '-1-home');
+
+  // One student: nobody asks. ➕ Add one from the top left.
+  await page.locator('#paContinue').click();
+  ok('with one student nothing asks who it is for', await picker(page).count() === 0 && await page.locator('#paGoing .paSheet').count() === 2, await page.locator('#paScreen-continue').textContent());
+  await page.locator('#paBack').click();
+  await page.locator('#paWho').click();
+  await page.locator('#paAddStudent').click();
+  ok('➕ Add a student opens the form at once', await page.locator('#stuName').isVisible());
+  await page.fill('#stuName', 'Jun');
+  await page.locator('#stuAdd .pickChip', { hasText: /^P4$/ }).click();
+  await page.locator('#stuAdd .pickChip', { hasText: /^Science$/ }).click();
+  await page.locator('#stuAddSave').click();
+  await page.waitForFunction(() => myStudents.length === 2, null, { timeout: 4000 }).catch(() => {});
+  await page.waitForTimeout(200);
+  const st = await page.evaluate(() => ({ who: activeStudent().name, p1: __server.papers.p1.child, m0: __server.mistakes.m0.child, stored: __server.row.tutorOnboard.students.length, chip: document.getElementById('paWho').textContent }));
+  ok('Jun is saved and working, and everything from before is Mei’s', st.who === 'Jun' && /Jun/.test(st.chip) && st.p1 === 'Mei' && st.m0 === 'Mei' && st.stored === 2, JSON.stringify(st));
+
+  // A new visit with two students asks once.
+  await page.evaluate(() => { sessionStorage.clear(); pickStudent(0); });
+  await page.waitForTimeout(150);
+  await page.locator('#paNew').click();
+  ok('two students: 📄 New paper asks “Who is this for?”', await picker(page).count() === 1 && (await rowsIn(page).count()) === 2);
+  await windowFits(page);
+  await rowsIn(page).nth(1).click();
+  await page.waitForFunction(() => document.querySelectorAll('#paPapers .paRow').length > 0, null, { timeout: 4000 }).catch(() => {});
+  ok('…and the papers come up on Jun’s P4 Science', JSON.stringify(await page.locator('#paPapers .paRow').evaluateAll(n => n.map(x => /P4 Science/.test(x.textContent)))) === '[true,true]', await page.locator('#paPapers').textContent());
+  await shot(page, tag + '-2-new-paper');
+  await page.locator('#paPapers .paRow', { hasText: 'Henry Park' }).click();
+  await page.waitForFunction(() => window.__uploads.length > 0, null, { timeout: 5000 }).catch(() => {});
+  const up = await page.evaluate(() => window.__uploads.slice());
+  ok('a tapped paper comes in, filed under Jun and set for no class', up.length === 1 && up[0].child === 'Jun' && up[0].level === 'P4' && !up[0].push, JSON.stringify(up));
+  const fit = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  ok('nothing runs off the side', fit <= 1, String(fit));
   ok('no page errors', errors.length === 0, errors.join(' | '));
   await ctx.close();
 }

@@ -1,17 +1,19 @@
 /* =====================================================================
-   📚 POLYMATH PAPERS — papers.html, written from index.html  (v1.116.0)
+   📚 POLYMATH PAPERS — papers.html, written from index.html  (v1.117.0)
    ---------------------------------------------------------------------
-   polymathlc.com.sg/papers is Study Buddy with ONE difference: papers
-   come in from the paper library only (see "📚 POLYMATH PAPERS — THE
-   LIBRARY IS THE ONLY WAY IN" in index.html). Every other function is
-   Study Buddy's own, so papers.html is NOT a second app to keep in step
-   by hand: it is index.html, byte for byte, with these few edits:
+   polymathlc.com.sg/papers is Study Buddy with its own front: three
+   buttons, the student at the top left, and everything else in a Menu
+   (papers-home.js / papers-home.css, which ONLY papers.html loads). Every
+   function behind them is Study Buddy's own, so papers.html is NOT a
+   second app to keep in step by hand: it is index.html, byte for byte,
+   with these few edits:
 
      • `<html class="papersApp">` and `window.POLYMATH_PAPERS_APP = true`
        in <head>, before any script reads it (index.html's PAPERS_APP);
      • its own <title>, header name and install name/key;
      • its own manifest (papers.webmanifest), so it installs as its own
-       app, "Polymath Papers", opening on papers.html.
+       app, "Polymath Papers", opening on papers.html;
+     • papers-home.css and papers-home.js, stamped with APP_VERSION.
 
    GitHub Pages serves files as they are, so the copy is committed.
 
@@ -58,15 +60,34 @@ export const EDITS = [
     why: 'the name the install kit offers, and its own key (its own "installed" memory)',
     from: 'data-app-name="Polymath Study Buddy" data-app-key="tutor"',
     to: 'data-app-name="Polymath Papers" data-app-key="papers"'
+  },
+  {
+    why: 'Install is in the Menu: the kit must not float a button of its own over the three',
+    from: 'data-floating="auto"',
+    to: 'data-floating="never"'
+  },
+  {
+    why: 'the look of the three buttons, after every other stylesheet',
+    from: '</head>\n<body class="adventure-enabled">',
+    to: '<link rel="stylesheet" href="papers-home.css?v={v}">\n</head>\n<body class="adventure-enabled">'
+  },
+  {
+    why: 'the three buttons themselves; if the file cannot be loaded, Study Buddy’s own header and home come back',
+    from: '<!-- 📲 The Polymath install kit (v2.0.0): byte for byte',
+    to: '<!-- 📚 The three buttons (v1.117.0). papers.html only. -->\n' +
+        '<script src="papers-home.js?v={v}" onerror="document.documentElement.classList.remove(\'papersApp\')"></script>\n' +
+        '<!-- 📲 The Polymath install kit (v2.0.0): byte for byte'
   }
 ];
 
 export function papersHtml(index) {
   let out = String(index);
+  const v = (/APP_VERSION = 'v([\d.]+)'/.exec(out) || [])[1];
   for (const e of EDITS) {
     const n = out.split(e.from).length - 1;
     if (n !== 1) throw new Error(`papers-app: expected "${e.from}" once in index.html (${e.why}), found ${n}`);
-    out = out.replace(e.from, () => e.to);
+    if (e.to.includes('{v}') && !v) throw new Error('papers-app: index.html has no APP_VERSION');
+    out = out.replace(e.from, () => e.to.replace(/\{v\}/g, v));
   }
   return out;
 }
