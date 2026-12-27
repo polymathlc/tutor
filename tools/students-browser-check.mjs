@@ -550,7 +550,8 @@ for (const [label, context] of [['Polymath Papers (papers.html)', undefined], ['
   const { ctx, page, errors } = await openApp('papers.html', label, context ? { context } : {});
   const phone = !!context, tag = phone ? 'papers-phone' : 'papers';
   await signInFamily(page);
-  await page.evaluate(() => { loadMistakes = async () => {}; });      // the pretend book is already in the page
+  // The pretend book and shelf are already in the page: they have been read.
+  await page.evaluate(() => { loadMistakes = async () => {}; worksheetsLoaded = assignmentsLoaded = true; renderWorksheets(); });
   await page.waitForTimeout(200);
   ok('it is called Polymath Papers', (await page.title()).startsWith('Polymath Papers') && (await page.locator('#paBrand').textContent()) === 'Polymath Papers');
   const seen = await page.evaluate(() => [...document.querySelectorAll('#homeView button, #homeView a, #homeView input, #homeView select')].filter(n => n.checkVisibility()).map(n => n.id));
