@@ -6,7 +6,7 @@
   "lang": "en-SG",
   "dir": "ltr",
   "start_url": "./papers.html",
-  "scope": "./",
+  "scope": "./papers.html",
   "display": "standalone",
   "display_override": [
     "standalone",

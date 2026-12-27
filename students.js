@@ -25,9 +25,10 @@
       A NAME IS NEVER CHANGED OR TAKEN OFF here: the name is what every
       paper and every mistake of theirs is filed under, so a renamed child
       would lose their book, and a removed one would hand it to everybody.
-      The row is read again from the server before every write and what is
-      written is ADDED to it, so a child added on the iPad is not wiped out
-      by the laptop (`studentsSave` in index.html).
+      The roster is changed in a transaction on what the server holds, so a
+      child added on the iPad is not wiped out by the laptop, and every paper
+      and mistake with no name is given its owner first, or nothing changes
+      (`studentsSave` in index.html).
 
    2. WHO IS THIS FOR? — before anything a child does from the home screen
       or the header (open a paper, find or bring in a paper, upload, the
@@ -131,14 +132,68 @@
      after them. This is what is written, so a second device's new child is
      never lost to this one's older copy of the list. Pure. */
   function keepEveryone(stored, wanted) {
+    // Each stored entry is kept AS IT IS (a field another app keeps on it
+    // stays); only its level and subject can change. A name-only entry from
+    // before v1.9.0 becomes an object only if it is changed.
     var out = (stored || []).map(function (st) {
-      var w = (wanted || []).filter(function (x) { return x && sameName(x.name, st.name); })[0];
-      return w ? { name: st.name, level: w.level || st.level, subject: w.level ? w.subject : st.subject }
-               : { name: st.name, level: st.level, subject: st.subject };
+      var name = typeof st === 'string' ? st : (st && st.name);
+      var w = (wanted || []).filter(function (x) { return x && sameName(x.name, name); })[0];
+      if (!w || !w.level) return st;
+      var base = typeof st === 'string' ? { name: cleanName(st) } : st;
+      return Object.assign({}, base, { level: w.level, subject: w.subject });
     });
+    var named = out.map(function (st) { return { name: typeof st === 'string' ? st : (st && st.name) }; });
     (wanted || []).forEach(function (w) {
-      if (!w || !cleanName(w.name) || hasName(out, w.name) || out.length >= MAX_STUDENTS) return;
+      if (!w || !cleanName(w.name) || hasName(named, w.name) || out.length >= MAX_STUDENTS) return;
+      named.push({ name: cleanName(w.name) });
       out.push({ name: cleanName(w.name), level: w.level, subject: w.subject });
+    });
+    return out;
+  }
+
+  /* ------------------------------------------------------------------
+     PURE: WHOSE IS EVERY RECORD THAT HAS NO NAME YET
+     Before the roster changes (a child added, a level changed), every
+     paper and mistake on the sign-in that carries neither `child` nor
+     `children` is given one, so the change cannot move it into another
+     child's book: unnamed records are otherwise read BY LEVEL, and the
+     levels are what is about to change.
+       - one child on the sign-in: it is theirs, certainly;
+       - several: the one child in the record's level (and subject) where
+         there is exactly one; else `children`, everyone it could be (those
+         in its level, or all of them when nobody is), which the book shows
+         to each of them, as the server does when the teacher moves a child.
+       - a mistake whose paper is named goes with its paper.
+     `papers`, `mistakes`: records `{ id, level, subject, child, children,
+     docId }`. `kids`: `{ name, level, subject }`. `subjectsOf(kid)`: the
+     subjects the kid takes. Returns `{ papers: [...], mistakes: [...] }`,
+     each `{ id, child }` or `{ id, children }`. Pure.
+     ------------------------------------------------------------------ */
+  function ownersForUnnamed(papers, mistakes, kids, subjectsOf) {
+    kids = (kids || []).filter(function (k) { return k && cleanName(k.name); });
+    var subs = typeof subjectsOf === 'function' ? subjectsOf : function () { return []; };
+    function bare(x) { return x && x.id && !x.child && !(x.children && x.children.length); }
+    function word(x) {
+      if (kids.length === 1) return { child: kids[0].name };
+      var could = kids.filter(function (k) { return x.level && k.level === x.level; });
+      var takes = could.filter(function (k) { return !x.subject || subs(k).indexOf(x.subject) !== -1; });
+      if (takes.length) could = takes;
+      if (could.length === 1) return { child: could[0].name };
+      return { children: (could.length ? could : kids).map(function (k) { return k.name; }) };
+    }
+    var out = { papers: [], mistakes: [] }, owner = {};
+    if (!kids.length) return out;
+    (papers || []).forEach(function (w) {
+      if (!w || !w.id) return;
+      if (!bare(w)) { owner[w.id] = w.child ? { child: w.child } : { children: w.children.slice() }; return; }
+      var o = word(w);
+      owner[w.id] = o;
+      out.papers.push(Object.assign({ id: w.id }, o));
+    });
+    (mistakes || []).forEach(function (m) {
+      if (!bare(m)) return;
+      var o = (m.docId && owner[m.docId]) || word(m);
+      out.mistakes.push(Object.assign({ id: m.id }, o.child ? { child: o.child } : { children: o.children.slice() }));
     });
     return out;
   }
@@ -152,6 +207,7 @@
   var GATES = [
     { sel: '#wsList .wsCardFoot .btnPrimary', kind: 'open', words: 'Open this paper' },
     { sel: '.filesPanel .filesGo', kind: 'open', words: 'Open this paper' },
+    { sel: '#wbPaperBtn', kind: 'open', words: 'Open this whiteboard’s paper' },
     { sel: '#findPaperBtn', kind: 'find', words: 'Find a paper' },
     { sel: '#uploadBtn', kind: 'upload', words: 'Upload a worksheet' },
     { sel: '#mistakesBtn', kind: 'mistakes', words: 'Open the mistake book' },
@@ -186,7 +242,7 @@
     VERSION: VERSION, MAX_STUDENTS: MAX_STUDENTS, GATES: GATES,
     cleanName: cleanName, sameName: sameName, hasName: hasName,
     draftProblem: draftProblem, withAdded: withAdded, withEdited: withEdited,
-    keepEveryone: keepEveryone, gateOf: gateOf, statLine: statLine
+    keepEveryone: keepEveryone, ownersForUnnamed: ownersForUnnamed, gateOf: gateOf, statLine: statLine
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = pure;
   if (typeof document === 'undefined') return;     // node: the pure half only
@@ -274,7 +330,13 @@
     }
     return modal;
   }
-  function forget() { ask = null; addOpen = false; editing = ''; busy = false; }
+  /* The window going away without a choice: a held tap is dropped, and a
+     caller waiting on `askFirst` is told no. */
+  function forget() {
+    var held = ask;
+    ask = null; addOpen = false; editing = ''; busy = false;
+    if (held && typeof held.done === 'function') held.done(false);
+  }
   function close() {
     if (modal) modal.classList.remove('open');
     forget();
@@ -525,9 +587,12 @@
     var list = students();
     if (!list[i]) return;
     var was = activeIndex();
+    ask = null;               // chosen, so closing is not “Not now”
     close();
     if (i !== was) call('pickStudent', i);
     if (!held) return;
+    // A caller that asked in code (`askFirst`: a link, a dropped PDF) goes on by itself.
+    if (typeof held.done === 'function') { held.done(true); return; }
     var st = students()[i];
     /* A paper card belongs to the child whose shelf it is on. Choosing
        ANOTHER child shows that child's own shelf instead, and the paper
@@ -542,10 +607,11 @@
     var target = held.at;
     if (target && !document.contains(target) && target.id) target = document.getElementById(target.id);
     if (!target || !document.contains(target) || target.disabled) return;
-    setTimeout(function () {
-      passOnce = target;
-      try { target.click(); } finally { passOnce = null; }
-    }, 0);
+    /* AT ONCE, inside the tap on the child's name: a page the tap opens in
+       a new tab (🔎 with no list opens the paper website) is then still
+       “opened by the tap”, which Safari requires of a new window. */
+    passOnce = target;
+    try { target.click(); } finally { passOnce = null; }
   }
 
   function onTap(e) {
@@ -575,6 +641,19 @@
     }, 30);
     return true;
   }
+  /* For work that starts in code rather than from a tap (a worksheet named
+     on the link, a PDF dropped on the page): resolves true once a child is
+     chosen (and is working), false on “Not now”, and true at once when there
+     is nobody to ask (the teacher, centre practice, no child yet). */
+  function askFirst(words) {
+    if (!askable()) return Promise.resolve(true);
+    if (isOpen()) close();
+    return new Promise(function (resolve) {
+      var settled = false;
+      function done(yes) { if (!settled) { settled = true; resolve(!!yes); } }
+      if (!openPicker({ kind: 'code', words: words, at: null, done: done })) done(true);
+    });
+  }
   function openManager() {
     var user = g('currentUser');
     if (!user) return false;
@@ -597,6 +676,7 @@
   root.TutorStudents = {
     version: VERSION,
     openPicker: openPicker,
+    askFirst: askFirst,
     openManager: openManager,
     close: close,
     isOpen: isOpen,

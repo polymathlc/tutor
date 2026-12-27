@@ -4654,6 +4654,8 @@ async function openFromLink() {
   var late = linkWaiting && (view !== 'home' || wsOpening);
   linkWaiting = false;
   if (late) return;
+  // 👥 (v1.116.0) A paper opened from a link is work too: whose is it?
+  if (typeof TutorStudents !== 'undefined' && !(await TutorStudents.askFirst('Open the worksheet from your link'))) return;
   var before = wsEpoch;
   try {
     if (worksheets.some(function (w) { return w.id === id; })) {
@@ -40451,6 +40453,15 @@ var UP_GO_SAYS = 'Choose the PDFs and upload';
 function uploadDropped(files) {
   if (!currentUser) { signIn(); return; }
   if (!files.some(isPdfFile)) { handleUpload(files); return; }       // it says what can be done
+  // 👥 (v1.116.0) Whose upload is it? Asked before the window opens, so it is filed under them.
+  if (typeof TutorStudents !== 'undefined' && TutorStudents.askable() && !($('uploadModal').classList.contains('open') && upMode === 'upload')) {
+    TutorStudents.askFirst(files.length > 1 ? 'Upload the dropped PDFs' : 'Upload the dropped PDF').then(function (yes) { if (yes) uploadDroppedNow(files); });
+    return;
+  }
+  uploadDroppedNow(files);
+}
+function uploadDroppedNow(files) {
+  if (!currentUser) return;
   if (!$('uploadModal').classList.contains('open') || upMode !== 'upload') openUploadModal();
   upDropped = files;
   var pdfs = files.filter(isPdfFile);
@@ -42546,96 +42557,131 @@ function adoptStudents(profile) {
    "Allow creating students under each account. Track all mistakes for the
    corresponding student." A family adds a child, or changes a child's level
    or subject, at any time from 👥 My students (students.js draws it). This
-   is the ONE place that writes it, beside `onboardStore`, and for the same
-   reasons it reads the row again from the SERVER first: what is written is
-   the server's list with this change on it, never this device's copy.
+   is the ONE place that writes it, beside `onboardStore`.
 
-   - NOBODY LEAVES, AND NO NAME CHANGES (`TutorStudents.pure.keepEveryone`).
-     A child's name is what every paper and mistake of theirs is filed
-     under; renamed they lose their book, taken off they hand it to all.
-   - ONLY `tutorOnboard.students` IS WRITTEN, with `merge`, so the parent's
-     answers, the fee choice, and every field Ans Key and Scan & Answer own
-     on the shared row are left exactly as they were.
-   - THE BOOK IS SPLIT BEFORE THE SECOND CHILD ARRIVES. While a sign-in has
-     ONE child every paper and mistake is theirs, so anything that still
-     carries no name (from before names were written) is given THAT child's
-     name before a brother or sister is added (`studentsClaimForOnly`).
-     Afterwards nothing is in doubt: the second child starts with an empty
-     book and the first keeps all of theirs. A level change asks the app's
-     own careful naming first (`papersName`, `mistakesName`), which only
-     names what the levels make certain, because untagged records are read
-     by level.
+   1. EVERY UNNAMED RECORD IS NAMED FIRST, OR NOTHING CHANGES. Papers and
+      mistakes from before names were written are read by LEVEL, and a new
+      child or a new level would move them into another child's book. So the
+      whole shelf and the whole book are read from the SERVER and each record
+      with no name is given its owner (`TutorStudents.pure.ownersForUnnamed`:
+      with one child, theirs; with several, the one child in its level, else
+      `children`, everyone it could be, as the server does when the teacher
+      moves a child). If any of that cannot be read or written, the roster is
+      NOT changed and the family is told: a second child is never added over
+      a book that could not be split.
+   2. THE ROSTER IS WRITTEN IN A TRANSACTION. The row is read inside it and
+      the change made on what is there (`keepEveryone`: nobody leaves, no name
+      changes, every other field of every entry stays), so a child added on
+      the iPad at the same moment is never lost to this device.
+   3. ONLY `tutorOnboard.students` is written (merged), plus the row's own
+      `level` / `subject` ONLY when the FIRST child's changed: those mirror the
+      first child for the apps that read one answer (see `onboardStore`).
    ===================================================================== */
-var STUDENTS_SAVE_MS = 15000;
+var STUDENTS_SAVE_MS = 20000;
+var STUDENTS_READ_MS = 15000;
+var STUDENTS_CHUNK = 200;
 async function studentsSave(change) {
   var user = currentUser;
   if (!user || !db) throw new Error('Sign in first.');
   if (isAdmin(user)) throw new Error('The teacher’s account has no students of its own.');
   if (typeof CentreAdmin !== 'undefined' && CentreAdmin.isPractice()) throw new Error('In centre practice the student is chosen by the teacher.');
   if (navigator.onLine === false) throw new Error('There is no internet just now. Try again when you are online.');
+  var pure = (typeof TutorStudents !== 'undefined' && TutorStudents.pure) || null;
+  if (!pure) throw new Error('Reload the page, then try again.');
   var run = _rosterRun;
   function gone() { return run !== _rosterRun || !currentUser || currentUser.uid !== user.uid; }
   var now = await rosterAsk(user.uid, gone, 4);
   if (gone()) throw new Error('The account changed. Nothing was saved.');
   if (!now) throw new Error('Study Buddy could not reach the server. Check the internet and try again.');
-  var stored = normStudents(((now.profile || {}).tutorOnboard || {}).students);
-  var pure = (typeof TutorStudents !== 'undefined' && TutorStudents.pure) || null;
-  var wanted = normStudents(change(stored.slice()));
-  var next = (pure ? pure.keepEveryone(stored, wanted) : wanted).slice(0, 8).map(function (st) {
-    return { name: st.name.slice(0, 80), level: st.level, subject: studentSubject(st) };
-  });
-  if (!next.every(studentComplete)) throw new Error('Every student needs a name, a level and a subject.');
-  if (JSON.stringify(next) === JSON.stringify(stored)) { adoptStudents({ tutorOnboard: { students: next } }); return next; }
-  var adding = next.length > stored.length;
-  // One child, about to be two: all that is on the sign-in now is theirs, named before anybody else can be shown it.
-  if (adding && stored.length === 1) await studentsClaimForOnly(stored[0].name, user.uid);
-  // A level changing: what goes by level is named while the old levels still say whose it is.
-  else if (!adding && stored.length > 1) {
-    try { await papersName(ownSheets || [], user.uid); await mistakesName(); } catch (e) { console.warn('naming before a level change', e); }
-  }
+  var before = normStudents(((now.profile || {}).tutorOnboard || {}).students);
+  // ① Every paper and mistake with no name is given its owner, while today's levels still say whose it is.
+  if (before.length) await studentsNameEverything(before, user.uid, gone);
   if (gone()) throw new Error('The account changed. Nothing was saved.');
-  var patch = { tutorOnboard: { students: next }, tutorLastSeen: firebase.firestore.FieldValue.serverTimestamp() };
-  // The row's own level and subject are the first child's, for the apps that read one answer (see `onboardStore`).
-  if (next[0] && next[0].level) { patch.level = next[0].level; patch.subject = next[0].subject; }
-  await within(peopleRef(user.uid).set(patch, { merge: true }), STUDENTS_SAVE_MS);
-  if (gone()) return next;
-  adoptStudents({ tutorOnboard: { students: next } });
+  // ② The roster, in a transaction, on what the server holds at that moment.
+  var ref = peopleRef(user.uid), result = null;
+  try {
+    result = await within(db.runTransaction(async function (tx) {
+      var d = await tx.get(ref);
+      var row = d.exists ? (d.data() || {}) : {};
+      var raw = Array.isArray((row.tutorOnboard || {}).students) ? row.tutorOnboard.students : [];
+      var stored = normStudents(raw);
+      var wanted = normStudents(change(stored.slice())).map(function (st) {
+        return { name: st.name.slice(0, 80), level: st.level, subject: studentSubject(st) };
+      });
+      if (!wanted.every(studentComplete)) throw new Error('Every student needs a name, a level and a subject.');
+      var next = pure.keepEveryone(raw, wanted);
+      // Only the rows of THIS save are new; one added elsewhere meanwhile is kept, never named here.
+      if (next.length > raw.length && stored.length > before.length) {
+        throw new Error('Another device has just changed the students. Close this window, open it again and try once more.');
+      }
+      if (JSON.stringify(next) === JSON.stringify(raw)) return { next: next, wrote: false };
+      var patch = { tutorOnboard: { students: next } };
+      var lead = normStudents(next)[0], wasLead = stored[0];
+      if (lead && lead.level && (!wasLead || wasLead.level !== lead.level || studentSubject(wasLead) !== studentSubject(lead))) {
+        patch.level = lead.level;
+        patch.subject = studentSubject(lead);
+      }
+      tx.set(ref, patch, { merge: true });
+      return { next: next, wrote: true };
+    }), STUDENTS_SAVE_MS);
+  } catch (e) {
+    if (e && (e.tooSlow || /deadline|unavailable/.test(String(e.code || '')))) {
+      throw new Error('The server did not answer in time, so this is not confirmed. Close this window and open it again in a moment to see whether it was saved.');
+    }
+    throw e;
+  }
+  if (gone()) return normStudents(result.next);
+  adoptStudents({ tutorOnboard: { students: result.next } });
   rosterRemember(user.uid);
   _mineOf.all = null;
   worksheets = worksheets.filter(canSeeWorksheet);
   loadWorksheets().catch(function () {});
   if (view === 'mistake') renderMistakes();
-  return next;
+  return normStudents(result.next);
 }
-/* Every paper and mistake on the sign-in with no name yet is given `name`'s:
-   called only while that child is the ONLY one, when there is no doubt. The
-   whole book is asked of the server (a long one is not all here). */
-async function studentsClaimForOnly(name, uid) {
-  if (!name || !uid) return;
-  function bare(x) { return x && !x.child && !(x.children && x.children.length); }
-  var papers = (ownSheets || []).filter(bare);
-  for (var i = 0; i < papers.length; i++) {
-    if (!currentUser || currentUser.uid !== uid) return;
-    var ref = db.collection(COLLECTION).doc(papers[i].id);
-    try {
-      await within(db.runTransaction(async function (tx) {
-        var d = await tx.get(ref);
-        if (d.exists && (d.data() || {}).ownerUid === uid && bare(d.data() || {})) tx.update(ref, { child: name });
-      }), 8000);
-      worksheets.concat(ownSheets || []).forEach(function (w) { if (w && w.id === papers[i].id && bare(w)) w.child = name; });
-    } catch (e) { console.warn('a paper could not be given its child’s name', e); }
-  }
-  var rows = mistakes.slice();
+/* ① above. The shelf and the book are read WHOLE from the server (a long book
+   is not all on this device), named, and written; it throws, in words a family
+   can act on, if any of it could not be done. */
+async function studentsNameEverything(kids, uid, gone) {
+  var papers = [], book = [];
   try {
-    var snap = await within(mistakesCollRef().get({ source: 'server' }), 12000);
-    rows = [];
-    snap.forEach(function (d) { rows.push(Object.assign({}, d.data(), { id: d.id })); });
-  } catch (e) { console.warn('the whole book could not be read; naming what is on this device', e); }
-  var list = rows.filter(bare).map(function (m) { return { id: m.id, child: name }; });
-  if (list.length) {
-    try { await mistakesWriteOwner(list); }
-    catch (e) { console.warn('the mistakes could not be given their child’s name', e); }
+    var shelf = await within(db.collection(COLLECTION).where('ownerUid', '==', uid).get({ source: 'server' }), STUDENTS_READ_MS);
+    shelf.forEach(function (d) { papers.push(Object.assign({}, d.data(), { id: d.id })); });
+    var snap = await within(mistakesCollRef().get({ source: 'server' }), STUDENTS_READ_MS);
+    snap.forEach(function (d) { book.push(Object.assign({}, d.data(), { id: d.id })); });
+  } catch (e) {
+    console.warn('students: the shelf or the book could not be read', e);
+    throw new Error('The papers and mistakes on this account could not be read just now, so nothing was changed. Check the internet and try again.');
   }
+  if (gone()) throw new Error('The account changed. Nothing was saved.');
+  var list = TutorStudents.pure.ownersForUnnamed(papers, book, kids, studentSubjectList);
+  try {
+    for (var i = 0; i < list.papers.length; i += STUDENTS_CHUNK) {
+      var part = list.papers.slice(i, i + STUDENTS_CHUNK), batch = db.batch();
+      part.forEach(function (x) { batch.update(db.collection(COLLECTION).doc(x.id), x.child ? { child: x.child } : { children: x.children }); });
+      try { await within(batch.commit(), STUDENTS_SAVE_MS); }
+      catch (e) {
+        // A paper deleted on another device refuses the whole batch: the rest one by one.
+        if (!/not-found/.test(String((e && e.code) || ''))) throw e;
+        await Promise.all(part.map(function (x) {
+          return db.collection(COLLECTION).doc(x.id).update(x.child ? { child: x.child } : { children: x.children })
+            .catch(function (e2) { if (!/not-found/.test(String((e2 && e2.code) || ''))) throw e2; });
+        }));
+      }
+    }
+    if (list.mistakes.length) await within(mistakesWriteOwner(list.mistakes), STUDENTS_SAVE_MS);
+  } catch (e) {
+    console.warn('students: the unnamed papers or mistakes could not be named', e);
+    throw new Error('The papers and mistakes already on this account could not be given their student’s name just now, so nothing was changed. Try again in a moment.');
+  }
+  // What this device holds follows at once.
+  var byId = {};
+  list.papers.forEach(function (x) { byId[x.id] = x; });
+  worksheets.concat(ownSheets || []).forEach(function (w) {
+    var x = w && byId[w.id];
+    if (x && !w.child && !(w.children && w.children.length)) { if (x.child) w.child = x.child; else w.children = x.children.slice(); }
+  });
+  _mineOf.all = null;
 }
 /* What 👥 My students shows beside each child: how many papers and mistakes
    are theirs, by the very rules the shelf and the book go by, so the number

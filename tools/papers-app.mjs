@@ -18,8 +18,8 @@
      node tools/papers-app.mjs          write papers.html from index.html
      node tools/papers-app.mjs --check  exit 1 if papers.html is out of date
 
-   tools/papers-app-tests.mjs runs --check on every push: change
-   index.html, run this, commit both.
+   tools/students-tests.mjs fails on every push when papers.html is
+   out of date: change index.html, run this, commit both.
    ===================================================================== */
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';

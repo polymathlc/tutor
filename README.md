@@ -31,20 +31,24 @@ differ. It installs as its own app (`papers.webmanifest`).
 
 **👥 My students** (both sites). A family can add a student at any time (name, level, subject) and change a student's level and
 subject, from 👥 My students on the home screen or by tapping the name in the header. Each student shows their own papers and
-mistakes. A name is never changed or taken off there, because it is what their papers and mistakes are filed under. The roster row
-is read again from the server before each change, and only `tutorOnboard.students` is written (merged), so another device's new
-student and the fields Ans Key and Scan & Answer own are kept.
+mistakes. A name is never changed or taken off there, because it is what their papers and mistakes are filed under. The roster is
+written in a Firestore transaction on what the server holds at that moment, so a student added on another device is never lost;
+only `tutorOnboard.students` is written (merged; every other field of the row and of each student's entry stays), plus the row's
+own `level`/`subject` only when the first student's changed.
 
-**Who is this for?** Before anything a student does from the home screen or the header (open a paper, find or browse papers,
-upload, 📕 Mistakes, 📈 progress, ⚡ quick practice, 🗒 whiteboards, ✦ adventure), Study Buddy and Polymath Papers ask which
-student it is for, with ➕ Add a student in the same window. The chosen student is made the active one and the same tap goes on.
-Choosing a different student for a paper on someone else's shelf shows that student's shelf rather than opening it under the
-wrong name. The teacher and the centre's practice session are never asked.
+**Who is this for?** Before anything a student does (open a paper from the shelf, 📂 or a whiteboard; find or browse papers;
+upload, by button or by dropping a PDF; a worksheet opened from a link; 📕 Mistakes, 📈 progress, ⚡ quick practice, 🗒
+whiteboards, ✦ adventure), Study Buddy and Polymath Papers ask which student it is for, with ➕ Add a student in the same window.
+The chosen student is made the active one and the same tap goes on. Choosing a different student for a paper on someone else's
+shelf shows that student's shelf rather than opening it under the wrong name. The teacher and the centre's practice session are
+never asked.
 
-**Every mistake is the student's own.** Papers and mistakes were already filed under the student's name; now, when a second
-student is added to a sign-in that had one, everything on the sign-in that still had no name is given the first student's name
-first, so the new student starts with an empty book and the first keeps all of theirs. A level change runs the app's own careful
-naming first. 1,027 node tests and `tools/students-browser-check.mjs` (82 checks: both sites, uploads and the paper library, a phone, the teacher).
+**Every mistake is the student's own.** Before any change to the students, every paper and mistake on the sign-in that has no
+name yet is read from the server and given its owner (with one student, theirs; with several, the one student in its level, else
+`children`, everyone it could be, as the server does when the teacher moves a student). If that cannot be done, the change is
+refused and the family is told, so a second student is never added over a book that was not split. Tests:
+`tools/students-tests.mjs` and `tools/students-browser-check.mjs` (99 checks: both sites, uploads and the paper library, a
+failed read, a refused write, a second device, a level change, a link, a dropped PDF, a phone, the teacher).
 
 ## v1.114.1 — The confirming round, and the last small faults
 

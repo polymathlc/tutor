@@ -72,13 +72,47 @@ test('nobody leaves: what the server holds stays, in its place, whatever this de
   assert.equal(S.keepEveryone(eight, [...eight, JUN]).length, 8, 'never past eight');
 });
 
+test('nobody leaves, and a stored entry keeps the fields other apps put on it', () => {
+  const server = [{ name: 'Mei', level: 'P5', subject: 'math', classId: 'mon-7pm' }, 'Old Name Only'];
+  const out = S.keepEveryone(server, [{ name: 'Mei', level: 'P6', subject: 'math' }, JUN]);
+  assert.deepEqual(out[0], { name: 'Mei', level: 'P6', subject: 'math', classId: 'mon-7pm' });
+  assert.equal(out[1], 'Old Name Only', 'an untouched entry is the very same entry');
+  assert.deepEqual(out[2], JUN);
+  assert.equal(S.keepEveryone(server, [{ name: 'old name only', level: 'P4', subject: 'math' }]).length, 2, 'a name-only entry is still a name');
+  const nine = Array.from({ length: 9 }, (_, i) => ({ name: 'Kid ' + i, level: 'P4', subject: 'math' }));
+  assert.equal(S.keepEveryone(nine, nine).length, 9, 'what the server holds is never cut, even past eight');
+});
+
+test('every unnamed paper and mistake gets an owner before the roster changes', () => {
+  const subs = k => k.subject === 'both' ? ['math', 'science'] : [k.subject];      // index.html's studentSubjectList
+  const one = S.ownersForUnnamed([{ id: 'p1', level: 'P5' }, { id: 'p2', child: 'Mei' }], [{ id: 'm1', docId: 'p1' }, { id: 'm2', level: 'P3' }, { id: 'm3', child: 'Mei' }], [MEI], subs);
+  assert.deepEqual(one.papers, [{ id: 'p1', child: 'Mei' }], 'one child: theirs');
+  assert.deepEqual(one.mistakes, [{ id: 'm1', child: 'Mei' }, { id: 'm2', child: 'Mei' }], 'named records are left alone');
+  const kids = [MEI, JUN, { name: 'Ava', level: 'P5', subject: 'science' }];
+  const two = S.ownersForUnnamed(
+    [{ id: 'p1', level: 'P3' }, { id: 'p2', level: 'P5', subject: 'math' }, { id: 'p3', level: 'P5' }, { id: 'p4', level: 'P6' }, { id: 'p5', children: ['Mei', 'Ava'] }],
+    [{ id: 'm1', docId: 'p3', level: 'P5' }, { id: 'm2', docId: 'p5' }, { id: 'm3', level: 'P4' }], kids, subs);
+  assert.deepEqual(two.papers, [
+    { id: 'p1', child: 'Jun' },                      // the one child in P3
+    { id: 'p2', child: 'Mei' },                      // two in P5, one takes maths
+    { id: 'p3', children: ['Mei', 'Ava'] },          // two in P5, no subject: both
+    { id: 'p4', children: ['Mei', 'Jun', 'Ava'] }    // nobody in P6: everyone
+  ]);
+  assert.deepEqual(two.mistakes, [
+    { id: 'm1', children: ['Mei', 'Ava'] },          // goes with its paper
+    { id: 'm2', children: ['Mei', 'Ava'] },          // its paper was named already
+    { id: 'm3', children: ['Mei', 'Jun', 'Ava'] }
+  ]);
+  assert.deepEqual(S.ownersForUnnamed([{ id: 'p' }], [{ id: 'm' }], [], subs), { papers: [], mistakes: [] }, 'no child: nothing to name');
+});
+
 test('which taps are activities: the narrow ones first, the rest are not asked about', () => {
   const at = sel => ({ closest: s => (s === sel ? { id: sel } : null) });
   assert.equal(S.gateOf(at('#wsList .wsCardFoot .btnPrimary')).kind, 'open');
   assert.equal(S.gateOf(at('#findPaperBtn')).words, 'Find a paper');
   assert.equal(S.gateOf(at('#findPaperBtn'), true).words, 'Browse the paper library');
   for (const [sel, kind] of [['#uploadBtn', 'upload'], ['#mistakesBtn', 'mistakes'], ['#progressBtn', 'progress'],
-    ['#quickPracBtn', 'practice'], ['#boardBtn', 'board'], ['#adventureNav', 'adventure'], ['.filesPanel .filesGo', 'open']]) {
+    ['#quickPracBtn', 'practice'], ['#boardBtn', 'board'], ['#adventureNav', 'adventure'], ['.filesPanel .filesGo', 'open'], ['#wbPaperBtn', 'open']]) {
     assert.equal(S.gateOf(at(sel)).kind, kind, sel);
   }
   assert.equal(S.gateOf(at('#signOutBtn')), null);
@@ -109,7 +143,7 @@ test('papers.html is index.html with the Papers edits, and up to date', async ()
 
 test('index.html holds what students.js and Papers lean on', () => {
   const html = read('index.html');
-  for (const fn of ['function studentsSave(', 'function studentsClaimForOnly(', 'function mistakesByStudent(', 'function papersByStudent(',
+  for (const fn of ['function studentsSave(', 'function studentsNameEverything(', 'function mistakesByStudent(', 'function papersByStudent(',
     'function pickStudent(', 'function papersAppDress(']) {
     assert.ok(html.includes(fn), fn);
   }
@@ -123,6 +157,13 @@ test('index.html holds what students.js and Papers lean on', () => {
   // An upload is the uploader's own paper, under the child it is for.
   assert.match(html, /child: childToKeep\(\),\s+\/\/ 👧👦 whoever chose the file/);
   assert.match(html, /ownerUid: owner,/);
+  // Work that starts in code asks too: a worksheet named on the link, a dropped PDF.
+  assert.match(html, /await TutorStudents\.askFirst\('Open the worksheet from your link'\)/);
+  assert.match(html, /TutorStudents\.askFirst\(files\.length > 1 \? 'Upload the dropped PDFs' : 'Upload the dropped PDF'\)/);
+  // The roster is written in a transaction, after every unnamed record has an owner.
+  const save = html.slice(html.indexOf('async function studentsSave(change) {'), html.indexOf('async function studentsNameEverything('));
+  assert.ok(save.indexOf('studentsNameEverything(') < save.indexOf('db.runTransaction('), 'named first, then written');
+  assert.match(save, /tx\.set\(ref, patch, \{ merge: true \}\)/);
   // Mistakes are filed under the child even with one child on the sign-in.
   assert.match(html, /child: paperChild\(\) \|\| childToKeep\(\)/);
   assert.match(html, /return mistChildNow\(\) \|\| \(myStudents\.length === 1 && myStudents\[0\]\.name\) \|\| '';/);
