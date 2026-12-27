@@ -317,10 +317,12 @@ export async function startLab() {
     if (font) await page.addInitScript(() => { const go = () => { if (!document.head) return requestAnimationFrame(go); const s = document.createElement('style'); s.textContent = "@font-face{font-family:LabSF;src:url(https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.1.0/files/inter-latin-wght-normal.woff2);font-weight:100 900} html:root{--font:LabSF,system-ui,sans-serif !important}"; document.head.append(s); }; go(); });
     /* 👥 “Who is this for?” (students.js, v1.116.0) comes up before every activity. Unless a scenario asks to answer it
        itself (`answer: false`), the lab answers as a parent would: the child working now, or, for the 🔄 change-child
-       button that used to go round the children, the next one. window.__labAsked counts the times it came up. The answer comes a moment later, as a
-       person's does: inside the press that asked, the browser ignores the button being pressed again (a key's Enter). */
+       button that used to go round the children, the next one. window.__labAsked counts the times it came up.
+       It answers at once, so a scenario that reads the window a button opens finds it open; but after a KEY press it
+       answers a moment later, as a person would: inside the key's press the browser ignores the button pressed again. */
     if (answer) await page.addInitScript(() => {
-      window.__labAsked = 0;
+      window.__labAsked = 0; let key = false;
+      addEventListener('keydown', () => { key = true; setTimeout(() => { key = false; }, 0); }, true);
       const look = () => {
         const m = document.getElementById('studentsModal'); if (!m || !m.classList.contains('open')) return;
         if ((document.getElementById('stuTitle') || {}).textContent !== 'Who is this for?') return;
@@ -329,7 +331,7 @@ export async function startLab() {
         const next = /^Choose who is working/.test((document.getElementById('stuFor') || {}).textContent || '') ? (on + 1) % rows.length : on;
         window.__labAsked++; rows[next].click();
       };
-      const watch = () => { if (!document.body) return requestAnimationFrame(watch); new MutationObserver(() => setTimeout(look, 0)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); };
+      const watch = () => { if (!document.body) return requestAnimationFrame(watch); new MutationObserver(() => key ? setTimeout(look, 0) : queueMicrotask(look)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); };
       watch();
     });
     if (init) await page.addInitScript(init);
