@@ -32501,7 +32501,7 @@ function qpRenderNow() {
 
   var lead = document.createElement('p');
   lead.className = 'qpLead';
-  lead.textContent = 'Pick how many questions. Study Buddy chooses them from your mistake book: the ones you have not tried again first, then the ones you practised longest ago.';
+  lead.textContent = 'Pick how many questions. ' + (typeof APP_NAME === 'string' ? APP_NAME : 'Study Buddy') + ' chooses them from your mistake book: the ones you have not tried again first, then the ones you practised longest ago.';
   body.appendChild(lead);
 
   if (all.subjects.length > 1 && !qp.only) {

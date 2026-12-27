@@ -329,14 +329,14 @@
     if (g('view') !== 'home') call('goHome');
     panel = to;
     drawNow();
-    var v = $id('homeView');
-    if (v) v.scrollTop = 0;
+    toTop();
     if (to === 'mistakes' && !call('mistakesKnown')) call('loadMistakes', true);
     call('navSync');
     var h = to === 'home' ? $id('paHello') : $id('paTitle');
     if (h) { try { h.focus({ preventScroll: true }); } catch (e) { /* old Safari */ } }
   }
   function back() { go('home'); }
+  function toTop() { var v = $id('homeView'); if (v) v.scrollTop = 0; }
   /* index.html is showing another of its views: coming home from it is coming to the three buttons. */
   function seen(view) {
     if (view !== 'home') { panel = 'home'; popShut(); taking = null; say(''); }
@@ -1052,6 +1052,7 @@
       if (lastWho !== null) { letGo(); setAll = false; doneOpen = false; if (!user()) panel = 'home'; }
       filter = null;
       lastWho = whoKey();
+      toTop();            // a small screen may still stand where the sign-in button was
     }
     if (user()) kidsLook();
     drawHeader();

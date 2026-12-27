@@ -242,17 +242,23 @@
   outline: 3px solid var(--ui-accent); outline-offset: 2px;
 }
 
+/* ---------- Use my own PDF: the library is behind New paper, not here a second time ---------- */
+.papersApp #uploadModal :is(#upFindHead, #upPick) { display: none; }
+.papersApp #uploadModal .upFind { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+
 /* ---------- An iPad standing up, and a phone ---------- */
 @media (max-width: 900px) {
   .paFilters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .paSubjects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
-  .paBrand { font-size: 14px; padding: 0 2px; }
+  /* Whose papers these are comes before the app's own name: a long name takes the room it needs. */
+  .papersApp #app > header { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .paBrand { font-size: 14px; padding: 0 2px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .paMenuBtn { padding: 0 8px; }
   .paMenuBtn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .paWho { gap: 8px; padding-right: 9px; }
-  .paWho .paWhoText b { max-width: 30vw; }
+  .paWho .paWhoText b { max-width: 46vw; }
   .paHello { padding: 28px 0 20px; }
   .paThree { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .paBig { flex-direction: row; justify-content: flex-start; text-align: left; min-height: 124px; padding: 20px; gap: 18px; }
