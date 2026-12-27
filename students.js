@@ -611,6 +611,8 @@
        a new tab (🔎 with no list opens the paper website) is then still
        “opened by the tap”, which Safari requires of a new window. */
     passOnce = target;
+    // The keyboard's place goes back to the button that was pressed, as if the window had never come up.
+    try { target.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
     try { target.click(); } finally { passOnce = null; }
   }
 
