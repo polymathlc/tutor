@@ -574,6 +574,9 @@ ok('…and it is a small note rather than a panel',
    wk.w > 0 && wk.w < 600 * 0.6 && wk.h < 800 * 0.09,
    JSON.stringify({ w: Math.round(wk.w), h: Math.round(wk.h), page: '600×800' }));
 
+/* The chip waits for the hand to rest (`handBusy`) before it shows, and the
+   check has just been drawing: wait for it rather than reading it at once. */
+await page.waitForFunction(() => { const b = document.getElementById('workStep'); return b && !b.hidden; }, null, { timeout: 8000 }).catch(() => {});
 const chip = await page.evaluate(() => {
   const bar = document.getElementById('workStep');
   const btn = bar && bar.querySelector('button');

@@ -8,20 +8,20 @@
      actually stops iOS zooming into them. -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Study Buddy — Polymath Learning Centre</title>
-<link rel="stylesheet" href="centre-admin.css?v=1.115.0">
-<link rel="stylesheet" href="consult.css?v=1.115.0">
-<link rel="stylesheet" href="office-pass.css?v=1.115.0">
-<link rel="stylesheet" href="consult-answer.css?v=1.115.0">
-<link rel="stylesheet" href="lo-marks.css?v=1.115.0">
-<link rel="stylesheet" href="lo-practice.css?v=1.115.0">
-<link rel="stylesheet" href="cer-mcq.css?v=1.115.0">
-<link rel="stylesheet" href="model-studio.css?v=1.115.0">
-<link rel="stylesheet" href="lo-tracker.css?v=1.115.0">
-<link rel="stylesheet" href="practice-draw.css?v=1.115.0">
-<link rel="stylesheet" href="practice-size.css?v=1.115.0">
-<link rel="stylesheet" href="lesson-summary.css?v=1.115.0">
-<link rel="stylesheet" href="whiteboard.css?v=1.115.0">
-<link rel="stylesheet" href="mistake-clean.css?v=1.115.0">
+<link rel="stylesheet" href="centre-admin.css?v=1.115.1">
+<link rel="stylesheet" href="consult.css?v=1.115.1">
+<link rel="stylesheet" href="office-pass.css?v=1.115.1">
+<link rel="stylesheet" href="consult-answer.css?v=1.115.1">
+<link rel="stylesheet" href="lo-marks.css?v=1.115.1">
+<link rel="stylesheet" href="lo-practice.css?v=1.115.1">
+<link rel="stylesheet" href="cer-mcq.css?v=1.115.1">
+<link rel="stylesheet" href="model-studio.css?v=1.115.1">
+<link rel="stylesheet" href="lo-tracker.css?v=1.115.1">
+<link rel="stylesheet" href="practice-draw.css?v=1.115.1">
+<link rel="stylesheet" href="practice-size.css?v=1.115.1">
+<link rel="stylesheet" href="lesson-summary.css?v=1.115.1">
+<link rel="stylesheet" href="whiteboard.css?v=1.115.1">
+<link rel="stylesheet" href="mistake-clean.css?v=1.115.1">
 <!-- 📲 Installable app (Polymath install kit v2.0.0): manifest + icons make "Install" / "Add to Home Screen"
      work on PC, Android and iPhone/iPad. pwa-install.js registers sw.js and drives every [data-pwa-install] control.
      The tab and home-screen icons are local files in assets/app-icons/ (since v1.71.0), not the Dropbox
@@ -1688,6 +1688,13 @@
   .repBig { font-size: 2.1rem; font-weight: 700; line-height: 1.15; }
   .repBigSub { font-size: 0.82rem; color: var(--ink-soft); margin-top: 6px; }
   .repCounts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .repUnread { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--v-no-bg); color: var(--v-no); font-weight: 600; line-height: 1.5; }
+  /* 👆 Fingers on an iPad: every ✕ and every objective cell is at least 44px to
+     aim at (the testers measured 31–41px ✕ buttons and 19px-tall cells). */
+  @media (pointer: coarse) {
+    body .btn.btnGhost[aria-label^="Close"] { min-width: 44px; min-height: 44px; }
+    body .lmCell { height: 44px; min-width: 44px; }
+  }
   .repCount {
     font-size: 0.74rem; font-weight: 700; padding: 4px 11px; border-radius: 999px;
     border: 1px solid currentColor;
@@ -3013,10 +3020,10 @@
   .upPaste[open] > summary { margin-bottom: 4px; }
   .upFindMsg:empty { display: none; }
 </style>
-<link rel="stylesheet" href="adventure.css?v=1.115.0">
+<link rel="stylesheet" href="adventure.css?v=1.115.1">
 <link rel="stylesheet" href="adventure-shell.css?v=1.54.0">
 <!-- The quiet look (v1.106.0). Always the LAST stylesheet: the owner's preview puts its own in just before it. -->
-<link rel="stylesheet" id="premiumStyle" href="premium.css?v=1.115.0">
+<link rel="stylesheet" id="premiumStyle" href="premium.css?v=1.115.1">
 </head>
 <body class="adventure-enabled">
 
@@ -4313,22 +4320,22 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
-<script src="centre-admin.js?v=1.115.0"></script>
-<script src="office-pass.js?v=1.115.0"></script>
+<script src="centre-admin.js?v=1.115.1"></script>
+<script src="office-pass.js?v=1.115.1"></script>
 <script src="functions/learner-guidance.js?v=1.59.0"></script>
-<script src="concept-tags.js?v=1.115.0"></script>
-<script src="teacher-voice.js?v=1.115.0"></script>
-<script src="lo-marks.js?v=1.115.0"></script>
-<script src="lo-practice.js?v=1.115.0"></script>
-<script src="cer-mcq.js?v=1.115.0"></script>
-<script src="model-studio.js?v=1.115.0"></script>
-<script src="lo-tracker.js?v=1.115.0"></script>
-<script src="question-band.js?v=1.115.0"></script>
-<script src="mistake-clean.js?v=1.115.0"></script>
-<script src="practice-draw.js?v=1.115.0"></script>
-<script src="practice-size.js?v=1.115.0"></script>
-<script src="lesson-summary.js?v=1.115.0"></script>
-<script src="whiteboard.js?v=1.115.0"></script>
+<script src="concept-tags.js?v=1.115.1"></script>
+<script src="teacher-voice.js?v=1.115.1"></script>
+<script src="lo-marks.js?v=1.115.1"></script>
+<script src="lo-practice.js?v=1.115.1"></script>
+<script src="cer-mcq.js?v=1.115.1"></script>
+<script src="model-studio.js?v=1.115.1"></script>
+<script src="lo-tracker.js?v=1.115.1"></script>
+<script src="question-band.js?v=1.115.1"></script>
+<script src="mistake-clean.js?v=1.115.1"></script>
+<script src="practice-draw.js?v=1.115.1"></script>
+<script src="practice-size.js?v=1.115.1"></script>
+<script src="lesson-summary.js?v=1.115.1"></script>
+<script src="whiteboard.js?v=1.115.1"></script>
 <script>
 'use strict';
 
@@ -4440,7 +4447,7 @@ function aiFailText(e) {
 }
 /* ================= End AI request deadlines ================= */
 
-var APP_VERSION = 'v1.115.0';
+var APP_VERSION = 'v1.115.1';
 // A missing or unavailable release keeps the current version. The preview
 // and the eventual public version use precisely the same controls and code.
 let studyMounted = false;
@@ -4448,7 +4455,7 @@ const studyUpdated = () => studyMounted && interfaceRelease.enabled();
 function studyResource(file, css) {
   return new Promise((resolve, reject) => {
     const el = document.createElement(css ? 'link' : 'script');
-    const src = file + '?v=1.115.0';
+    const src = file + '?v=1.115.1';
     if (css) { el.rel = 'stylesheet'; el.media = 'not all'; el.href = src; }
     else el.src = src;
     const fail = () => { clearTimeout(timer); el.remove(); reject(Error('Study interface unavailable.')); };
@@ -8962,11 +8969,13 @@ var FINGER_TIP_KEY = 'tutorFingerTip';
 var FINGER_TIP_ARM_MS = 1200;
 var fingerTry = null;          // where one finger has been on the paper, in screen pixels
 var fingerTries = 0;
+var fingerTryAt = 0;          // when the last sideways stroke ended
+var FINGER_TRY_GAP_MS = 20000;
 function fingerTipDone() { try { localStorage.setItem(FINGER_TIP_KEY, '1'); } catch (e) {} fingerTries = -1; }
 function fingerTryStart(e) {
   fingerTry = pencilSeen || fingerTries < 0 ? null : { l: e.clientX, r: e.clientX, t: e.clientY, b: e.clientY };
 }
-function fingerTryEnd(ok) {
+function fingerTryEnd(ok, at) {
   var m = fingerTry; fingerTry = null;
   if (!m || !ok || pencilSeen || !stylusOnly || fingerTries < 0) return;
   var w = m.r - m.l, h = m.b - m.t, area = $('viewerArea');
@@ -8978,6 +8987,10 @@ function fingerTryEnd(ok) {
      needed. See 👆 ONE FINGER SCROLLS AGAIN. */
   if (w < 24 || w < h * 1.5) return;
   if (area && area.scrollWidth > area.clientWidth + 2) return;
+  /* Two strokes CLOSE TOGETHER, never two sideways swipes an hour apart. */
+  var now = Number.isFinite(at) ? at : Date.now();
+  if (now - fingerTryAt > FINGER_TRY_GAP_MS) fingerTries = 0;
+  fingerTryAt = now;
   fingerTries += 1;
   if (fingerTries < 2) return;
   try { if (localStorage.getItem(FINGER_TIP_KEY)) { fingerTries = -1; return; } } catch (e) {}
@@ -9009,7 +9022,10 @@ var nav = { mode: null, pts: new Map(), cx: 0, cy: 0, dist: 0, vx: 0, vy: 0, las
    the page (`navTapReplay`) the moment it lifts, so 💡 and 🎤 work exactly as
    before. 🅣 text is left alone: its tap must open the keyboard inside the touch.
    A picture or stroke under the finger with 🖱️ select is still picked up. */
-var NAV_TAP_SLOP_PX = 10, NAV_TAP_MS = 600;
+/* A still finger held a while is still a tap: a child presses deliberately on
+   an iPad, and a press of 0.7 s that asked nothing (v1.115.0) is a 💡 that seems
+   dead. What tells a tap from a scroll is MOVEMENT, so the slop is 14 px. */
+var NAV_TAP_SLOP_PX = 14;
 var navReplaying = false;
 function navTapTool(e) {
   if (e.pointerType !== 'touch' || editingId || !e.target || !e.target.closest || !e.target.closest('svg.overlay')) return false;
@@ -9249,11 +9265,11 @@ function navBind() {
     if (nav.pts.size === 0) {
       var tap = nav.tap;
       nav.tap = null;
-      var tapped = !!tap && !tap.moved && e.type === 'pointerup' && e.pointerId === tap.id && e.timeStamp - tap.t < NAV_TAP_MS;
+      var tapped = !!tap && !tap.moved && e.type === 'pointerup' && e.pointerId === tap.id;
       navSpeed(e.timeStamp);
       if (e.type !== 'pointercancel' && !tapped) startNavMomentum();
       nav.mode = null;
-      fingerTryEnd(e.type === 'pointerup');
+      fingerTryEnd(e.type === 'pointerup', e.timeStamp);
       scheduleRaster();     // the pages sharpen up now the gesture is over
       if (tapped) navTapReplay(tap);
     } else {
@@ -22202,10 +22218,20 @@ async function setMistakeCleared(id, cleared) {
   }
 }
 
+/* The app's own box for a question that cannot be undone. Safari can switch a
+   page's confirm() off for good, after which the action silently does nothing.
+   A harness that lifts a function out alone has no askDelete: it falls back. */
+async function askSure(spec) {
+  if (typeof askDelete === 'function' && document.getElementById('delModal')) return await askDelete(spec);
+  return confirm((spec.title || '') + '\n\n' + (spec.name || '') + (spec.open ? '\n\n' + spec.open : ''));
+}
 async function deleteMistake(id) {
   var m = mistakes.find(function (x) { return x.id === id; });
   if (!m) return;
-  if (!confirm('Remove this from your mistake book? This cannot be undone. It comes back only if you do the paper again and get it wrong again.')) return;
+  if (!await askSure({ title: '🗑 Remove this from your mistake book?', icon: '📕',
+    name: String(m.question || ('Question ' + (m.number || ''))).slice(0, 140),
+    open: ' It comes back only if you do the paper again and get it wrong again.',
+    yes: '🗑 Remove it' })) return;
   /* 👧👦 KEPT FOR MORE THAN ONE: this child says it is not theirs to redo, and it may well
      be a sister's. It leaves this book and stays whole in hers. */
   var others = mistakeOthers(m);
@@ -24476,7 +24502,8 @@ async function wbRename(id) {
 }
 async function wbDelete(id) {
   var e = (wb.list || []).find(function (x) { return x.id === id; });
-  if (!confirm('Delete the whiteboard “' + (e ? e.title : 'this board') + '” and everything on it? This cannot be undone.')) return;
+  if (!await askSure({ title: '🗑 Delete this whiteboard?', icon: '🗒',
+    name: e ? e.title : 'this board', open: ' Everything on it goes too.' })) return;
   var uid = currentUser.uid, rec = wbRecs[uid + ':' + id], raw = null;
   // Still on its way up? Then it stops, or that save would write it back.
   if (rec) { rec.stopped = true; if (rec.saving) await rec.saving; }
@@ -29614,6 +29641,15 @@ function renderReport() {
     counts.appendChild(b);
   });
   score.appendChild(counts);
+  /* A page that could not be read is NOT on this report: say so, or the totals
+     read as the whole paper. */
+  if (reportUnreadWords()) {
+    var un = document.createElement('div');
+    un.className = 'repUnread';
+    un.setAttribute('role', 'note');
+    un.textContent = '⚠️ ' + reportUnreadWords();
+    score.appendChild(un);
+  }
   body.appendChild(score);
 
   /* ---- the diagnostic: the paper filed under the syllabus ---- */
@@ -29801,6 +29837,13 @@ function repTopicCard(g, rank, kind) {
 /* The same report as plain text, for pasting into a message. Built from the
    same two calls as the screen — a second walk of `marking.items` here is a
    second chance to disagree with the table somebody is reading. */
+function reportUnreadWords() {
+  var un = (marking.unread || []).filter(function (n) { return Number.isFinite(Number(n)); });
+  if (!un.length) return '';
+  un = un.slice().sort(function (a, b) { return a - b; });
+  return (un.length === 1 ? 'Page ' + un[0] + ' could not be read, so it is' : 'Pages ' + un.join(', ') + ' could not be read, so they are') +
+    ' not in these totals. Read ' + (un.length === 1 ? 'it' : 'them') + ' again from the marking panel.';
+}
 function reportAsText() {
   var rev = reportRevise();
   var mt = markMarkTally();
@@ -29813,6 +29856,7 @@ function reportAsText() {
   }
   out.push(c.correct + ' correct · ' + c.partial + ' partly right · ' + c.wrong + ' wrong · ' + c.blank + ' blank' +
     (c.unsure ? ' · ' + c.unsure + ' could not be read' : ''));
+  if (reportUnreadWords()) out.push(reportUnreadWords());
   out.push('');
   out.push('DIAGNOSTIC — BY TOPIC AND LEARNING OBJECTIVE');
   var dg = reportDiagnostic();
@@ -31772,8 +31816,18 @@ function mistSearchTerms() {
 function mistSearchHit(m, terms) {
   if (!terms.length) return true;
   var hay = mistHaystack(m);
-  for (var i = 0; i < terms.length; i++) if (hay.indexOf(terms[i]) === -1) return false;
+  /* A term matches from the START of a word: "ratio" must not find every card
+     whose topic is "Four Operations". */
+  for (var i = 0; i < terms.length; i++) if (!mistWordStart(hay, terms[i])) return false;
   return true;
+}
+function mistWordStart(hay, term) {
+  var at = hay.indexOf(term);
+  while (at !== -1) {
+    if (at === 0 || !/[a-z0-9]/.test(hay.charAt(at - 1))) return true;
+    at = hay.indexOf(term, at + 1);
+  }
+  return false;
 }
 
 /* THE ONE PREDICATE. `upTo` stops at an axis so the pickers can count what
@@ -34687,7 +34741,8 @@ async function shelfDelete(id) {
     ? 'The ' + on + ' paper' + (on === 1 ? '' : 's') + ' on it ' + (on === 1 ? 'goes' : 'go') +
       ' back to “' + SHELF_UNSORTED_TITLE + '”. Nothing is deleted.'
     : 'It is empty.';
-  if (!confirm('Take the shelf “' + s.name + '” off the bookcase?\n\n' + note)) return false;
+  if (!await askSure({ title: '🗂 Take this shelf off the bookcase?', icon: '🗂', name: s.name,
+    warn: 'The shelf goes.', open: ' ' + note, yes: 'Take it off' })) return false;
   var next = shelves.filter(function (x) { return x.id !== id; });
   if (!await shelfSave(next)) return false;
   toast('🗂 “' + s.name + '” is off the bookcase.' +
@@ -51033,14 +51088,14 @@ async function askGeminiDirect(prompt, { maxOutputTokens = 512, temperature = 0.
 }
 </script>
 
-<script src="tutor-focus.js?v=1.115.0"></script>
-<script src="functions/fast-tutor-intents.js?v=1.115.0"></script>
-<script src="fast-tutor.js?v=1.115.0"></script>
-<script src="consult-answer.js?v=1.115.0"></script>
-<script src="consult.js?v=1.115.0"></script>
-<script src="adventure-ui.js?v=1.115.0"></script>
-<script src="adventure.js?v=1.115.0"></script>
-<script src="premium.js?v=1.115.0"></script>
+<script src="tutor-focus.js?v=1.115.1"></script>
+<script src="functions/fast-tutor-intents.js?v=1.115.1"></script>
+<script src="fast-tutor.js?v=1.115.1"></script>
+<script src="consult-answer.js?v=1.115.1"></script>
+<script src="consult.js?v=1.115.1"></script>
+<script src="adventure-ui.js?v=1.115.1"></script>
+<script src="adventure.js?v=1.115.1"></script>
+<script src="premium.js?v=1.115.1"></script>
 <!-- 📲 The Polymath install kit (v2.0.0): byte for byte the file every Polymath app carries. Its ?v= is
      the KIT's version, not APP_VERSION, so a kit update reaches phones at once. Classic + defer, never a module. -->
 <script defer src="pwa-install.js?v=2.0.0" data-app-name="Polymath Study Buddy" data-app-key="tutor" data-app-icon="assets/app-icons/icon-192.png" data-accent="#5E35B1" data-sw="sw.js" data-floating="auto"></script>
