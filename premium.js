@@ -69,7 +69,9 @@
     ['#quickPracBtn', 'bolt', 'Quick practice'],
     ['#boardBtn', 'board', 'Whiteboard'],
     ['#progressBtn', 'chart', 'My progress'],
-    ['#findPaperBtn', 'search', 'Find exam paper'],
+    // 📚 Polymath Papers (papers.html, v1.116.0): the library is its main door, under its own name.
+    ['#findPaperBtn', 'search', window.POLYMATH_PAPERS_APP === true ? 'Browse papers' : 'Find exam paper'],
+    ['#studentsBtn', 'people', 'My students'],
     ['#uploadBtn', 'upload', 'Upload a worksheet'],
     ['#backBtn', 'back', ''],
     ['#filesBtn', 'folder', ''],

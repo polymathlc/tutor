@@ -8,20 +8,22 @@
      actually stops iOS zooming into them. -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Study Buddy — Polymath Learning Centre</title>
-<link rel="stylesheet" href="centre-admin.css?v=1.115.0">
-<link rel="stylesheet" href="consult.css?v=1.115.0">
-<link rel="stylesheet" href="office-pass.css?v=1.115.0">
-<link rel="stylesheet" href="consult-answer.css?v=1.115.0">
-<link rel="stylesheet" href="lo-marks.css?v=1.115.0">
-<link rel="stylesheet" href="lo-practice.css?v=1.115.0">
-<link rel="stylesheet" href="cer-mcq.css?v=1.115.0">
-<link rel="stylesheet" href="model-studio.css?v=1.115.0">
-<link rel="stylesheet" href="lo-tracker.css?v=1.115.0">
-<link rel="stylesheet" href="practice-draw.css?v=1.115.0">
-<link rel="stylesheet" href="practice-size.css?v=1.115.0">
-<link rel="stylesheet" href="lesson-summary.css?v=1.115.0">
-<link rel="stylesheet" href="whiteboard.css?v=1.115.0">
-<link rel="stylesheet" href="mistake-clean.css?v=1.115.0">
+<link rel="stylesheet" href="centre-admin.css?v=1.116.0">
+<link rel="stylesheet" href="consult.css?v=1.116.0">
+<link rel="stylesheet" href="office-pass.css?v=1.116.0">
+<link rel="stylesheet" href="consult-answer.css?v=1.116.0">
+<link rel="stylesheet" href="lo-marks.css?v=1.116.0">
+<link rel="stylesheet" href="lo-practice.css?v=1.116.0">
+<link rel="stylesheet" href="cer-mcq.css?v=1.116.0">
+<link rel="stylesheet" href="model-studio.css?v=1.116.0">
+<link rel="stylesheet" href="lo-tracker.css?v=1.116.0">
+<link rel="stylesheet" href="practice-draw.css?v=1.116.0">
+<link rel="stylesheet" href="practice-size.css?v=1.116.0">
+<link rel="stylesheet" href="lesson-summary.css?v=1.116.0">
+<link rel="stylesheet" href="whiteboard.css?v=1.116.0">
+<link rel="stylesheet" href="mistake-clean.css?v=1.116.0">
+<!-- 👥 My students + “Who is this for?”, and the 📚 Polymath Papers look (v1.116.0) -->
+<link rel="stylesheet" href="students.css?v=1.116.0">
 <!-- 📲 Installable app (Polymath install kit v2.0.0): manifest + icons make "Install" / "Add to Home Screen"
      work on PC, Android and iPhone/iPad. pwa-install.js registers sw.js and drives every [data-pwa-install] control.
      The tab and home-screen icons are local files in assets/app-icons/ (since v1.71.0), not the Dropbox
@@ -3013,10 +3015,10 @@
   .upPaste[open] > summary { margin-bottom: 4px; }
   .upFindMsg:empty { display: none; }
 </style>
-<link rel="stylesheet" href="adventure.css?v=1.115.0">
+<link rel="stylesheet" href="adventure.css?v=1.116.0">
 <link rel="stylesheet" href="adventure-shell.css?v=1.54.0">
 <!-- The quiet look (v1.106.0). Always the LAST stylesheet: the owner's preview puts its own in just before it. -->
-<link rel="stylesheet" id="premiumStyle" href="premium.css?v=1.115.0">
+<link rel="stylesheet" id="premiumStyle" href="premium.css?v=1.116.0">
 </head>
 <body class="adventure-enabled">
 
@@ -3119,6 +3121,8 @@
             <button class="btn qpHomeBtn hidden" id="quickPracBtn" type="button" title="Practise a few questions from your mistake book, picked for you">⚡ Quick practice</button>
             <button class="btn" id="boardBtn" title="Your whiteboards — endless boards for pictures cut from worksheets, notes and questions to try again">🗒 Whiteboard</button>
             <button class="btn" id="progressBtn" title="Every topic and learning objective, with your marks on it, added up across every worksheet you have marked">📈 My progress</button>
+            <!-- 👥 Every child on this sign-in: add one any time, change a level (v1.116.0, students.js) -->
+            <button class="btn homeStudentsBtn hidden" id="studentsBtn" type="button" title="Everyone on this sign-in: add a student, change a level or subject, see each one's papers and mistakes">👥 My students</button>
             <button class="btn" id="findPaperBtn" title="Open an exam paper website, then bring a paper in by its link: no downloading">🔎 Find exam paper</button>
             <button class="btn btnPrimary" id="uploadBtn">⬆️ Upload a worksheet</button>
           </div>
@@ -4313,22 +4317,22 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
-<script src="centre-admin.js?v=1.115.0"></script>
-<script src="office-pass.js?v=1.115.0"></script>
+<script src="centre-admin.js?v=1.116.0"></script>
+<script src="office-pass.js?v=1.116.0"></script>
 <script src="functions/learner-guidance.js?v=1.59.0"></script>
-<script src="concept-tags.js?v=1.115.0"></script>
-<script src="teacher-voice.js?v=1.115.0"></script>
-<script src="lo-marks.js?v=1.115.0"></script>
-<script src="lo-practice.js?v=1.115.0"></script>
-<script src="cer-mcq.js?v=1.115.0"></script>
-<script src="model-studio.js?v=1.115.0"></script>
-<script src="lo-tracker.js?v=1.115.0"></script>
-<script src="question-band.js?v=1.115.0"></script>
-<script src="mistake-clean.js?v=1.115.0"></script>
-<script src="practice-draw.js?v=1.115.0"></script>
-<script src="practice-size.js?v=1.115.0"></script>
-<script src="lesson-summary.js?v=1.115.0"></script>
-<script src="whiteboard.js?v=1.115.0"></script>
+<script src="concept-tags.js?v=1.116.0"></script>
+<script src="teacher-voice.js?v=1.116.0"></script>
+<script src="lo-marks.js?v=1.116.0"></script>
+<script src="lo-practice.js?v=1.116.0"></script>
+<script src="cer-mcq.js?v=1.116.0"></script>
+<script src="model-studio.js?v=1.116.0"></script>
+<script src="lo-tracker.js?v=1.116.0"></script>
+<script src="question-band.js?v=1.116.0"></script>
+<script src="mistake-clean.js?v=1.116.0"></script>
+<script src="practice-draw.js?v=1.116.0"></script>
+<script src="practice-size.js?v=1.116.0"></script>
+<script src="lesson-summary.js?v=1.116.0"></script>
+<script src="whiteboard.js?v=1.116.0"></script>
 <script>
 'use strict';
 
@@ -4440,7 +4444,15 @@ function aiFailText(e) {
 }
 /* ================= End AI request deadlines ================= */
 
-var APP_VERSION = 'v1.115.0';
+var APP_VERSION = 'v1.116.0';
+/* 📚 POLYMATH PAPERS (v1.116.0). papers.html is THIS page, written out by
+   tools/papers-app.mjs with `window.POLYMATH_PAPERS_APP = true` set in its
+   <head> (and its own title, name and manifest). Everything Study Buddy does
+   is there and works the same, uploads included; the paper library is its
+   main button (see `papersAppDress`). Edit index.html, then run
+   `node tools/papers-app.mjs`. */
+var PAPERS_APP = typeof window !== 'undefined' && window.POLYMATH_PAPERS_APP === true;
+var APP_NAME = PAPERS_APP ? 'Polymath Papers' : 'Study Buddy';
 // A missing or unavailable release keeps the current version. The preview
 // and the eventual public version use precisely the same controls and code.
 let studyMounted = false;
@@ -4448,7 +4460,7 @@ const studyUpdated = () => studyMounted && interfaceRelease.enabled();
 function studyResource(file, css) {
   return new Promise((resolve, reject) => {
     const el = document.createElement(css ? 'link' : 'script');
-    const src = file + '?v=1.115.0';
+    const src = file + '?v=1.116.0';
     if (css) { el.rel = 'stylesheet'; el.media = 'not all'; el.href = src; }
     else el.src = src;
     const fail = () => { clearTimeout(timer); el.remove(); reject(Error('Study interface unavailable.')); };
@@ -4640,6 +4652,8 @@ async function openFromLink() {
   var late = linkWaiting && (view !== 'home' || wsOpening);
   linkWaiting = false;
   if (late) return;
+  // 👥 (v1.116.0) A paper opened from a link is work too: whose is it?
+  if (typeof TutorStudents !== 'undefined' && !(await TutorStudents.askFirst('Open the worksheet from your link'))) return;
   var before = wsEpoch;
   try {
     if (worksheets.some(function (w) { return w.id === id; })) {
@@ -39951,7 +39965,7 @@ function upModeApply() {
   var listed = typeof paperListReady === 'function' && paperListReady();
   var modal = $('uploadModal'), adv = $('upAdv');
   if (modal) modal.classList.toggle('upFindMode', find);
-  if ($('upTitle')) $('upTitle').textContent = find ? '🔎 Find an exam paper' : 'Upload a worksheet';
+  if ($('upTitle')) $('upTitle').textContent = find ? (PAPERS_APP ? '📚 The paper library' : '🔎 Find an exam paper') : 'Upload a worksheet';
   if ($('upFindHead')) {
     $('upFindHead').textContent = (find && listed) ? 'Pick your paper' : '🔎 Bring in an exam paper from a website';
   }
@@ -40437,6 +40451,15 @@ var UP_GO_SAYS = 'Choose the PDFs and upload';
 function uploadDropped(files) {
   if (!currentUser) { signIn(); return; }
   if (!files.some(isPdfFile)) { handleUpload(files); return; }       // it says what can be done
+  // 👥 (v1.116.0) Whose upload is it? Asked before the window opens, so it is filed under them.
+  if (typeof TutorStudents !== 'undefined' && TutorStudents.askable() && !($('uploadModal').classList.contains('open') && upMode === 'upload')) {
+    TutorStudents.askFirst(files.length > 1 ? 'Upload the dropped PDFs' : 'Upload the dropped PDF').then(function (yes) { if (yes) uploadDroppedNow(files); });
+    return;
+  }
+  uploadDroppedNow(files);
+}
+function uploadDroppedNow(files) {
+  if (!currentUser) return;
   if (!$('uploadModal').classList.contains('open') || upMode !== 'upload') openUploadModal();
   upDropped = files;
   var pdfs = files.filter(isPdfFile);
@@ -42526,6 +42549,164 @@ function adoptStudents(profile) {
   rosterSettled();
 }
 
+/* =====================================================================
+   👥 MY STUDENTS — THE ROSTER WRITER FOR students.js (v1.116.0)
+
+   "Allow creating students under each account. Track all mistakes for the
+   corresponding student." A family adds a child, or changes a child's level
+   or subject, at any time from 👥 My students (students.js draws it). This
+   is the ONE place that writes it, beside `onboardStore`.
+
+   1. EVERY UNNAMED RECORD IS NAMED FIRST, OR NOTHING CHANGES. Papers and
+      mistakes from before names were written are read by LEVEL, and a new
+      child or a new level would move them into another child's book. So the
+      whole shelf and the whole book are read from the SERVER and each record
+      with no name is given its owner (`TutorStudents.pure.ownersForUnnamed`:
+      with one child, theirs; with several, the one child in its level, else
+      `children`, everyone it could be, as the server does when the teacher
+      moves a child). If any of that cannot be read or written, the roster is
+      NOT changed and the family is told: a second child is never added over
+      a book that could not be split.
+   2. THE ROSTER IS WRITTEN IN A TRANSACTION. The row is read inside it and
+      the change made on what is there (`keepEveryone`: nobody leaves, no name
+      changes, every other field of every entry stays), so a child added on
+      the iPad at the same moment is never lost to this device.
+   3. ONLY `tutorOnboard.students` is written (merged), plus the row's own
+      `level` / `subject` ONLY when the FIRST child's changed: those mirror the
+      first child for the apps that read one answer (see `onboardStore`).
+   ===================================================================== */
+var STUDENTS_SAVE_MS = 20000;
+var STUDENTS_READ_MS = 15000;
+var STUDENTS_CHUNK = 200;
+async function studentsSave(change) {
+  var user = currentUser;
+  if (!user || !db) throw new Error('Sign in first.');
+  if (isAdmin(user)) throw new Error('The teacher’s account has no students of its own.');
+  if (typeof CentreAdmin !== 'undefined' && CentreAdmin.isPractice()) throw new Error('In centre practice the student is chosen by the teacher.');
+  if (navigator.onLine === false) throw new Error('There is no internet just now. Try again when you are online.');
+  var pure = (typeof TutorStudents !== 'undefined' && TutorStudents.pure) || null;
+  if (!pure) throw new Error('Reload the page, then try again.');
+  var run = _rosterRun;
+  function gone() { return run !== _rosterRun || !currentUser || currentUser.uid !== user.uid; }
+  var now = await rosterAsk(user.uid, gone, 4);
+  if (gone()) throw new Error('The account changed. Nothing was saved.');
+  if (!now) throw new Error('Study Buddy could not reach the server. Check the internet and try again.');
+  var before = normStudents(((now.profile || {}).tutorOnboard || {}).students);
+  // ① Every paper and mistake with no name is given its owner, while today's levels still say whose it is.
+  if (before.length) await studentsNameEverything(before, user.uid, gone);
+  if (gone()) throw new Error('The account changed. Nothing was saved.');
+  // ② The roster, in a transaction, on what the server holds at that moment.
+  var ref = peopleRef(user.uid), result = null;
+  try {
+    result = await within(db.runTransaction(async function (tx) {
+      var d = await tx.get(ref);
+      var row = d.exists ? (d.data() || {}) : {};
+      var raw = Array.isArray((row.tutorOnboard || {}).students) ? row.tutorOnboard.students : [];
+      var stored = normStudents(raw);
+      var wanted = normStudents(change(stored.slice())).map(function (st) {
+        return { name: st.name.slice(0, 80), level: st.level, subject: studentSubject(st) };
+      });
+      if (!wanted.every(studentComplete)) throw new Error('Every student needs a name, a level and a subject.');
+      var next = pure.keepEveryone(raw, wanted);
+      // Only the rows of THIS save are new; one added elsewhere meanwhile is kept, never named here.
+      if (next.length > raw.length && stored.length > before.length) {
+        throw new Error('Another device has just changed the students. Close this window, open it again and try once more.');
+      }
+      if (JSON.stringify(next) === JSON.stringify(raw)) return { next: next, wrote: false };
+      var patch = { tutorOnboard: { students: next } };
+      var lead = normStudents(next)[0], wasLead = stored[0];
+      if (lead && lead.level && (!wasLead || wasLead.level !== lead.level || studentSubject(wasLead) !== studentSubject(lead))) {
+        patch.level = lead.level;
+        patch.subject = studentSubject(lead);
+      }
+      tx.set(ref, patch, { merge: true });
+      return { next: next, wrote: true };
+    }), STUDENTS_SAVE_MS);
+  } catch (e) {
+    if (e && (e.tooSlow || /deadline|unavailable/.test(String(e.code || '')))) {
+      throw new Error('The server did not answer in time, so this is not confirmed. Close this window and open it again in a moment to see whether it was saved.');
+    }
+    throw e;
+  }
+  if (gone()) return normStudents(result.next);
+  adoptStudents({ tutorOnboard: { students: result.next } });
+  rosterRemember(user.uid);
+  _mineOf.all = null;
+  worksheets = worksheets.filter(canSeeWorksheet);
+  loadWorksheets().catch(function () {});
+  if (view === 'mistake') renderMistakes();
+  return normStudents(result.next);
+}
+/* ① above. The shelf and the book are read WHOLE from the server (a long book
+   is not all on this device), named, and written; it throws, in words a family
+   can act on, if any of it could not be done. */
+async function studentsNameEverything(kids, uid, gone) {
+  var papers = [], book = [];
+  try {
+    var shelf = await within(db.collection(COLLECTION).where('ownerUid', '==', uid).get({ source: 'server' }), STUDENTS_READ_MS);
+    shelf.forEach(function (d) { papers.push(Object.assign({}, d.data(), { id: d.id })); });
+    var snap = await within(mistakesCollRef().get({ source: 'server' }), STUDENTS_READ_MS);
+    snap.forEach(function (d) { book.push(Object.assign({}, d.data(), { id: d.id })); });
+  } catch (e) {
+    console.warn('students: the shelf or the book could not be read', e);
+    throw new Error('The papers and mistakes on this account could not be read just now, so nothing was changed. Check the internet and try again.');
+  }
+  if (gone()) throw new Error('The account changed. Nothing was saved.');
+  var list = TutorStudents.pure.ownersForUnnamed(papers, book, kids, studentSubjectList);
+  try {
+    for (var i = 0; i < list.papers.length; i += STUDENTS_CHUNK) {
+      var part = list.papers.slice(i, i + STUDENTS_CHUNK), batch = db.batch();
+      part.forEach(function (x) { batch.update(db.collection(COLLECTION).doc(x.id), x.child ? { child: x.child } : { children: x.children }); });
+      try { await within(batch.commit(), STUDENTS_SAVE_MS); }
+      catch (e) {
+        // A paper deleted on another device refuses the whole batch: the rest one by one.
+        if (!/not-found/.test(String((e && e.code) || ''))) throw e;
+        await Promise.all(part.map(function (x) {
+          return db.collection(COLLECTION).doc(x.id).update(x.child ? { child: x.child } : { children: x.children })
+            .catch(function (e2) { if (!/not-found/.test(String((e2 && e2.code) || ''))) throw e2; });
+        }));
+      }
+    }
+    if (list.mistakes.length) await within(mistakesWriteOwner(list.mistakes), STUDENTS_SAVE_MS);
+  } catch (e) {
+    console.warn('students: the unnamed papers or mistakes could not be named', e);
+    throw new Error('The papers and mistakes already on this account could not be given their student’s name just now, so nothing was changed. Try again in a moment.');
+  }
+  // What this device holds follows at once.
+  var byId = {};
+  list.papers.forEach(function (x) { byId[x.id] = x; });
+  worksheets.concat(ownSheets || []).forEach(function (w) {
+    var x = w && byId[w.id];
+    if (x && !w.child && !(w.children && w.children.length)) { if (x.child) w.child = x.child; else w.children = x.children.slice(); }
+  });
+  _mineOf.all = null;
+}
+/* What 👥 My students shows beside each child: how many papers and mistakes
+   are theirs, by the very rules the shelf and the book go by, so the number
+   is what they find when they open it. Arrays in `myStudents` order. */
+function papersByStudent() {
+  var kids = myStudents || [], papers = ownSheets || [];
+  return kids.map(function (k) {
+    return papers.filter(function (w) { return paperIsFor(w, k, kids); }).length;
+  });
+}
+function mistakesByStudent() {
+  var kids = myStudents || [];
+  if (!kids.length) return [];
+  if (kids.length < 2) return [mistakes.length];
+  var names = kids.map(function (s) { return s.name; }), papers = ownSheets || [], ownIds = {};
+  papers.forEach(function (w) { ownIds[w.id] = true; });
+  var each = kids.map(function (s) {
+    var ids = {};
+    papers.forEach(function (w) { if (paperIsFor(w, s, kids)) ids[w.id] = true; });
+    return { st: s, subs: studentSubjectList(s), ids: ids };
+  });
+  function isFor(m, k) { return mistakeIsFor(m, k.st, k.subs, k.ids, ownIds, names); }
+  return each.map(function (k) {
+    return mistakes.filter(function (m) { return isFor(m, k) || !each.some(function (x) { return isFor(m, x); }); }).length;
+  });
+}
+
 function onboardFinish() {
   $('onboardModal').classList.remove('open');
   var done = _onboardWait;
@@ -42639,7 +42820,7 @@ function onboardRender() {
   $('onboardWho').textContent = currentUser ? 'Signed in as ' + (currentUser.email || currentUser.displayName || 'this account') : '';
 
   if (d.step === 1) {
-    $('onboardTitle').textContent = 'Welcome to Study Buddy';
+    $('onboardTitle').textContent = 'Welcome to ' + APP_NAME;
     var lead = document.createElement('p');
     lead.className = 'sub';
     lead.textContent = 'Just two quick questions, once. Chung GPT works through your own worksheets with you ' +
@@ -43791,8 +43972,11 @@ function renderAuth() {
   } else if (signedIn) who = currentUser.displayName || currentUser.email || '';
   $('whoAmI').textContent = who;
   var canSwitch = signedIn && !isAdmin(currentUser) && myStudents.length > 1 && !(typeof CentreAdmin !== 'undefined' && CentreAdmin.isPractice());
-  $('whoAmI').title = canSwitch ? 'Switch student' : '';
-  $('whoAmI').style.cursor = canSwitch ? 'pointer' : '';
+  // 👥 (v1.116.0) With ONE child the name still opens the window: that is where a second is added.
+  var canPick = signedIn && !isAdmin(currentUser) && myStudents.length > 0 && !(typeof CentreAdmin !== 'undefined' && CentreAdmin.isPractice());
+  $('whoAmI').title = canSwitch ? 'Switch student' : canPick ? 'My students' : '';
+  $('whoAmI').style.cursor = canPick ? 'pointer' : '';
+  if ($('studentsBtn')) $('studentsBtn').classList.toggle('hidden', !canPick);
   $('whoSwitch').classList.toggle('hidden', !canSwitch);
   $('whoSwitchName').textContent = canSwitch ? who.replace(/ ▾$/, '') : '';
   if (typeof TutorConsult !== 'undefined' && TutorConsult.kidChanged) TutorConsult.kidChanged();
@@ -48927,16 +49111,34 @@ $('qnSave').addEventListener('click', quickNoteSave);
    a tap is the whole interaction, and there is nothing to find. */
 $('whoSwitch').addEventListener('click', switchStudent);
 $('whoAmI').addEventListener('click', switchStudent);
+if ($('studentsBtn')) $('studentsBtn').addEventListener('click', function () {
+  if (typeof TutorStudents !== 'undefined') TutorStudents.openManager();
+});
+/* 👥 (v1.116.0) A tap on the name opens “Who is working?” — a list to pick
+   from, with ➕ Add a student — rather than rotating to the next child, which
+   with three children was two taps to reach the one you meant. Without
+   students.js it is the old rotation. */
 function switchStudent() {
   if (typeof CentreAdmin !== 'undefined' && CentreAdmin.isPractice()) return;
-  if (!currentUser || isAdmin(currentUser) || myStudents.length < 2) return;
+  if (!currentUser || isAdmin(currentUser) || !myStudents.length) return;
+  if (typeof TutorStudents !== 'undefined' && TutorStudents.openPicker()) return;
+  if (myStudents.length < 2) return;
+  pickStudent((_activeIdx + 1) % myStudents.length);
+}
+/* THE ONE WAY the child who is working changes by choice: everything the
+   first child had open is put away first, then the shelf, the book and the
+   counts are the chosen child's. `i` an index into `myStudents`. True when
+   that child is working now. */
+function pickStudent(i) {
+  if (typeof CentreAdmin !== 'undefined' && CentreAdmin.isPractice()) return false;
+  if (!currentUser || isAdmin(currentUser) || !(i >= 0 && i < myStudents.length)) return false;
+  if (activeStudent() === myStudents[i]) return true;
   openLetGo();             // a paper or an upload of the first child's still on its way does not open for the second
   if (msOpen()) closeModelStudio();       // ✏️ the first child's drawing is kept as theirs
   // The open paper is the first child's: left open, its marks and rewards
   // would be counted for the second. ← saves it and goes home.
   if (view === 'ws') $('backBtn').click();
-  var next = (_activeIdx + 1) % myStudents.length;
-  setActiveIdx(next);
+  setActiveIdx(i);
   renderAuth();
   /* The book, its tracker and its counts are this child's from here on, and
      nothing the other one had ticked or filtered comes along. */
@@ -48950,6 +49152,7 @@ function switchStudent() {
   var st = activeStudent();
   if (st) toast('Now showing ' + st.name + '’s ' + levelLabel(st.level) + ' ' +
                 subjectLabel(studentSubject(st)) + ' worksheets.', 4000);
+  return true;
 }
 
 $('onboardOther').addEventListener('click', function () { _signInPick = true; signOut(); });
@@ -49263,6 +49466,64 @@ async function paperBringIn() {
   usageNote('paperlink', /drive|docs\.google/.test(c.url) ? 'Google Drive' : 'SG Exam');
   handleUpload([file]);
 }
+
+/* =====================================================================
+   📚 POLYMATH PAPERS — STUDY BUDDY, WITH THE PAPER LIBRARY UP FRONT (v1.116.0)
+
+   Zhi Kai: "Create a new website at polymathlc.com.sg/papers. Copy all
+   functions of the Tutor app, but make the only way to study browsing and
+   uploading papers from our paper database. The rest of the functions must
+   be there." And then: "restore the existing Tutor-style paper upload flow in
+   Papers alongside browsing the paper database … Do not silently publish
+   uploads to the shared database; preserve existing Tutor semantics."
+
+   papers.html is this page (tools/papers-app.mjs writes it), so EVERY
+   function is Study Buddy's own, uploads included, working exactly as they
+   do here. The two ways a paper comes in are the two Study Buddy has:
+
+   - 📚 Browse papers (Study Buddy's 🔎 Find exam paper, renamed and made the
+     main button) — the paper library, papers/sgexam.json;
+   - ⬆ Upload a worksheet — the student's own PDF, picked or dropped.
+
+   AN UPLOAD IS NOT PUBLISHED ANYWHERE. As in Study Buddy it goes onto the
+   uploader's own shelf (tutorWorksheets, ownerUid = this sign-in), filed
+   under the student it was asked for (`child`, from “Who is this for?”).
+   Nothing is added to the paper library, which is a list of links written
+   only by tools/sgexam-catalogue.mjs; only the teacher's “Put it on my
+   students' shelves” sets a paper for the class, as it always has.
+
+   What this file does differently in Papers is WORDS only: the name, the
+   button and the shelf heading (`papersAppDress`). No rule differs.
+   ===================================================================== */
+/* Polymath Papers' own words on the page. Run once, before sign-in has said anything. */
+function papersAppDress() {
+  if (!PAPERS_APP) return;
+  document.documentElement.classList.add('papersApp');
+  var t = document.querySelector('.brandTitle');
+  if (t) t.textContent = 'Polymath Papers';
+  if ($('authWait')) $('authWait').textContent = 'Opening Polymath Papers…';
+  var find = $('findPaperBtn');
+  if (find) {
+    find.textContent = '📚 Browse papers';
+    find.title = 'The paper library: pick an exam paper by level, subject, year or school, and it comes straight in';
+    find.classList.add('btnPrimary');
+  }
+  var head = document.querySelector('#homeSignedIn .sectionHead h2');
+  if (head) head.textContent = 'My papers';
+  var card = $('signedOutCard'), lead = card && card.querySelector('p.sub');
+  if (lead) {
+    lead.innerHTML = '';
+    lead.appendChild(document.createTextNode('Pick an exam paper from the Polymath paper library, or upload your own PDF, and work through it here. '));
+    var ai = document.createElement('span');
+    ai.className = 'aiName';
+    ai.textContent = 'Chung GPT';
+    lead.appendChild(ai);
+    lead.appendChild(document.createTextNode(' gives hints instead of answers, marks the paper when you are done, and every question ' +
+      'you got wrong goes into your own mistake book, one book for each student on the account.'));
+  }
+  if ($('signInBtn2')) $('signInBtn2').textContent = 'Sign in with Google to start';
+}
+papersAppDress();
 
 /* =====================================================================
    📚 PICK A PAPER FROM SG EXAM'S LIST (v1.92.0)
@@ -51033,14 +51294,16 @@ async function askGeminiDirect(prompt, { maxOutputTokens = 512, temperature = 0.
 }
 </script>
 
-<script src="tutor-focus.js?v=1.115.0"></script>
-<script src="functions/fast-tutor-intents.js?v=1.115.0"></script>
-<script src="fast-tutor.js?v=1.115.0"></script>
-<script src="consult-answer.js?v=1.115.0"></script>
-<script src="consult.js?v=1.115.0"></script>
-<script src="adventure-ui.js?v=1.115.0"></script>
-<script src="adventure.js?v=1.115.0"></script>
-<script src="premium.js?v=1.115.0"></script>
+<script src="tutor-focus.js?v=1.116.0"></script>
+<script src="functions/fast-tutor-intents.js?v=1.116.0"></script>
+<script src="fast-tutor.js?v=1.116.0"></script>
+<script src="consult-answer.js?v=1.116.0"></script>
+<script src="consult.js?v=1.116.0"></script>
+<script src="adventure-ui.js?v=1.116.0"></script>
+<script src="adventure.js?v=1.116.0"></script>
+<script src="premium.js?v=1.116.0"></script>
+<!-- 👥 My students + “Who is this for?” (v1.116.0): asks which child before every activity. -->
+<script src="students.js?v=1.116.0"></script>
 <!-- 📲 The Polymath install kit (v2.0.0): byte for byte the file every Polymath app carries. Its ?v= is
      the KIT's version, not APP_VERSION, so a kit update reaches phones at once. Classic + defer, never a module. -->
 <script defer src="pwa-install.js?v=2.0.0" data-app-name="Polymath Study Buddy" data-app-key="tutor" data-app-icon="assets/app-icons/icon-192.png" data-accent="#5E35B1" data-sw="sw.js" data-floating="auto"></script>

@@ -1,0 +1,50 @@
+/* 👥 My students and “Who is this for?” (v1.116.0) — students.js draws the window. */
+.stuCard { max-width: 520px; }
+.stuCard .modalHead { flex-direction: column; align-items: flex-start; gap: 0; }
+.stuFor { margin: 6px 0 0; }
+.stuAccount { margin: 0 0 10px; }
+.stuList { display: flex; flex-direction: column; gap: 10px; }
+.stuRow {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 14px;
+  border: 1px solid var(--line, #E4E4DE); border-radius: var(--radius, 14px); background: var(--bg, #fff);
+  text-align: left; font: inherit; color: inherit;
+}
+button.stuRow { cursor: pointer; box-shadow: var(--shadow-btn, none); transition: transform .08s ease, border-color .15s ease; }
+button.stuRow:hover { transform: translateY(-1px); border-color: var(--accent-strong, #FFCC80); }
+button.stuRow:focus-visible { outline: 3px solid var(--accent-deep, #E8A54B); outline-offset: 2px; }
+.stuRow.on { border-color: var(--accent-strong, #FFCC80); background: #FFFBF3; }
+.stuAv {
+  flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent, #FFE0B2); color: var(--ink, #1A1A1A); font-weight: 800; font-size: 1.05rem;
+}
+.stuMain { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 2px; }
+.stuName { font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.stuWhat { font-size: .82rem; color: var(--ink-soft, #55554F); }
+.stuStats { font-size: .76rem; color: var(--ink-faint, #8A8A84); }
+.stuGo { flex: none; font-size: .82rem; font-weight: 700; color: var(--accent-deep, #E8A54B); white-space: nowrap; }
+.stuActs { flex: none; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.stuEdit {
+  border: 1px dashed var(--line, #E4E4DE); border-radius: var(--radius, 14px); padding: 6px 14px 14px; margin-top: -4px;
+  background: var(--bg-soft, #FAFAF7);
+}
+.stuAddBtn { margin-top: 14px; min-height: 44px; }
+.stuAdd { margin-top: 6px; }
+.stuAdd input[type=text] { font-size: 16px; min-height: 44px; }
+.stuAddRow { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+.stuMsg { min-height: 1.2em; margin: 8px 0 0; }
+.stuMsg.bad { color: #B3261E; }
+.stuWhy { margin: 4px 0 0; }
+.stuPick .chipRow .pickChip { min-height: 40px; }
+@media (max-width: 520px) {
+  .stuRow { flex-wrap: wrap; }
+  .stuGo { width: 100%; text-align: right; }
+  .stuActs { width: 100%; justify-content: flex-start; }
+}
+/* 👥 on the home screen */
+.homeStudentsBtn.hidden { display: none; }
+
+/* ======================================================================
+   📚 POLYMATH PAPERS (papers.html): Study Buddy with the paper library as
+   its main button. Every way in is Study Buddy's, uploads included.
+   ====================================================================== */
+.papersApp #findPaperBtn { font-weight: 700; }

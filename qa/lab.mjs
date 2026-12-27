@@ -288,7 +288,7 @@ export async function startLab() {
     if (!/access-gate\.js|google-analytics|googletagmanager/.test(url)) page.leaks.push(url.slice(0, 140));
     return route.abort();
   }
-  lab.page = async ({ size = 'ipadWide', user = null, path: at = '/index.html', signIn = true, touch, permissions = ['microphone', 'camera'], context: given, engine = 'chromium', init, dark = false, font = true, release = lab.release } = {}) => {
+  lab.page = async ({ size = 'ipadWide', user = null, path: at = '/index.html', signIn = true, touch, permissions = ['microphone', 'camera'], context: given, engine = 'chromium', init, dark = false, font = true, release = lab.release, answer = true } = {}) => {
     const [width, height] = Array.isArray(size) ? size : SIZES[size];
     if (lab.engine) engine = lab.engine; if (engine === 'webkit' && !safari) safari = await webkit.launch({ proxy: nowhere });
     const context = given || await (engine === 'webkit' ? safari : browser).newContext({ serviceWorkers: 'block', viewport: { width, height }, hasTouch: touch ?? width < 1300, colorScheme: dark ? 'dark' : 'light', ...(engine === 'webkit' ? {} : { permissions }) });
@@ -315,6 +315,25 @@ export async function startLab() {
     }, [lab.api, release, user && { sub: user.sub, uid: user.uid, email: user.email, name: user.name }, lab.appCheck, TEACHER.email]);
     // The runner's default font is far wider than an iPad's: Inter is close to it.
     if (font) await page.addInitScript(() => { const go = () => { if (!document.head) return requestAnimationFrame(go); const s = document.createElement('style'); s.textContent = "@font-face{font-family:LabSF;src:url(https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.1.0/files/inter-latin-wght-normal.woff2);font-weight:100 900} html:root{--font:LabSF,system-ui,sans-serif !important}"; document.head.append(s); }; go(); });
+    /* 👥 “Who is this for?” (students.js, v1.116.0) comes up before every activity. Unless a scenario asks to answer it
+       itself (`answer: false`), the lab answers as a parent would: the child working now, or, for the 🔄 change-child
+       button that used to go round the children, the next one. window.__labAsked counts the times it came up.
+       It answers at once, so a scenario that reads the window a button opens finds it open; but after a KEY press it
+       answers a moment later, as a person would: inside the key's press the browser ignores the button pressed again. */
+    if (answer) await page.addInitScript(() => {
+      window.__labAsked = 0; let key = false;
+      addEventListener('keydown', () => { key = true; setTimeout(() => { key = false; }, 0); }, true);
+      const look = () => {
+        const m = document.getElementById('studentsModal'); if (!m || !m.classList.contains('open')) return;
+        if ((document.getElementById('stuTitle') || {}).textContent !== 'Who is this for?') return;
+        const rows = [...m.querySelectorAll('button.stuRow')]; if (!rows.length) return;
+        const on = Math.max(0, rows.findIndex(r => r.classList.contains('on')));
+        const next = /^Choose who is working/.test((document.getElementById('stuFor') || {}).textContent || '') ? (on + 1) % rows.length : on;
+        window.__labAsked++; rows[next].click();
+      };
+      const watch = () => { if (!document.body) return requestAnimationFrame(watch); new MutationObserver(() => key ? setTimeout(look, 0) : queueMicrotask(look)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); };
+      watch();
+    });
     if (init) await page.addInitScript(init);
     await page.goto(site + at, { waitUntil: 'load' });
     if (user && signIn) await lab.signIn(page);

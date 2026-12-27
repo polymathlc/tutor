@@ -17,6 +17,39 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.116.0 — 📚 Polymath Papers, 👥 My students, and “Who is this for?”
+
+**📚 Polymath Papers** is a new site at **polymathlc.com.sg/papers** (`papers.html` here). It is Study Buddy, with every function
+it has (the page and pen, Chung GPT's hints, marking, the mistake book, progress, practice, whiteboards, the live tutor, the
+adventure), and the two ways a paper comes in that Study Buddy has: **📚 Browse papers** (the paper library,
+`papers/sgexam.json`, Study Buddy's 🔎 Find exam paper made the main button) and **⬆ Upload a worksheet** (a PDF picked or
+dropped). An upload works exactly as in Study Buddy: it goes onto the uploader's own shelf, under the student it was asked for,
+and is never added to the paper library or set for a class (only the teacher's “Put it on my students' shelves” does that).
+`papers.html` is written from `index.html` by `node tools/papers-app.mjs` (title, name, install name and
+`window.POLYMATH_PAPERS_APP = true`); edit `index.html`, run the tool, commit both. `tools/students-tests.mjs` fails when they
+differ. It installs as its own app (`papers.webmanifest`).
+
+**👥 My students** (both sites). A family can add a student at any time (name, level, subject) and change a student's level and
+subject, from 👥 My students on the home screen or by tapping the name in the header. Each student shows their own papers and
+mistakes. A name is never changed or taken off there, because it is what their papers and mistakes are filed under. The roster is
+written in a Firestore transaction on what the server holds at that moment, so a student added on another device is never lost;
+only `tutorOnboard.students` is written (merged; every other field of the row and of each student's entry stays), plus the row's
+own `level`/`subject` only when the first student's changed.
+
+**Who is this for?** Before anything a student does (open a paper from the shelf, 📂 or a whiteboard; find or browse papers;
+upload, by button or by dropping a PDF; a worksheet opened from a link; 📕 Mistakes, 📈 progress, ⚡ quick practice, 🗒
+whiteboards, ✦ adventure), Study Buddy and Polymath Papers ask which student it is for, with ➕ Add a student in the same window.
+The chosen student is made the active one and the same tap goes on. Choosing a different student for a paper on someone else's
+shelf shows that student's shelf rather than opening it under the wrong name. The teacher and the centre's practice session are
+never asked.
+
+**Every mistake is the student's own.** Before any change to the students, every paper and mistake on the sign-in that has no
+name yet is read from the server and given its owner (with one student, theirs; with several, the one student in its level, else
+`children`, everyone it could be, as the server does when the teacher moves a student). If that cannot be done, the change is
+refused and the family is told, so a second student is never added over a book that was not split. Tests:
+`tools/students-tests.mjs` and `tools/students-browser-check.mjs` (99 checks: both sites, uploads and the paper library, a
+failed read, a refused write, a second device, a level change, a link, a dropped PDF, a phone, the teacher).
+
 ## v1.114.1 — The confirming round, and the last small faults
 
 Two new testers played two ordinary weeks each, one as pupils and families, one as the teacher with six pupils, and 24 random runs on top. No
