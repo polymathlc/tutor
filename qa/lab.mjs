@@ -317,7 +317,8 @@ export async function startLab() {
     if (font) await page.addInitScript(() => { const go = () => { if (!document.head) return requestAnimationFrame(go); const s = document.createElement('style'); s.textContent = "@font-face{font-family:LabSF;src:url(https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.1.0/files/inter-latin-wght-normal.woff2);font-weight:100 900} html:root{--font:LabSF,system-ui,sans-serif !important}"; document.head.append(s); }; go(); });
     /* 👥 “Who is this for?” (students.js, v1.116.0) comes up before every activity. Unless a scenario asks to answer it
        itself (`answer: false`), the lab answers as a parent would: the child working now, or, for the 🔄 change-child
-       button that used to go round the children, the next one. page.asked counts the times it came up. */
+       button that used to go round the children, the next one. window.__labAsked counts the times it came up. The answer comes a moment later, as a
+       person's does: inside the press that asked, the browser ignores the button being pressed again (a key's Enter). */
     if (answer) await page.addInitScript(() => {
       window.__labAsked = 0;
       const look = () => {
@@ -328,7 +329,7 @@ export async function startLab() {
         const next = /^Choose who is working/.test((document.getElementById('stuFor') || {}).textContent || '') ? (on + 1) % rows.length : on;
         window.__labAsked++; rows[next].click();
       };
-      const watch = () => { if (!document.body) return requestAnimationFrame(watch); new MutationObserver(() => queueMicrotask(look)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); };
+      const watch = () => { if (!document.body) return requestAnimationFrame(watch); new MutationObserver(() => setTimeout(look, 0)).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); };
       watch();
     });
     if (init) await page.addInitScript(init);
