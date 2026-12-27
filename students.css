@@ -44,19 +44,7 @@ button.stuRow:focus-visible { outline: 3px solid var(--accent-deep, #E8A54B); ou
 .homeStudentsBtn.hidden { display: none; }
 
 /* ======================================================================
-   📚 POLYMATH PAPERS (papers.html): the paper library is the only way in.
-   The ⬆ upload, the paste-a-link road and the "upload a PDF from this
-   device" half of the dialog are gone; index.html also refuses them.
+   📚 POLYMATH PAPERS (papers.html): Study Buddy with the paper library as
+   its main button. Every way in is Study Buddy's, uploads included.
    ====================================================================== */
-.papersApp #uploadBtn,
-.papersApp #upPaste,
-.papersApp #upModal .upOr,
-.papersApp #uploadModal .upOr,
-.papersApp #uploadModal .upOr + p.sub,
-.papersApp #upGo,
-.papersApp #upKeyBtn,
-.papersApp #upKeyName,
-.papersApp #setAllBtn { display: none !important; }
 .papersApp #findPaperBtn { font-weight: 700; }
-.papersLibraryRetry { margin-top: 10px; }
-.papersIntro { margin: 0 4px 14px; }

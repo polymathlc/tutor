@@ -4448,10 +4448,9 @@ var APP_VERSION = 'v1.116.0';
 /* 📚 POLYMATH PAPERS (v1.116.0). papers.html is THIS page, written out by
    tools/papers-app.mjs with `window.POLYMATH_PAPERS_APP = true` set in its
    <head> (and its own title, name and manifest). Everything Study Buddy does
-   is there, with ONE difference: a paper can only come in from the paper
-   library (papers/sgexam.json, through 🔎 → ⬇ Bring in). The ⬆ upload, the
-   paste-a-link road and a dropped PDF are refused — see `papersOnlyFromLibrary`
-   and `paperBringIn`. Edit index.html, then run `node tools/papers-app.mjs`. */
+   is there and works the same, uploads included; the paper library is its
+   main button (see `papersAppDress`). Edit index.html, then run
+   `node tools/papers-app.mjs`. */
 var PAPERS_APP = typeof window !== 'undefined' && window.POLYMATH_PAPERS_APP === true;
 var APP_NAME = PAPERS_APP ? 'Polymath Papers' : 'Study Buddy';
 // A missing or unavailable release keeps the current version. The preview
@@ -39884,7 +39883,6 @@ var upKeyFile = null;
 
 function openUploadModal(mode) {
   if (!currentUser) { signIn(); return; }
-  if (PAPERS_APP) mode = 'find';        // 📚 the library is the only window there is
   // ⚙ (v1.94.0) 'find' = opened from 🔎 Find exam paper; anything else (the
   // ⬆ Upload button hands over its click event) is the full upload dialog.
   upMode = mode === 'find' ? 'find' : 'upload';
@@ -39965,12 +39963,10 @@ function upModeApply() {
   var listed = typeof paperListReady === 'function' && paperListReady();
   var modal = $('uploadModal'), adv = $('upAdv');
   if (modal) modal.classList.toggle('upFindMode', find);
-  if ($('upTitle')) $('upTitle').textContent = PAPERS_APP ? '📚 The paper library' : find ? '🔎 Find an exam paper' : 'Upload a worksheet';
+  if ($('upTitle')) $('upTitle').textContent = find ? (PAPERS_APP ? '📚 The paper library' : '🔎 Find an exam paper') : 'Upload a worksheet';
   if ($('upFindHead')) {
-    $('upFindHead').textContent = PAPERS_APP ? (listed ? 'Pick your paper' : 'Opening the paper library…')
-      : (find && listed) ? 'Pick your paper' : '🔎 Bring in an exam paper from a website';
+    $('upFindHead').textContent = (find && listed) ? 'Pick your paper' : '🔎 Bring in an exam paper from a website';
   }
-  if (PAPERS_APP) papersLibraryState(listed);
   // The paste road stands up front, in the 🔎 box, only while there is no
   // list: it is then the only way in. With the list it is an advanced option.
   var paste = $('upPaste'), msg = $('upLinkMsg'), year = $('upPickYearWrap');
@@ -40452,7 +40448,6 @@ var upDropped = null;
 var UP_GO_SAYS = 'Choose the PDFs and upload';
 function uploadDropped(files) {
   if (!currentUser) { signIn(); return; }
-  if (typeof PAPERS_APP !== 'undefined' && PAPERS_APP) { papersOnlyFromLibrary(); return; }
   if (!files.some(isPdfFile)) { handleUpload(files); return; }       // it says what can be done
   if (!$('uploadModal').classList.contains('open') || upMode !== 'upload') openUploadModal();
   upDropped = files;
@@ -40485,8 +40480,6 @@ function fileDropBind() {
 var uploadJob = null;        // the last upload asked for
 async function handleUpload(files) {
   if (!currentUser) { signIn(); return; }
-  // 📚 Polymath Papers: a paper comes in from the library, and only from there.
-  if (typeof PAPERS_APP !== 'undefined' && PAPERS_APP && !paperLibraryUpload) { papersOnlyFromLibrary(); return; }
   var all = [];
   if (files) for (var i = 0; i < files.length; i++) if (files[i]) all.push(files[i]);
   var skipped = all.filter(function (f) { return !isPdfFile(f); })
@@ -49306,12 +49299,6 @@ window.addEventListener('focus', paperOnReturn);
    moment, or the iPad's pop-up blocker refuses it. */
 function openFindPaper() {
   if (!currentUser) { signIn(); return; }
-  if (PAPERS_APP) {
-    openUploadModal('find');
-    if (!paperListReady()) paperListLoad();
-    try { $('upFind').scrollIntoView({ block: 'start' }); } catch (e) { /* old Safari */ }
-    return;
-  }
   var site = PAPER_SITES[0];
   // 📚 With SG Exam's list in hand the paper is picked HERE, so no new tab.
   if (paperListReady()) {
@@ -49406,8 +49393,6 @@ async function paperBringIn() {
   var box = $('upLink');
   var c = paperLinkCheck(box ? box.value : '');
   if (!c.ok) { paperMsg(c.why, 'bad'); return; }
-  // 📚 Polymath Papers: only a paper that is IN the library is fetched, whatever was typed.
-  if (PAPERS_APP && !papersInLibrary(c.url)) { paperMsg('Pick a paper from the library list.', 'bad'); return; }
   paperBusy = true;
   paperAwaitingLink = false;
   paperButtons();
@@ -49432,47 +49417,38 @@ async function paperBringIn() {
     try { file.name = got.name + '.pdf'; } catch (e2) { /* ignore */ }
   }
   paperMsg('Got it. Uploading “' + got.name + '”…', 'good');
-  usageNote(PAPERS_APP ? 'paperlibrary' : 'paperlink', /drive|docs\.google/.test(c.url) ? 'Google Drive' : 'SG Exam');
-  // The door's own check runs before its first await, so the flag is only up for this one call.
-  paperLibraryUpload = PAPERS_APP;
-  try { handleUpload([file]); } finally { paperLibraryUpload = false; }
+  usageNote('paperlink', /drive|docs\.google/.test(c.url) ? 'Google Drive' : 'SG Exam');
+  handleUpload([file]);
 }
 
 /* =====================================================================
-   📚 POLYMATH PAPERS — THE LIBRARY IS THE ONLY WAY IN (v1.116.0)
+   📚 POLYMATH PAPERS — STUDY BUDDY, WITH THE PAPER LIBRARY UP FRONT (v1.116.0)
 
    Zhi Kai: "Create a new website at polymathlc.com.sg/papers. Copy all
    functions of the Tutor app, but make the only way to study browsing and
    uploading papers from our paper database. The rest of the functions must
-   be there."
+   be there." And then: "restore the existing Tutor-style paper upload flow in
+   Papers alongside browsing the paper database … Do not silently publish
+   uploads to the shared database; preserve existing Tutor semantics."
 
-   papers.html is this page (tools/papers-app.mjs writes it), so the rest of
-   the functions ARE there: the page, Chung GPT's hints, marking, the mistake
-   book, progress, practice, whiteboards, the live tutor, the adventure. What
-   differs is the way a paper comes in:
+   papers.html is this page (tools/papers-app.mjs writes it), so EVERY
+   function is Study Buddy's own, uploads included, working exactly as they
+   do here. The two ways a paper comes in are the two Study Buddy has:
 
-   - 🔎 becomes 📚 Browse papers, the home screen's main button, and opens
-     the library (papers/sgexam.json) and nothing else: no paste-a-link road,
-     no "upload a PDF from this device", no answer-key file.
-   - ⬆ Upload a worksheet is not on the page, a dropped PDF is refused in
-     words, and THE ONE DOOR (`handleUpload`) itself refuses anything that
-     did not come through `paperBringIn` from a row of the library. Hiding a
-     button is not a lock.
-   - `paperBringIn` fetches a link only if it is a row of the library, so a
-     link typed into a box that is hidden anyway is still not fetched.
-   - With no library (a school network that blocks it), the window says so
-     and offers ↻ Try again, rather than falling back to the paste road.
+   - 📚 Browse papers (Study Buddy's 🔎 Find exam paper, renamed and made the
+     main button) — the paper library, papers/sgexam.json;
+   - ⬆ Upload a worksheet — the student's own PDF, picked or dropped.
 
-   Papers brought in sit on the same shelf as in Study Buddy (one sign-in,
-   one set of papers), each filed under the child it was brought in for.
+   AN UPLOAD IS NOT PUBLISHED ANYWHERE. As in Study Buddy it goes onto the
+   uploader's own shelf (tutorWorksheets, ownerUid = this sign-in), filed
+   under the student it was asked for (`child`, from “Who is this for?”).
+   Nothing is added to the paper library, which is a list of links written
+   only by tools/sgexam-catalogue.mjs; only the teacher's “Put it on my
+   students' shelves” sets a paper for the class, as it always has.
+
+   What this file does differently in Papers is WORDS only: the name, the
+   button and the shelf heading (`papersAppDress`). No rule differs.
    ===================================================================== */
-var paperLibraryUpload = false;     // up only while `paperBringIn` hands a library paper to the door
-function papersInLibrary(url) {
-  return paperListReady() && paperList.some(function (p) { return p.u === url; });
-}
-function papersOnlyFromLibrary() {
-  toast('In Polymath Papers every paper comes from the paper library. Tap 📚 Browse papers and pick one.', 6000);
-}
 /* Polymath Papers' own words on the page. Run once, before sign-in has said anything. */
 function papersAppDress() {
   if (!PAPERS_APP) return;
@@ -49491,7 +49467,7 @@ function papersAppDress() {
   var card = $('signedOutCard'), lead = card && card.querySelector('p.sub');
   if (lead) {
     lead.innerHTML = '';
-    lead.appendChild(document.createTextNode('Pick an exam paper from the Polymath paper library and work through it here. '));
+    lead.appendChild(document.createTextNode('Pick an exam paper from the Polymath paper library, or upload your own PDF, and work through it here. '));
     var ai = document.createElement('span');
     ai.className = 'aiName';
     ai.textContent = 'Chung GPT';
@@ -49572,35 +49548,6 @@ function paperListLoad() {
 /* Asked for quietly after sign-in, so 🔎 knows by the time it is tapped. */
 function paperListSoon() { setTimeout(function () { paperListLoad(); }, 2500); }
 function paperListReady() { return Array.isArray(paperList) && paperList.length > 0; }
-/* 📚 Papers: what the library window says while the list is not there. */
-function papersLibraryState(listed) {
-  var msg = $('upLinkMsg');
-  if (!msg) return;
-  var old = $('papersRetry');
-  if (old) old.remove();
-  if (listed) {
-    if (/paper library/.test(msg.textContent)) paperMsg('');
-    return;
-  }
-  if (paperList === false) {
-    paperMsg('The paper library could not be opened just now. Check the internet, then try again.', 'bad');
-    var again = document.createElement('button');
-    again.type = 'button';
-    again.id = 'papersRetry';
-    again.className = 'btn papersLibraryRetry';
-    again.textContent = '↻ Try again';
-    again.addEventListener('click', function () {
-      paperList = null;
-      paperMsg('Opening the paper library…');
-      again.remove();
-      paperListLoad();
-    });
-    msg.parentNode.insertBefore(again, msg.nextSibling);
-  } else {
-    paperMsg('Opening the paper library…');
-    paperListLoad();
-  }
-}
 
 /* The filters, from what the dialog already knows. */
 function paperPickDefaults() {

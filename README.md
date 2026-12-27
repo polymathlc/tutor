@@ -21,12 +21,13 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 **📚 Polymath Papers** is a new site at **polymathlc.com.sg/papers** (`papers.html` here). It is Study Buddy, with every function
 it has (the page and pen, Chung GPT's hints, marking, the mistake book, progress, practice, whiteboards, the live tutor, the
-adventure), and one difference: **a paper can only come in from the paper library** (`papers/sgexam.json`). 📚 Browse papers is
-the main button; there is no ⬆ Upload, no pasted link and no PDF from the device, a dropped PDF is refused in words, and the one
-door (`handleUpload`) and `paperBringIn` refuse anything that is not a row of the library. `papers.html` is written from
-`index.html` by `node tools/papers-app.mjs` (title, name, install name and `window.POLYMATH_PAPERS_APP = true`); edit
-`index.html`, run the tool, commit both. `tools/students-tests.mjs` fails when they differ. It installs as its own app
-(`papers.webmanifest`).
+adventure), and the two ways a paper comes in that Study Buddy has: **📚 Browse papers** (the paper library,
+`papers/sgexam.json`, Study Buddy's 🔎 Find exam paper made the main button) and **⬆ Upload a worksheet** (a PDF picked or
+dropped). An upload works exactly as in Study Buddy: it goes onto the uploader's own shelf, under the student it was asked for,
+and is never added to the paper library or set for a class (only the teacher's “Put it on my students' shelves” does that).
+`papers.html` is written from `index.html` by `node tools/papers-app.mjs` (title, name, install name and
+`window.POLYMATH_PAPERS_APP = true`); edit `index.html`, run the tool, commit both. `tools/students-tests.mjs` fails when they
+differ. It installs as its own app (`papers.webmanifest`).
 
 **👥 My students** (both sites). A family can add a student at any time (name, level, subject) and change a student's level and
 subject, from 👥 My students on the home screen or by tapping the name in the header. Each student shows their own papers and
@@ -43,7 +44,7 @@ wrong name. The teacher and the centre's practice session are never asked.
 **Every mistake is the student's own.** Papers and mistakes were already filed under the student's name; now, when a second
 student is added to a sign-in that had one, everything on the sign-in that still had no name is given the first student's name
 first, so the new student starts with an empty book and the first keeps all of theirs. A level change runs the app's own careful
-naming first. 1,027 node tests and `tools/students-browser-check.mjs` (66 checks, both sites, a phone, the teacher).
+naming first. 1,027 node tests and `tools/students-browser-check.mjs` (82 checks: both sites, uploads and the paper library, a phone, the teacher).
 
 ## v1.114.1 — The confirming round, and the last small faults
 

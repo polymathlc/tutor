@@ -18,11 +18,16 @@
      under the child it was asked for;
    • the teacher is never asked.
 
+   Uploads, in both apps (Study Buddy's own flow, unchanged in Papers)
+   • ⬆ Upload a worksheet asks who it is for, opens Study Buddy's upload
+     window, and a picked PDF goes up filed under that child;
+   • the record written is the uploader's own paper (tutorWorksheets,
+     ownerUid = this sign-in, child = the student), not set for any class,
+     and nothing is added to the paper library;
+   • a dropped PDF opens the same upload window;
+
    Polymath Papers only
-   • its name, 📚 Browse papers as the main button, no ⬆ Upload;
-   • the library window shows the list and none of the paste / upload road;
-   • a library paper comes in, filed under the chosen child; a dropped PDF
-     and a link that is not in the library are refused.
+   • its name and 📚 Browse papers as the main button, beside ⬆ Upload.
 
    Firebase, the paper endpoint and the list are faked in the page, so
    nothing leaves the machine.
@@ -95,8 +100,10 @@ async function signInFamily(page, { teacher = false } = {}) {
       S.writes.push(JSON.parse(JSON.stringify({ patch: { tutorOnboard: patch.tutorOnboard, level: patch.level, subject: patch.subject }, merge: !!(opt && opt.merge) })));
       S.row.tutorOnboard = Object.assign({}, S.row.tutorOnboard, patch.tutorOnboard);
     } });
+    S.sets = [];
+    let made = 0;
     db = {
-      collection: () => ({ doc: id => ({ id }) }),
+      collection: name => ({ doc: id => { const at = id || 'new' + (++made); return { id: at, set: async d => { S.sets.push({ col: name, id: at, data: JSON.parse(JSON.stringify(d)) }); } }; } }),
       runTransaction: async fn => fn({
         get: async ref => ({ exists: !!S.papers[ref.id], data: () => S.papers[ref.id] }),
         update: (ref, w) => Object.assign(S.papers[ref.id], w)
@@ -115,7 +122,8 @@ async function signInFamily(page, { teacher = false } = {}) {
     };
     mistakes = Object.values(S.mistakes).map(m => Object.assign({}, m));
     window.__uploads = [];
-    uploadPile = async function (pdfs, s) { window.__uploads.push({ name: pdfs[0].name, child: s.child, level: s.level }); };
+    uploadPile = async function (pdfs, s) { window.__uploads.push({ name: pdfs[0].name, child: s.child, level: s.level, push: s.push }); };
+    uploadPut = async function () {};   // Storage: the bytes would go to the uploader's own folder
     libsReady = () => true;          // the Firebase scripts are not loaded here: everything they do is faked above
     showView('home');
     if (!teacher) adoptStudents(S.row);
@@ -170,7 +178,7 @@ for (const [file, label, papers] of [['index.html', 'Study Buddy (index.html)', 
       (await page.locator('.brandTitle').textContent()) === 'Polymath Papers');
     ok('📚 Browse papers is the main button', /Browse papers/.test(await page.locator('#findPaperBtn').textContent()) &&
       await page.locator('#findPaperBtn.btnPrimary').isVisible());
-    ok('there is no ⬆ Upload a worksheet', !(await page.locator('#uploadBtn').isVisible()));
+    ok('⬆ Upload a worksheet is there too, as in Study Buddy', await page.locator('#uploadBtn').isVisible());
     ok('the shelf is “My papers”', (await page.locator('#homeSignedIn .sectionHead h2').textContent()) === 'My papers');
   } else {
     ok('Study Buddy keeps its own name and its ⬆ Upload', (await page.locator('.brandTitle').textContent()) === 'Study Buddy' &&
@@ -283,30 +291,46 @@ for (const [file, label, papers] of [['index.html', 'Study Buddy (index.html)', 
     JSON.stringify(edited));
   await page.locator('#stuClose').click();
 
-  if (papers) {
-    // Nothing comes in any other way.
-    const refused = await page.evaluate(async () => {
-      const before = window.__uploads.length;
-      await handleUpload([new File([new Uint8Array([37, 80, 68, 70, 45])], 'mine.pdf', { type: 'application/pdf' })]);
-      uploadDropped([new File([new Uint8Array([37, 80, 68, 70, 45])], 'dropped.pdf', { type: 'application/pdf' })]);
-      return { added: window.__uploads.length - before, toast: document.getElementById('toast').textContent };
-    });
-    ok('a PDF of their own (picked or dropped) is refused, in words', refused.added === 0 && /paper library/.test(refused.toast), JSON.stringify(refused));
-    await page.locator('#findPaperBtn').click();
-    await rowsIn(page).first().click();
+  // ⬆ UPLOAD — Study Buddy's own flow, in both apps, filed under the child it was asked for.
+  for (const [i, who] of [[0, 'Mei'], [1, 'Jun']]) {
+    await page.locator('#uploadBtn').click();
+    ok('⬆ Upload asks who it is for (' + who + ')', await picker(page).count() === 1 && /Upload a worksheet/.test(await page.locator('#stuFor').textContent()));
+    await rowsIn(page).nth(i).click();
     await page.waitForSelector('#uploadModal.open', { timeout: 3000 }).catch(() => {});
-    ok('the library window has no paste road and no upload from this device',
-      !(await page.locator('#upPaste').isVisible()) && !(await page.locator('#upGo').isVisible()) &&
-      (await page.locator('#upTitle').textContent()) === '📚 The paper library');
-    await page.locator('#upAdvHead').click();
-    await page.waitForTimeout(200);
-    ok('…not even under ⚙ Advanced options', !(await page.locator('#upPaste').isVisible()) && !(await page.locator('#upGo').isVisible()) &&
-      !(await page.locator('#upLink').isVisible()));
-    const before = fetched.length;
-    await page.evaluate(() => { document.getElementById('upLink').value = 'https://sgexam.com/subject/maths/not-in-the-library/'; return paperBringIn(); });
-    ok('a link that is not in the library is not fetched', fetched.length === before && /library/.test(await page.locator('#upLinkMsg').textContent()));
-    await shot(page, tag + '-6-library-only');
+    ok('…then Study Buddy’s upload window opens for ' + who, (await page.locator('#upTitle').textContent()) === 'Upload a worksheet' &&
+      await page.locator('#upGo').isVisible() && await page.evaluate(() => activeStudent().name) === who &&
+      new RegExp('Saved as ' + who + '’s').test(await page.locator('#upWhoLine').textContent()));
+    if (i === 0) await shot(page, tag + '-6-upload-for-mei');
+    const n = await page.evaluate(() => window.__uploads.length);
+    await page.setInputFiles('#fileInput', { name: who.toLowerCase() + '-homework.pdf', mimeType: 'application/pdf', buffer: PDF });
+    await page.waitForFunction(k => window.__uploads.length > k, n, { timeout: 4000 }).catch(() => {});
+    const last = await page.evaluate(() => window.__uploads[window.__uploads.length - 1]);
+    ok('…the picked PDF goes up filed under ' + who + ', not set for any class', last && last.name === who.toLowerCase() + '-homework.pdf' &&
+      last.child === who && !last.push, JSON.stringify(last));
   }
+  // The record itself: the uploader's own paper, nowhere shared.
+  const rec = await page.evaluate(async () => {
+    const listBefore = paperList ? paperList.length : 0;
+    pickStudent(0);
+    openUploadModal();
+    const s = uploadSettings();
+    document.getElementById('uploadModal').classList.remove('open');
+    const id = await uploadRecordNow(new Uint8Array([37, 80, 68, 70, 45]), 2, 'Mei’s own worksheet', s, 'u1');
+    const listAfter = paperList ? paperList.length : 0;
+    return { id, sets: __server.sets.map(x => ({ col: x.col, owner: x.data.ownerUid, child: x.data.child, owed: !!x.data.setOwed, shelf: x.data.shelf })), listBefore, listAfter };
+  });
+  ok('the upload is written as the uploader’s own paper: tutorWorksheets, this sign-in, Mei',
+    rec.id && rec.sets.length === 1 && rec.sets[0].col === 'tutorWorksheets' && rec.sets[0].owner === 'u1' && rec.sets[0].child === 'Mei', JSON.stringify(rec));
+  ok('…not set for the class, and nothing added to the paper library', !rec.sets[0].owed && rec.sets[0].shelf === '' && rec.listBefore === rec.listAfter,
+    JSON.stringify(rec));
+  ok('…and no other collection was written', rec.sets.every(x => x.col === 'tutorWorksheets'));
+  const drop = await page.evaluate(() => {
+    pickStudent(1);
+    uploadDropped([new File([new Uint8Array([37, 80, 68, 70, 45])], 'dropped.pdf', { type: 'application/pdf' })]);
+    return { open: !!document.querySelector('#uploadModal.open'), go: document.getElementById('upGo').textContent, who: document.getElementById('upWhoLine').textContent };
+  });
+  ok('a dropped PDF opens the same upload window, for the student working now', drop.open && /dropped/.test(drop.go) && /Jun’s/.test(drop.who), JSON.stringify(drop));
+  await page.evaluate(() => document.getElementById('uploadModal').classList.remove('open'));
   ok('no page errors', errors.length === 0, errors.join(' | '));
   await ctx.close();
 }

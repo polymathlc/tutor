@@ -110,16 +110,19 @@ test('papers.html is index.html with the Papers edits, and up to date', async ()
 test('index.html holds what students.js and Papers lean on', () => {
   const html = read('index.html');
   for (const fn of ['function studentsSave(', 'function studentsClaimForOnly(', 'function mistakesByStudent(', 'function papersByStudent(',
-    'function pickStudent(', 'function papersOnlyFromLibrary(', 'function papersInLibrary(', 'function papersAppDress(']) {
+    'function pickStudent(', 'function papersAppDress(']) {
     assert.ok(html.includes(fn), fn);
   }
   assert.match(html, /<script src="students\.js\?v=1\.116\.0"><\/script>/);
   assert.match(html, /<link rel="stylesheet" href="students\.css\?v=1\.116\.0">/);
   assert.match(html, /id="studentsBtn"/);
-  // THE ONE DOOR refuses anything but the library in Papers, before its first await.
-  const door = html.slice(html.indexOf('async function handleUpload(files) {'));
-  assert.ok(door.indexOf('PAPERS_APP && !paperLibraryUpload') < door.indexOf('await '), 'checked before the first await');
-  assert.match(html, /if \(PAPERS_APP && !papersInLibrary\(c\.url\)\)/);
+  // Papers keeps Study Buddy's upload: no rule in the page differs between the two sites.
+  for (const gone of ['papersOnlyFromLibrary', 'papersInLibrary', 'paperLibraryUpload']) assert.ok(!html.includes(gone), gone + ' is gone');
+  const door = html.slice(html.indexOf('async function handleUpload(files) {'), html.indexOf('async function uploadPile('));
+  assert.ok(!/PAPERS_APP/.test(door), 'the upload door is the same in both');
+  // An upload is the uploader's own paper, under the child it is for.
+  assert.match(html, /child: childToKeep\(\),\s+\/\/ 👧👦 whoever chose the file/);
+  assert.match(html, /ownerUid: owner,/);
   // Mistakes are filed under the child even with one child on the sign-in.
   assert.match(html, /child: paperChild\(\) \|\| childToKeep\(\)/);
   assert.match(html, /return mistChildNow\(\) \|\| \(myStudents\.length === 1 && myStudents\[0\]\.name\) \|\| '';/);
