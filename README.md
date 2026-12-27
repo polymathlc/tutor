@@ -17,6 +17,34 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.116.0 — 📚 Polymath Papers, 👥 My students, and “Who is this for?”
+
+**📚 Polymath Papers** is a new site at **polymathlc.com.sg/papers** (`papers.html` here). It is Study Buddy, with every function
+it has (the page and pen, Chung GPT's hints, marking, the mistake book, progress, practice, whiteboards, the live tutor, the
+adventure), and one difference: **a paper can only come in from the paper library** (`papers/sgexam.json`). 📚 Browse papers is
+the main button; there is no ⬆ Upload, no pasted link and no PDF from the device, a dropped PDF is refused in words, and the one
+door (`handleUpload`) and `paperBringIn` refuse anything that is not a row of the library. `papers.html` is written from
+`index.html` by `node tools/papers-app.mjs` (title, name, install name and `window.POLYMATH_PAPERS_APP = true`); edit
+`index.html`, run the tool, commit both. `tools/students-tests.mjs` fails when they differ. It installs as its own app
+(`papers.webmanifest`).
+
+**👥 My students** (both sites). A family can add a student at any time (name, level, subject) and change a student's level and
+subject, from 👥 My students on the home screen or by tapping the name in the header. Each student shows their own papers and
+mistakes. A name is never changed or taken off there, because it is what their papers and mistakes are filed under. The roster row
+is read again from the server before each change, and only `tutorOnboard.students` is written (merged), so another device's new
+student and the fields Ans Key and Scan & Answer own are kept.
+
+**Who is this for?** Before anything a student does from the home screen or the header (open a paper, find or browse papers,
+upload, 📕 Mistakes, 📈 progress, ⚡ quick practice, 🗒 whiteboards, ✦ adventure), Study Buddy and Polymath Papers ask which
+student it is for, with ➕ Add a student in the same window. The chosen student is made the active one and the same tap goes on.
+Choosing a different student for a paper on someone else's shelf shows that student's shelf rather than opening it under the
+wrong name. The teacher and the centre's practice session are never asked.
+
+**Every mistake is the student's own.** Papers and mistakes were already filed under the student's name; now, when a second
+student is added to a sign-in that had one, everything on the sign-in that still had no name is given the first student's name
+first, so the new student starts with an empty book and the first keeps all of theirs. A level change runs the app's own careful
+naming first. 1,027 node tests and `tools/students-browser-check.mjs` (66 checks, both sites, a phone, the teacher).
+
 ## v1.114.1 — The confirming round, and the last small faults
 
 Two new testers played two ordinary weeks each, one as pupils and families, one as the teacher with six pupils, and 24 random runs on top. No

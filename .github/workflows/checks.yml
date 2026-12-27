@@ -81,6 +81,10 @@ jobs:
         env:
           PW: ./node_modules/playwright/index.mjs
         run: node tools/find-paper-browser-check.mjs
+      - name: Check My students, “Who is this for?” and Polymath Papers (papers.html)
+        env:
+          PW: ./node_modules/playwright/index.mjs
+        run: node tools/students-browser-check.mjs
       - name: Check the toolbar scroll and zoom buttons, and a broad fingertip still scrolls
         env:
           PW: ./node_modules/playwright/index.mjs
