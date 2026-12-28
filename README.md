@@ -17,6 +17,17 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.118.0 — 👧 A child's sign-in opens on that child
+
+- **A sign-in named after a child opens on that child.** The Science portal shows the name on the sign-in; Study Buddy showed the
+  first student on its list (or the last one used on the device), so one child's sign-in could stand under a brother's or sister's
+  name and level. Now the child a link asks for comes first, then the child chosen during this visit, then the child the sign-in is
+  named after, and only then the last one used here. A parent's own sign-in works as before.
+- **My Polymath hands over the child being viewed** (`?child=` on the Study Buddy tile).
+- **A child the centre has approved who is not in Study Buddy yet** stands in “Who is this for?” ready to be added with one tap,
+  with the level and subjects from the approval. When the sign-in is that child's, the window comes up by itself once a visit.
+- Nothing already saved is moved. A paper saved under the wrong child is moved with 👤 Whose paper on its card.
+
 ## v1.117.0 — 📚 Polymath Papers: three buttons
 
 Only **polymathlc.com.sg/papers** changes. Study Buddy looks and works as before.

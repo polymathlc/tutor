@@ -27,6 +27,8 @@ button.stuRow:focus-visible { outline: 3px solid var(--accent-deep, #E8A54B); ou
   border: 1px dashed var(--line, #E4E4DE); border-radius: var(--radius, 14px); padding: 6px 14px 14px; margin-top: -4px;
   background: var(--bg-soft, #FAFAF7);
 }
+.stuNew { border-style: dashed; }
+.stuStats.bad { color: #B3261E; }
 .stuAddBtn { margin-top: 14px; min-height: 44px; }
 .stuAdd { margin-top: 6px; }
 .stuAdd input[type=text] { font-size: 16px; min-height: 44px; }

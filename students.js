@@ -60,11 +60,17 @@
    every screen (papers-home.js), so the question comes once a visit and only
    with two students or more; five can be added there; and the teacher's own
    sign-in may carry students too, which Study Buddy never sees.
+   👧 A SIGN-IN NAMED AFTER A CHILD (v1.118.0) opens on that child (`childOfVisit`
+   in index.html). A child the centre has approved for the family who was
+   never typed in here (`childrenNotHere`) is a row of their own, added with
+   one tap; and when the sign-in is that very child's, the window comes up
+   by itself, once a visit, instead of their brother or sister standing at
+   the top of the page.
    ===================================================================== */
 (function (root) {
   'use strict';
 
-  var VERSION = '1.116.0';
+  var VERSION = '1.118.0';
   var MAX_STUDENTS = 8;          // the roster's own cap (`onboardClean`)
   var MAX_ON_PAPERS = 5;         // 📚 Polymath Papers adds up to five; a family that has more keeps every one of them
   var NAME_MAX = 80;
@@ -483,8 +489,8 @@
   }
 
   /* ---- one child's row ---- */
-  function studentRow(st, i, n, mode) {
-    var current = i === activeIndex();
+  function studentRow(st, i, n, mode, nobody) {
+    var current = !nobody && i === activeIndex();
     var row = el(mode === 'pick' ? 'button' : 'div', 'stuRow' + (current ? ' on' : ''));
     row.setAttribute('data-student', String(i));
     if (mode === 'pick') {
@@ -552,6 +558,45 @@
     return box;
   }
 
+  /* ---- a child of the family the centre has approved, not in Study Buddy yet ---- */
+  function newRow(kid, theirs) {
+    var row = el('button', 'stuRow stuNew' + (theirs ? ' on' : ''));
+    row.type = 'button';
+    var av = el('span', 'stuAv', (cleanName(kid.name).charAt(0) || '?').toUpperCase());
+    av.setAttribute('aria-hidden', 'true');
+    row.appendChild(av);
+    var main = el('span', 'stuMain');
+    main.appendChild(el('span', 'stuName', kid.name));
+    main.appendChild(el('span', 'stuWhat', levelWords(kid.level) + ' ' + subjectWords(kid.subject)));
+    var line = el('span', 'stuStats', 'New here. Gets their own papers and mistakes.');
+    line.setAttribute('role', 'status');
+    main.appendChild(line);
+    row.appendChild(main);
+    var go = el('span', 'stuGo', ask ? 'This is ' + kid.name + ' ▸' : 'Add ' + kid.name + ' ▸');
+    row.appendChild(go);
+    row.addEventListener('click', async function () {
+      if (busy || typeof root.studentsSave !== 'function') return;
+      var held = ask, words = go.textContent;
+      busy = true;
+      go.textContent = 'Adding…';
+      try {
+        await root.studentsSave(function (stored) { return withAdded(stored, kid, rules()); });
+      } catch (e) {
+        busy = false;
+        go.textContent = words;
+        line.textContent = (e && e.message) || 'Could not save just now. Check the internet and try again.';
+        line.classList.add('bad');
+        return;
+      }
+      busy = false;
+      if (!isOpen() || ask !== held) return;       // closed meanwhile: they are on the list, and nobody was chosen
+      var at = -1;
+      students().forEach(function (st, i) { if (sameName(st.name, kid.name)) at = i; });
+      if (held && at >= 0) choose(at); else paint();
+    });
+    return row;
+  }
+
   /* ---- drawing the window for what it is being used for now ---- */
   function paint() {
     build();
@@ -560,6 +605,8 @@
     foot.innerHTML = '';
     var list = students(), n = counts();
     var picking = !!ask;
+    // 👧 The family's approved children who are not in Study Buddy yet, as many as there is room for.
+    var coming = addOnly || teacherOnPapers() ? [] : (call('childrenNotHere') || []).slice(0, Math.max(0, most() - list.length));
     document.getElementById('stuTitle').textContent = picking ? 'Who is this for?' : '👥 My students';
     var forLine = document.getElementById('stuFor');
     if (addOnly) {
@@ -568,18 +615,22 @@
       body.appendChild(addForm(function (at) { close(); if (at >= 0) root.PapersHome.pick(at); }));
       return;
     }
-    forLine.textContent = picking ? ask.words + (list.length > 1 ? ' — tap the student.' : '.')
+    forLine.textContent = picking ? ask.words + (list.length + coming.length > 1 ? ' — tap the student.' : '.')
       : 'Everyone on this sign-in. Each student has their own papers, mistake book and progress.';
-    if (!picking) {
-      var user = g('currentUser');
-      if (user) body.appendChild(el('p', 'hint stuAccount', 'Signed in as ' + (user.email || user.displayName || 'this account')));
+    var user = g('currentUser');
+    if (user && !teacherOnPapers()) {
+      body.appendChild(el('p', 'hint stuAccount', 'Signed in as ' + ((picking && user.displayName) || user.email || user.displayName || 'this account')));
     }
     var rows = el('div', 'stuList');
     rows.id = 'stuList';
+    // The child whose sign-in it is, not here yet: first and in hand, and nobody else is “working now”.
+    var theirs = picking && coming.length ? call('childMissing', coming) : null;
+    if (theirs) rows.appendChild(newRow(theirs, true));
     list.forEach(function (st, i) {
-      rows.appendChild(studentRow(st, i, n[i] || {}, picking ? 'pick' : 'manage'));
+      rows.appendChild(studentRow(st, i, n[i] || {}, picking ? 'pick' : 'manage', !!theirs));
       if (!picking && editing === st.name) rows.appendChild(editBox(st));
     });
+    coming.forEach(function (kid) { if (kid !== theirs) rows.appendChild(newRow(kid)); });
     body.appendChild(rows);
     if (addOpen) {
       body.appendChild(addForm(picking ? function (at) { if (at >= 0) choose(at); else paint(); } : null));
@@ -623,6 +674,7 @@
        does), and it would remember the page as shut and leave it so. */
     call('dialogSync');
     if (i !== was) call('pickStudent', i);
+    else call('setActiveIdx', i);       // the same child, now by somebody's choice: it holds for the visit
     if (!held) return;
     // A caller that asked in code (`askFirst`: a link, a dropped PDF) goes on by itself.
     if (typeof held.done === 'function') { held.done(true); return; }
@@ -713,6 +765,25 @@
     return true;
   }
 
+  /* 👧 The sign-in is a child's who is not on it here: ask who is working, once a visit, on the home
+     screen and never over another window. Called when the roster is known and when the gate has the record. */
+  var greeted = '', greetWait = 0;
+  function arrived() {
+    var user = g('currentUser');
+    refresh();
+    clearTimeout(greetWait);
+    if (!user || greeted === user.uid || papersApp() || !askable()) return;
+    var kid = call('childMissing', call('childrenNotHere') || []);
+    if (!kid) return;
+    if (g('view') !== 'home' || document.querySelector('.modalBack.open')) { greetWait = setTimeout(arrived, 1500); return; }
+    greeted = user.uid;
+    openPicker({ kind: 'switch', words: 'This sign-in is ' + kid.name + '’s', at: null });
+  }
+  root.addEventListener('load', function () {
+    // The gate is a deferred script of its own; without it (offline) nobody is offered.
+    try { if (root.PolymathAccess && root.PolymathAccess.onChange) root.PolymathAccess.onChange(function () { setTimeout(arrived, 0); }); } catch (e) { /* ignore */ }
+  });
+
   document.addEventListener('click', onTap, true);
 
   /* Something on the sign-in changed while the window is open (another
@@ -728,6 +799,7 @@
     close: close,
     isOpen: isOpen,
     refresh: refresh,
+    arrived: arrived,
     askable: askable,
     pure: pure
   };
