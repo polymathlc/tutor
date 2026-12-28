@@ -489,8 +489,8 @@
   }
 
   /* ---- one child's row ---- */
-  function studentRow(st, i, n, mode) {
-    var current = i === activeIndex();
+  function studentRow(st, i, n, mode, nobody) {
+    var current = !nobody && i === activeIndex();
     var row = el(mode === 'pick' ? 'button' : 'div', 'stuRow' + (current ? ' on' : ''));
     row.setAttribute('data-student', String(i));
     if (mode === 'pick') {
@@ -559,8 +559,8 @@
   }
 
   /* ---- a child of the family the centre has approved, not in Study Buddy yet ---- */
-  function newRow(kid) {
-    var row = el('button', 'stuRow stuNew');
+  function newRow(kid, theirs) {
+    var row = el('button', 'stuRow stuNew' + (theirs ? ' on' : ''));
     row.type = 'button';
     var av = el('span', 'stuAv', (cleanName(kid.name).charAt(0) || '?').toUpperCase());
     av.setAttribute('aria-hidden', 'true');
@@ -623,11 +623,14 @@
     }
     var rows = el('div', 'stuList');
     rows.id = 'stuList';
+    // The child whose sign-in it is, not here yet: first and in hand, and nobody else is “working now”.
+    var theirs = picking && coming.length ? call('childMissing', coming) : null;
+    if (theirs) rows.appendChild(newRow(theirs, true));
     list.forEach(function (st, i) {
-      rows.appendChild(studentRow(st, i, n[i] || {}, picking ? 'pick' : 'manage'));
+      rows.appendChild(studentRow(st, i, n[i] || {}, picking ? 'pick' : 'manage', !!theirs));
       if (!picking && editing === st.name) rows.appendChild(editBox(st));
     });
-    coming.forEach(function (kid) { rows.appendChild(newRow(kid)); });
+    coming.forEach(function (kid) { if (kid !== theirs) rows.appendChild(newRow(kid)); });
     body.appendChild(rows);
     if (addOpen) {
       body.appendChild(addForm(picking ? function (at) { if (at >= 0) choose(at); else paint(); } : null));
@@ -671,6 +674,7 @@
        does), and it would remember the page as shut and leave it so. */
     call('dialogSync');
     if (i !== was) call('pickStudent', i);
+    else call('setActiveIdx', i);       // the same child, now by somebody's choice: it holds for the visit
     if (!held) return;
     // A caller that asked in code (`askFirst`: a link, a dropped PDF) goes on by itself.
     if (typeof held.done === 'function') { held.done(true); return; }
