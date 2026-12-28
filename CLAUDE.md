@@ -2,6 +2,18 @@
 
 Guidance for Claude when working in this repo.
 
+## 👧 A SIGN-IN NAMED AFTER A CHILD OPENS ON THAT CHILD (v1.118.0)
+
+A parent: one child logged in, and Study Buddy showed the sister "at her Level P6". The portal shows the SIGN-IN's name; this app showed the first
+child on `tutorOnboard.students`, or the device's last.
+- **`childOfVisit()`** decides, in order: `?child=` (My Polymath's tile, used once and taken off the address) → chosen this visit (`_picked`, this tab,
+  gone at sign-out) → the child the sign-in is named after (`childNamed(kids, signInName(user))`) → as before. `loadActiveIdx` is its only reader.
+- **`childNamed` never guesses between two**: a shared family name is nobody. **`setActiveIdx` is what makes a choice count** (`pickedNote`).
+- **`childrenNotHere()`**: children on the approved `studentAccess` record (read by access-gate.js, `PolymathAccess.state`) who are not on the roster.
+  students.js draws them as rows added in one tap through `studentsSave`; `arrived()` opens the window by itself when the sign-in is theirs.
+- Never move or rename saved work to fix a wrong child: the family does that with 👤 on the paper's card (`paperGive`).
+- Checks: `tools/students-tests.mjs`, qa/regress/signin-child.mjs.
+
 ## 📚 POLYMATH PAPERS IS THREE BUTTONS (v1.117.0)
 
 Zhi Kai: "I want just 3 buttons": New paper, Practice mistakes, Continue worksheet; the student top left, up to 5; each their own mistakes; "a

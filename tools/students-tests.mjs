@@ -170,3 +170,64 @@ test('index.html holds what students.js and Papers lean on', () => {
   assert.match(html, /child: paperChild\(\) \|\| childToKeep\(\)/);
   assert.match(html, /return mistChildNow\(\) \|\| \(myStudents\.length === 1 && myStudents\[0\]\.name\) \|\| '';/);
 });
+
+/* ---------------- 👧 a sign-in named after a child (v1.118.0) ---------------- */
+import vm from 'node:vm';
+const ASH = { name: 'Amy Lim', level: 'P6', subject: 'math' }, DAN = { name: 'Dan Lim', level: 'P4', subject: 'both' };
+function visit({ kids, displayName = '', email = 'x@example.com', link = '', device = '', chosen = '', record = null, uid = 'u1', teacher = false, papers = false } = {}) {
+  const html = read('index.html');
+  const cut = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert.ok(i > 0 && j > i, a); return html.slice(i, j); };
+  const box = seed => { const m = new Map(Object.entries(seed)); const o = {}; for (const [k, v] of m) o[k] = v;
+    Object.defineProperties(o, { getItem: { value: k => Object.hasOwn(o, k) ? o[k] : null }, setItem: { value: (k, v) => { o[k] = String(v); } }, removeItem: { value: k => { delete o[k]; } } }); return o; };
+  const c = { console, URLSearchParams, String, Object, Array, parseInt, OPEN_LINK_CHILD: link, currentUser: { uid, displayName, email }, isAdmin: () => teacher, papersAsFamily: () => papers,
+    localStorage: box(device ? { ['tutorActiveName:' + uid]: device, ['tutorActiveStudent:' + uid]: '0' } : {}), sessionStorage: box(chosen ? { ['tutorPicked:' + uid]: chosen } : {}) };
+  c.window = { PolymathAccess: { state: { uid, record } } };
+  vm.createContext(c);
+  vm.runInContext(cut('var STUDENT_LEVELS =', '/* THE ONE READER for the students') + cut('var ACTIVE_KEY =', '/* ---- THE ROSTER IS SETTLED'), c);
+  c.myStudents = kids; c.loadActiveIdx();
+  return { c, now: () => c.activeStudent().name };
+}
+
+test('a sign-in named after the second child opens on them, whatever the device kept', () => {
+  assert.equal(visit({ kids: [ASH, DAN], displayName: 'Dan' }).now(), 'Dan Lim');
+  assert.equal(visit({ kids: [ASH, DAN], displayName: 'Dan', device: 'Amy Lim' }).now(), 'Dan Lim', 'the sister was only ever the first on the list');
+  assert.equal(visit({ kids: [ASH, DAN], displayName: '', email: 'dan.2016@students.example' }).now(), 'Dan Lim', 'a centre username');
+  assert.equal(visit({ kids: [ASH, DAN], displayName: 'Dan', chosen: 'Amy Lim' }).now(), 'Amy Lim', 'somebody chose her during this visit');
+  assert.equal(visit({ kids: [ASH, DAN], displayName: 'Amy', link: 'dan lim' }).now(), 'Dan Lim', 'the link says who');
+});
+test('a parent’s sign-in is as it was: the last child on this device, else the first', () => {
+  assert.equal(visit({ kids: [ASH, DAN], displayName: 'Mary Lim' }).now(), 'Amy Lim');
+  assert.equal(visit({ kids: [ASH, DAN], displayName: 'Mary Lim', device: 'Dan Lim' }).now(), 'Dan Lim');
+  assert.equal(visit({ kids: [ASH, DAN], displayName: 'Lim' }).now(), 'Amy Lim', 'a shared family name is nobody');
+  assert.equal(visit({ kids: [ASH, DAN], displayName: 'Dan', teacher: true }).now(), 'Amy Lim', 'and never for the teacher');
+  assert.equal(visit({ kids: [ASH, DAN], displayName: 'Dan', papers: true, device: 'Amy Lim' }).now(), 'Amy Lim', 'nor for his children on Papers');
+});
+test('a choice holds for the visit, on every reading of the roster, and is forgotten at sign-out', () => {
+  const v = visit({ kids: [ASH, DAN], displayName: 'Dan' });
+  v.c.setActiveIdx(0); v.c.loadActiveIdx(); assert.equal(v.now(), 'Amy Lim');
+  v.c._picked = null; v.c.loadActiveIdx(); assert.equal(v.now(), 'Amy Lim', 'a reload of the same tab');
+  v.c.pickedForget(); v.c.loadActiveIdx(); assert.equal(v.now(), 'Dan Lim');
+  v.c.setActiveIdx(0); v.c.currentUser = { uid: 'u2', displayName: 'Dan', email: '' }; v.c.loadActiveIdx(); assert.equal(v.now(), 'Dan Lim', 'one account’s choice is not the next one’s');
+  assert.match(read('index.html'), /rosterForget\(\);\n\s*pickedForget\(\);/);
+});
+test('names are matched whole, and two that fit are nobody', () => {
+  const { c } = visit({ kids: [ASH, DAN] }), at = (names, said) => c.childNamed(names.map(name => ({ name })), said);
+  assert.equal(at(['Tan Wei', 'Tan Wei Ling'], 'tan wei ling'), 1); assert.equal(at(['Tan Wei Ming', 'Tan Wei Ling'], 'Tan Wei'), -1);
+  assert.equal(at(['Dan', 'Amy'], 'Dan Lim Jun Hao'), 0); assert.equal(at(['Dan', 'Amy'], 'Daniel'), -1);
+  assert.equal(at(['Mei', 'Jun'], 'Tan Mei Ling'), -1, 'a mother whose name has the child’s in it'); assert.equal(at(['José', 'Amy'], 'jose'), 0);
+  assert.equal(at(['小明', '小红'], '小红'), 1); assert.equal(at(['Amy'], ''), -1);
+});
+test('an approved child who was never typed in is offered; nicknames are not taken for new children', () => {
+  const rec = (...children) => ({ status: 'approved', children }), a = { name: 'Amy Lim Xin', level: 'P6', subjects: 'math' }, d = { name: 'Dan Lim', level: 'P4', subjects: 'both' };
+  const got = o => JSON.parse(JSON.stringify(visit(o).c.childrenNotHere()));
+  assert.deepEqual(got({ kids: [ASH], displayName: 'Dan', record: rec(a, d) }), [{ name: 'Dan Lim', level: 'P4', subject: 'both' }]);
+  assert.deepEqual(got({ kids: [ASH], displayName: 'Mary', record: { ...rec(a, d), status: 'pending' } }), []);
+  assert.deepEqual(got({ kids: [ASH, DAN], displayName: 'Dan', record: rec(a, d) }), []);
+  assert.deepEqual(got({ kids: [{ ...ASH, name: 'Princess' }, DAN], displayName: 'Mary', record: rec(a, d) }), [], 'the same two children under another name');
+  assert.deepEqual(got({ kids: [ASH], displayName: 'Mary', record: rec(a, { name: 'Baby', level: 'P1', subjects: 'math' }, { name: 'Tot', level: 'P3', subjects: 'math' }) }), [], 'no class here for them');
+  assert.deepEqual(got({ kids: [ASH], displayName: 'Mary', record: rec(a, { name: 'Tot', level: 'P3', subjects: 'both' }) }), [{ name: 'Tot', level: 'P3', subject: 'science' }]);
+  const v = visit({ kids: [ASH], displayName: 'Dan', record: rec(a, d) });
+  assert.equal(v.c.childMissing(v.c.childrenNotHere()).name, 'Dan Lim', 'and the window comes up by itself for the child whose sign-in it is');
+  v.c.setActiveIdx(0); assert.equal(v.c.childMissing(v.c.childrenNotHere()), null, 'not once somebody has been chosen');
+  const m = visit({ kids: [ASH], displayName: 'Mary', record: rec(a, d) }); assert.equal(m.c.childMissing(m.c.childrenNotHere()), null, 'nor on the mother’s own');
+});
