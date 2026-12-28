@@ -57,6 +57,7 @@ export async function aChildWhoWasNeverTypedInIsAddedWithOneTap(lab) {
   const page = await lab.page({ user: u, size: 'phone', answer: false, init: gate([{ name: 'Amy Lim', level: 'P6', subjects: 'math' }, { name: 'Dan Lim', level: 'P4', subjects: 'both' }]) }); await home(lab, page);
   lab.ok('the window comes up by itself', await lab.until(page, () => !!document.querySelector('#studentsModal.open .stuNew'), null, 8000));
   const words = await page.locator('#studentsModal').innerText(); lab.ok('it says whose sign-in it is, and offers Dan', /This sign-in is Dan Lim’s/.test(words) && /P4/.test(words) && /Signed in as Dan/.test(words), words);
+  lab.ok('Dan is first and in hand, and his sister is not “working now”', await page.evaluate(() => { const r = [...document.querySelectorAll('#studentsModal .stuRow')]; return r[0].matches('.stuNew.on') && r.filter(x => x.classList.contains('on')).length === 1 && document.activeElement === r[0]; }) && !/working now/.test(words), words);
   await lab.shot(page, 'dan-is-new');
   await page.locator('#studentsModal .stuNew').click();
   lab.ok('one tap and it is Dan', await lab.until(page, () => myStudents.length === 2 && activeStudent().name === 'Dan Lim' && !document.querySelector('#studentsModal.open'), null, 15000), await head(page));
@@ -67,3 +68,15 @@ export async function aChildWhoWasNeverTypedInIsAddedWithOneTap(lab) {
   lab.ok('it is not asked again', !await open(page)); lab.ok('no script errors', !page.errors.length, page.errors);
 }
 aChildWhoWasNeverTypedInIsAddedWithOneTap.limit = 90000;
+
+export async function theSisterOnHisSignInIsAskedOnce(lab) {
+  const u = await login(lab, 'Dan', [KIDS[0]]);
+  const page = await lab.page({ user: u, size: 'ipad', answer: false, init: gate([{ name: 'Amy Lim', level: 'P6', subjects: 'math' }, { name: 'Dan Lim', level: 'P4', subjects: 'both' }]) }); await home(lab, page);
+  await lab.until(page, () => !!document.querySelector('#studentsModal.open .stuNew'), null, 8000);
+  await page.locator('#studentsModal button.stuRow', { hasText: 'Amy Lim' }).click(); await lab.wait(400);
+  await page.reload({ waitUntil: 'load' }); await home(lab, page); await lab.wait(2500);
+  lab.ok('Amy said it is her: a reload does not ask again', !await open(page) && /^Amy Lim/.test(await head(page)), await head(page));
+  await page.click('#studentsBtn'); await lab.wait(300); lab.ok('and Dan can still be added from My students', await page.locator('#studentsModal .stuNew').count() === 1);
+  lab.ok('nobody was added by themselves', (await lab.db.collection('studentProfiles').doc(u.uid).get()).data().tutorOnboard.students.length === 1); lab.ok('no script errors', !page.errors.length, page.errors);
+}
+theSisterOnHisSignInIsAskedOnce.limit = 90000;
