@@ -33555,7 +33555,7 @@ function pracPadMount(m, body, drawn, scratch) {
   S.setReadOnly(over);
   if (!drawn) { bar = S.toolbar(document); body.appendChild(bar); }
   var narrow = (body.clientWidth || 700) < 560;
-  body.appendChild(S.pad(document, PRAC_PAD, { tall: scratch ? (narrow ? 0.6 : 0.32) : (narrow ? 0.85 : 0.5), lines: m.subject === 'math' ? 'squares' : 'lines' }));
+  body.appendChild(S.pad(document, PRAC_PAD, { tall: scratch ? (narrow ? 0.6 : 0.32) : (narrow ? 0.85 : 0.5), lines: PracDraw.paperFor(m.subject) }));
   var foot = document.createElement('div');
   foot.className = 'pdPadFoot';
   if (!over) {
@@ -34177,8 +34177,6 @@ function mpdfRender() {
   go.id = 'mpdfGo';
   foot.appendChild(go);
 }
-$('mpdfX').addEventListener('click', mpdfShut);
-
 /* THE ONE PLACE ANYTHING IN THIS APP IS COPIED. The clipboard API needs a
    secure context and a permission a school browser may simply refuse, so a
    refusal falls back to the textarea trick rather than to a button that
@@ -50988,6 +50986,7 @@ $('printBtn').addEventListener('click', openPrintModal);
 $('snipBtn').addEventListener('click', function () { snipStart(); });   // ✂️ v1.74.0
 if ($('pracX')) $('pracX').addEventListener('click', pracClose);   // ✕ on ✏️ Practise, on every kind of question
 wbBind();   // 🗒 the whiteboard, 📸 To whiteboard and 👁 Workings (v1.103.0)
+$('mpdfX').addEventListener('click', mpdfShut);
 $('printCancel').addEventListener('click', function () { $('printModal').classList.remove('open'); });
 $('printPlain').addEventListener('click', function () { printWorksheet(false); });
 $('printWithKey').addEventListener('click', function () { printWorksheet(true); });

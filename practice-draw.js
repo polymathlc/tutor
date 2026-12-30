@@ -116,6 +116,8 @@
     }
     return false;
   }
+  /* Squares to line sums up in, for a Maths question; ruled lines for the rest. */
+  function paperFor(subject) { return subject === 'math' ? 'squares' : 'lines'; }
   function inkCount(inks) {
     var n = 0;
     Object.keys(inks || {}).forEach(function (k) { n += (inks[k] || []).length; });
@@ -572,6 +574,7 @@
     cleanStroke: cleanStroke,
     strokeHit: strokeHit,
     inkCount: inkCount,
+    paperFor: paperFor,
     stretched: stretched,
     writtenBox: writtenBox,
     paint: paint,

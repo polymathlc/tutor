@@ -110,6 +110,6 @@ test('it knows nothing of the app, and index.html loads it, offers it in both ap
   const v = html.match(/var APP_VERSION = 'v([0-9.]+)';/)[1]; assert.ok(html.includes('<script src="mistake-pdf.js?v=' + v + '"></script>')); assert.ok(read('papers.html').includes('<script src="mistake-pdf.js?v=' + v + '"></script>'));
   assert.match(html, /pdf\.id = 'mistPdfBtn';/); assert.match(read('papers-home.js'), /'PDF to print', function \(\) \{ asPdf\(t\.key\); \}/);
   assert.match(html, /function mcReset\(\) \{[^\n]*if \(mpdf\) mpdfShut\(\); \}/, 'another account never finds the last one’s file'); assert.match(html, /else if \(m\.id === 'mpdfModal'\) mpdfShut\(\);/);
-  const block = html.slice(html.indexOf('📄 MISTAKES AS A PDF (v1.122.0)\n   ---'), html.indexOf("$('mpdfX').addEventListener")); assert.ok(block.length > 3000);
+  const block = html.slice(html.indexOf('📄 MISTAKES AS A PDF (v1.122.0)\n   ---'), html.indexOf('/* THE ONE PLACE ANYTHING IN THIS APP IS COPIED.')); assert.ok(block.length > 3000);
   assert.equal(block.match(/handleUpload\(/g).length, 1, 'one way in, and only from its button'); assert.doesNotMatch(block, /askGemini|putString|\.set\(|\.update\(/); assert.match(block, /write\.id = 'mpdfWriteBtn'/); assert.doesNotMatch(block.replace(/\/\*[\s\S]*?\*\//g, '').match(/'[^'\n]*'/g).join(' '), /—/, 'plain words');
 });

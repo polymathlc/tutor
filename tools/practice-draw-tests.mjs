@@ -89,6 +89,7 @@ test('a sheet that is made longer keeps the writing where it was on the paper, a
   assert.deepEqual(D.stretched(s, 0, 1)[0].p, s[0].p); assert.deepEqual(D.stretched(null, 1, 2), []);
   assert.match(src, /S\.undo\.forEach\(function \(u\) \{ if \(u\.key === key\) u\.before = stretched\(u\.before, was, now\); \}\);/);
 });
+test('squared paper for Maths, ruled for everything else', () => { assert.deepEqual(['math', 'science', 'english', 'chinese', '', undefined].map(D.paperFor), ['squares', 'lines', 'lines', 'lines', 'lines', 'lines']); });
 test('only the part that has been written on is sent, with room round it, and never off the sheet', () => {
   assert.equal(D.writtenBox([], 0.5), null); assert.equal(D.writtenBox(null, 0.5), null);
   const b = D.writtenBox([{ w: 0.005, p: [[0.1, 0.2], [0.4, 0.3]] }], 0.5); assert.ok(b.x < 0.1 && b.x + b.w > 0.4 && b.y < 0.2 && b.y + b.h > 0.3 && b.w < 0.4 && b.h < 0.3, JSON.stringify(b));
