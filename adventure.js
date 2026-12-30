@@ -303,7 +303,9 @@
       // Capture the student's current page now; never read another worksheet
       // later when a queued verification reaches the front of the queue.
       if (!Object.prototype.hasOwnProperty.call(pictures, pageNum)) {
-        var page = Array.isArray(global.pages) && global.pages.find(function (p) { return p.num === pageNum; });
+        // 📷 A paper scan's picture is never kept, and this one would wait in the queue on the device: words only.
+        var scan = typeof global.scanOn === 'function' && global.scanOn();
+        var page = !scan && Array.isArray(global.pages) && global.pages.find(function (p) { return p.num === pageNum; });
         pictures[pageNum] = compressedPicture(page && page.canvas);
       }
       queue(item, item.studentAnswer, 'practice', c, pictures[pageNum]);

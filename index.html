@@ -8,22 +8,23 @@
      actually stops iOS zooming into them. -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Study Buddy — Polymath Learning Centre</title>
-<link rel="stylesheet" href="centre-admin.css?v=1.118.0">
-<link rel="stylesheet" href="consult.css?v=1.118.0">
-<link rel="stylesheet" href="office-pass.css?v=1.118.0">
-<link rel="stylesheet" href="consult-answer.css?v=1.118.0">
-<link rel="stylesheet" href="lo-marks.css?v=1.118.0">
-<link rel="stylesheet" href="lo-practice.css?v=1.118.0">
-<link rel="stylesheet" href="cer-mcq.css?v=1.118.0">
-<link rel="stylesheet" href="model-studio.css?v=1.118.0">
-<link rel="stylesheet" href="lo-tracker.css?v=1.118.0">
-<link rel="stylesheet" href="practice-draw.css?v=1.118.0">
-<link rel="stylesheet" href="practice-size.css?v=1.118.0">
-<link rel="stylesheet" href="lesson-summary.css?v=1.118.0">
-<link rel="stylesheet" href="whiteboard.css?v=1.118.0">
-<link rel="stylesheet" href="mistake-clean.css?v=1.118.0">
+<link rel="stylesheet" href="centre-admin.css?v=1.119.0">
+<link rel="stylesheet" href="consult.css?v=1.119.0">
+<link rel="stylesheet" href="office-pass.css?v=1.119.0">
+<link rel="stylesheet" href="consult-answer.css?v=1.119.0">
+<link rel="stylesheet" href="lo-marks.css?v=1.119.0">
+<link rel="stylesheet" href="lo-practice.css?v=1.119.0">
+<link rel="stylesheet" href="cer-mcq.css?v=1.119.0">
+<link rel="stylesheet" href="model-studio.css?v=1.119.0">
+<link rel="stylesheet" href="lo-tracker.css?v=1.119.0">
+<link rel="stylesheet" href="practice-draw.css?v=1.119.0">
+<link rel="stylesheet" href="practice-size.css?v=1.119.0">
+<link rel="stylesheet" href="lesson-summary.css?v=1.119.0">
+<link rel="stylesheet" href="whiteboard.css?v=1.119.0">
+<link rel="stylesheet" href="mistake-clean.css?v=1.119.0">
 <!-- 👥 My students + “Who is this for?”, and the 📚 Polymath Papers look (v1.116.0) -->
-<link rel="stylesheet" href="students.css?v=1.118.0">
+<link rel="stylesheet" href="students.css?v=1.119.0">
+<link rel="stylesheet" href="davinci.css?v=1.119.0">
 <!-- 📲 Installable app (Polymath install kit v2.0.0): manifest + icons make "Install" / "Add to Home Screen"
      work on PC, Android and iPhone/iPad. pwa-install.js registers sw.js and drives every [data-pwa-install] control.
      The tab and home-screen icons are local files in assets/app-icons/ (since v1.71.0), not the Dropbox
@@ -3022,10 +3023,10 @@
   .upPaste[open] > summary { margin-bottom: 4px; }
   .upFindMsg:empty { display: none; }
 </style>
-<link rel="stylesheet" href="adventure.css?v=1.118.0">
+<link rel="stylesheet" href="adventure.css?v=1.119.0">
 <link rel="stylesheet" href="adventure-shell.css?v=1.54.0">
 <!-- The quiet look (v1.106.0). Always the LAST stylesheet: the owner's preview puts its own in just before it. -->
-<link rel="stylesheet" id="premiumStyle" href="premium.css?v=1.118.0">
+<link rel="stylesheet" id="premiumStyle" href="premium.css?v=1.119.0">
 </head>
 <body class="adventure-enabled">
 
@@ -3130,6 +3131,7 @@
             <button class="btn" id="progressBtn" title="Every topic and learning objective, with your marks on it, added up across every worksheet you have marked">📈 My progress</button>
             <!-- 👥 Every child on this sign-in: add one any time, change a level (v1.116.0, students.js) -->
             <button class="btn homeStudentsBtn hidden" id="studentsBtn" type="button" title="Everyone on this sign-in: add a student, change a level or subject, see each one's papers and mistakes">👥 My students</button>
+            <button class="btn" id="davinciBtn" type="button" title="Do a paper worksheet under your camera: I scan it, mark it and show you the answers">📷 Da Vinci <span class="dvBeta">Beta</span></button>
             <button class="btn" id="findPaperBtn" title="Open an exam paper website, then bring a paper in by its link: no downloading">🔎 Find exam paper</button>
             <button class="btn btnPrimary" id="uploadBtn">⬆️ Upload a worksheet</button>
           </div>
@@ -3263,6 +3265,7 @@
         <button class="btn btnSm" id="inkToggleBtn" type="button" aria-pressed="false"
                 title="Hide your workings — every stroke, typed answer and mark — for a clean screenshot of the page">👁 Workings</button>
         <button class="btn btnSm" id="consultBtn" title="Ask Mr Chung to join you on this page" hidden>🙋 Consult</button>
+        <button class="btn btnSm" id="davinciWsBtn" type="button" title="Doing this one on paper? Put it under your camera and I will mark it there">📷 Da Vinci <span class="dvBeta">Beta</span></button>
         <button class="btn btnSm" id="printBtn" title="Print this worksheet">🖨 Print</button>
         <button class="btn btnSm" id="saveBtn" title="Saves by itself as you work — tap to save now">Save</button>
       </div>
@@ -4324,22 +4327,26 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
-<script src="centre-admin.js?v=1.118.0"></script>
-<script src="office-pass.js?v=1.118.0"></script>
+<script src="centre-admin.js?v=1.119.0"></script>
+<script src="office-pass.js?v=1.119.0"></script>
 <script src="functions/learner-guidance.js?v=1.59.0"></script>
-<script src="concept-tags.js?v=1.118.0"></script>
-<script src="teacher-voice.js?v=1.118.0"></script>
-<script src="lo-marks.js?v=1.118.0"></script>
-<script src="lo-practice.js?v=1.118.0"></script>
-<script src="cer-mcq.js?v=1.118.0"></script>
-<script src="model-studio.js?v=1.118.0"></script>
-<script src="lo-tracker.js?v=1.118.0"></script>
-<script src="question-band.js?v=1.118.0"></script>
-<script src="mistake-clean.js?v=1.118.0"></script>
-<script src="practice-draw.js?v=1.118.0"></script>
-<script src="practice-size.js?v=1.118.0"></script>
-<script src="lesson-summary.js?v=1.118.0"></script>
-<script src="whiteboard.js?v=1.118.0"></script>
+<script src="concept-tags.js?v=1.119.0"></script>
+<script src="teacher-voice.js?v=1.119.0"></script>
+<script src="lo-marks.js?v=1.119.0"></script>
+<script src="lo-practice.js?v=1.119.0"></script>
+<script src="cer-mcq.js?v=1.119.0"></script>
+<script src="model-studio.js?v=1.119.0"></script>
+<script src="lo-tracker.js?v=1.119.0"></script>
+<script src="question-band.js?v=1.119.0"></script>
+<script src="mistake-clean.js?v=1.119.0"></script>
+<script src="practice-draw.js?v=1.119.0"></script>
+<script src="practice-size.js?v=1.119.0"></script>
+<script src="lesson-summary.js?v=1.119.0"></script>
+<script src="whiteboard.js?v=1.119.0"></script>
+<!-- 📷 Da Vinci (v1.119.0): paper worksheets under a camera. pagewise-scan.js is Pagewise's own edge finder, byte for byte. -->
+<script src="davinci-core.js?v=1.119.0"></script>
+<script src="davinci.js?v=1.119.0"></script>
+<script type="module">import * as scan from './pagewise-scan.js?v=1.119.0'; window.PagewiseScan = scan;</script>
 <script>
 'use strict';
 
@@ -4451,7 +4458,7 @@ function aiFailText(e) {
 }
 /* ================= End AI request deadlines ================= */
 
-var APP_VERSION = 'v1.118.0';
+var APP_VERSION = 'v1.119.0';
 /* 📚 POLYMATH PAPERS (v1.116.0). papers.html is THIS page, written out by
    tools/papers-app.mjs with `window.POLYMATH_PAPERS_APP = true` set in its
    <head> (and its own title, name and manifest). Everything Study Buddy does
@@ -4467,7 +4474,7 @@ const studyUpdated = () => studyMounted && interfaceRelease.enabled();
 function studyResource(file, css) {
   return new Promise((resolve, reject) => {
     const el = document.createElement(css ? 'link' : 'script');
-    const src = file + '?v=1.118.0';
+    const src = file + '?v=1.119.0';
     if (css) { el.rel = 'stylesheet'; el.media = 'not all'; el.href = src; }
     else el.src = src;
     const fail = () => { clearTimeout(timer); el.remove(); reject(Error('Study interface unavailable.')); };
@@ -4751,6 +4758,13 @@ if (typeof firebase === 'undefined' || ['auth', 'firestore', 'storage'].some(fun
 function libsReady() { return !MISSING_LIBS.length; }
 
 /* ================= Small helpers ================= */
+/* 📷 IS THE WORKSHEET ON THE SCREEN A SCAN OF PAPER? (Da Vinci, v1.119.0.) A scan is open and not saved: it has
+   pages and no document, so `currentDocId` is null and no save can reach it. `workId()` is for the few places that
+   only need a NAME for this piece of work: a mistake's entry, a live lesson, the teacher's table. */
+var scanWork = null;            // davinci.js's ScanDoc while a scan is open, with whose it is written on it
+function scanOn() { return !!scanWork && pdfDoc === scanWork; }
+function isScanId(id) { return /^davinci-/.test(String(id || '')); }
+function workId() { return currentDocId || (scanOn() ? scanWork.id : null); }
 function $(id) { return document.getElementById(id); }
 function el(name, attrs) {
   var node = document.createElementNS(SVG_NS, name);
@@ -6784,9 +6798,12 @@ function pdfRetire(doc) {
    one go. `still` says whether this paper is still the one that is wanted; when
    it is not, nothing is touched and the answer is false. */
 async function loadPdf(bytes, name, still) {
-  bytes = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  // 📷 `{ scan }` is Da Vinci's: pages held in memory that answer what a PDF's pages answer (davinci.js). It has no file.
+  var scan = (bytes && bytes.scan) || null;
+  if (scan) bytes = null;
+  else bytes = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   // pdf.js transfers (detaches) the buffer it is given — hand it a copy.
-  var doc = await pdfOpen(bytes.slice()).promise, ready = [];
+  var doc = scan || await pdfOpen(bytes.slice()).promise, ready = [];
   pdfHasPages(doc);
   for (var i = 1; i <= doc.numPages && (!still || still()); i++) ready.push(await doc.getPage(i));
   if (!still || still()) {
@@ -6795,6 +6812,8 @@ async function loadPdf(bytes, name, still) {
     await leaveWorksheet();
   }
   if (still && !still()) { try { doc.destroy(); } catch (e) {} return false; }
+  // 📷 A scan that is being left: its mistakes are handed over and its pictures deleted.
+  if (!scan && typeof DaVinci !== 'undefined' && DaVinci.active()) DaVinci.close('left');
   // Nothing below waits for anything until the old page has gone.
   markLeft = marking.running && currentDocId ? { name: docName, epoch: wsEpoch + 1 } : null;
   if (markLeft) { markLeftNote(currentDocId); setTimeout(markLeftSay, 2500); }      // (a paper that is uploaded has no “Opened” to say it with)
@@ -6850,34 +6869,7 @@ async function loadPdf(bytes, name, still) {
   sharpForget();
   pages = [];
 
-  for (var n = 1; n <= pdfDoc.numPages; n++) {
-    var page = ready[n - 1];
-    var viewport1 = page.getViewport({ scale: 1 });
-    var wrap = document.createElement('div');
-    wrap.className = 'pageWrap';
-    if (keyPageHeld(n)) wrap.style.display = 'none';
-    var canvas = document.createElement('canvas');
-    var svg = el('svg', {
-      viewBox: '0 0 ' + viewport1.width + ' ' + viewport1.height,
-      preserveAspectRatio: 'none'
-    });
-    svg.classList.add('overlay');
-    var tag = document.createElement('div');
-    tag.className = 'pageNumTag';
-    tag.textContent = 'Page ' + n;
-    wrap.appendChild(canvas);
-    wrap.appendChild(svg);
-    wrap.appendChild(tag);
-    container.appendChild(wrap);
-    var p = {
-      num: n, page: page, viewport1: viewport1,
-      baseW: viewport1.width, baseH: viewport1.height,
-      unit: pageUnitOf(viewport1.width, viewport1.height),
-      wrap: wrap, canvas: canvas, svg: svg, renderTask: null
-    };
-    pages.push(p);
-    attachOverlayHandlers(p);
-  }
+  for (var n = 1; n <= pdfDoc.numPages; n++) pageBuild(n, ready[n - 1], container);
   // Every page of the PDF is built, key pages included — they are HIDDEN
   // rather than left out, so `p.num` stays the real page number everywhere
   // and the key can still be rasterised and read when it is transcribed.
@@ -6885,6 +6877,37 @@ async function loadPdf(bytes, name, still) {
   fitWidth();
   setTool('pen');
   return true;
+}
+
+/* One page on the screen: its paper, the sheet the ink is drawn on, and its number.
+   A PDF's are all built when it opens; a scan's as each sheet is held up. */
+function pageBuild(n, page, container) {
+  var viewport1 = page.getViewport({ scale: 1 });
+  var wrap = document.createElement('div');
+  wrap.className = 'pageWrap';
+  if (keyPageHeld(n)) wrap.style.display = 'none';
+  var canvas = document.createElement('canvas');
+  var svg = el('svg', {
+    viewBox: '0 0 ' + viewport1.width + ' ' + viewport1.height,
+    preserveAspectRatio: 'none'
+  });
+  svg.classList.add('overlay');
+  var tag = document.createElement('div');
+  tag.className = 'pageNumTag';
+  tag.textContent = 'Page ' + n;
+  wrap.appendChild(canvas);
+  wrap.appendChild(svg);
+  wrap.appendChild(tag);
+  container.appendChild(wrap);
+  var p = {
+    num: n, page: page, viewport1: viewport1,
+    baseW: viewport1.width, baseH: viewport1.height,
+    unit: pageUnitOf(viewport1.width, viewport1.height),
+    wrap: wrap, canvas: canvas, svg: svg, renderTask: null
+  };
+  pages.push(p);
+  attachOverlayHandlers(p);
+  return p;
 }
 
 var rasterTimer = null;
@@ -12549,7 +12572,7 @@ async function askHintAt(p, pt) {
   /* 💡 is put down whatever comes of this tap: kept in the hand after "still working on
      the last one", it made the first stroke of the answer another question. */
   hintToolDone();
-  if (!currentDocId) { toast('Save the worksheet first — a hint is kept with it.'); return; }
+  if (!workId()) { toast('Save the worksheet first — a hint is kept with it.'); return; }
   if (aiTurnTaken()) { toast(aiEngineName() + ' is still working on the last one…'); return; }
   if (!aiAvailable()) return;
   var epoch = wsEpoch;
@@ -14783,6 +14806,7 @@ function renderMarksOn(p) {
 }
 function syncMarkPins() {
   pages.forEach(renderMarksOn);
+  scanNotesDraw();         // 📷 the model answers written on a scan
   if (typeof ContinuousMarking !== 'undefined') ContinuousMarking.layout();
 }
 function toggleMarkPins() {
@@ -16502,6 +16526,7 @@ function markPrompt(pageNums, total, carry) {
     : n + ' pictures are pages ' + pageNums.join(', ');
   return 'The attached ' + which +
       ' of the student\'s own worksheet, in order. ' + who + '\n' +
+    (scanOn() ? SCAN_MARK_RULE : '') +
     markSubjectRule() +
     'Find EVERY question printed on these pages. Work the correct answer to each one out yourself first. Then, ' +
     'question by question: where the student has written something, mark it and write them feedback; where the ' +
@@ -16754,7 +16779,8 @@ function markWholeRows(text, rows) {
    DOWN — see ⏱ A SLOW ANSWER IS NOT A REFUSAL beside `_aiRefused`. */
 async function markBatchAsk(imgs, pageNums, total, carry, how) {
   how = how || {};
-  var raw = await window.askGemini(markPrompt(pageNums, total, carry), {
+  var also = how.upright ? SCAN_UPRIGHT_RULE : '';      // 📷
+  var raw = await window.askGemini(markPrompt(pageNums, total, carry) + also, {
     // The ceiling goes in the SYSTEM prompt, beside the grounding and
     // exactly where the chat's does. A hard constraint carried in the
     // user message is a constraint the next question can talk over.
@@ -16854,7 +16880,8 @@ function premarkHash(s) {
 }
 /* Everything on one page that the picture the model reads is made of. */
 function premarkInkSig(num) {
-  return premarkHash(JSON.stringify((annotations || []).filter(function (a) { return a && a.page === num; })));
+  // 📷 On a scan the student's writing is in the picture itself, so a new picture is new ink.
+  return premarkHash(JSON.stringify((annotations || []).filter(function (a) { return a && a.page === num; })) + (scanOn() ? scanWork.stamp(num) : ''));
 }
 function premarkCtxSig() {
   try { return premarkHash(markSystemPrompt()); } catch (e) { return ''; }
@@ -16936,6 +16963,7 @@ function premarkCancel() {
 async function premarkTick() {
   _premark.timer = 0;
   if (typeof ContinuousMarking !== 'undefined' && ContinuousMarking.enabled) return;
+  if (scanOn()) return;                    // 📷 Da Vinci sends a page when it says it does, and not otherwise
   if (!pages.length || marking.running || marking.runAt || _markFiling === wsEpoch || _premark.busy) return;
   if (typeof document !== 'undefined' && document.hidden) return;
   premarkSync();
@@ -18105,7 +18133,7 @@ async function runMarking(opts) {
   // level exists for going through a paper afterwards. Below it, marking a
   // blank worksheet returns nudges and nothing else, so say why rather than
   // spending a minute proving it.
-  if (!only && !annotations.length && guidanceDepth(wsMeta.guidance) < HINT_RUNGS.length) {
+  if (!only && !annotations.length && !scanOn() && guidanceDepth(wsMeta.guidance) < HINT_RUNGS.length) {
     // Nothing here: perhaps it was all written on another device since this page was opened.
     if (typeof paperNewest === 'function') {
       if (_markLooking) return;
@@ -20992,6 +21020,8 @@ async function fileMistakes(opts) {
       cleared: false,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     };
+    // 📷 A paper scan's is finished already: its words are all there will be, for the picture is deleted.
+    if (isScanId(sheet.docId)) doc.clean = { v: 1, state: 'done', tries: 0 };
     doc.option = mistOption(doc);
     if (!had) {
       var id = mistakeIdOf(key);
@@ -21042,7 +21072,7 @@ async function fileMistakes(opts) {
     mistakeMirrorSync();
     /* ✨ …and down the line, newest first, while the student reads their
        marks. AFTER the reload: the line looks each one up in the book. */
-    mcAdd(fresh);
+    if (!isScanId(sheet.docId)) mcAdd(fresh);      // 📷 no picture of a scan is ever cut or kept
     /* THE SKIPPED ONES ARE NAMED. They are new in v1.34.0 and they are the
        ones a student did not know they had "got wrong", so a count that
        folded them in with the crosses would be a book that had quietly
@@ -21063,7 +21093,7 @@ var MIST_WRITE_MS = 12000;
 /* THE MARKING AS IT STANDS THIS MINUTE, with whose it is and which paper's: all
    that filing needs, so it can go on when another paper is open, or tomorrow. */
 function markSheetNow() {
-  return { uid: currentUser ? currentUser.uid : '', docId: currentDocId || '', docName: docName || '', level: wsMeta.level || '', subject: wsMeta.subject || '',
+  return { uid: currentUser ? currentUser.uid : '', docId: workId() || '', docName: docName || '', level: wsMeta.level || '', subject: wsMeta.subject || '',
            child: paperChild() || childToKeep(), attempt: Number(attempts) || 1, runAt: marking.runAt || 0, items: (marking.items || []).slice(),
            unread: (marking.unread || []).length };
 }
@@ -21506,7 +21536,7 @@ function qbDocSource(pdf) {
    one, else its PDF. { src } | { gone: true } | null (try again later). */
 async function qbSourceFor(m) {
   if (m.docId && m.docId === currentDocId && pages.length) return { src: qbOpenSource };
-  if (!m.docId) return { gone: true };
+  if (!m.docId || isScanId(m.docId)) return { gone: true };
   var r = await qbDocLoad(m.docId);
   if (!r) return null;
   if (r.gone) return { gone: true };
@@ -22084,7 +22114,7 @@ async function _mistakeMirrorWrite() {
 var _gapSeen = null;
 function gapSheetEntry() {
   if (typeof ConceptTags === 'undefined' || !ConceptTags || !ConceptTags.sheetEntry) return null;
-  var items = marking.items || [], inBook = mistakesFiled(currentDocId, items);
+  var items = marking.items || [], inBook = mistakesFiled(workId(), items);
   var entry = ConceptTags.sheetEntry({
     ws: docName || '',
     subject: wsMeta.subject || '',
@@ -22100,10 +22130,10 @@ async function gapSheetSync() {
   catch (e) { console.warn('concept tags: not recorded', e); return null; }
 }
 async function _gapSheetWrite() {
-  if (!currentUser || !db || isAdmin(currentUser) || papersAsFamily(currentUser) || !currentDocId) return null;
+  if (!currentUser || !db || isAdmin(currentUser) || papersAsFamily(currentUser) || !workId()) return null;
   var entry = gapSheetEntry();
   if (!entry) return null;
-  var uid = currentUser.uid, docId = currentDocId;
+  var uid = currentUser.uid, docId = workId();
   var ref = peopleRef(uid);
   if (!_gapSeen || _gapSeen.uid !== uid) {
     var map = {};
@@ -22155,10 +22185,10 @@ function loSheetEntryFor(w) {
   try { return LoMarks.sheetEntry(w); } catch (e) { return null; }
 }
 function loCurrentSheet() {
-  if (!currentDocId || !marking.items.length) return [];
+  if (!workId() || !marking.items.length) return [];
   var entry = loSheetEntryFor({ name: docName || '', subject: wsMeta.subject || '', level: markLoLevel(),
                                 diagnostic: diagSummary() });
-  return entry ? [{ id: currentDocId, entry: entry }] : [];
+  return entry ? [{ id: workId(), entry: entry }] : [];
 }
 async function loSheetSync() {
   try { return await _loSheetWrite(loCurrentSheet(), false); }
@@ -24854,6 +24884,7 @@ async function wbCapture(parts, withInk, epoch) {
 
 var wbSnipUi = null;
 function wbSnipStart() {
+  if (scanOn()) { toast('Pictures from a scan are not kept, so they cannot go on a whiteboard. Upload the worksheet to use this.', 6000); return; }
   if (wbSnipUi || (typeof snipUi !== 'undefined' && snipUi)) return;
   if (view !== 'ws' || !pages.length || !studentPages().length) {
     toast('Open a worksheet first, then drag a box around what you want on your whiteboard.', 4500);
@@ -25102,6 +25133,365 @@ function wbBind() {
 }
 /* ================= End 🗒 the whiteboard ================= */
 
+
+/* =====================================================================
+   📷 DA VINCI, THE WORKSHEET SIDE (v1.119.0)
+   ---------------------------------------------------------------------
+   davinci.js looks at a paper worksheet through a camera and hands over flat,
+   upright pages. Here they become a WORKSHEET THAT IS OPEN AND NOT SAVED:
+   `pages`, `wsMeta`, `marking`, `hints` and the rest are what they always are,
+   so every tool on the screen works on it without being told, and
+   `currentDocId` stays null, which is the one thing every save in this file
+   asks first. So a scan cannot be saved by accident: there is nothing to save
+   it to. What does need to know WHICH piece of work this is (a mistake's
+   entry, a live lesson, the teacher's table) asks `workId()`: the worksheet's
+   id, or the scan's own (`davinci-…`).
+
+   WHAT IS KEPT      the marking as WORDS: mistakes in this child's book, the
+                     day's counts, the teacher's gap and objective rows, all
+                     through the doors a worksheet uses (`runMarking`,
+                     `fileMistakes`).
+   WHAT IS NOT KEPT  any picture. Four places keep a picture of a page for
+                     other worksheets, and each is closed for a scan: the
+                     mistake book's cut-out (`isScanId` in `fileMistakes`),
+                     the reward check (adventure.js), 📸 To whiteboard
+                     (`wbSnipStart`) and 🙋 Consult (consult.js `onWorksheet`).
+   ===================================================================== */
+/* (`scanWork`, `scanOn`, `isScanId` and `workId` stand among the small helpers at the top of this script: the whole file asks them.) */
+
+var SCAN_MARK_RULE =
+  'It was photographed with a camera while the student works on it ON PAPER. Handwriting in pencil or pen is the ' +
+  'student\'s own answer; the typeset print is the question. If there are ticks, crosses or scores on it already, ' +
+  'from a teacher, they are not the student\'s answer and must not change your marking. A word hidden by a shadow, ' +
+  'a fold or a finger is unreadable, not wrong: say you could not read it rather than mark a guess.\n';
+/* The second look at which way up a page is. Only Da Vinci's own reading of a page asks for it, and it turns the page and asks again. */
+var SCAN_UPRIGHT_RULE =
+  '\nBUT FIRST look at which way up the printed words are. If they are upside down or on their side, do not mark ' +
+  'anything: reply only {"clockwise": 90, 180 or 270, "questions": []}, where "clockwise" is how far the picture ' +
+  'must be turned clockwise to read upright. If they read upright, leave "clockwise" out.';
+/* It reads which way up a sheet is, and says nothing to anybody: no teaching notes go with it. */
+var SCAN_WAY_SYS =
+  'This is a photograph of one sheet of a school worksheet. Look at the PRINTED words and numbers only, not at the ' +
+  'handwriting or the drawings. Return JSON {"clockwise":0}. Use 0, 90, 180 or 270 for the clockwise rotation needed ' +
+  'to make the print read upright. If there is no print to go by, return {"clockwise":null}.';
+
+/* ---- Whose it is, and may they ----
+   The same verified approval Pagewise asks for. A gate that has only a kept
+   answer, or is still asking, is not a yes: a picture of a child's work waits
+   for a real one. */
+function scanWho() {
+  var st = activeStudent();
+  return [currentUser ? currentUser.uid : '', _activeIdx, st ? st.name : '',
+    typeof CentreAdmin !== 'undefined' && CentreAdmin.isPractice() ? 'practice' : ''].join('|');
+}
+function scanAllowed() {
+  function no(why) { return { ok: false, why: why }; }
+  if (!currentUser) return no('Sign in first, then open Da Vinci.');
+  var gate = null;
+  try { gate = window.PolymathAccess && window.PolymathAccess.state; } catch (e) { /* no gate: not allowed */ }
+  var record = (gate && gate.record) || {};
+  var yes = gate && gate.uid === currentUser.uid && (gate.phase === 'staff' || gate.phase === 'pass' ||
+    (gate.phase === 'approved' && gate.protected === true && String(record.status || '').trim().toLowerCase() === 'approved'));
+  if (!yes) {
+    return no(!gate || gate.phase === 'checking' || gate.phase === 'idle' || gate.phase === 'approved'
+      ? 'Your account is still being checked. Try Da Vinci again in a few seconds, or reload the page if it stays like this.'
+      : 'Da Vinci opens once ' + setterName() + ' has approved this account.');
+  }
+  if (!window.PagewiseScan) return no('Da Vinci is still loading. Try again in a few seconds.');
+  if (!aiAvailable(true)) return no(aiEngineName() + ' is not ready yet. Check your connection and try again.');
+  if (marking.running) return no('Your worksheet is still being marked. Open Da Vinci when it has finished.');
+  if (typeof lessonCapture !== 'undefined' && lessonCapture) return no('Finish the recording first.');
+  try {
+    var call = typeof TutorConsult !== 'undefined' && TutorConsult.state().student;
+    if (call && (call.id || call.calling)) return no('End your consult first. A consult shares the page, and pictures of a scan are not kept or shared.');
+  } catch (e) { /* no consults on this page */ }
+  return { ok: true, why: '' };
+}
+
+/* ---- What the first card shows, and what the scan carries over ----
+   Opened from a worksheet, it is THAT paper being done by hand: its level, its
+   subject, its help level (a locked one stays locked) and its answer key come
+   along. The saved worksheet itself is not written to. */
+function scanFromPaper() { return view === 'ws' && !!currentDocId && pages.length > 0; }
+function scanStart() {
+  var paper = scanFromPaper(), st = activeStudent() || {};
+  var level = (paper && wsMeta.level) || st.level || '';
+  var kinds = level ? levelSubjects(level) : SUBJECTS.map(function (x) { return x.value; });
+  var subjects = SUBJECTS.filter(function (x) { return kinds.indexOf(x.value) >= 0; });
+  if (!subjects.length) subjects = SUBJECTS.slice();
+  var mine = studentSubjectList(st), last = '';
+  try { last = localStorage.getItem('polymath.tutor.davinciSubject') || ''; } catch (e) {}
+  var has = function (v) { return subjects.some(function (x) { return x.value === v; }); };
+  var subject = paper && has(wsMeta.subject) ? wsMeta.subject : has(last) ? last : mine.filter(has)[0] || subjects[0].value;
+  return {
+    child: scanChildName(), paper: paper ? docName : '', level: level, subject: subject, subjects: subjects,
+    guidance: (paper && wsMeta.guidance) || HINT_DEFAULT, levels: GUIDANCE_GRADES.map(function (g) { return { value: g.key, label: g.label }; }),
+    locked: !!(paper && wsMeta.guidanceLocked), lockedLabel: guidanceLabel(wsMeta.guidance), setBy: setterName(), teacher: setterName(),
+    engines: 'ChatGPT, or Google Gemini when ChatGPT is busy'
+  };
+}
+function scanChildName() { var st = activeStudent(); return (scanFromPaper() && paperChild()) || (st && st.name) || ''; }
+
+/* ---- The first page: the worksheet opens ---- */
+async function scanOpen(doc, choice) {
+  var paper = scanFromPaper(), meta = Object.assign({}, wsMeta), start = scanStart(), key = wsKey, uid = currentUser && currentUser.uid, who = scanWho();
+  var child = (paper ? paperChild() : '') || childToKeep();
+  function still() { return !doc.dead && !!currentUser && currentUser.uid === uid && scanWho() === who; }
+  openLetGo();                                             // a paper on its way does not land on top of the scan
+  var name = paper ? docName + ' (on paper)' : 'Paper worksheet, ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  if (await loadPdf({ scan: doc }, name, still) === false) return false;
+  scanWork = doc;
+  doc.uid = uid; doc.child = child; doc.rows = {}; doc.counted = {};
+  wsMeta.level = start.level; wsMeta.child = child;
+  wsMeta.subject = choice.subject || start.subject;
+  try { localStorage.setItem('polymath.tutor.davinciSubject', wsMeta.subject); } catch (e) { /* chosen again next time */ }
+  wsMeta.guidance = start.locked ? meta.guidance : (choice.guidance || start.guidance);
+  wsMeta.guidanceLocked = start.locked;
+  if (paper) { wsMeta.paperLevel = meta.paperLevel; wsMeta.school = meta.school; wsMeta.topic = meta.topic; wsMeta.setBy = meta.setBy; }
+  // There is no answer key at the back of a sheet under a camera, so nothing waits to be looked for. The paper's own key, read, is used.
+  Object.assign(wsKey, { scanned: true, scanVersion: KEY_SCAN_VERSION, scanPending: false });
+  if (paper && key.rows.length) { wsKey.rows = key.rows.slice(); wsKey.name = key.name; }
+  document.body.classList.add('dvScan');
+  setWsTitle(docName);
+  setDirty(false);
+  renderAllOverlays();
+  applyKeyVisibility();
+  renderHints(); renderMarking(); renderChat();
+  showView('ws');
+  if (!buddyOnPhone()) openBuddy('marking'); else closeBuddy();
+  return true;
+}
+function scanAddPage(num) {
+  if (!scanOn()) return;
+  var page = scanWork.sheets[num - 1];
+  if (!page || pages.some(function (p) { return p.num === num; })) return;
+  var p = pageBuild(num, page, $('pagesContainer'));
+  if (marking.runAt && (marking.unread || []).indexOf(num) < 0) marking.unread = (marking.unread || []).concat(num);
+  applyScale();
+  renderOverlay(p);
+  toast('Page ' + num + ' added.');
+}
+/* The same sheet, looked at again. Its box on the screen stays exactly where it was, so the marks do; turned, the box is a new shape and what was marked on it is out of place. */
+function scanRepaint(num, turned) {
+  var p = scanOn() && pages.find(function (x) { return x.num === num; });
+  if (!p) return;
+  if (turned) {
+    var v = p.page.getViewport({ scale: 1 });
+    p.baseW = v.width; p.baseH = v.height; p.viewport1 = v; p.unit = pageUnitOf(v.width, v.height);
+    p.svg.setAttribute('viewBox', '0 0 ' + v.width + ' ' + v.height);
+    annotations = annotations.filter(function (a) { return a.page !== num; });
+    hints = hints.filter(function (h) { return h.page !== num; });
+    marking.items = marking.items.filter(function (it) { return it.page !== num && (it.atPage || it.page) !== num; });
+    delete scanWork.rows[num]; delete _premark.pages[num];
+    applyScale();
+    renderOverlay(p); renderHints(); renderMarking();
+  }
+  sharpDrop(p);
+  p._rasterAt = null;                                     // the picture it was drawn from has changed
+  if (p.canvas.width || pageOnScreen(p)) renderPageCanvas(p);
+}
+
+/* ---- Which way up ---- */
+async function scanUpright(data, signal) {
+  var raw = await window.askGemini('Which way up is this sheet? Return the JSON.', {
+    system: SCAN_WAY_SYS, maxOutputTokens: 300, temperature: 0, json: true, thinkingLevel: 'low', timeoutMs: 25000, routeTimeoutMs: 12000, signal: signal,
+    images: [{ mimeType: 'image/jpeg', data: data }], sent: 'Small picture of a new page, to see which way up it is'
+  });
+  var res = _parseAIJson(raw);
+  return DaVinciCore.turnsFromDegrees(res && res.clockwise);
+}
+
+/* ---- ✅ ONE PAGE, READ WHILE THEY WRITE ----
+   The very same reading, picture and rows as ✅ Mark my work (`markBatchAsk`,
+   `markReadRows`, `markAssemble`), one page of it. Nothing is filed or counted
+   here: a question half written now is finished in a minute. The rows are kept
+   as "marked ahead" (`premarkPageKeep`), so “Finish” uses them and sends
+   nothing twice. */
+async function scanLook(num, signal) {
+  if (!scanOn() || marking.running) return { ok: false };
+  var p = pages.find(function (x) { return x.num === num; }), epoch = wsEpoch, scan = scanWork;
+  if (!p) return { ok: false };
+  await Promise.all([aiWithDeadline(function () { return loadTeachingNotes(); }, 10000, null, 'Teaching notes took too long to load. Please try again.'), keyEnsureReady()]);
+  await markRefsReady();
+  if (epoch !== wsEpoch || scan !== scanWork) return { ok: false };
+  var ctx = premarkCtxSig(), kept = premarkPageReuse(num, ctx), rows = kept && kept.rows;
+  if (!rows) {
+    var pic = await markPagePicture(p);
+    if (!pic || epoch !== wsEpoch) return { ok: false };
+    var raw = await markBatchAsk([{ mimeType: 'image/jpeg', data: pic.data }], [num], pages.length, '', { thinkingLevel: 'high', signal: signal, upright: true });
+    if (epoch !== wsEpoch || scan !== scanWork) return { ok: false };
+    var said = _parseAIJson(raw), turn = said && !(said.questions || []).length ? DaVinciCore.turnsFromDegrees(said.clockwise) : null;
+    if (turn) {                                            // once a page: two answers that disagree are the student's to settle
+      scan.turns = scan.turns || {};
+      if (scan.turns[num]) return { ok: false, sideways: true };
+      scan.turns[num] = true;
+      return { ok: false, clockwise: turn };
+    }
+    var res = markReadRows(raw, num);
+    if (!res.rows) return { ok: false };
+    if (res.complete) premarkPageKeep(num, pic.ink, ctx, res.rows);
+    rows = res.rows;
+  }
+  scan.rows[num] = rows;
+  scanShowMarks();
+  return { ok: true, questions: rows.length };
+}
+function scanShowMarks() {
+  if (!scanOn() || marking.running) return;
+  var order = studentPages().map(function (p) { return p.num; }), got = {};
+  order.forEach(function (n) {
+    var rows = (_premark.pages[n] && _premark.epoch === wsEpoch && _premark.pages[n].rows) || scanWork.rows[n];
+    if (rows) got[n] = { rows: rows, complete: true };
+  });
+  marking.items = markHoldBlanks(markAssemble(order, got, {}, { subject: wsMeta.subject, level: markLoLevel() }, { final: true }));
+  // Finished, and "treat blanks as wrong" is on: it stays on. Not before: a question they have not come to yet is not wrong.
+  if (marking.runAt) marking.items = markApplyBlanks(marking.items, markBlanksWrongOn());
+  marking.unread = order.filter(function (n) { return !got[n]; });
+  renderMarking();
+}
+
+/* ---- “Finish and save mistakes” ----
+   ✅ Mark my work, as on any worksheet: pages already read are not sent again,
+   the marks are counted, the rewards checked, the mistakes filed. Finished
+   once and written on since: only the pages that changed. */
+async function scanFinish(changed) {
+  if (!scanOn() || marking.running) return false;
+  var epoch = wsEpoch, had = !!marking.runAt, some = (changed || []).filter(function (n) { return pages.some(function (p) { return p.num === n; }); });
+  if (had && !some.length) { openBuddy('marking'); toast('This scan is already finished. Its mistakes are in the mistake book.', 4500); return true; }
+  /* Pages held up since the last Finish have never been counted. `runMarking` counts, on a second go, the pages that
+     had not been read before it, so they are said to be so, although Da Vinci has read them as they were written on. */
+  var before = marking.runAt, scan = scanWork;
+  var never = had ? some.filter(function (n) { return !scan.counted[n]; }) : [];
+  scan.aside = marking.items.filter(function (it) { return never.indexOf(it.page) >= 0; });
+  if (never.length) {
+    marking.items = marking.items.filter(function (it) { return scan.aside.indexOf(it) < 0; });
+    marking.unread = (marking.unread || []).filter(function (n) { return never.indexOf(n) < 0; }).concat(never);
+  }
+  await runMarking(had ? { only: some, looked: true } : { looked: true });
+  // A run that failed puts back the marks and the time of the one before it: only a NEW time is a finish.
+  if (epoch !== wsEpoch || marking.running) return false;
+  scan.aside = [];
+  if (!marking.runAt || marking.runAt === before) { scanShowMarks(); return false; }
+  pages.forEach(function (p) { if ((marking.unread || []).indexOf(p.num) < 0) scan.counted[p.num] = true; });
+  return true;
+}
+/* Closed without finishing: what was marked and is wrong still goes into the
+   book, as words. Written down on this device first (`mistOwe`), so a tab that
+   is closed this second files it on the next visit. Unanswered questions are
+   not filed: the paper was not finished, so nobody skipped them. */
+function scanFileLoose() {
+  if (!scanOn()) return 0;
+  // While the whole scan is being marked, what is on the screen is half of it: what was known before that is in `safe`.
+  var from = marking.running && marking.safe ? marking.safe : marking;
+  var items = (from.items || []).concat(marking.running && scanWork.aside || []).filter(function (it) { return it && it.marked && !it.blankWrong && !markUnsure(it); });
+  if (!items.length) return 0;
+  var sheet = markSheetNow();
+  sheet.uid = scanWork.uid; sheet.child = scanWork.child; sheet.items = items; sheet.unread = 0; sheet.runAt = from.runAt || Date.now();
+  mistOwe(sheet);
+  if (currentUser && currentUser.uid === sheet.uid) {
+    fileMistakes({ sheet: sheet, quiet: true }).then(function (r) { if (r && r.owed) mistOwedSoon(); })
+      .catch(function (e) { console.warn('The scan’s mistakes are filed later', e); mistOwedSoon(); });
+  }
+  return items.filter(function (it) { return it.verdict !== 'correct'; }).length;
+}
+
+/* ---- Gone ----
+   Everything on the worksheet screen that was made from the scan. The sheets
+   themselves are emptied by davinci.js straight after. */
+function scanWipe(doc) {
+  if (!scanWork || (doc && doc !== scanWork)) return;
+  stopLiveTutor(); liveTutor.transcript = [];
+  if (typeof snipEnd === 'function') { try { snipEnd(true); } catch (e) {} }
+  if (typeof ContinuousMarking !== 'undefined') ContinuousMarking.reset();
+  fastTutorReset();
+  kwQuizClose(); mthClose(); whoseAskShut(); tutorMarksClear();
+  if (typeof msWorksheetClosing === 'function') msWorksheetClosing();
+  wsEpoch++;                                               // whatever is still on its way belongs to nobody now
+  _markRun++;
+  sharpForget();
+  pages.forEach(function (p) { releasePageCanvas(p); p.canvas.width = 0; p.canvas.height = 0; });
+  $('pagesContainer').innerHTML = '';
+  pages = [];
+  pdfDoc = null; pdfBytes = null; scanWork = null;
+  annotations = []; undoStack = []; redoStack = []; undoPics = [];
+  hints = []; chat = []; attempts = 1; chatSnip = null;      // ✂️ …and the part of a page waiting beside the Ask box
+  marking = { items: [], runAt: null, running: false };
+  selectedId = editingId = textEdit = null;
+  docName = '';
+  wsMeta = { level: '', paperLevel: '', subject: '', school: '', topic: '', guidance: HINT_DEFAULT, assignmentId: '', setBy: '', guidanceLocked: false, child: '' };
+  keyReset();
+  premarkSync();                                           // the rows kept from its pages go with it
+  $('markProgress').classList.remove('on');
+  $('printSheet').replaceChildren();                       // a scan that was printed left its pages on the sheet
+  $('printModal').classList.remove('open');
+  document.body.classList.remove('dvScan');
+  setDirty(false);
+  renderHints(); renderMarking(); renderChat(); renderKeyChip(); renderBuddyFoot();
+}
+function scanClosed(how) {
+  if (view === 'ws') showView('home');
+  var n = how.filed;
+  toast('📷 The scan is closed and its pictures are deleted.' + (n ? ' ' + n + (n === 1 ? ' mistake is' : ' mistakes are') + ' going into the mistake book, as words.' : ''), 6000);
+}
+
+/* ---- The model answers, on the paper ----
+   Beside each question that was marked and not right, and beside a right one
+   whose wording matters. A question not reached yet keeps its answer to
+   itself until the scan is finished, and then shows what the help level lets
+   any worksheet show. */
+function scanNotesFor(num) {
+  if (!scanOn() || !DaVinci.notesOn() || !showMarkPins) return [];
+  return marking.items.filter(function (it) {
+    if ((it.atPage || it.page) !== num || !it.at || !it.answer) return false;
+    if (!it.marked) return !!marking.runAt;
+    return it.verdict !== 'correct' || (it.type !== 'mcq' && wsMeta.subject !== 'math');
+  }).map(function (it) {
+    return { x: it.at.x / 1000, y: it.at.y / 1000, title: 'Answer' + (it.number ? ' ' + markQNo(it.number) : ''), text: it.answer,
+      cls: !it.marked ? 'blank' : it.verdict === 'correct' ? 'ok' : it.verdict === 'partial' ? 'half' : 'no', open: function () { scanCard(it); } };
+  });
+}
+function scanNotesDraw() {
+  if (!scanOn() || typeof DaVinciKit === 'undefined') return;
+  pages.forEach(function (p) {
+    var held = DaVinci.watch.pages.find(function (x) { return x.num === p.num; });
+    DaVinciKit.drawNotes(p.svg, p.baseW, p.baseH, scanNotesFor(p.num), held && held.light && held.light.ink, document);
+  });
+}
+/* The explanation: the question's own card in the panel, brought to the front. */
+function scanCard(it) {
+  openBuddy('marking');
+  var at = marking.items.indexOf(it), card = at >= 0 && $('markList').children[at];
+  if (!card) return;
+  card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  card.classList.add('dvFlash');
+  setTimeout(function () { card.classList.remove('dvFlash'); }, 1600);
+}
+
+function scanBind() {
+  if (typeof DaVinci === 'undefined' || typeof DaVinciCore === 'undefined') {
+    ['davinciBtn', 'davinciWsBtn'].forEach(function (id) { if ($(id)) $(id).classList.add('hidden'); });      // its file did not load: no button that does nothing
+    return;
+  }
+  DaVinci.init({
+    who: scanWho, allowed: scanAllowed, child: scanChildName, start: scanStart, toast: function (m, ms) { toast(m, ms); },
+    scanner: function () { return window.PagewiseScan; },
+    upright: scanUpright, openScan: scanOpen, addPage: scanAddPage, repaint: scanRepaint,
+    look: scanLook, marking: function () { return !!marking.running; }, finish: scanFinish, fileLoose: scanFileLoose,
+    unread: function () { return scanOn() ? (marking.unread || []).slice() : []; },
+    wipe: scanWipe, closed: scanClosed, notes: syncMarkPins,
+    pageShown: function () { var p = visiblePage(); return p ? p.num : 1; },
+    marksOn: function (num) {
+      return !scanOn() ? [] : marking.items.filter(function (it) { return (it.atPage || it.page) === num; }).map(function (it) {
+        var pin = markPinFor(it);
+        return pin && { x: it.at.x / 1000, y: it.at.y / 1000, sym: pin.sym, cls: pin.cls };
+      }).filter(Boolean);
+    }
+  });
+  ['davinciBtn', 'davinciWsBtn'].forEach(function (id) { if ($(id)) $(id).addEventListener('click', function () { DaVinci.open(); }); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) DaVinci.hiddenNow(); });
+  window.addEventListener('pagehide', function () { DaVinci.close('left'); });
+}
+/* ================= End Da Vinci, the worksheet side ================= */
 
 /* ================= Live tutoring ================= */
 // Audio travels over WebRTC. Only our authenticated server sees the OpenAI key.
@@ -26754,7 +27144,7 @@ function soundTake(who) {
 
 function liveCurrent(generation) {
   return generation === liveTutor.generation && liveActive() && liveTutor.phase !== 'closing' && liveTutor.epoch === wsEpoch &&
-    liveTutor.worksheetId === currentDocId && view === 'ws';
+    liveTutor.worksheetId === workId() && view === 'ws';
 }
 function liveSend(event) {
   if (!liveTutor.channel || liveTutor.channel.readyState !== 'open') return false;
@@ -27528,7 +27918,7 @@ async function startLiveTutor() {
     liveStatus('You are talking with ' + setterName() + '. End your consult first, then start live tutoring.'); return;
   }
   if (!currentUser) { liveStatus('Sign in before starting live tutoring.'); return; }
-  if (view !== 'ws' || !currentDocId) { liveStatus('Open a saved worksheet to start live tutoring.'); return; }
+  if (view !== 'ws' || !workId()) { liveStatus('Open a saved worksheet to start live tutoring.'); return; }
   if (voice.starting || voice.on || voice.busy) { liveStatus('Finish your voice recording before starting live tutoring.'); return; }
   if (!window.isSecureContext || !window.RTCPeerConnection || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     liveStatus('Live tutoring needs a browser with microphone support and a secure connection. You can use Ask to type.'); return;
@@ -27539,7 +27929,7 @@ async function startLiveTutor() {
   if (navigator.onLine === false) { liveStatus(LIVE_OFFLINE); return; }
   if (!soundTake('live')) return;
   var user = currentUser, generation = ++liveTutor.generation;
-  liveTutor.phase = 'connecting'; liveTutor.warned = false; liveTutor.epoch = wsEpoch; liveTutor.worksheetId = currentDocId;
+  liveTutor.phase = 'connecting'; liveTutor.warned = false; liveTutor.epoch = wsEpoch; liveTutor.worksheetId = workId();
   liveEarlierKeep();
   liveTutor.transcript = []; liveTutor.delegations = new Set(); liveTutor.pendingDelegation = null; liveTutor.startedAt = 0;
   liveTutor.inputPaused = false; liveTutor.inputWords = 0; liveClearInputWait();
@@ -27631,7 +28021,7 @@ async function startLiveTutor() {
     liveStatus('Connecting your live tutor…');
     if (settled) await settled;
     if (!liveCurrent(generation)) return;
-    var asking = liveRequest({ action: 'start', sdp: pc.localDescription.sdp, worksheetId: currentDocId,
+    var asking = liveRequest({ action: 'start', sdp: pc.localDescription.sdp, worksheetId: workId(),
       studentIndex: typeof _activeIdx === 'number' ? _activeIdx : 0 }, headers);
     /* A start that is cancelled while the server is making the call is NOT
        aborted: its answer is the only thing that names the call, so it is waited
@@ -28095,6 +28485,7 @@ function showView(v) {
   if (v === 'ws') fastTutorPrepareSoon();
   if (typeof navSync === 'function') navSync();
   if (typeof TutorConsult !== 'undefined' && TutorConsult.place) TutorConsult.place();
+  if (v !== 'ws' && typeof DaVinci !== 'undefined' && DaVinci.active()) DaVinci.close('left');      // 📷 the camera goes off and the scan's pictures are deleted
 }
 
 /* 🆕 AN APP LEFT OPEN FOR DAYS never learned that there is a newer one: an iPad keeps
@@ -28510,7 +28901,7 @@ function touchOnlyDevice() {
 }
 /* ☕ A tab opened is a question about to be asked (v1.106.0). */
 function aiWarmFor(pane) {
-  if (view !== 'ws' || !currentDocId || typeof window.aiWarm !== 'function') return;
+  if (view !== 'ws' || !workId() || typeof window.aiWarm !== 'function') return;
   window.aiWarm();
   if (pane === 'live') { window.aiWarm(LIVE_ENDPOINT); window.aiWarm(FAST_TUTOR_ENDPOINT); }
 }
@@ -28683,6 +29074,7 @@ function renderChungHead() {
    is drawn for marking only on the ✅ tab, and during a run only when what it
    says has changed. */
 function renderMarkFoot() {
+  if (scanOn() && typeof DaVinci !== 'undefined') DaVinci.refresh();      // 📷 its own buttons wait for the marking too
   if (buddyPane !== 'marking') return;
   var foot = $('buddyFoot');
   var says = marking.running ? 'run ' + (typeof practiseAgainAvailable === 'function' && !!practiseAgainAvailable()) : '';
@@ -30401,13 +30793,13 @@ async function lpPreviewCell(pick, td, sticky, onOpen) {
    questions (wrong, partly right, or a blank counted wrong), so it is
    whole the moment marking ends, before the mistake book has caught up. */
 function sheetLoMistakes() {
-  var subject = wsMeta.subject || '', keys = mistakeKeys(currentDocId || 'ws', marking.items);
+  var subject = wsMeta.subject || '', keys = mistakeKeys(workId() || 'ws', marking.items);
   return LoPractice.norm(marking.items.filter(function (it) {
     return it.marked && (it.verdict === 'wrong' || it.verdict === 'partial');
   }).map(function (it) {
     var p = diagItemPlace(it, subject, markLoLevel());
     return {
-      key: lpFiledOf(it) ? lpFiledOf(it).key : keys[marking.items.indexOf(it)], docId: currentDocId || '', docName: docName || '',
+      key: lpFiledOf(it) ? lpFiledOf(it).key : keys[marking.items.indexOf(it)], docId: workId() || '', docName: docName || '',
       subject: subject, number: it.number || '', question: it.question || '', type: it.type,
       options: it.options || [], studentAnswer: it.studentAnswer || '', answer: it.answer || '',
       explanation: it.explanation || '', verdict: it.verdict, marks: it.marks || '',
@@ -30428,7 +30820,7 @@ function sheetLoMistakes() {
 var _lpFiled = { items: null, book: null, rows: [] };
 function lpFiledOf(it) {
   if (_lpFiled.items !== marking.items || _lpFiled.book !== mistakes) {
-    _lpFiled = { items: marking.items, book: mistakes, rows: mistakesFiled(currentDocId || 'ws', marking.items) };
+    _lpFiled = { items: marking.items, book: mistakes, rows: mistakesFiled(workId() || 'ws', marking.items) };
   }
   return _lpFiled.rows[marking.items.indexOf(it)] || null;
 }
@@ -41321,6 +41713,7 @@ function openGradeModal(id) {
 async function saveGrade() {
   var id = gradeTarget || currentDocId;
   $('gradeModal').classList.remove('open');
+  if (!id && scanOn() && !wsMeta.guidanceLocked) { wsMeta.guidance = gradePick; helpLevelMoved(); toast('Help level set to “' + guidanceLabel(gradePick) + '” for this scan.'); }
   if (!id) return;
   var target = worksheets.find(function (x) { return x.id === id; });
   if (target ? guidanceRule(target).locked : wsMeta.guidanceLocked) {
@@ -42120,6 +42513,7 @@ function activeKey() { return ACTIVE_KEY + ':' + ((currentUser && currentUser.ui
 function setActiveIdx(i) {
   if (typeof CentreAdmin !== 'undefined' && CentreAdmin.isPractice()) i = CentreAdmin.lockedStudentIndex();
   if (i !== _activeIdx && typeof ContinuousMarking !== 'undefined') ContinuousMarking.reset();
+  if (i !== _activeIdx && typeof DaVinci !== 'undefined' && DaVinci.active()) DaVinci.close('who');      // 📷 one child's camera is never another's
   _activeIdx = i;
   // A teacher's practice session is not the family choosing.
   if (typeof CentreAdmin !== 'undefined' && CentreAdmin.isPractice()) return;
@@ -48568,6 +48962,7 @@ var authChangeEpoch = 0;
    an upload or a marking run still in the air belongs to nobody: it can neither
    land on the next pupil's screen nor count as their work. */
 function accountLeaves() {
+  try { if (typeof DaVinci !== 'undefined' && DaVinci.active()) DaVinci.close('who'); } catch (e) { console.warn('Da Vinci', e); }
   try { commitActiveTextEdit(); placeKeep(); keepForLater(); } catch (e) { console.warn('the last writing could not be kept', e); }
   clearTimeout(autoSaveTimer);
   currentDocId = null;
@@ -49431,6 +49826,7 @@ function pickStudent(i) {
 
 $('onboardOther').addEventListener('click', function () { _signInPick = true; signOut(); });
 
+scanBind();             // 📷 Da Vinci
 $('uploadBtn').addEventListener('click', openUploadModal);
 $('findPaperBtn').addEventListener('click', openFindPaper);
 $('upLinkPaste').addEventListener('click', paperPaste);
@@ -50481,7 +50877,7 @@ var toolbarFit = function () {};     // asked by the 🔑 chip as the key check 
 (function toolbarFitBind() {
   var bar = $('wsTop');
   if (!bar || typeof window.ResizeObserver !== 'function' || !window.matchMedia) return;
-  var STEPS = { wsBoardBtn: 1, printBtn: 1, keyChip: 2, inkToggleBtn: 3, snipBtn: 6 }, ROWS = 2;
+  var STEPS = { wsBoardBtn: 1, printBtn: 1, davinciWsBtn: 1, keyChip: 2, inkToggleBtn: 3, snipBtn: 6 }, ROWS = 2;
   var slots = Object.keys(STEPS).map(function (id) {
     var button = $(id), slot = document.createComment(id);
     button.before(slot);
@@ -51280,9 +51676,15 @@ function _aiRun(engine, prompt, opts) {
 }
 
 function aiAskWith(prompt, opts, order) {
-  return aiWithDeadline(function (signal) {
+  // 📷 While a Da Vinci scan is open every picture that leaves is shown on its panel as it goes, and goes only to
+  // the two companies its first card names.
+  const shown = opts.images && opts.images.length && typeof DaVinci !== "undefined" && DaVinci.active() ? DaVinci.sending(opts.images, opts.sent) : null;
+  if (shown) order = order.filter(e => e !== "kimi");
+  const asked = aiWithDeadline(function (signal) {
     return aiAskRoutes(prompt, Object.assign({}, opts, { signal: signal }), order);
   }, opts.timeoutMs || 90000, opts.signal);
+  if (shown) asked.then(() => shown(true), () => shown(false));
+  return asked;
 }
 
 /* ⏱ A SLOW ANSWER IS NOT A REFUSAL (v1.73.0)
@@ -51578,16 +51980,16 @@ async function askGeminiDirect(prompt, { maxOutputTokens = 512, temperature = 0.
 }
 </script>
 
-<script src="tutor-focus.js?v=1.118.0"></script>
-<script src="functions/fast-tutor-intents.js?v=1.118.0"></script>
-<script src="fast-tutor.js?v=1.118.0"></script>
-<script src="consult-answer.js?v=1.118.0"></script>
-<script src="consult.js?v=1.118.0"></script>
-<script src="adventure-ui.js?v=1.118.0"></script>
-<script src="adventure.js?v=1.118.0"></script>
-<script src="premium.js?v=1.118.0"></script>
+<script src="tutor-focus.js?v=1.119.0"></script>
+<script src="functions/fast-tutor-intents.js?v=1.119.0"></script>
+<script src="fast-tutor.js?v=1.119.0"></script>
+<script src="consult-answer.js?v=1.119.0"></script>
+<script src="consult.js?v=1.119.0"></script>
+<script src="adventure-ui.js?v=1.119.0"></script>
+<script src="adventure.js?v=1.119.0"></script>
+<script src="premium.js?v=1.119.0"></script>
 <!-- 👥 My students + “Who is this for?” (v1.116.0): asks which child before every activity. -->
-<script src="students.js?v=1.118.0"></script>
+<script src="students.js?v=1.119.0"></script>
 <!-- 📲 The Polymath install kit (v2.0.0): byte for byte the file every Polymath app carries. Its ?v= is
      the KIT's version, not APP_VERSION, so a kit update reaches phones at once. Classic + defer, never a module. -->
 <script defer src="pwa-install.js?v=2.0.0" data-app-name="Polymath Study Buddy" data-app-key="tutor" data-app-icon="assets/app-icons/icon-192.png" data-accent="#5E35B1" data-sw="sw.js" data-floating="auto"></script>

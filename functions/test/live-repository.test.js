@@ -100,6 +100,25 @@ test('voice reservation uses trusted worksheet and active assignment levels plus
   assert.deepEqual(lease.teachingContext, { worksheetLevel: '', studentLevel: '' });
 });
 
+test('a paper scan has a live lesson only for an account the centre has approved, and only under its own kind of name', async () => {
+  const { db, repo, now } = setup(), id = 'davinci-abc123def456', no = error => error.code === 'worksheet_not_owned';
+  await assert.rejects(repo.reserve('child', id, now, LIMITS), no, 'no record at all');
+  for (const record of [{ status: 'pending' }, { status: 'revoked' }, { status: 'approved', trial: true, trialEndsAt: now - 1 }, { status: 'approved', trial: true, trialEnded: true, trialEndsAt: now + 1e6 }, { status: 'approved', trial: true }]) {
+    db.data.set('studentAccess/child', record);
+    await assert.rejects(repo.reserve('child', id, now, LIMITS), no, JSON.stringify(record));
+  }
+  db.data.set('studentAccess/child', { status: 'approved' });
+  db.data.set('studentProfiles/child', { tutorOnboard: { students: [{ name: 'Mei Test', level: 'P5' }] } });
+  for (const other of ['davinci-ABC123DEF456', 'davinci-abc', 'xdavinci-abc123def456', 'davinci-abc123def4567', 'missing']) await assert.rejects(repo.reserve('child', other, now, LIMITS), no, other);
+  await assert.rejects(repo.reserve('other-child', id, now, LIMITS), no, 'one child’s approval is not another’s');
+  const lease = await repo.reserve('child', id, now, LIMITS);
+  assert.deepEqual(lease.teachingContext, { worksheetLevel: '', studentLevel: 'P5' });
+  assert.equal(lease.uid, 'child');
+  await repo.release(lease);
+  db.data.set('tutorWorksheets/' + id, { ownerUid: 'somebody' });
+  await assert.rejects(repo.reserve('child', id, now, LIMITS), no, 'a worksheet with that name is still its owner’s');
+});
+
 test('invalid saved assignment references cannot reserve a voice call', async () => {
   const { db, repo, now } = setup();
   db.data.get('tutorWorksheets/sheet').assignmentId = '../other';

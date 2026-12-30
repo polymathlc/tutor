@@ -52,7 +52,7 @@ function harness() {
     markBatchAsk: (images, nums, total, carry, how) => new Promise(resolve => {
       requests.push({ resolve, num: nums[0], lane: how.lane, signal: how.signal });
     }),
-    markReadRows: raw => raw, _markNewItem: r => r
+    markReadRows: raw => raw, _markNewItem: r => r, scanOn: () => false
   });
   vm.runInContext(code + '\ninstallContinuousMarking(window);', c);
   const toggle = checked => { nodes.cmToggle.checked = checked; nodes.cmToggle.fire('change'); };

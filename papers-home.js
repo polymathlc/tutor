@@ -239,6 +239,7 @@
     book: 'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z M5 18a2 2 0 0 1 2-2h12 M9 8h6',
     folder: 'M3 18V6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
     upload: 'M12 16V4 M7 9l5-5 5 5 M5 20h14',
+    camera: 'M4 8h3l2-3h6l2 3h3v11H4z M12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7',
     chart: 'M5 20V11 M12 20V4 M19 20v-6',
     board: 'M4 4h16v12H4z M9 20l3-4 3 4',
     star: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z',
@@ -978,6 +979,7 @@
       { icon: 'book', text: 'Mistake book', run: function () { press('mistakesBtn'); } },
       { icon: 'chart', text: 'My progress', run: function () { press('progressBtn'); } },
       { icon: 'upload', text: 'Use my own PDF', run: function () { press('uploadBtn'); } },
+      { icon: 'camera', text: 'Da Vinci (Beta): scan a paper worksheet', run: function () { press('davinciBtn'); } },
       { icon: 'board', text: 'Whiteboards', run: function () { press('boardBtn'); } }
     ];
     if (offered('adventureNav') && !teacher()) rows.push({ icon: 'star', text: 'Adventure', run: function () { press('adventureNav'); } });

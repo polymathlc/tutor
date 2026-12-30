@@ -1,0 +1,474 @@
+/* 📷 DA VINCI (v1.119.0): run with  node --test tools/davinci-*-tests.mjs
+
+   Made-up worksheets, made-up children, a camera made of numbers, and the REAL
+   app: the whole of index.html's script runs here (tools/davinci-dom.mjs). The
+   stand-in AI is not told anything. It is handed the picture that was sent, and
+   it LOOKS: which way up the print is, and which answer lines have writing on
+   them, are read off the pixels (`Reader` below). So when a test says a mark
+   landed on question 3, the camera, the edge finding, the straightening, the
+   turning, the marking and the drawing all had to be right.
+
+   Not covered here, because no test in Node can: a real webcam, a real browser's
+   layout, and how well the real AI reads a real child's handwriting. */
+import nodeTest from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import * as F from './davinci-fixture.mjs';
+import { loadApp, read, makeDb } from './davinci-dom.mjs';
+
+/* Drawing and photographing made-up sheets is slow, so the checks are dealt round five files that run side by side:
+   tools/davinci-1-tests.mjs to -5-tests.mjs. `DAVINCI_PART` is that file's share; run by itself, this file runs them all.
+   A new test needs nothing more than being written here. */
+const [PART, PARTS] = globalThis.DAVINCI_PART || [0, 1];
+let dealt = 0;
+function test(...args) { if (dealt++ % PARTS === PART) nodeTest(...args); }
+
+const require = createRequire(import.meta.url);
+const Core = require('../davinci-core.js');
+let page = null;                                    // the document of the app being tested, for Pagewise's module
+globalThis.document = { createElement: t => (page ? page.createElement(t) : F.makeCanvas()) };
+const Scan = await import('../pagewise-scan.js');
+const near = (a, b, d, why) => assert.ok(Math.abs(a - b) <= d, `${why || ''} got ${a}, wanted ${b} ± ${d}`);
+const at = (h, x, y) => { const z = h[6] * x + h[7] * y + 1; return [(h[0] * x + h[1] * y + h[2]) / z, (h[3] * x + h[4] * y + h[5]) / z]; };
+
+/* Pagewise finds the sheet, the core sharpens it: exactly what `tick` does. */
+function find(frame) {
+  const q = Scan.detect(F.canvasOf(frame));
+  return q && Core.sharpenQuad(frame.data, frame.W, frame.H, q).quad;
+}
+const lightFrom = (frame, quad) => Core.lightOf(Core.warp(frame.data, frame.W, frame.H, quad, 512, 512, 0), 512, 512);
+/* How far, in millimetres on the paper, each printed cross on the finished page is from where it should be.
+   The cross is looked for in the PIXELS of the page, not worked out from the corners. */
+function crossErrors(sheet, data, w, h) {
+  const grey = (x, y) => { const i = (Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))) * 4; return (data[i] + 2 * data[i + 1] + data[i + 2]) / 4; };
+  return sheet.crosses.filter(c => c.name !== 'middle').map(c => {
+    const X = Math.round(c.x * w), Y = Math.round(c.y * h), r = Math.round(w * 0.028); let best = -1, bx = 0, by = 0;
+    const arm = Math.max(3, Math.round(w / 210 * 1.6));
+    for (let y = Y - r; y <= Y + r; y++) for (let x = X - r; x <= X + r; x++) {
+      let dark = 0; for (let k = -arm; k <= arm; k++) dark += 255 - grey(x + k, y) + 255 - grey(x, y + k);
+      if (dark > best) { best = dark; bx = x; by = y; }
+    }
+    return Math.hypot((bx + 0.5) / w - c.x, ((by + 0.5) / h - c.y) * sheet.mmH / sheet.mmW) * sheet.mmW;
+  });
+}
+
+/* ================= 1. THE SHEET ================= */
+test('pagewise-scan.js is Pagewise’s own edge finder, byte for byte, when both are checked out', { skip: !fs.existsSync(new URL('../../cer/pagewise/scan.js', import.meta.url)) }, () => {
+  assert.equal(read('pagewise-scan.js'), read('../cer/pagewise/scan.js'));
+});
+
+test('a sheet filmed from any angle comes out flat, whole and the right shape: wide top, narrow bottom, or leaning', () => {
+  const sheet = F.worksheet(3);
+  // lens 0.55 is a wide pocket camera on a stand; tip is how far it leans over the page.
+  for (const pose of [{ tip: 0 }, { tip: 35, lens: 0.55 }, { tip: -35, lens: 0.55 }, { tip: 45, lens: 0.8 }, { tip: 25, lean: 15, spin: 8, lens: 0.7 }, { tip: 30, lean: -12, spin: -14, lens: 1.1 }]) {
+    const f = F.photograph(sheet, { W: 1920, H: 1080, shade: 0.3, ...pose }), q = find(f), name = JSON.stringify(pose);
+    assert.ok(q, 'found ' + name);
+    f.quad.forEach((p, i) => near(Math.hypot((p[0] - q[i][0]) * f.W, (p[1] - q[i][1]) * f.H), 0, 1.5, 'corner ' + i + ' ' + name));
+    const size = Core.pageSize(q, f.W, f.H, 1700);
+    assert.equal(size.a4, true, 'known to be A4 ' + name);
+    near(size.w / size.h, 210 / 297, 0.002, 'its shape ' + name);
+    const wrong = crossErrors(sheet, Core.warp(f.data, f.W, f.H, q, size.w, size.h, 0), size.w, size.h);
+    assert.ok(Math.max(...wrong) < 1.3, 'every printed cross within 1.3 mm of its place, ' + name + ': ' + wrong.map(e => e.toFixed(2)));
+  }
+});
+test('a page that curls, as one in a stapled booklet does, is laid flat before anything is marked on it', () => {
+  const sheet = F.worksheet(3);
+  for (const pose of [{ curl: 0.015 }, { curl: 0.02, tip: 30, lens: 0.6 }, { curl: -0.015, tip: -25, spin: 5 }]) {
+    const f = F.photograph(sheet, { W: 1920, H: 1080, ...pose }), q = find(f), size = Core.pageSize(q, f.W, f.H, 1700), name = JSON.stringify(pose);
+    assert.ok(q.bow, 'seen to bow ' + name);
+    f.quad.forEach((p, i) => near(Math.hypot((p[0] - q[i][0]) * f.W, (p[1] - q[i][1]) * f.H), 0, 4, 'corner ' + i + ' ' + name));
+    const wrong = crossErrors(sheet, Core.warp(f.data, f.W, f.H, q, size.w, size.h, 0), size.w, size.h);
+    assert.ok(Math.max(...wrong) < 2, name + ': ' + wrong.map(e => e.toFixed(2)));
+  }
+  assert.equal(find(F.photograph(sheet, { W: 1920, H: 1080, tip: 30 })).bow, undefined, 'and a flat one is left alone');
+});
+test('the plain crop Pagewise makes would have squashed the same tilted sheet, which is why the shape is worked out', () => {
+  const f = F.photograph(F.worksheet(3), { W: 1920, H: 1080, tip: 40, lens: 0.55 }), flat = Scan.flatten(F.canvasOf(f), find(f));
+  assert.ok(flat.width / flat.height > 0.85, 'sides averaged: ' + (flat.width / flat.height).toFixed(2) + ', and A4 is 0.71');
+});
+test('a sheet that is not A4 keeps the shape it has', () => {
+  const strip = new F.Sheet(210, 120); strip.text(20, 20, 'EXIT TICKET', 6); strip.text(20, 60, 'WHAT IS 12 + 30', 5);
+  const f = F.photograph(strip, { W: 1920, H: 1080, tip: 20, lens: 0.8 }), size = Core.pageSize(find(f), f.W, f.H, 1700);
+  assert.equal(size.a4, false); near(size.ratio, 210 / 120, 0.2);
+});
+test('no sheet, half a sheet, or paper the colour of the desk is not found, and never guessed', () => {
+  const s = F.worksheet(2), desk = F.photograph(s, { fill: 0.86 });
+  for (let i = 0; i < desk.data.length; i += 4) { desk.data[i] = 92; desk.data[i + 1] = 70; desk.data[i + 2] = 54; }
+  assert.equal(find(desk), null, 'an empty desk');
+  assert.equal(find(F.photograph(s, { slide: [0, 300] })), null, 'its foot is out of the picture');
+  assert.equal(find(F.photograph(s, { desk: [246, 246, 246], noise: 2 })), null, 'white on white');
+});
+
+/* ================= 2. WHICH WAY UP ================= */
+test('turning: a point goes where the page goes, and the corners agree with it', () => {
+  const q = [[0.1, 0.1], [0.9, 0.12], [0.88, 0.9], [0.12, 0.88]];
+  for (let t = 0; t < 4; t++) for (const [x, y] of [[0.2, 0.1], [0.75, 0.66]]) {
+    const seen = Core.pageToFrame(q, 0, x, y), [X, Y] = Core.turnPoint(x, y, t), again = Core.pageToFrame(q, t, X, Y);
+    near(seen[0], again[0], 1e-9); near(seen[1], again[1], 1e-9);
+    const back = Core.frameToPage(q, t, ...seen); near(back[0], X, 1e-9); near(back[1], Y, 1e-9);
+  }
+  assert.deepEqual([0, 90, 180, 270, '90', 360, 45, null, 'up', undefined, true].map(Core.turnsFromDegrees), [0, 1, 2, 3, 1, 0, null, null, null, null, null]);
+});
+test('a page it knows is known again upside down, on its side, tilted and in other light', () => {
+  const sheets = [1, 2, 3].map(n => F.worksheet(n)), watch = new Core.Watch();
+  sheets.forEach((s, i) => { const f = F.photograph(s, {}); watch.hold(i + 1, lightFrom(f, find(f))); });
+  for (const spin of [0, 90, 180, 270]) sheets.forEach((s, i) => {
+    const f = F.photograph(s, { spin: spin + 5, tip: 28, lens: 0.6, shade: 0.4, warm: 1, W: 1600, H: 900 }), q = find(f), m = Core.matchPage(lightFrom(f, q), watch.pages);
+    assert.equal(m.num, i + 1, 'sheet ' + (i + 1) + ' at ' + spin); assert.ok(m.sure, 'sure: ' + m.score.toFixed(2) + ' against ' + m.next.toFixed(2));
+    const size = Core.pageSize(Core.turnQuad(q, m.turn), f.W, f.H, 1700);
+    assert.ok(size.h > size.w, 'upright again'); assert.ok(Math.max(...crossErrors(s, Core.warp(f.data, f.W, f.H, q, size.w, size.h, m.turn), size.w, size.h)) < 1.6);
+  });
+  const other = F.photograph(F.worksheet(8), {}), m = Core.matchPage(lightFrom(other, find(other)), watch.pages);
+  assert.ok(m.score < Core.SAME_SHEET, 'a sheet it has not seen is not one of them: ' + m.score.toFixed(2));
+});
+test('a sheet on its side is seen to be on its side without asking anybody', () => {
+  for (const n of [1, 4, 6]) for (const [spin, want] of [[0, 1], [180, 1], [90, -1], [270, -1]]) { const f = F.photograph(F.worksheet(n), { spin }); assert.equal(Core.linesRun(lightFrom(f, find(f))), want, n + ' at ' + spin); }
+});
+
+/* ================= 3. WHAT IS NEW, AND WHAT IS IN THE WAY ================= */
+test('one small digit is new writing; the same page nudged, or in a new shadow, is not', () => {
+  const s = F.worksheet(5), base = F.photograph(s, {}), a = lightFrom(base, find(base));
+  for (const o of [{ slide: [7, -5] }, { spin: 2.5 }, { shade: 0.35 }, { warm: 1, light: 0.85 }, { seed: 77 }]) {
+    const f = F.photograph(s, o), c = Core.whatChanged(a.ink, lightFrom(f, find(f)).ink);
+    assert.ok(c.added < Core.NEW_WRITING, 'nothing new for ' + JSON.stringify(o) + ': ' + c.added);
+  }
+  const w = s.copy(); w.write(w.answers[1].x, w.answers[1].y, '7', { size: 6 });
+  const f = F.photograph(w, { slide: [4, 3] }), c = Core.whatChanged(a.ink, lightFrom(f, find(f)).ink);
+  assert.ok(c.added >= Core.NEW_WRITING, 'a 7 is seen: ' + c.added);
+  near((c.box[0] + c.box[2]) / 2 * 210, w.answers[1].x + 2, 5, 'where'); near((c.box[1] + c.box[3]) / 2 * 297, w.answers[1].y + 3, 6, 'where');
+});
+test('a hand on the page holds everything; the page being moved holds everything; still again, it goes on', () => {
+  const s = F.worksheet(6), w = new Core.Watch(), look = (o, sheet = s) => { const f = F.photograph(sheet, o), q = find(f); return w.look(q ? { light: lightFrom(f, q), quad: q } : { why: 'edges' }); };
+  assert.equal(look({}).why, 'moving', 'one look is never enough');
+  let r = look({ seed: 4 }); assert.equal(r.act, 'new'); w.hold(1, r.light);
+  assert.equal(look({}).act, 'same');
+  for (let i = 0; i < 4; i++) { r = look({ hand: { to: [0.62, 0.5], from: [0.8, 1.3] }, seed: i }); assert.ok(r.act === 'hold' || r.act === 'none', 'hand, look ' + i + ': ' + r.act); }
+  look({}); assert.equal(look({}).act, 'same', 'the hand is gone and nothing was written');
+  assert.equal(look({ slide: [120, 40] }).why, 'moving'); assert.equal(look({ slide: [120, 40], seed: 3 }).act, 'same');
+  const done = s.copy(); done.write(done.answers[0].x, done.answers[0].y, '42', { size: 6 });
+  assert.equal(look({}, done).why, 'moving', 'it has only just been put down');
+  r = look({ seed: 8 }, done); assert.equal(r.act, 'update'); assert.equal(r.num, 1);
+});
+
+/* ================= 4. WHEN IT IS SENT ================= */
+test('a page is sent once it is new and quiet, twenty seconds apart, forty times, then it asks', () => {
+  const L = Core.LIMITS, t = 1e6, s = o => Core.nextToSend({ auto: true, sent: 0, allowed: 40, lastAt: 0, now: t, waiting: [{ num: 2, since: t - 1000, quiet: true }], ...o });
+  assert.deepEqual(s({}).send, 2);
+  assert.equal(s({ auto: false }).why, 'off'); assert.equal(s({ waiting: [] }).why, 'nothing'); assert.equal(s({ busy: true }).why, 'busy');
+  assert.equal(s({ lastAt: t - 5000 }).why, 'gap'); assert.equal(s({ lastAt: t - L.sendGapMs }).send, 2);
+  assert.equal(s({ sent: 40 }).why, 'budget'); assert.equal(s({ sent: 40, allowed: 80 }).send, 2);
+  assert.equal(s({ waiting: [{ num: 1, since: t - 2000, quiet: false }] }).why, 'writing');
+  assert.equal(s({ waiting: [{ num: 1, since: t - L.settleMs, quiet: false }] }).send, 1, 'somebody who never stops writing is still marked');
+  assert.equal(s({ waiting: [{ num: 3, since: t - 9000, quiet: true }, { num: 1, since: t - 10, quiet: true }] }).send, 3, 'whoever has waited longest');
+});
+test('model answers never cover a mark or each other, and sit on empty paper when there is some', () => {
+  const ink = new Float32Array(Core.N * Core.N); for (let y = 0; y < Core.N; y++) for (let x = 0; x < 60; x++) ink[y * Core.N + x] = 0.5;
+  const items = [100, 140, 180, 600].map(y => ({ x: 300, y, w: 180, h: 30 })), keep = items.map(i => ({ x: i.x - 4, y: i.y - 12, w: 64, h: 24 }));
+  const put = Core.placeNotes(items, 595, 842, ink, keep), hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  put.forEach((a, i) => { assert.ok(a.x >= 0 && a.y >= 0 && a.x + a.w <= 595 && a.y + a.h <= 842); assert.ok(a.x > 595 * 60 / 128 - 20, 'on the empty side'); keep.forEach(k => assert.ok(!hit(a, k))); put.slice(i + 1).forEach(b => assert.ok(!hit(a, b))); });
+});
+
+/* =====================================================================
+   THE REAL APP, WITH A CAMERA IN FRONT OF IT
+   ===================================================================== */
+/* The app runs in a world of its own, whose lists are not this one's lists: compared by what they hold. */
+const same = (a, b, why) => assert.equal(JSON.stringify(a), JSON.stringify(b), why);
+const FULL = { 1: ['12', 'correct'], 2: ['7', 'wrong'], 3: ['30', 'partial'], 4: ['5', 'correct'], 5: ['99', 'wrong'] };
+/* The stand-in AI. It is handed the picture and looks at it: which sheet, which way up, where the writing is. */
+class Reader {
+  constructor(sheets) { this.sheets = sheets.map((s, i) => ({ num: i + 1, sheet: s, light: this.see(this.plain(s)) })); this.asked = []; this.down = null; this.blindToTurns = false; this.slow = null; }
+  plain(s) { const f = F.photograph(s, { W: 1000, H: 1300, fill: 0.9, noise: 0 }); const q = f.quad; return { data: Core.warp(f.data, f.W, f.H, q, 700, 990, 0), w: 700, h: 990 }; }
+  see(p) { return Core.lightOf(p.data, p.w, p.h); }
+  async answer(prompt, opts, engines) {
+    const row = { prompt, engines: [...engines], pictures: (opts.images || []).length, kind: '' }; this.asked.push(row);
+    if (this.slow) await this.slow(row);
+    if (opts.signal && opts.signal.aborted) throw opts.signal.reason || new Error('stopped');
+    if (this.down) throw this.down;
+    if (!row.pictures) { row.kind = 'words'; return '{}'; }
+    const pic = F.jpegs.get(opts.images[0].data); assert.ok(pic && pic.w, 'the AI was sent a real picture'); row.size = [pic.w, pic.h];
+    const light = this.see(pic), m = Core.matchPage(light, this.sheets); row.sheet = m.num; row.turn = m.turn; row.score = m.score;
+    if (/Which way up/.test(prompt)) { row.kind = 'way'; return JSON.stringify({ clockwise: this.blindToTurns ? 0 : m.turn * 90 }); }
+    if (!/worksheet, in order/.test(prompt)) { row.kind = 'help'; return JSON.stringify({ rungs: [], answer: 'Look at what the question gives you.', text: 'Look at what the question gives you.' }); }
+    row.kind = 'mark';
+    if (m.turn) return JSON.stringify({ clockwise: m.turn * 90, questions: [] });
+    const { sheet, light: blank } = this.sheets[m.num - 1];
+    return JSON.stringify({ questions: sheet.answers.map(a => {
+      // Is there writing on this answer line, and where exactly does it end? (Looked for above the ruled line, which is print.)
+      const N = Core.N, now = light.ink, was = blank.ink; let box = null;
+      for (let y = Math.floor((a.y - 3) / 297 * N); y < Math.floor((a.y + 6) / 297 * N); y++) for (let x = Math.floor((a.x - 3) / 210 * N); x < (a.x + 44) / 210 * N; x++) if (now[y * N + x] > 0.12 && now[y * N + x] - Math.max(was[y * N + x], was[(y + 1) * N + x], was[(y - 1) * N + x]) > 0.08) box = box ? [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)] : [x, y, x, y];
+      const [wrote, verdict] = FULL[a.num], put = box ? [Math.round((box[1] + box[3] + 1) / 2 / N * 1000), Math.round((box[2] + 1) / N * 1000)] : [Math.round(a.y / 297 * 1000), Math.round(a.x / 210 * 1000)];
+      return { continuation: false, number: String(a.num), page: 1, type: 'open', question: 'Sheet ' + m.num + ' question ' + a.num, options: [], option: '', answer: 'Model answer ' + m.num + '.' + a.num, explanation: 'Because of step ' + a.num, topic: '', lo: '', objective: '',
+        studentAnswer: box ? wrote : '', verdict: box ? verdict : '', feedback: box ? 'Feedback ' + a.num : '', marks: box ? { correct: '2/2', partial: '1/2', wrong: '0/2' }[verdict] : '2', marksAwarded: '', at: put, tag: '', tagWhy: '' };
+    }) });
+  }
+  count(kind) { return this.asked.filter(a => a.kind === kind).length; }
+}
+const answered = (sheet, nums) => { const s = sheet.copy(); nums.forEach(n => { const a = sheet.answers.find(x => x.num === n); if (a) s.write(a.x, a.y, FULL[n][0], { size: 6, seed: n }); }); return s; };
+
+/* The app, a reader, and a webcam that shows whatever `show` is given. */
+async function desk(o = {}) {
+  const sheets = o.sheets || [F.worksheet(3), F.worksheet(4)], reader = new Reader(sheets);
+  const app = await loadApp({ ai: (p, x, e) => reader.answer(p, x, e), scan: Scan, ...o.app }); page = app.document;
+  const cam = { asks: [], live: [], fail: null, devices: [{ kind: 'videoinput', deviceId: 'lap', label: 'Laptop camera' }, { kind: 'videoinput', deviceId: 'osmo', label: 'OsmoPocket3' }, { kind: 'audioinput', deviceId: 'mic', label: 'Mic' }] };
+  app.w.navigator.mediaDevices = {
+    async getUserMedia(c) { cam.asks.push(JSON.parse(JSON.stringify(c))); if (cam.wait) await cam.wait; const no = typeof cam.fail === 'function' ? cam.fail(c) : cam.fail; if (no) throw Object.assign(new Error(no), { name: no });
+      const id = (c.video.deviceId && c.video.deviceId.exact) || 'lap', t = { kind: 'video', readyState: 'live', getSettings: () => ({ deviceId: id }), stop() { this.readyState = 'ended'; cam.live = cam.live.filter(x => x !== t); } }; cam.live.push(t); return { getTracks: () => [t], getVideoTracks: () => [t] }; },
+    async enumerateDevices() { return cam.devices; }
+  };
+  const D = app.w.DaVinci; let n = 0;
+  const h = { app, reader, cam, sheets, D, w: app.w, $: app.$,
+    show(sheet, pose = {}) { app.document.camera = sheet ? F.photograph(sheet, { W: 1280, H: 720, seed: ++n, ...pose }) : null; h.frame = app.document.camera; h.pose = pose; return h.frame; },
+    async look(times = 1) { if (!h.sheet) h.show(null); for (let i = 0; i < times; i++) { await app.pass(4100); await app.settle(12); } },
+    put(sheet, pose) { h.sheet = sheet; h.show(sheet, pose || h.pose); },
+    async begin(sheet, pose, choice) { h.put(sheet, pose || {}); assert.equal(D.open(), true, app.w.__said.join(' | ')); if (choice) Object.assign(h.choice = {}, choice); await D.start(Object.assign({ subject: 'science', guidance: 'method' }, choice)); await app.settle(); },
+    marks: () => app.w.marking.items, book: (uid = 'family-one') => [...app.db.data.entries()].filter(([k]) => k.startsWith('users/' + uid + '/mistakes/')).map(([, v]) => v),
+    pixels: () => F.canvases.filter(c => c.width && c.height).length };
+  F.canvases.length = 0;
+  return h;
+}
+
+test('the whole app loads with Da Vinci in it, in both apps, under their own names', async () => {
+  for (const papers of [false, true]) {
+    const a = await loadApp({ ai: async () => '{}', papers, scan: Scan });
+    assert.equal(a.w.APP_NAME, papers ? 'Polymath Papers' : 'Study Buddy'); assert.equal(a.w.APP_VERSION, 'v' + Core.VERSION); assert.equal(a.w.DaVinci.VERSION, Core.VERSION); assert.equal(a.w.DaVinci.state().phase, 'off');
+    for (const id of ['davinciBtn', 'davinciWsBtn']) assert.equal(a.$(id).textContent, '📷 Da Vinci Beta'); assert.equal(a.errors.length, 0, a.errors.join('\n'));
+  }
+  assert.match(read('papers-home.js'), /icon: 'camera', text: 'Da Vinci \(Beta\)[^']*', run: function \(\) \{ press\('davinciBtn'\); \}/);
+});
+
+test('paper under a tilted camera, upside down: it is opened upright, marked, and every tick is beside its own answer', async () => {
+  const h = await desk(), blank = h.sheets[0], done = answered(blank, [1, 2, 3]);
+  await h.begin(done, { spin: 183, tip: 30, lens: 0.6 });
+  await h.look(3); await h.look(2);
+  const it = h.marks(), first = h.reader.asked[0];
+  assert.equal(first.kind, 'way'); assert.equal(first.turn, 2, 'the AI really was shown it upside down');
+  assert.ok(h.reader.asked.filter(a => a.kind === 'mark').every(a => a.turn === 0), 'and was asked to mark it only once it was upright');
+  assert.equal(h.w.pages.length, 1); assert.equal(h.w.view, 'ws'); assert.ok(h.w.pages[0].baseH > h.w.pages[0].baseW);
+  same(it.filter(i => i.marked).map(i => [i.number, i.verdict]), [['1', 'correct'], ['2', 'wrong'], ['3', 'partial']].filter(r => blank.answers.some(a => String(a.num) === r[0])));
+  // Where the mark is on the PAPER: page place → the camera's picture (Da Vinci's corners) → the sheet (the camera's own truth).
+  const inv = q => { const p = Core.frameToPage(h.frame.quad, 0, ...q); return [p[0] * 210, p[1] * 297]; }, s = h.D.state();
+  for (const i of it.filter(x => x.marked)) {
+    const a = blank.answers.find(x => String(x.num) === i.number), seen = Core.pageToFrame(s.quad, s.lastTurn, i.at.x / 1000, i.at.y / 1000), mm = inv(seen);
+    assert.ok(mm[0] > a.x && mm[0] < a.x + 16, `question ${i.number}: the mark is ${mm[0].toFixed(1)} mm across, its answer starts at ${a.x.toFixed(1)}`); near(mm[1], a.y + 3, 3.5, `question ${i.number}: down the page`);
+  }
+  // …and the printed crosses on the page the app is holding are where they are on the paper, to a millimetre and a half.
+  const own = h.w.pages[0].page.canvas, off = crossErrors(blank, own._px, own.width, own.height); assert.ok(Math.max(...off) < 1.5, off.map(e => e.toFixed(2)).join());
+  assert.equal(h.D.state().phase, 'on'); await h.D.close('left'); assert.equal(h.app.errors.length, 0, h.app.errors.join('\n'));
+});
+
+test('the same for a sheet on either side, and one on its side at a slant', async () => {
+  for (const pose of [{ spin: 90 }, { spin: 268, tip: -25, lens: 0.7 }]) {
+    const h = await desk(), done = answered(h.sheets[0], [2]);
+    await h.begin(done, pose); await h.look(4);
+    const m = h.marks().filter(i => i.marked); same(m.map(i => i.number), ['2'], JSON.stringify(pose)); assert.ok(h.w.pages[0].baseH > h.w.pages[0].baseW);
+    const a = h.sheets[0].answers.find(x => x.num === 2); near(m[0].at.x / 1000 * 210, a.x + 4, 6); near(m[0].at.y / 1000 * 297, a.y + 3, 3.5);
+    await h.D.close('left');
+  }
+});
+
+test('a first answer about which way up that is WRONG is caught when the page is marked, and turned once', async () => {
+  const h = await desk(); h.reader.blindToTurns = true;
+  await h.begin(answered(h.sheets[0], [1, 2]), { spin: 180 }); await h.look(4);
+  const marks = h.reader.asked.filter(a => a.kind === 'mark'); assert.equal(marks[0].turn, 2); assert.equal(marks[1].turn, 0); assert.equal(marks.length, 2);
+  same(h.marks().filter(i => i.marked).map(i => i.number), ['1', '2']); await h.D.close('left');
+});
+
+test('new writing is marked as they go, the marks stay put, and nothing is sent while nothing changes', async () => {
+  const h = await desk(), blank = h.sheets[0];
+  await h.begin(answered(blank, [1]), { tip: 20 }); await h.look(4);
+  const one = h.marks().find(i => i.number === '1'), sent = h.reader.asked.length, looked = h.D.state().looked;
+  await h.look(8); assert.equal(h.reader.asked.length, sent, 'eight more looks, nothing sent'); assert.ok(h.D.state().looked >= looked + 7, 'and it did look');
+  // Somebody writes: a hand, then the answer, with the paper pushed a little to one side and turned a touch.
+  h.put(answered(blank, [1, 2]), { tip: 20, hand: { to: [0.8, 0.45], from: [1.2, 1.3] } }); await h.look(2); assert.equal(h.reader.asked.length, sent, 'not while a hand is over it');
+  h.put(answered(blank, [1, 2]), { tip: 20, slide: [22, -9], spin: 3 }); await h.look(6);
+  assert.equal(h.reader.count('mark'), 2); same(h.marks().filter(i => i.marked).map(i => i.number), ['1', '2']);
+  const again = h.marks().find(i => i.number === '1'); near(again.at.x, one.at.x, 14, 'the first tick has not moved'); near(again.at.y, one.at.y, 10, 'the first tick has not moved'); assert.equal(h.w.pages.length, 1, 'and it is still one page');
+  await h.D.close('left');
+});
+
+test('a second sheet is a second page, and going back to the first is not a third', async () => {
+  const h = await desk(); await h.begin(answered(h.sheets[0], [1]), {}); await h.look(4);
+  h.put(answered(h.sheets[1], [1, 2]), { spin: 90 }); await h.look(8); assert.equal(h.w.pages.length, 2);
+  h.put(answered(h.sheets[0], [1]), { spin: 180, slide: [10, 0] }); await h.look(5); assert.equal(h.w.pages.length, 2); assert.equal(h.D.state().lastNum, 1); assert.equal(h.D.state().lastTurn, 2);
+  same([...new Set(h.marks().filter(i => i.marked).map(i => i.page))], [1, 2]); await h.D.close('left');
+});
+
+test('the model answer is written beside what is wrong, not over a mark, and says how when it is tapped', async () => {
+  const h = await desk(); await h.begin(answered(h.sheets[0], [1, 2, 3]), {}, { subject: 'math' }); await h.look(5);
+  const g = h.w.pages[0].svg.querySelectorAll('g[data-dv]'); assert.equal(g.length, 1);
+  const notes = g[0].querySelectorAll('.dvAnswer').map(n => n.textContent), wrong = h.marks().filter(i => i.marked && i.verdict !== 'correct'); assert.equal(notes.length, wrong.length);
+  wrong.forEach((i, k) => assert.ok(notes[k].includes(i.answer), notes[k])); assert.ok(!notes.some(t => /1\.4|1\.5/.test(t)), 'an answer to a question they have not done is not given away');
+  g[0].querySelector('.dvAnswer').click(); assert.ok(!h.$('buddy').classList.contains('closed')); const card = h.$('markList').textContent; assert.match(card, /Because of step 2/); assert.match(card, /Feedback 2/);
+  h.D.setNotes(false); assert.equal(h.w.pages[0].svg.querySelectorAll('g[data-dv]').length, 0); await h.D.close('left');
+});
+
+/* ================= THE APP'S OWN TOOLS, ON PAPER ================= */
+test('Finish is ✅ Mark my work: pages already read are not sent again, and the mistakes go in the book with their solutions', async () => {
+  const h = await desk(); await h.begin(answered(h.sheets[0], [1, 2, 3]), { spin: 180 }); await h.look(5);
+  const sent = h.reader.count('mark'); assert.equal(await h.D.finish(), true); await h.app.pass(3000);
+  assert.equal(h.reader.count('mark'), sent, 'nothing sent twice'); assert.ok(h.w.marking.runAt); assert.equal(h.D.state().on, false, 'and the camera is off'); assert.equal(h.cam.live.length, 0);
+  const book = h.book(), wrong = book.filter(m => !m.skipped); same(wrong.map(m => m.number).sort(), ['2', '3'].filter(n => h.sheets[0].answers.some(a => String(a.num) === n)));
+  const two = wrong.find(m => m.number === '2'); assert.equal(two.answer, 'Model answer 1.2'); assert.equal(two.explanation, 'Because of step 2'); assert.equal(two.studentAnswer, '7'); assert.equal(two.feedback, 'Feedback 2'); assert.equal(two.child, 'Mei Test'); assert.match(two.docId, /^davinci-[a-z0-9]{12}$/);
+  assert.equal(two.imagePath, ''); same(two.blocks, []); assert.equal(two.clean.state, 'done', 'it waits for no picture');
+  // Written on after finishing: only that page is read again, and the book is not doubled.
+  await h.D.start(); h.put(answered(h.sheets[0], [1, 2, 3, 4]), { spin: 180 }); await h.look(9); await h.D.finish(); await h.app.pass(3000);
+  assert.equal(h.book().filter(m => m.number === '2').length, 1); await h.D.close('left'); assert.equal(h.app.errors.length, 0, h.app.errors.join('\n'));
+});
+test('hints, Ask, printing, the pen, help levels and a live lesson see a scan as a worksheet; a consult and the whiteboard do not', async () => {
+  const h = await desk(); await h.begin(answered(h.sheets[0], [1]), {}); await h.look(4); const w = h.w, sent = h.reader.asked.length;
+  assert.equal(w.workId(), h.D.scanId()); assert.equal(w.currentDocId, null);
+  await w.askHintAt(w.pages[0], { x: 200, y: 200 }); await h.app.settle(); assert.ok(h.reader.asked.length > sent, 'a hint is asked for with the page'); assert.ok(h.reader.asked.at(-1).pictures >= 1);
+  assert.ok(await w.printPageData(w.pages[0]), 'it can be drawn for printing'); w.annotations.push({ id: 'a1', type: 'text', page: 1, x: 50, y: 50, w: 100, h: 20, text: 'typed on the scan', size: 12 }); const pic = await w.markPagePicture(w.pages[0]); assert.ok(pic && pic.data);
+  w.wbSnipStart(); assert.match(h.w.__said.at(-1), /not kept/); assert.equal(w.document.body.classList.contains('dvScan'), true);
+  assert.match(read('consult.js'), /function onWorksheet\(\) \{[\s\S]{0,220}global\.scanOn\(\)\) return false;/); assert.match(read('davinci.css'), /body\.dvScan #saveBtn, body\.dvScan #wsBoardBtn, body\.dvScan #consultBtn/);
+  await h.D.close('left');
+});
+test('a paper that is open lends its scan its key, level and locked help level, and is not written to', async () => {
+  const h = await desk(), w = h.w; w.currentDocId = 'saved-paper'; w.view = 'ws'; w.docName = 'P5 Science CA1'; w.pages = [{ num: 1, wrap: w.document.createElement('div'), canvas: w.document.createElement('canvas'), svg: w.document.createElement('svg'), page: {}, baseW: 595, baseH: 842 }]; w.pdfDoc = { numPages: 1 };
+  Object.assign(w.wsMeta, { level: 'P5', subject: 'science', guidance: 'concepts', guidanceLocked: true, school: 'Test Primary', assignmentId: 'set-1' }); w.wsKey.rows = [{ page: 9, number: '2', answer: '8' }]; const writes = h.app.db.log.length;
+  await h.begin(answered(h.sheets[0], [2]), {}, { subject: 'science', guidance: 'answer' }); await h.look(4);
+  assert.equal(w.docName, 'P5 Science CA1 (on paper)'); assert.equal(w.currentDocId, null); assert.equal(w.wsMeta.guidance, 'concepts', 'a locked level cannot be chosen away'); assert.equal(w.wsMeta.guidanceLocked, true); assert.equal(w.wsMeta.assignmentId, '', 'the scan is not handed in as the set paper'); assert.equal(w.wsKey.rows[0].answer, '8');
+  assert.ok(!h.app.db.log.slice(writes).some(([, path]) => /tutorWorksheets/.test(path)), 'nothing was written to any worksheet'); await h.D.close('left');
+});
+
+/* ================= WHOSE IT IS ================= */
+test('two children on one sign-in: each one’s mistakes are filed under that child, whoever is chosen next', async () => {
+  const h = await desk({ app: { students: [{ name: 'Mei Test', level: 'P5', subject: 'both' }, { name: 'Jun Test', level: 'P3', subject: 'both' }] } }), w = h.w;
+  await h.begin(answered(h.sheets[0], [1, 2]), {}); await h.look(4); assert.equal(h.D.state().child, 'Mei Test'); const id = h.D.scanId();
+  w.pickStudent(1); await h.app.pass(3000);
+  assert.equal(h.D.state().phase, 'off', 'Mei’s camera is not Jun’s'); assert.equal(h.cam.live.length, 0); assert.equal(w.pages.length, 0); assert.equal(w.marking.items.length, 0);
+  same(h.book().map(m => [m.child, m.number, m.docId]), [['Mei Test', '2', id]]);
+  await h.begin(answered(h.sheets[1], [2]), {}); await h.look(4); await h.D.finish(); await h.app.pass(3000);
+  assert.notEqual(h.D.scanId(), id); same(h.book().filter(m => m.docId === h.D.scanId() && !m.skipped).map(m => m.child), ['Jun Test']); assert.equal(h.book().filter(m => m.docId === id).length, 1); await h.D.close('left');
+});
+test('another account signs in: the camera, the pages and the marks are gone, and the words wait for their own child', async () => {
+  const h = await desk(), w = h.w; await h.begin(answered(h.sheets[0], [2]), {}); await h.look(4); h.app.db.refuse = new Error('offline');
+  w.accountLeaves(); h.app.signIn('family-two', [{ name: 'Ravi Test', level: 'P4', subject: 'both' }]); h.app.db.refuse = null; await h.app.pass(5000);
+  assert.equal(h.D.state().phase, 'off'); assert.equal(w.pages.length, 0); assert.equal(h.D.left(), 0); assert.equal(h.book('family-two').length, 0, 'nothing of theirs is in this family’s book');
+  const owed = [...h.app.storage.entries()].filter(([k]) => /family-one/.test(k) && /davinci-/.test(k)); assert.equal(owed.length, 1); assert.ok(!/base64|data:image/.test(owed[0][1]), 'words, and no picture'); assert.equal(JSON.parse(owed[0][1]).child, 'Mei Test');
+});
+test('an answer that comes back after the scan was closed is nobody’s', async () => {
+  const h = await desk(); let let_go; await h.begin(answered(h.sheets[0], [2]), {}); await h.look(1); h.reader.slow = row => (/in order/.test(row.prompt) ? new Promise(r => { let_go = r; }) : null); await h.look(3); assert.ok(let_go, 'it is being read');
+  await h.D.close('left'); let_go(); await h.app.pass(3000); assert.equal(h.w.marking.items.length, 0); assert.equal(h.w.pages.length, 0); assert.equal(h.book().length, 0); assert.equal(h.D.left(), 0);
+});
+test('no verified approval, no camera: a kept answer, a waiting account, a guest and a missing gate are all refused before anything is asked', async () => {
+  const g = (phase, more = {}) => id => ({ phase, uid: id, protected: true, record: { status: 'approved' }, ...more });
+  for (const [gate, ok] of [[g('approved'), true], [g('staff', { record: null }), true], [g('pass', { record: null }), true], [g('approved', { protected: null }), false], [g('pending', { record: { status: 'pending' } }), false], [g('approved', { record: { status: 'pending' } }), false], [g('checking'), false], [g('guest'), false], [() => null, false], [() => g('approved')('somebody-else'), false]]) {
+    const h = await desk({ app: { gate }, sheets: [F.worksheet(3)] }); assert.equal(h.D.open(), ok, JSON.stringify(gate('x'))); if (!ok) { await h.D.start(); assert.equal(h.cam.asks.length, 0); assert.ok(h.w.__said.length); }
+  }
+});
+
+/* ================= WHAT IS KEPT: NOTHING BUT WORDS ================= */
+test('every still is emptied as soon as it has been looked at, and closing leaves no picture anywhere', async () => {
+  const h = await desk(), w = h.w; await h.begin(answered(h.sheets[0], [1, 2]), { spin: 180, tip: 20 });
+  for (let i = 0; i < 7; i++) { await h.look(1); assert.equal(h.D.left('still'), 0, 'after look ' + (i + 1)); assert.ok(h.D.left('page') <= w.pages.length); }
+  assert.ok(h.D.ledger.made > 8, 'there was something to delete: ' + h.D.ledger.made); await w.printWorksheet(false).catch(() => {}); await h.app.settle(); w.$('printSheet').append(w.document.createElement('img'));
+  await h.D.finish(); await h.app.pass(2000); await h.D.close('close'); await h.app.pass(12000);
+  assert.equal(h.D.left(), 0); assert.equal(h.D.ledger.made, h.D.ledger.gone); assert.equal(h.pixels(), 0, 'no canvas made by the app holds a single dot' + F.canvases.filter(c => c.width && c.height).map(c => c._from || '').join('\n')); assert.equal(w.$('printSheet').childNodes.length, 0); assert.equal(w.$('pagesContainer').childNodes.length, 0); assert.equal(w.pdfDoc, null); assert.equal(Object.keys(w._premark.pages).length, 0); assert.equal(w._sharpPages.length, 0); assert.equal(h.D.watch.pages.length, 0);
+  // …nor in the database, nor on the device, nor queued for the rewards.
+  const everything = JSON.stringify([...h.app.db.data.values(), ...h.app.storage.values()]); assert.ok(!/data:image|base64|cGljdHVyZS/.test(everything)); assert.ok([...h.app.db.data.keys()].every(k => !/worksheets/i.test(k)), [...h.app.db.data.keys()].join());
+  assert.equal(h.app.db.log.filter(([op]) => op === 'delete').length, 0, 'and nothing that was saved before was deleted');
+});
+test('a look that goes wrong half way still empties its still; closing in the middle of anything leaves nothing', async () => {
+  const h = await desk(); await h.begin(answered(h.sheets[0], [1]), {}); const real = Scan.detect; h.w.PagewiseScan = { ...Scan, detect() { throw new Error('boom'); } }; await h.look(3); assert.equal(h.D.left('still'), 0); assert.equal(h.D.state().phase, 'on', 'and it goes on looking'); h.w.PagewiseScan = Scan; assert.ok(real);
+  h.reader.slow = () => new Promise(() => {}); await h.look(3); await h.D.close('left'); await h.app.pass(5000); assert.equal(h.D.left(), 0); assert.equal(h.pixels(), 0, F.canvases.filter(c => c.width && c.height).map(c => c._from || '').join('\n')); assert.equal(h.cam.live.length, 0);
+});
+test('opening a saved worksheet over a scan closes it properly, and the saved one is untouched', async () => {
+  const h = await desk(), w = h.w; h.app.db.data.set('tutorWorksheets/older', { ownerUid: 'family-one', name: 'Older', pages: 1 }); const was = JSON.stringify(h.app.db.data.get('tutorWorksheets/older'));
+  await h.begin(answered(h.sheets[0], [2]), {}); await h.look(4); w.pdfOpen = () => ({ promise: Promise.resolve({ numPages: 1, destroy() {}, getPage: async () => ({ getViewport: ({ scale }) => ({ width: 595 * scale, height: 842 * scale }), render: () => ({ promise: Promise.resolve(), cancel() {} }), cleanup() {}, getTextContent: async () => ({ items: [] }) }) }) });
+  assert.equal(await w.loadPdf(new Uint8Array([1, 2, 3]), 'Older'), true); await h.app.pass(3000);
+  assert.equal(h.D.state().phase, 'off'); assert.equal(h.D.left(), 0); assert.equal(w.scanOn(), false); assert.equal(w.pages.length, 1); assert.equal(w.docName, 'Older'); assert.equal(w.document.body.classList.contains('dvScan'), false); assert.equal(JSON.stringify(h.app.db.data.get('tutorWorksheets/older')), was); same(h.book().map(m => m.number), ['2']);
+});
+
+/* ================= THE CAMERA ================= */
+test('the camera is asked for only after “Start camera”, with no sound, and is off after every way of stopping', async () => {
+  const ways = { stop: h => h.D.stop(), tab: h => { h.w.document.hidden = true; h.w.document.fire('visibilitychange'); }, left: h => h.w.showView('home'), child: h => h.w.setActiveIdx(1), page: h => h.app.fireWindow('pagehide'), pulled: h => h.cam.live[0].onended(), close: h => h.D.close('close') };
+  for (const [name, off] of Object.entries(ways)) {
+    const h = await desk({ sheets: [F.worksheet(3)], app: { students: [{ name: 'Mei Test', level: 'P5', subject: 'both' }, { name: 'Jun Test', level: 'P3', subject: 'both' }] } }); h.D.open(); assert.equal(h.cam.asks.length, 0, 'the card comes first'); assert.ok(h.w.document.getElementById('dvCard'));
+    h.D.cancel(); assert.equal(h.D.state().phase, 'off'); await h.begin(answered(h.sheets[0], [1]), {}); assert.equal(h.cam.asks.length, 1); assert.equal(h.cam.asks[0].audio, false); assert.equal(h.cam.live.length, 1); assert.match(h.w.document.getElementById('dvDock').textContent, /● Camera on/);
+    await h.look(3); off(h); await h.app.settle(); assert.equal(h.cam.live.length, 0, name); assert.equal(h.D.state().on, false, name); const looked = h.D.state().looked; await h.look(2); assert.equal(h.D.state().looked, looked, 'and it does not look again: ' + name); assert.equal(h.D.left('still'), 0); await h.D.close('left');
+  }
+});
+test('ten minutes with nothing new and it switches itself off, and says so', async () => {
+  const h = await desk({ sheets: [F.worksheet(3)] }); await h.begin(answered(h.sheets[0], [1]), {}); await h.look(4); h.sheet = null; await h.app.pass(9 * 60000); assert.equal(h.D.state().on, true); await h.app.pass(2 * 60000); assert.equal(h.D.state().on, false); assert.equal(h.cam.live.length, 0); assert.match(h.D.state().status, /nothing had changed/); assert.equal(h.w.pages.length, 1, 'the scan is still there to read'); await h.D.close('left');
+});
+test('every refusal says what to do about it, and Start can be pressed again', async () => {
+  for (const [name, words] of [['NotAllowedError', /blocked for this page/], ['NotFoundError', /No camera was found/], ['NotReadableError', /Another app is using/], ['TypeError', /did not start/]]) {
+    const h = await desk({ sheets: [F.worksheet(3)] }); h.cam.fail = name; await h.begin(h.sheets[0], {}); assert.match(h.D.state().status, words, name); assert.equal(h.D.state().phase, 'card'); assert.equal(h.D.state().on, false); assert.match(h.w.document.getElementById('dvCard').textContent, words); h.cam.fail = null; await h.D.start(); assert.equal(h.D.state().on, true); await h.D.close('left');
+  }
+  const h = await desk({ sheets: [F.worksheet(3)] }); h.w.isSecureContext = false; await h.begin(h.sheets[0], {}); assert.match(h.D.state().status, /secure address/); h.w.isSecureContext = true; h.w.navigator.mediaDevices = null; await h.D.start(); assert.match(h.D.state().status, /cannot use a camera/);
+});
+test('another camera can be picked, is remembered on this device, and is let go of when it is not plugged in', async () => {
+  const h = await desk({ sheets: [F.worksheet(3)] }); await h.begin(answered(h.sheets[0], [1]), {}); same(h.D.state().cameras.map(c => c.name), ['Laptop camera', 'OsmoPocket3']); await h.D.pickCamera('osmo'); await h.app.settle(); assert.equal(h.cam.asks.at(-1).video.deviceId.exact, 'osmo'); assert.equal(h.cam.live.length, 1, 'one camera at a time'); assert.equal(h.D.state().camera, 'osmo'); await h.D.close('left');
+  h.cam.fail = c => (c.video.deviceId ? 'OverconstrainedError' : null); await h.begin(answered(h.sheets[0], [1]), {}); assert.equal(h.D.state().on, true); assert.equal(h.D.state().camera, 'lap'); await h.D.close('left');
+});
+test('stopped while the browser is still asking: the camera that arrives late is switched straight off', async () => {
+  const h = await desk({ sheets: [F.worksheet(3)] }); let yes; h.cam.wait = new Promise(r => { yes = r; }); h.put(h.sheets[0], {}); h.D.open(); const going = h.D.start(); await h.app.settle(4); assert.equal(h.D.state().phase, 'asking'); h.D.stop(); yes(); await going; await h.app.settle(); assert.equal(h.cam.live.length, 0); assert.equal(h.D.state().phase, 'off');
+});
+
+/* ================= WHAT LEAVES THE DEVICE ================= */
+test('never video: nothing in it can record or stream, and only the sheet itself is ever sent', async () => {
+  for (const f of ['davinci.js', 'davinci-core.js', 'pagewise-scan.js']) assert.doesNotMatch(read(f).replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, ''), /MediaRecorder|RTCPeerConnection|captureStream|WebSocket|sendBeacon|fetch\(|XMLHttpRequest|indexedDB|putString|\.upload/, f);
+  const h = await desk(); await h.begin(answered(h.sheets[0], [1, 2]), { tip: 20 }); await h.look(6); const sent = h.reader.asked.filter(a => a.pictures); assert.equal(sent.length, 2, 'one to see which way up, one to mark, in ' + h.D.state().looked + ' looks');
+  for (const p of F.jpegs.values()) { const edge = [Math.ceil(p.w * 0.01), Math.floor(p.w * 0.99)].map(x => p.data[(Math.floor(p.h / 2) * p.w + x) * 4]); assert.ok(edge.every(v => v > 150), 'its edges are paper, not desk: ' + edge + ' of ' + p.w + 'x' + p.h); }
+  assert.ok(sent.every(a => !a.engines.includes('kimi')), 'only the two companies the card names'); await h.D.close('left');
+});
+test('each picture is shown as it leaves and listed after, by hints and Ask too; a failure says so and is tried again three times, no more', async () => {
+  const h = await desk(); await h.begin(answered(h.sheets[0], [1]), {}); let seen = ''; h.reader.slow = () => { seen = h.w.document.getElementById('dvDock').textContent; }; await h.look(4); assert.match(seen, /Sending a picture/);
+  const log = h.D.state().log; assert.equal(log.length, h.reader.asked.filter(a => a.pictures).length); assert.ok(log.every(r => r.state === 'sent' && r.bytes > 1000)); assert.match(h.w.document.getElementById('dvDock').textContent, /Nothing is being sent now/);
+  h.reader.down = new Error('no'); h.put(answered(h.sheets[0], [1, 2]), {}); await h.look(40); assert.equal(h.D.state().log.filter(r => r.state === 'failed').length, 3); assert.match(h.D.state().status + h.D.state().waiting, /./); assert.equal(h.D.state().waiting, 1, 'and the page still waits to be marked');
+  h.reader.down = null; await h.D.markNow(); same(h.marks().filter(i => i.marked).map(i => i.number), ['1', '2']); await h.D.close('left');
+});
+test('“Mark as I write” off: nothing is sent until “Mark now”', async () => {
+  const h = await desk(); await h.begin(answered(h.sheets[0], [1]), {}); h.D.setAuto(false); await h.look(8); assert.equal(h.reader.count('mark'), 0); assert.equal(await h.D.markNow(), true); assert.equal(h.reader.count('mark'), 1); await h.D.close('left');
+});
+test('forty pictures by itself, and then it asks', async () => {
+  const h = await desk({ sheets: [F.worksheet(3)] }), L = h.w.DaVinciCore.LIMITS; assert.equal(L.autoPictures, 40); assert.equal(L.sampleMs, 4000); assert.ok(L.sendGapMs >= 20000); await h.begin(answered(h.sheets[0], [1]), {}); await h.look(4); assert.equal(h.D.state().sentAuto, 1); assert.equal(h.D.state().allowed, 40); await h.D.close('left');
+});
+test('what the first card promises is what the numbers and the code do', async () => {
+  const h = await desk({ sheets: [F.worksheet(3)] }); h.D.open(); const t = h.w.document.getElementById('dvCard').textContent;
+  for (const say of [/every 4 seconds/, /no video is recorded or sent/, /ChatGPT, or Google Gemini/, /deleted as soon as it has been looked at/, /Mei Test’s mistake book/, /No picture is kept/, /30 days at OpenAI and 55 days at Google/]) assert.match(t, say); assert.doesNotMatch(t, /—/); h.D.cancel();
+});
+
+/* =====================================================================
+   FOUND BY A SECOND PAIR OF EYES, and kept found
+   ===================================================================== */
+test('two worksheets laid out alike are two pages: the second never takes the place, or the marks, of the first', async () => {
+  for (const [a, b] of [[1, 5], [4, 12], [9, 12]]) {
+    const A = F.worksheet(a), B = F.worksheet(b), h = await desk({ sheets: [A, B] }); await h.begin(answered(A, [2, 3]), {}); await h.look(4); h.put(answered(B, [2]), { tip: 15 }); await h.look(9);
+    assert.equal(h.w.pages.length, 2, a + ' then ' + b); same(h.marks().filter(i => i.marked).map(i => i.question.slice(0, 7) + ' ' + i.number), ['Sheet 1 2', ...(A.answers.length > 2 ? ['Sheet 1 3'] : []), 'Sheet 2 2']); await h.D.close('left');
+  }
+});
+test('stopped before any sheet was seen: the panel goes away, and Da Vinci opens again', async () => {
+  for (const off of [h => h.D.stop(), h => h.D.hiddenNow(), h => h.cam.live[0].onended()]) { const h = await desk({ sheets: [F.worksheet(3)] }); await h.begin(null, {}); await h.look(1); assert.ok(h.w.document.getElementById('dvDock').isConnected); off(h); assert.equal(h.w.document.getElementById('dvDock').isConnected, false); assert.equal(h.w.document.body.classList.contains('dvOn'), false); assert.equal(h.D.open(), true); h.D.cancel(); }
+});
+test('closed a moment after Finish was pressed: what had been marked is still filed, once', async () => {
+  const h = await desk(); await h.begin(answered(h.sheets[0], [2, 3]), {}); await h.look(5); const want = h.marks().filter(i => i.marked && i.verdict !== 'correct').length; let go; h.w.loadTeachingNotes = () => new Promise(r => { go = r; });
+  const going = h.D.finish(); await h.app.settle(4); assert.equal(h.w.marking.running, true); await h.D.close('left'); go([]); await going; await h.app.pass(4000); assert.equal(h.book().length, want); assert.equal(h.D.left(), 0);
+});
+test('a second Finish that fails says so, keeps the page waiting, and the next one finishes it; new pages are counted once', async () => {
+  const h = await desk(), counted = []; const real = h.w.markCountUsage; h.w.markCountUsage = (items, was) => { counted.push(items.length); return real(items, was); }; await h.begin(answered(h.sheets[0], [1, 2]), {}); await h.look(4); assert.equal(await h.D.finish(), true); assert.equal(counted.length, 1);
+  await h.D.start(); h.D.setAuto(false); h.put(answered(h.sheets[1], [1, 2]), {}); await h.look(5); assert.equal(h.w.pages.length, 2); h.reader.down = new Error('no'); const trying = h.D.finish(); await h.app.pass(30000); assert.equal(await trying, false); assert.match(h.D.state().status, /did not finish/); assert.ok(h.D.state().waiting >= 1); assert.equal(h.marks().filter(i => i.marked && i.page === 1).length, 2, 'page 1 keeps its marks');
+  h.reader.down = null; assert.equal(await h.D.finish(), true); await h.app.pass(2000); assert.equal(counted.length, 2, 'page 2 is counted, once'); assert.equal(counted[1], h.marks().filter(i => i.page === 2).length); assert.equal(await h.D.finish(), true); assert.equal(counted.length, 2); await h.D.close('left');
+});
+test('closed while the first page is opening over a saved paper: the paper is still there and no scan appears', async () => {
+  const h = await desk(), w = h.w; let saved; w.leaveWorksheet = () => new Promise(r => { saved = r; }); w.currentDocId = 'saved-paper'; w.view = 'ws'; w.docName = 'Mine'; const mine = [{ num: 1, wrap: w.document.createElement('div'), canvas: w.document.createElement('canvas'), svg: w.document.createElement('svg'), page: {}, baseW: 595, baseH: 842 }]; w.pages = mine; w.pdfDoc = { numPages: 1 };
+  await h.begin(answered(h.sheets[0], [2]), {}); await h.look(4); assert.ok(saved, 'it is waiting for the save'); await h.D.close('left'); saved(true); await h.app.pass(3000); assert.equal(w.currentDocId, 'saved-paper'); assert.equal(w.pages, mine); assert.equal(w.scanOn(), false); assert.equal(w.document.body.classList.contains('dvScan'), false); assert.equal(h.D.left(), 0);
+});
+test('✅ Mark my work pressed in the panel at the side leaves Da Vinci’s own buttons working; a page is not turned under a marking', async () => {
+  const h = await desk(); await h.begin(answered(h.sheets[0], [1, 2]), {}); await h.look(4); h.D.stop(); let go; h.w.loadTeachingNotes = () => new Promise(r => { go = r; }); const run = h.w.runMarking(); await h.app.settle(4); assert.equal(h.D.turn(1, 1), false); assert.equal(h.w.document.getElementById('dvFinish').disabled, true); go([]); await run; await h.app.settle(); assert.equal(h.w.document.getElementById('dvFinish').disabled, false); await h.D.close('left');
+});
+test('a page the AI cannot get upright is left to the student, and is never called marked', async () => {
+  const h = await desk(); await h.begin(answered(h.sheets[0], [1]), {}); const was = h.reader.answer.bind(h.reader); h.reader.answer = async (p, o, e) => (/in order/.test(p) ? '{"clockwise":180,"questions":[]}' : was(p, o, e)); await h.look(4); assert.match(h.D.state().status + h.w.__said.join(), /use the turn buttons/); assert.equal(h.marks().length, 0); assert.equal(h.w.scanWork.rows[1], undefined); assert.equal(h.w._premark.pages[1], undefined);
+  h.reader.answer = was; h.D.turn(1, 2); await h.look(8); same(h.marks().filter(i => i.marked).map(i => i.number), ['1']); await h.D.close('left');
+});
+test('closing takes the ✂️ cut-out with it, stops the question about which way up, and the next scan starts clean', async () => {
+  const h = await desk(), w = h.w; await h.begin(answered(h.sheets[0], [1]), {}); await h.look(4); w.chatSnip = { epoch: w.wsEpoch, image: 'picture', thumb: 'data:image/jpeg;base64,xx' }; await h.D.close('left'); assert.equal(w.chatSnip, null);
+  let late; h.reader.slow = row => (/Which way/.test(row.prompt) ? new Promise(r => { late = r; }) : null); await h.begin(answered(h.sheets[0], [1]), {}); await h.look(2); assert.ok(late); await h.D.close('left'); h.reader.slow = null; await h.begin(answered(h.sheets[1], [2]), {}); late(); await h.look(5); assert.equal(w.pages.length, 1); same(h.marks().filter(i => i.marked).map(i => i.question), ['Sheet 2 question 2']); await h.D.close('left'); assert.equal(h.D.left(), 0);
+});
+test('blanks counted as wrong stay so on a finished scan; the app never marks a scan ahead by itself; a book left on the page is not somebody writing', async () => {
+  const h = await desk(), w = h.w; await h.begin(answered(h.sheets[0], [1]), {}); await h.look(4); assert.equal(await h.D.finish(), true); w.markBlanksWrongOn = () => true; w.scanShowMarks(); const blanks = h.sheets[0].answers.length - 1; assert.equal(w.marking.items.filter(i => i.blankWrong).length, blanks);
+  w.marking.runAt = null; const sent = h.reader.asked.length; await w.premarkTick(); assert.equal(h.reader.asked.length, sent);
+  await h.D.start(); h.put(answered(h.sheets[0], [1]), { hand: { to: [0.62, 0.5], from: [0.8, 1.3] } }); await h.look(1); await h.app.pass(14 * 60000); assert.equal(h.D.state().on, false); assert.equal(h.cam.live.length, 0); await h.D.close('left');
+});

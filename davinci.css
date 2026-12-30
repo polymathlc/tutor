@@ -1,0 +1,83 @@
+/* 📷 DA VINCI (v1.119.0): the first card, the camera panel and the answers written on a scan.
+   Colours are the quiet look's own (premium.css), with a fallback for a page that has not got it. */
+.dvCard { max-width: 560px; padding: 24px; overflow: auto; max-height: calc(100dvh - 32px); }
+.dvTitle { margin: 0 0 6px; font-size: 1.35rem; }
+.dvBeta { display: inline-block; vertical-align: middle; padding: 1px 7px; border-radius: 99px; font-size: .68rem; font-weight: 700; line-height: 1.5; letter-spacing: .02em;
+  background: var(--ui-accent-soft, #ECE7F8); color: var(--ui-accent, #5A41A5); }
+.dvLead { margin: 0 0 10px; line-height: 1.5; }
+.dvFor { margin: 0 0 12px; font-weight: 700; color: var(--ui-accent, #5A41A5); overflow-wrap: anywhere; }
+.dvRow { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+.dvField { display: grid; gap: 4px; flex: 1 1 180px; font-size: .86rem; min-width: 0; }
+.dvField[hidden] { display: none; }
+.dvFieldName { color: var(--ui-ink-2, #4A5768); }
+.dvSelect { font: inherit; min-height: 44px; width: 100%; padding: 8px 10px; border: 1px solid var(--ui-line-strong, #CFD6DE); border-radius: 10px;
+  background: var(--ui-surface, #fff); color: inherit; }
+.dvFacts { margin: 0 0 12px; padding: 12px 14px 12px 30px; border-radius: 12px; background: var(--ui-sunken, #F1F3F6); font-size: .88rem; line-height: 1.5; }
+.dvFacts li + li { margin-top: 6px; }
+.dvNote, .dvTip { font-size: .84rem; color: var(--ui-ink-2, #4A5768); margin: 8px 0 0; }
+.dvFoot { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.dvFoot .btn { min-height: 44px; }
+.dvSay { margin: 0; font-size: .86rem; line-height: 1.4; min-height: 1.4em; color: var(--ui-ink-2, #4A5768); }
+.dvSay.bad { color: var(--ui-bad, #B3322F); }
+.dvSay.good { color: var(--ui-good, #1B6B47); }
+.dvSay.hand { color: var(--ui-warn, #8A5A00); }
+.dvCard .dvSay { margin-bottom: 10px; }
+
+/* The panel: bottom left, clear of the buddy on the right, and over everything a page can put there. */
+.dvDock { position: fixed; left: 14px; bottom: 14px; z-index: 60; width: 300px; max-height: calc(100dvh - 90px); overflow: auto; display: grid; gap: 8px; padding: 12px;
+  border: 1px solid var(--ui-line-strong, #CFD6DE); border-radius: 16px; background: var(--ui-surface, #fff); color: var(--ui-ink, #16212F);
+  box-shadow: 0 2px 6px rgba(22,33,47,.08), 0 20px 48px rgba(22,33,47,.18); }
+.dvDock.dvLive { border-color: var(--ui-live, #C23A36); }
+.dvTop { display: flex; align-items: center; gap: 8px; }
+.dvName { flex: 1; font-size: .92rem; }
+.dvLamp { font-size: .78rem; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: var(--ui-sunken, #F1F3F6); color: var(--ui-ink-2, #4A5768); white-space: nowrap; }
+.dvLamp.on { background: var(--ui-live, #C23A36); color: #fff; }
+.dvFold { width: 44px; height: 32px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 1.1rem; color: inherit; cursor: pointer; }
+.dvSee { position: relative; border-radius: 10px; overflow: hidden; background: #1B2430; min-height: 40px; }
+.dvSee.dvDark { display: none; }
+.dvVideo { display: block; width: 100%; height: auto; }
+.dvLines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.dvLines polygon { fill: rgba(255,255,255,.05); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.dvLines .good { stroke: #37D08A; }
+.dvLines .wait { stroke: #F4B740; stroke-dasharray: 8 5; }
+.dvPin { position: absolute; transform: translate(-50%, -50%); font-size: 13px; line-height: 1; padding: 1px 4px; border-radius: 6px; background: rgba(255,255,255,.92); }
+.dvPin.ok { color: #1B6B47; } .dvPin.half { color: #8A5A00; } .dvPin.no { color: #B3322F; }
+.dvHandle { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; background: radial-gradient(circle, #fff 0 7px, #37D08A 7px 10px, transparent 10.5px); cursor: grab; touch-action: none; }
+.dvHandle:focus-visible { outline: 3px solid #37D08A; border-radius: 50%; }
+.dvSend { margin: 0; padding: 5px 9px; border-radius: 8px; background: var(--ui-sunken, #F1F3F6); font-size: .78rem; color: var(--ui-ink-2, #4A5768); }
+.dvSending .dvSend { background: var(--ui-accent, #5A41A5); color: #fff; font-weight: 700; }
+.dvBtns { display: flex; flex-wrap: wrap; gap: 6px; }
+.dvBtns .btn { flex: 1 1 auto; min-height: 40px; }
+.dvBtns .btn[hidden] { display: none; }
+.dvRest { display: grid; gap: 8px; }
+.dvTick { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: .86rem; cursor: pointer; }
+.dvTick input { width: 18px; height: 18px; accent-color: var(--ui-accent, #5A41A5); }
+.dvLog { font-size: .78rem; }
+.dvLog summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; color: var(--ui-ink-2, #4A5768); }
+.dvLog ol { margin: 4px 0 0; padding-left: 20px; max-height: 120px; overflow: auto; line-height: 1.5; }
+.dvEnd { border-top: 1px solid var(--ui-line, #E5E9EE); padding-top: 8px; }
+.dvSmall .dvRest, .dvSmall .dvSend, .dvSmall .dvEnd, .dvSmall .dvSee { display: none; }
+.dvSmall.dvSending .dvSend { display: block; }
+
+/* What a scan cannot do is not offered: these keep a picture, or save a worksheet that is not there. */
+body.dvScan #saveBtn, body.dvScan #wsBoardBtn, body.dvScan #consultBtn, body.dvScan #davinciWsBtn { display: none !important; }
+
+/* The model answers, on the page. */
+.dvTie { stroke-width: 1; stroke: #7A8696; stroke-dasharray: 3 2; }
+.dvAnswer { box-sizing: border-box; display: block; width: 100%; height: 100%; margin: 0; padding: 2px 5px; text-align: left; border: 1px solid #7A8696; border-left-width: 4px; border-radius: 5px;
+  background: rgba(255,255,255,.95); color: #16212F; font-family: var(--font, system-ui, sans-serif); line-height: 1.3; cursor: pointer; overflow: hidden; }
+.dvAnswer b { display: block; font-size: .86em; }
+.dvAnswer span { display: block; white-space: pre-line; overflow-wrap: anywhere; }
+.dvAnswer.no { border-color: #C23A36; } .dvAnswer.half { border-color: #B8860B; } .dvAnswer.ok { border-color: #1B6B47; }
+.dvAnswer.no b { color: #B3322F; } .dvAnswer.half b { color: #8A5A00; } .dvAnswer.ok b { color: #1B6B47; }
+.dvAnswer:focus-visible { outline: 2px solid var(--ui-accent, #5A41A5); }
+.dvFlash { animation: dvFlash 1.5s ease-out; }
+@keyframes dvFlash { from { box-shadow: 0 0 0 4px var(--ui-accent, #5A41A5); } to { box-shadow: 0 0 0 4px transparent; } }
+
+@media (max-width: 760px) {
+  .dvDock { left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 62dvh; }
+  .dvSee { max-height: 26dvh; }
+  .dvVideo { max-height: 26dvh; object-fit: fill; }
+}
+@media (prefers-reduced-motion: reduce) { .dvFlash { animation: none; outline: 3px solid var(--ui-accent, #5A41A5); } }
+@media print { .dvDock, .dvCardBack { display: none !important; } }

@@ -17,6 +17,27 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.119.0 — 📷 Da Vinci (Beta): a paper worksheet under a camera
+
+A student does a worksheet on real paper, under a webcam. **📷 Da Vinci** (on Study Buddy's home screen and on a worksheet's toolbar; in Papers'
+Menu) looks at it, turns it into a flat, upright page on the worksheet screen, marks it as they write, writes the model answers beside what is
+wrong, explains, and files the mistakes. It is not a second app: the scan opens as a worksheet, so marking, hints, Ask, the pen, printing, the
+help levels and live lessons are the ones that were already there.
+
+- **The camera may look down at an angle.** A sheet whose top is wide and whose bottom is narrow, or the other way round, comes out flat and in
+  its true shape. It may lie upside down or on its side. Any camera the computer lists as a webcam can be picked.
+- **Stills, never video.** One still is looked at on the device every 4 seconds and emptied straight away. A picture of just the worksheet is sent
+  only when there is new writing on it, at most every 20 seconds, 40 times by itself, and then it asks. Each one is shown as it goes and listed.
+- **Nothing is kept but words.** The scan is never saved. Closing it, leaving the page, another child or another account empties every picture.
+  Mistakes go into that child's book as words, with the solution.
+- **It needs a verified approval**, as Pagewise does.
+- Not from a scan: 📸 To whiteboard, 🙋 Consult, the picture beside a mistake, the prepared quick answers, and opening it again another day. It is
+  not on the shelf, so 📈 My progress does not count it.
+- 🎤 A live lesson on a scan needs the functions deploy that a merge starts: `functions/live-repository.js` lets a scan in for an account the
+  centre has approved.
+
+Checks: `node --test tools/davinci-*-tests.mjs` (the whole app, a made-up camera, made-up children) and `tools/davinci-browser-check.mjs`.
+
 ## v1.118.0 — 👧 A child's sign-in opens on that child
 
 - **A sign-in named after a child opens on that child.** The Science portal shows the name on the sign-in; Study Buddy showed the
