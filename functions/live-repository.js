@@ -4,6 +4,7 @@ const { randomUUID, createHash } = require('node:crypto');
 const { LiveError, capOn, liveDuration } = require('./live-service');
 const { matchesCentreStudent } = require('./centre-auth');
 const { normalizeLevel } = require('./learner-guidance');
+const { approvedNow, paidNow, memberRef } = require('./papers-plan-guard');
 
 // These collections are server-only; do not add client read/write rules for
 // them. Admin SDK bypasses the shared project's default-deny Firestore rules.
@@ -14,14 +15,6 @@ function userKey(uid) { return createHash('sha256').update(uid).digest('hex'); }
 function dayKey(now) { return new Date(now + 8 * 3600000).toISOString().slice(0, 10); }
 
 const SCAN_ID = /^davinci-[a-z0-9]{12}$/;
-/* The same reading of the record as the sign-in gate (cer student/access-gate.js): approved, and a trial still running. */
-function approvedNow(snapshot, now) {
-  const record = snapshot.exists ? snapshot.data() || {} : {};
-  if (String(record.status || '').trim().toLowerCase() !== 'approved') return false;
-  if (record.trial !== true) return true;
-  const ends = record.trialEndsAt, at = typeof ends?.toMillis === 'function' ? ends.toMillis() : typeof ends === 'number' ? ends : Date.parse(ends);
-  return record.trialEnded !== true && Number.isFinite(at) && at > now;
-}
 
 function createRepository(db) {
   const sessions = db.collection(SESSION_COLLECTION);
@@ -63,7 +56,9 @@ function createRepository(db) {
          account is approved and its trial, if it is one, is not over. A scan's id that IS a document, or anybody
          without that record, gets the answer they always did. Nothing else is taken on the page's word: the level is
          the saved profile's. */
-      const scan = !worksheet.exists && SCAN_ID.test(worksheetId) && approvedNow(await tx.get(db.collection('studentAccess').doc(uid)), now);
+      // A Polymath Papers plan that is running (💳, a server-only record) opens it as the approval does.
+      const scan = !worksheet.exists && SCAN_ID.test(worksheetId) &&
+        (approvedNow((await tx.get(db.collection('studentAccess').doc(uid))).data(), now) || paidNow((await tx.get(memberRef(db, uid))).data(), now));
       if (!scan && (!worksheet.exists || worksheet.data().ownerUid !== uid)) {
         throw new LiveError(403, 'worksheet_not_owned', 'Open one of your saved worksheets before starting a live lesson.');
       }

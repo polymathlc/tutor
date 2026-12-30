@@ -115,6 +115,12 @@ test('a paper scan has a live lesson only for an account the centre has approved
   assert.deepEqual(lease.teachingContext, { worksheetLevel: '', studentLevel: 'P5' });
   assert.equal(lease.uid, 'child');
   await repo.release(lease);
+  // 💳 A Polymath Papers plan that is running opens it too, and one that is over does not.
+  for (const [plan, open] of [[{ status: 'trialing', openUntil: now + 1e6 }, true], [{ status: 'active', openUntil: now + 1e6 }, true], [{ status: 'active', openUntil: now - 1 }, false], [{ status: 'past_due', openUntil: now + 1e6 }, false], [{ uid: 'payer' }, false]]) {
+    db.data.set('trialSettings/papersPlan/members/payer', plan);
+    if (open) await repo.release(await repo.reserve('payer', id, now, LIMITS));
+    else await assert.rejects(repo.reserve('payer', id, now, LIMITS), no, JSON.stringify(plan));
+  }
   db.data.set('tutorWorksheets/' + id, { ownerUid: 'somebody' });
   await assert.rejects(repo.reserve('child', id, now, LIMITS), no, 'a worksheet with that name is still its owner’s');
 });

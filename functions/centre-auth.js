@@ -48,11 +48,13 @@ function isOfficePass(user) {
    belongs to. Anybody can make any number of them, each with an allowance of its
    own, so no service that spends AI credit answers one. */
 function isGuest(user) { return user?.firebase?.sign_in_provider === 'anonymous'; }
+/* `papersMember` is said by papers-plan-guard.js alone, of an account whose Polymath Papers
+   plan Stripe says is running: it may have signed in with an email and a password. */
 function isSupportedStudent(user, nowMs = Date.now()) {
-  return !!user?.uid && (user.firebase?.sign_in_provider === 'google.com' || isCentrePractice(user, nowMs) || isOfficePass(user));
+  return !!user?.uid && (user.firebase?.sign_in_provider === 'google.com' || (user.papersMember === true && !isGuest(user)) || isCentrePractice(user, nowMs) || isOfficePass(user));
 }
 function matchesCentreStudent(user, index, student, nowMs = Date.now()) {
-  if (user?.firebase?.sign_in_provider === 'google.com') return true;
+  if (user?.firebase?.sign_in_provider === 'google.com' || user?.papersMember === true) return true;
   if (isOfficePass(user)) return index === 0;
   return isCentrePractice(user, nowMs) && user.centreStudentIndex === index &&
     (student === undefined || user.centreStudentKey === centreStudentKey(student));

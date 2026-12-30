@@ -1,0 +1,72 @@
+/* =====================================================================
+   💳 POLYMATH PAPERS: THE PLAN  (v1.123.0)
+   ---------------------------------------------------------------------
+   Loaded by papers.html, and again by papers-plan.js inside the sign-in
+   gate's pop-up, which is a shadow root of its own. So nothing here may
+   lean on a style from another file: only on the --ui-* colours, which a
+   shadow root inherits.
+   Two columns from 520px, one under the other on a phone. Everything
+   pressed is at least 44px.
+   ===================================================================== */
+.ppGate, .ppBox, .ppWinCard { color: var(--ui-ink, #16212F); text-align: left; }
+.ppGate h1 { margin: 0 0 12px; font-size: 24px; line-height: 1.25; letter-spacing: -.01em; outline: none; }
+.ppBox { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--ui-line, #E5E9EE); }
+.ppBox .ppTitle { margin: 0 0 14px; font-size: 21px; line-height: 1.25; }
+
+.ppTwo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin: 4px 0 14px; }
+@media (min-width: 520px) { .ppTwo { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ppCard { display: flex; flex-direction: column; padding: 20px; border: 1px solid var(--ui-line-strong, #CFD6DE); border-radius: 18px; background: var(--ui-surface, #fff); }
+.ppFree { border-color: var(--ui-good, #1B6B47); background: var(--ui-good-wash, #EAF5EF); }
+.ppCard h3 { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--ui-ink-2, #4A5768); }
+.ppPrice { margin: 8px 0 0; font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; color: var(--ui-ink, #16212F); }
+.ppFree .ppPrice { color: var(--ui-good, #1B6B47); }
+.ppUnder { margin: 4px 0 0; font-size: 16px; line-height: 1.4; color: var(--ui-ink-2, #4A5768); }
+.ppPoints { flex: 1; margin: 14px 0 16px; padding: 0 0 0 18px; font-size: 15px; line-height: 1.45; color: var(--ui-ink-2, #4A5768); }
+.ppPoints li { margin: 0 0 6px; overflow-wrap: anywhere; }
+
+.ppGo, .ppQuiet {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 20px; border-radius: 14px;
+  border: 1px solid transparent; font: inherit; font-size: 16px; font-weight: 600; line-height: 1.25; cursor: pointer;
+}
+.ppGo { background: var(--ui-accent, #5A41A5); color: #fff; }
+.ppGo:hover:not(:disabled) { background: var(--ui-accent-hover, #493487); }
+.ppGo:disabled { opacity: .5; cursor: default; }
+.ppQuiet { border-color: var(--ui-line-strong, #CFD6DE); background: var(--ui-surface, #fff); color: var(--ui-ink, #16212F); }
+.ppQuiet:hover:not(:disabled) { border-color: var(--ui-accent, #5A41A5); }
+:is(.ppGo, .ppQuiet, .ppLink, .ppAgree input):focus-visible { outline: 2px solid var(--ui-accent, #5A41A5); outline-offset: 2px; }
+.ppGate > .ppGo, .ppGate > .ppQuiet { margin: 6px 8px 6px 0; }
+
+.ppText { margin: 0 0 12px; font-size: 16px; line-height: 1.5; color: var(--ui-ink-2, #4A5768); }
+.ppStrong { font-weight: 600; color: var(--ui-ink, #16212F); }
+.ppSmall { margin: 10px 0; font-size: 14px; line-height: 1.5; color: var(--ui-ink-2, #4A5768); }
+.ppSay { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; font-size: 15px; line-height: 1.45; background: var(--ui-accent-wash, #F0EDFA); color: var(--ui-ink, #16212F); }
+.ppBad { background: var(--ui-bad-wash, #FCEEED); color: #8C2320; }
+
+.ppMoney { display: grid; grid-template-columns: minmax(0, 130px) minmax(0, 1fr); gap: 0; margin: 0 0 18px; border: 1px solid var(--ui-line, #E5E9EE); border-radius: 16px; overflow: hidden; }
+.ppMoney dt, .ppMoney dd { margin: 0; padding: 11px 14px; font-size: 15px; line-height: 1.45; }
+.ppMoney dt { color: var(--ui-ink-2, #4A5768); }
+.ppMoney dd { font-weight: 600; }
+.ppMoney :is(dt, dd):nth-of-type(n+2) { border-top: 1px solid var(--ui-line, #E5E9EE); }
+.ppGate .ppTermsTitle { margin: 0 0 8px; font-size: 17px; }
+.ppTerms { margin: 0 0 16px; padding: 0 0 0 22px; font-size: 14.5px; line-height: 1.5; color: var(--ui-ink-2, #4A5768); }
+.ppTerms li { margin: 0 0 7px; }
+.ppAgree { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 14px; padding: 14px; border: 1px solid var(--ui-accent-line, #D9D1F1); border-radius: 14px; background: var(--ui-accent-wash, #F0EDFA); font-size: 16px; font-weight: 600; line-height: 1.45; cursor: pointer; }
+.ppAgree input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--ui-accent, #5A41A5); }
+
+.ppWinCard { max-width: 460px; padding: 20px; overflow-y: auto; }
+.ppWinTop { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 10px; }
+.ppWinTop h2 { margin: 0; font-size: 21px; line-height: 1.25; }
+.ppWinTop .ppQuiet { min-height: 44px; font-size: 15px; }
+.ppWinCard .ppText { margin-top: 8px; }
+.ppRow { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.ppCancel { background: var(--ui-surface, #fff); border-color: var(--ui-bad, #B3322F); color: var(--ui-bad, #B3322F); }
+.ppCancel:hover:not(:disabled) { background: var(--ui-bad-wash, #FCEEED); }
+
+.ppHome { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; margin: 22px 0 0; font-size: 15px; color: var(--ui-ink-3, #637082); }
+.ppLink { min-height: 44px; padding: 0 8px; border: 0; background: none; font: inherit; font-weight: 600; color: var(--ui-accent, #5A41A5); cursor: pointer; }
+.ppLink:hover { text-decoration: underline; }
+
+/* A live consult with the teacher is for the centre's students (functions/papers-plan-guard.js refuses it too). */
+.papersMember #consultBtn { display: none !important; }
+
+@media print { .ppBox, .ppWin, .ppHome { display: none !important; } }
