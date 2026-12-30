@@ -1,4 +1,4 @@
-/* 📷 DA VINCI (v1.120.0): the first card, the camera panel and the answers written on a scan.
+/* 📷 DA VINCI (v1.121.0): the first card, the camera panel and the answers written on a scan.
    Colours are the quiet look's own (premium.css), with a fallback for a page that has not got it. */
 .dvCard { max-width: 560px; padding: 24px; overflow: auto; max-height: calc(100dvh - 32px); }
 .dvTitle { margin: 0 0 6px; font-size: 1.35rem; }
@@ -24,11 +24,20 @@
 .dvCard .dvSay { margin-bottom: 10px; }
 
 /* The panel: bottom left, clear of the buddy on the right, and over everything a page can put there. */
-.dvDock { position: fixed; left: 14px; bottom: 14px; z-index: 60; width: 300px; max-height: calc(100dvh - 90px); overflow: auto; display: grid; gap: 8px; padding: 12px;
+.dvDock { position: fixed; left: 14px; bottom: 14px; z-index: 60; width: 320px; max-height: calc(100dvh - 28px); display: flex; flex-direction: column;
   border: 1px solid var(--ui-line-strong, #CFD6DE); border-radius: 16px; background: var(--ui-surface, #fff); color: var(--ui-ink, #16212F);
   box-shadow: 0 2px 6px rgba(22,33,47,.08), 0 20px 48px rgba(22,33,47,.18); }
 .dvDock.dvLive { border-color: var(--ui-live, #C23A36); }
-.dvTop { display: flex; align-items: center; gap: 8px; }
+.dvBody { display: grid; gap: 8px; padding: 2px 12px 12px; overflow: auto; min-height: 0; }
+.dvTop { display: flex; align-items: center; gap: 8px; padding: 8px 12px 6px 6px; cursor: move; touch-action: none; user-select: none; -webkit-user-select: none; }
+.dvGrip { width: 28px; height: 32px; border: 0; border-radius: 8px; background: none; padding: 0; font: inherit; font-size: 1.1rem; line-height: 1; color: var(--ui-ink-2, #4A5768); cursor: move; touch-action: none; }
+.dvMoving { box-shadow: 0 4px 10px rgba(22,33,47,.12), 0 28px 64px rgba(22,33,47,.28); }
+/* The corners: drawn on one, there on all four. */
+.dvCorner { position: absolute; width: 24px; height: 24px; padding: 0; border: 0; background: none; touch-action: none; z-index: 1; }
+.dv-nw { left: -8px; top: -8px; cursor: nwse-resize; } .dv-se { right: -4px; bottom: -4px; width: 32px; height: 32px; cursor: nwse-resize; }
+.dv-ne { right: -8px; top: -8px; cursor: nesw-resize; } .dv-sw { left: -8px; bottom: -8px; cursor: nesw-resize; }
+.dv-se::after { content: ''; position: absolute; right: 9px; bottom: 9px; width: 11px; height: 11px; border-right: 3px solid var(--ui-ink-2, #4A5768); border-bottom: 3px solid var(--ui-ink-2, #4A5768); border-bottom-right-radius: 7px; }
+.dvGrip:focus-visible, .dvCorner:focus-visible { outline: 3px solid var(--ui-accent, #5A41A5); outline-offset: -2px; border-radius: 8px; }
 .dvName { flex: 1; font-size: .92rem; }
 .dvLamp { font-size: .78rem; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: var(--ui-sunken, #F1F3F6); color: var(--ui-ink-2, #4A5768); white-space: nowrap; }
 .dvLamp.on { background: var(--ui-live, #C23A36); color: #fff; }
@@ -77,8 +86,6 @@ body.dvScan #saveBtn, body.dvScan #wsBoardBtn, body.dvScan #consultBtn, body.dvS
 
 @media (max-width: 760px) {
   .dvDock { left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 62dvh; }
-  .dvSee { max-height: 26dvh; }
-  .dvVideo { max-height: 26dvh; object-fit: fill; }
 }
 @media (prefers-reduced-motion: reduce) { .dvFlash { animation: none; outline: 3px solid var(--ui-accent, #5A41A5); } }
 @media print { .dvDock, .dvCardBack { display: none !important; } }

@@ -153,11 +153,11 @@ test('a hand on the page is waited for, and so is a page being moved; still agai
 });
 
 /* ================= 4. WHEN IT IS SENT ================= */
-test('a page is sent once it is new and quiet, ten seconds apart, eighty times, then it asks', () => {
+test('a page is sent once it is new and quiet, five seconds apart, eighty times, then it asks', () => {
   const L = Core.LIMITS, t = 1e6, s = o => Core.nextToSend({ auto: true, sent: 0, allowed: 40, lastAt: 0, now: t, waiting: [{ num: 2, since: t - 1000, quiet: true }], ...o });
   assert.deepEqual(s({}).send, 2);
   assert.equal(s({ auto: false }).why, 'off'); assert.equal(s({ waiting: [] }).why, 'nothing'); assert.equal(s({ busy: true }).why, 'busy');
-  assert.equal(s({ lastAt: t - 5000 }).why, 'gap'); assert.equal(s({ lastAt: t - L.sendGapMs }).send, 2);
+  assert.equal(s({ lastAt: t - 3000 }).why, 'gap'); assert.equal(s({ lastAt: t - L.sendGapMs }).send, 2);
   assert.equal(s({ sent: 40 }).why, 'budget'); assert.equal(s({ sent: 40, allowed: 80 }).send, 2);
   assert.equal(s({ waiting: [{ num: 1, since: t - 2000, quiet: false }] }).why, 'writing');
   assert.equal(s({ waiting: [{ num: 1, since: t - L.settleMs, quiet: false }] }).send, 1, 'somebody who never stops writing is still marked');
@@ -416,21 +416,21 @@ test('never video: nothing in it can record or stream, and only the sheet itself
   for (const p of F.jpegs.values()) { const edge = [Math.ceil(p.w * 0.01), Math.floor(p.w * 0.99)].map(x => p.data[(Math.floor(p.h / 2) * p.w + x) * 4]); assert.ok(edge.every(v => v > 150), 'its edges are paper, not desk: ' + edge + ' of ' + p.w + 'x' + p.h); }
   assert.ok(sent.every(a => !a.engines.includes('kimi')), 'only the two companies the card names'); await h.D.close('left');
 });
-test('each picture is shown as it leaves and listed after, by hints and Ask too; a failure says so and is tried again three times, no more', async () => {
+test('each picture is shown as it leaves and listed after, by hints and Ask too; a failure says so and is tried again three times, then once a minute', async () => {
   const h = await desk(); await h.begin(answered(h.sheets[0], [1]), {}); let seen = ''; h.reader.slow = () => { seen = h.w.document.getElementById('dvDock').textContent; }; await h.look(4); assert.match(seen, /Sending a picture/);
   const log = h.D.state().log; assert.equal(log.length, h.reader.asked.filter(a => a.pictures).length); assert.ok(log.every(r => r.state === 'sent' && r.bytes > 1000)); assert.match(h.w.document.getElementById('dvDock').textContent, /Nothing is being sent now/);
-  h.reader.down = new Error('no'); h.put(answered(h.sheets[0], [1, 2]), {}); await h.look(40); assert.equal(h.D.state().log.filter(r => r.state === 'failed').length, 3); assert.match(h.D.state().status + h.D.state().waiting, /./); assert.equal(h.D.state().waiting, 1, 'and the page still waits to be marked');
+  h.reader.down = new Error('no'); h.put(answered(h.sheets[0], [1, 2]), {}); const failed = () => h.D.state().log.filter(r => r.state === 'failed').length; await h.look(9); assert.equal(failed(), 3); assert.match(h.D.state().status, /again in a minute/); await h.look(16); assert.equal(failed(), 4, 'a minute later, once more'); assert.match(h.D.state().status + h.D.state().waiting, /./); assert.equal(h.D.state().waiting, 1, 'and the page still waits to be marked');
   h.reader.down = null; await h.D.markNow(); same(h.marks().filter(i => i.marked).map(i => i.number), ['1', '2']); await h.D.close('left');
 });
 test('“Mark as I write” off: nothing is sent until “Mark now”', async () => {
   const h = await desk(); await h.begin(answered(h.sheets[0], [1]), {}); h.D.setAuto(false); await h.look(8); assert.equal(h.reader.count('mark'), 0); assert.equal(await h.D.markNow(), true); assert.equal(h.reader.count('mark'), 1); await h.D.close('left');
 });
 test('eighty pictures by itself, and then it asks', async () => {
-  const h = await desk({ sheets: [F.worksheet(3)] }), L = h.w.DaVinciCore.LIMITS; assert.equal(L.autoPictures, 80); assert.equal(L.sampleMs, 2000); assert.ok(L.sendGapMs >= 10000); await h.begin(answered(h.sheets[0], [1]), {}); await h.look(4); assert.equal(h.D.state().sentAuto, 1); assert.equal(h.D.state().allowed, 80); await h.D.close('left');
+  const h = await desk({ sheets: [F.worksheet(3)] }), L = h.w.DaVinciCore.LIMITS; assert.equal(L.autoPictures, 80); assert.equal(L.sampleMs, 1000); assert.ok(L.sendGapMs >= 5000); await h.begin(answered(h.sheets[0], [1]), {}); await h.look(4); assert.equal(h.D.state().sentAuto, 1); assert.equal(h.D.state().allowed, 80); await h.D.close('left');
 });
 test('what the first card promises is what the numbers and the code do', async () => {
   const h = await desk({ sheets: [F.worksheet(3)] }); h.D.open(); const t = h.w.document.getElementById('dvCard').textContent;
-  for (const say of [/every 2 seconds/, /or of all the camera sees, if I cannot make out its edges/, /no video is recorded or sent/, /ChatGPT, or Google Gemini/, /deleted as soon as it has been looked at/, /Mei Test’s mistake book/, /No picture is kept/, /30 days at OpenAI and 55 days at Google/]) assert.match(t, say); assert.doesNotMatch(t, /—/); h.D.cancel();
+  for (const say of [/every second\. /, /or of all the camera sees, if I cannot make out its edges/, /no video is recorded or sent/, /ChatGPT, or Google Gemini/, /deleted as soon as it has been looked at/, /Mei Test’s mistake book/, /No picture is kept/, /30 days at OpenAI and 55 days at Google/]) assert.match(t, say); assert.doesNotMatch(t, /—/); h.D.cancel();
 });
 
 /* =====================================================================
@@ -550,4 +550,19 @@ test('leave the tab and the camera goes off; come back and it goes on again by i
   h.D.hiddenNow(); assert.equal(h.cam.live.length, 0, 'off at once'); assert.equal(h.D.state().phase, 'paused'); h.D.shownNow(); await h.app.settle(); assert.equal(h.D.state().phase, 'on'); assert.equal(h.cam.live.length, 1); assert.equal(h.w.pages.length, 1, 'the same scan');
   h.D.stop(); h.D.shownNow(); await h.app.settle(); assert.equal(h.cam.live.length, 0, 'stopped by hand, it stays off');
   await h.D.start(); await h.app.settle(); h.D.hiddenNow(); await h.app.pass(Core.LIMITS.idleMs + 1000); h.D.shownNow(); await h.app.settle(); assert.equal(h.cam.live.length, 0, 'and after ten minutes away it waits to be asked'); await h.D.close('left');
+});
+test('the screen does not stand still while a page is being marked', async () => {
+  const h = await desk({ sheets: [F.worksheet(3)] }), s = h.sheets[0]; await h.begin(answered(s, [1]), {}); await h.look(4); let go; h.reader.slow = row => (/in order/.test(row.prompt) && !go ? new Promise(r => { go = r; }) : null);
+  h.put(answered(s, [1, 2]), {}); await h.look(4); assert.ok(go, 'the 7 is being marked'); assert.equal(h.D.state().reading, 1); const n = h.D.state().looked, dark = () => { const c = h.w.pages[0].page.canvas, a = s.answers[2], x0 = Math.round((a.x - 1) / 210 * c.width), y0 = Math.round((a.y - 1) / 297 * c.height); let k = 0; for (let y = y0; y < y0 + c.height * 0.025; y++) for (let x = x0; x < x0 + c.width * 0.06; x++) if (c._px[(y * c.width + x) * 4] < 130) k++; return k; }, bare = dark();
+  h.put(answered(s, [1, 2, 3]), {}); await h.look(3); assert.ok(h.D.state().looked > n + 3 || h.D.state().looked === undefined, 'it goes on looking'); assert.ok(dark() > bare + 20, 'and the 30 is on the screen before the 7 is marked'); go(); await h.look(5);
+  same(h.marks().filter(i => i.marked).map(i => i.number), ['1', '2', '3']); await h.D.close('left'); assert.equal(h.D.left(), 0);
+});
+test('marking by itself is on from the start, every time, and says so where it can be seen', async () => {
+  const h = await desk({ sheets: [F.worksheet(3)] }); for (let i = 0; i < 2; i++) { await h.begin(answered(h.sheets[0], [1]), {}); await h.look(1); assert.equal(h.D.state().auto, true); const l = [...h.w.document.getElementById('dvDock').querySelectorAll('label')].find(x => /Mark as I work/.test(x.textContent)); assert.ok(l, 'on the panel'); h.D.setAuto(false); await h.D.close('left'); }
+});
+test('the camera’s window: wherever it is dragged, and however it is pulled, it stays on the screen and within reach', () => {
+  const r = F.rng(3); for (let i = 0; i < 400; i++) { const vw = 320 + r() * 1600, vh = 480 + r() * 900, h = 60 + r() * 1200, f = Core.windowFit({ x: (r() - 0.5) * 5000, y: (r() - 0.5) * 5000, w: r() * 3000, h }, vw, vh), tall = Math.min(h, vh - 16);
+    assert.ok(f.x >= 8 && f.x + f.w <= vw - 7 && f.y >= 8 && f.y + tall <= vh - 7, JSON.stringify([vw, vh, h, f])); assert.ok(f.off >= 7 && f.most >= tall - 1, 'room to grow into'); assert.equal(f.low, f.y + tall / 2 > vh / 2 || Math.abs(f.y + tall / 2 - vh / 2) < 1 ? f.low : false); }
+  assert.equal(Core.windowPull('se', 50, 0, 300), 350); assert.equal(Core.windowPull('nw', -50, 0, 300), 350); assert.equal(Core.windowPull('ne', -40, 0, 300), 260); assert.ok(Core.windowPull('se', 0, 50, 300) > 350); assert.ok(Core.windowPull('ne', 0, -50, 300) > 350);
+  assert.equal(Core.windowFit({ x: NaN, y: undefined, w: 'x', h: 0 }, 1000, 800).w, Core.WINDOW_LEAST);
 });
