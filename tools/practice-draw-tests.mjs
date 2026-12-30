@@ -82,6 +82,30 @@ test('every tool is a finger-sized target and the bar stays in view', () => {
   assert.match(css, /@media print \{ \.pdBar, \.pdInk \{ display: none !important; \} \}/);
 });
 
+/* ✍️ The sheet of paper (v1.122.0). */
+test('a sheet that is made longer keeps the writing where it was on the paper, and Undo does too', () => {
+  const s = [{ t: 'pen', c: '#1E5BD8', w: 0.0055, p: [[0.2, 0.4, 0.5], [0.3, 1, 0.7]] }], longer = D.stretched(s, 0.5, 1);
+  assert.deepEqual(longer[0].p, [[0.2, 0.2, 0.5], [0.3, 0.5, 0.7]]); assert.deepEqual(s[0].p[1], [0.3, 1, 0.7], 'the old stroke is not touched: Undo holds it');
+  assert.deepEqual(D.stretched(s, 0, 1)[0].p, s[0].p); assert.deepEqual(D.stretched(null, 1, 2), []);
+  assert.match(src, /S\.undo\.forEach\(function \(u\) \{ if \(u\.key === key\) u\.before = stretched\(u\.before, was, now\); \}\);/);
+});
+test('only the part that has been written on is sent, with room round it, and never off the sheet', () => {
+  assert.equal(D.writtenBox([], 0.5), null); assert.equal(D.writtenBox(null, 0.5), null);
+  const b = D.writtenBox([{ w: 0.005, p: [[0.1, 0.2], [0.4, 0.3]] }], 0.5); assert.ok(b.x < 0.1 && b.x + b.w > 0.4 && b.y < 0.2 && b.y + b.h > 0.3 && b.w < 0.4 && b.h < 0.3, JSON.stringify(b));
+  const edge = D.writtenBox([{ w: 0.01, p: [[0, 0], [1, 1]] }], 1); assert.deepEqual(edge, { x: 0, y: 0, w: 1, h: 1 }); assert.ok(D.writtenBox([{ w: 0.0055, p: [[0.5, 0.5]] }], 0.5).w > 0.05, 'a single dot is still a picture');
+});
+test('a mouse writes on the sheet at once, a pencil always, a finger once the pen is picked; pictures are as they were', () => {
+  assert.match(src, /if \(tool === 'scroll' && L\.pad && e\.pointerType === 'mouse'\) tool = 'pen';/);
+  assert.match(src, /list\.length > \(L\.pad \? MAX_WRITTEN : MAX_STROKES\)/); assert.match(src, /Math\.sqrt\(MAX_DOTS \/ \(cw \* ch\)\)/, 'a long sheet stays inside what an iPad allows a canvas');
+});
+test('every question has a sheet to write on, and writing that cannot be read is not marked wrong', () => {
+  assert.match(html, /var paper = pracPadMount\(m, body, drawn\);/); assert.match(html, /pracPadMount\(m, body, null, true\);/, 'an MCQ has one to work on');
+  assert.match(html, /im = L\.pad \? S\.written\(key, 1600\) : S\.composite\(L\.img, key, 1600\);/);
+  const check = html.slice(html.indexOf('async function pracCheck()'), html.indexOf('function pracRenderMcq(')), back = check.indexOf('if (!v && onPaper) {'); assert.ok(back > 0 && back < check.indexOf('S.revealed = true;')); assert.match(check.slice(back, back + 300), /S\.unread = result\.feedback;\s*pracRender\(\);\s*return;/);
+  assert.match(html, /!pracByHand\(\)\) setTimeout\(function \(\) \{ ta\.focus/, 'no keyboard over the paper on a tablet'); assert.match(html, /ta\.id = 'pracAnswer';/, 'and typing is still there');
+  assert.match(css, /\.pdMore \{\s*min-height: 44px;/);
+});
+
 test('no model, network or storage in practice-draw.js', () => {
   assert.ok(!/askGemini|fetch\(|firebase|firestore|localStorage|storage\./i.test(src));
 });

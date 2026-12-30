@@ -1,4 +1,4 @@
-/* 📷 DA VINCI (v1.121.0): the first card, the camera panel and the answers written on a scan.
+/* 📷 DA VINCI (v1.122.0): the first card, the camera panel and the answers written on a scan.
    Colours are the quiet look's own (premium.css), with a fallback for a page that has not got it. */
 .dvCard { max-width: 560px; padding: 24px; overflow: auto; max-height: calc(100dvh - 32px); }
 .dvTitle { margin: 0 0 6px; font-size: 1.35rem; }

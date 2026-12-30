@@ -65,6 +65,10 @@ jobs:
         env:
           PW: ./node_modules/playwright/index.mjs
         run: node tools/davinci-browser-check.mjs
+      - name: Check an answer can be written by hand, and the mistakes made into a PDF
+        env:
+          PW: ./node_modules/playwright/index.mjs
+        run: node tools/mistake-pdf-browser-check.mjs
       - name: Check the consult call, the teacher's ink and the pop-up
         env:
           PW: ./node_modules/playwright/index.mjs

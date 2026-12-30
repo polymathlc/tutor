@@ -886,6 +886,12 @@
         var see = button('paLink paSee', 'See the list', function () { book(t.key); });
         see.setAttribute('aria-label', 'See the list of ' + t.name + ' mistakes');
         cell.appendChild(see);
+        /* 📄 v1.122.0: the ones still to redo, as a PDF to print or write on. */
+        if (call('mpdfReady')) {
+          var pdf = button('paLink paPdf', 'PDF to print', function () { asPdf(t.key); });
+          pdf.setAttribute('aria-label', 'A PDF of ' + t.name + ' mistakes, to print');
+          cell.appendChild(pdf);
+        }
       }
       grid.appendChild(cell);
     });
@@ -900,6 +906,12 @@
     q.only = true;
     put($id('qpTitle'), 'Practice ' + name + ' mistakes' + (st && family().length > 1 ? ' for ' + st.name : ''));
     call('qpRender');
+  }
+  /* 📄 This subject's, still to redo; every one of them once all are sorted. */
+  async function asPdf(key) {
+    if (!call('mistakesKnown')) await call('loadMistakes', true);
+    var all = (call('myMistakes') || []).filter(function (m) { return (call('qpSubjectOf', m) || '') === key; }), open = all.filter(function (m) { return !m.cleared; });
+    call('mpdfOpen', (open.length ? open : all).map(function (m) { return m.id; }));
   }
   /* 📕 The student's own list, on this subject. */
   function book(key) {

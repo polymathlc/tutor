@@ -2,7 +2,7 @@
 
 Guidance for Claude when working in this repo.
 
-## 📷 DA VINCI: A PAPER WORKSHEET UNDER A CAMERA (v1.121.0)
+## 📷 DA VINCI: A PAPER WORKSHEET UNDER A CAMERA (v1.122.0)
 
 Zhi Kai: "using a webcam … continually view and scan their work, mark and annotate it, show model answers on the scan, and explain"; "Da Vinci" is the
 feature's whole name, in both apps; "sample a screenshot every few seconds rather than send the whole video"; "Delete each sampled image and
@@ -37,11 +37,32 @@ the top of the worksheet will be wider and bottom will be thinner".
   left out while a scan is open, because the first card names ChatGPT and Google.
 - **Marking:** `scanLook(num)` is one page of ✅ Mark my work, kept with `premarkPageKeep`; `premarkInkSig` carries the scan's stamp, so a new picture is
   new ink. Nothing is filed or counted until `scanFinish` → `runMarking`. Closed early: `scanFileLoose` files what was marked, through `mistOwe`.
-- **No picture of a scan is ever kept:** `fileMistakes` sets `clean.state` 'done' and skips `mcAdd`; adventure.js queues no picture; `wbSnipStart` refuses;
-  consult.js `onWorksheet()` is false. Anything new that keeps a picture of a page must ask `scanOn()`.
+- **What a scan keeps is each MISTAKE's own part of the page, and nothing else** (v1.122.0, his words: "yes save da vinci's mistakes and diagram").
+  `scanCutAll` runs in `fileMistakes` BEFORE its first `await`, because `scanWipe` empties the pages straight after; where to cut is
+  `Core.questionParts` (from one answer to the next: too much, never too little). The cut-out waits in `_scanCuts` (this tab only, with its uid,
+  dropped at sign-out, never localStorage), goes up as the mistake's first picture (`scanCutKeep`, `shot: 'page'`), and ✨ the line cuts it down.
+  No cut-out, no line: `clean.state` 'done' and words alone. Never keep a whole page, or a question that was right.
+- **`written: true`** (`host.written`) goes with every step of a scan's clean-up: the pupil's pencil is on the cut-out. The server then says so in all
+  three prompts and leaves Kimi out, because the first card names ChatGPT and Google.
+- Still closed to a scan: adventure.js queues no picture; `wbSnipStart` refuses; consult.js `onWorksheet()` is false. Anything new that keeps a
+  picture of a page must ask `scanOn()`.
 - **`scanAllowed` wants a VERIFIED approval** (`protected === true`), and the live lesson's lease checks `studentAccess` on the server. Never loosen either.
 - The card's words are promises: change `LIMITS`, the engines or what is kept, and change the card. `what the first card promises` in the tests.
 - Checks: `tools/davinci-suite.mjs` runs the WHOLE inline script over `tools/davinci-dom.mjs`; `tools/davinci-browser-check.mjs` in Chromium.
+
+## ✍️ WRITING AN ANSWER, AND 📄 THE MISTAKES AS A PDF (v1.122.0)
+
+Zhi Kai: "mistakes can have workign area to use stylus to write down the answer instead of just typing the answer. it can also be uploaded as pdf
+to be printed".
+- **`pad()` in practice-draw.js** is a sheet of paper in ✏️ Practise: PracDraw's own ink under the key `PRAC_PAD`, beside q0, q1… for the pictures. ONE
+  tool bar per question. `S.pads[key]` keeps its height across redraws of the window; `grow` moves strokes to new fractions (never edits one in place:
+  Undo holds them too). `written()` sends only the part with ink on it. `pracPadMount` in index.html; an MCQ's is working only and is never sent.
+- **Handwriting that cannot be read is not a wrong answer**: the marker answers `"verdict":""`, the sheet comes back as it was and the answer stays covered.
+- Never focus the text box where the pointer is coarse (`pracByHand`): the keyboard would cover the paper.
+- **`mistake-pdf.js` (`window.MistakePdf`)** knows nothing of the app: `plan` (pure), `draw`, `file` (the PDF written byte by byte; each page is a
+  picture, because no font with English, maths and Chinese in it is small). `mpdfParts` in index.html follows `mistakeTier`: a new tier goes in both.
+- "Write on it here" goes through `handleUpload` like any PDF. Nothing is uploaded before it is pressed.
+- Checks: `tools/practice-draw-tests.mjs`, `tools/mistake-pdf-tests.mjs`, `tools/mistake-pdf-browser-check.mjs`.
 
 ## 👧 A SIGN-IN NAMED AFTER A CHILD OPENS ON THAT CHILD (v1.118.0)
 

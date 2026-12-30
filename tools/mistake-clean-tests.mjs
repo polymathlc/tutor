@@ -364,6 +364,21 @@ test('the redraw is asked for black line work with clear labels, and told what n
   assert.doesNotMatch(whole, /Name it\.|ONE EXCEPTION/);
 });
 
+/* 📷 A question cut from a page the pupil wrote on (Da Vinci, v1.122.0). */
+test('a question with a pupil\'s pencil on it: every step is told, and the redraw may be without it', async () => {
+  const cut = { w: 400, h: 200, ink: Array.from({ length: 256 }, (_, i) => i < 150 && i % 2 ? 1 : 0) }, drawn = { w: 400, h: 200, ink: cut.ink.map((x, i) => (x && i < 34 ? 1 : 0)) };
+  assert.equal(P.looksFaithful(cut, drawn), false, 'on clean paper that is a figure with most of it gone'); assert.equal(P.looksFaithful(cut, drawn, true), true, 'with writing round it, it is the figure without the writing');
+  const elsewhere = { w: 400, h: 200, ink: cut.ink.map((x, i) => (i > 170 && i < 220 ? 1 : 0)) }, nothing = { w: 400, h: 200, ink: cut.ink.map(() => 0) }; assert.equal(P.looksFaithful(cut, elsewhere, true), false); assert.equal(P.looksFaithful(cut, nothing, true), false);
+  for (const pen of [true, false]) {
+    const w = world({ measure: u => (/^fin/.test(u) ? drawn : cut) }); w.host.written = () => pen; w.file('a'); w.line.add(['a']); await settle();
+    assert.ok(w.asks.every(a => a.payload.written === pen), 'read, refine and compare'); assert.equal(/A PUPIL HAS WRITTEN ON THIS PAPER BY HAND/.test(w.prompt), pen); assert.equal(!!w.store.a.blocks[1].orig, pen);
+  }
+});
+test('the redraw of a written-on cut is laid whichever way sits better on it', async () => {
+  const cut = { w: 400, h: 200, ink: Array.from({ length: 256 }, (_, i) => i % 5 === 0 ? 1 : 0) }, off = { w: 400, h: 200, ink: cut.ink.map((x, i) => (i % 5 === 2 ? 1 : 0)) }, w = world({ measure: u => (/^byInk/.test(u) ? off : cut) });
+  w.host.written = () => true; w.host.finish = async (url, c, frame) => (frame ? 'byFrame(' : 'byInk(') + url + ')'; w.file('a'); w.line.add(['a']); await settle(); const fig = w.store.a.blocks[1]; assert.ok(fig.orig); assert.match(w.files[fig.path], /^byFrame/);
+});
+
 test('the ink test', () => {
   const g = f => Array.from({ length: 256 }, (_, i) => f(i) ? 1 : 0), a = { w: 400, h: 200, ink: g(i => i % 4 === 0) };
   assert.ok(P.looksFaithful(a, a));

@@ -1,5 +1,5 @@
 /* =====================================================================
-   📷 DA VINCI: A PAPER WORKSHEET UNDER A CAMERA               (v1.121.0)
+   📷 DA VINCI: A PAPER WORKSHEET UNDER A CAMERA               (v1.122.0)
    ---------------------------------------------------------------------
    The student writes on real paper. Da Vinci looks at it through a webcam
    (a laptop's own, one on a stand, a pocket gimbal camera plugged in as a
@@ -35,8 +35,9 @@
         worksheet, hiding the tab, another child or account, ten idle minutes,
         and the page going away all come to `cameraOff`, the one place a track
         is stopped.
-     5. NOTHING IS SAVED BUT WORDS. The scan has no worksheet document, so no
-        save can reach it. Mistakes go into the book as words. What this
+     5. NO PAGE IS SAVED. The scan has no worksheet document, so no save can
+        reach it. What is kept is each MISTAKE, with the part of the page its
+        own question is on (index.html `scanCutAll`, v1.122.0). What this
         device remembers is which camera was picked and where its window was
         put, and nothing else.
      6. IT NEVER TOUCHES WHAT IS ALREADY SAVED. This file deletes canvases and
@@ -52,7 +53,7 @@
 })(typeof self !== 'undefined' ? self : this, function (Core) {
   'use strict';
 
-  var VERSION = '1.121.0';
+  var VERSION = '1.122.0';
   var WINDOW_KEY = 'polymath.tutor.davinciWindow';     // where its window was put, on this device
   var CAMERA_KEY = 'polymath.tutor.davinciCamera';     // which camera was picked on this device
   var JPEG = 0.82;
@@ -723,7 +724,8 @@
         'While the camera is on, I look at one still picture every ' + (Core.LIMITS.sampleMs < 1500 ? 'second' : Math.round(Core.LIMITS.sampleMs / 1000) + ' seconds') + '. That happens on this device, and no video is recorded or sent.',
         'When there is a new page or new writing, a picture of the page (or of all the camera sees, if I cannot make out its edges) goes over the internet to be marked by ' + o.engines + '. You will see every time that happens.',
         'Each still is deleted as soon as it has been looked at. The page pictures stay in this tab and are deleted when you close the scan.',
-        'Mistakes are kept as words in ' + (o.child ? o.child + '’s' : 'your') + ' mistake book, with the marks, and ' + o.teacher + ' can see them. No picture is kept there.',
+        'A question that goes wrong is kept in ' + (o.child ? o.child + '’s' : 'your') + ' mistake book, with the marks and its own part of the page, and ' + o.teacher + ' can see it. The rest of the page is not kept.',
+        'That part goes to ChatGPT or Google Gemini once more, to set the question out and redraw its diagram in black and white. It is deleted when the mistake is.',
         'The AI companies may hold what they are sent for a while for safety checks: up to 30 days at OpenAI and 55 days at Google. Cover any name you do not want in the picture.'
       ].forEach(function (t) { list.appendChild(make('li', '', t)); });
       box.appendChild(list);

@@ -4585,7 +4585,7 @@ ok('a correct retry clears the mistake',
    // pracFile: by the id it was asked under, so a mark that comes late still lands on its own question.
    /function pracFile\([\s\S]{0,500}if \(verdict !== 'correct'\) return;[\s\S]{0,600}setMistakeCleared\(m\.id, true\)/.test(html));
 ok('a blank retry is never marked wrong',
-   /if \(!mine && !drew\) \{\s*toast\(pen \? 'Have a go first/.test(html));
+   /if \(!mine && !drew\) \{\s*toast\('Have a go first/.test(html));
 ok('the answer is not on screen until the question has been answered',
    /if \(prac\.revealed\) \{[\s\S]{0,900}boxNode\('The answer'/.test(html));
 

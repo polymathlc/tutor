@@ -32,6 +32,11 @@
    filing takes a moment, every mistake is on the line, and the line picks up
    where it stopped (`clean.state` on the mistake) on the next visit.
 
+   📷 A QUESTION FROM DA VINCI (v1.122.0) goes down the same line, from the
+   piece of the page that was cut out as it was filed. The pupil's own pencil
+   is on that piece, so `host.written(m)` says so and every step is told to
+   leave handwriting out: the words, the redraw and the check on it.
+
    IT KNOWS NOTHING OF FIREBASE. Everything comes in through `create(host)`,
    so the harness can run the whole line on stand-ins.
 
@@ -87,9 +92,16 @@
      student's paper, and the labels are what was asked for here. `whole` is
      the picture of the WHOLE question, where every word printed on it is the
      question and has to stay: the leaving-out is never said there. */
-  function drawPrompt(base, wording, whole) {
+  /* `written` is a question cut from a page the pupil has WRITTEN on (Da Vinci,
+     v1.122.0): their pencil is on the cut, and it is the one thing on it that
+     must not come back in print. */
+  var BY_HAND = ' A PUPIL HAS WRITTEN ON THIS PAPER BY HAND. Everything handwritten is NOT part of the question: working, answers, numbers and words in ' +
+    'pencil or pen, circles round options, ticks, crosses, crossings-out, sketched lines and smudges, and a finger or shadow at the edge. Leave ALL of it out and leave ' +
+    'white paper where it was: an answer box comes back EMPTY, an answer line comes back BLANK, a table cell that was filled in by hand comes back empty. Where the handwriting crosses ' +
+    'something printed, draw the printed line, letter or number whole again. PRINT is in one even typeface or ruled dead straight; handwriting is uneven. Never set the pupil\'s writing in print.';
+  function drawPrompt(base, wording, whole, written) {
     var w = str(wording, WORDING_CHARS).replace(/\s+/g, ' ').replace(/"/g, "'").trim();
-    return str(base, 12000) + (whole ?
+    return str(base, 12000) + (written ? BY_HAND : '') + (whole ?
       ' THIS PICTURE IS ONE WHOLE PRINTED QUESTION. Keep EVERY word, number, option and mark allocation of it, in the same place and ' +
       'the same order, spelt exactly as printed. Leave nothing out.' :
       ' ONE EXCEPTION: this picture was cut out of a printed question, and the cut may have caught words of the QUESTION\'S OWN ' +
@@ -106,7 +118,7 @@
 
   /* Rapid add's own test of a redraw (`_rapidRedrawLooksFaithful`): the same
      shape, and ink in roughly the same places. a/b = { w, h, ink }. */
-  function looksFaithful(a, b) {
+  function looksFaithful(a, b, written) {
     if (!a || !b || !a.w || !a.h || !b.w || !b.h) return false;     // nothing to judge on is not a pass
     var ra = a.w / a.h, rb = b.w / b.h;
     if (Math.max(ra, rb) / Math.min(ra, rb) > ASPECT_MAX) return false;
@@ -115,7 +127,20 @@
     var inkA = a.ink.some(Boolean), inkB = b.ink.some(Boolean);
     if (inkA && !inkB) return false;                                // drawn as nothing at all
     if (either < 4) return true;
+    /* The pupil's writing is on the cut and rightly NOT on the redraw, so the two
+       can never share all their ink. What the redraw HAS must then stand where the
+       cut has ink, and there must still be a drawing's worth of it. */
+    if (written) {
+      var drawn = b.ink.reduce(function (n, x) { return n + (x ? 1 : 0); }, 0);
+      return both / drawn >= 0.6 && both / either >= INK_MIN / 2;
+    }
     return both / either >= INK_MIN;
+  }
+  /* How much of the ink the two share: which of two placings is the better one. */
+  function inkShared(a, b) {
+    var both = 0, either = 0, n = a && b ? Math.min(a.ink.length, b.ink.length) : 0;
+    for (var i = 0; i < n; i++) { if (a.ink[i] || b.ink[i]) either++; if (a.ink[i] && b.ink[i]) both++; }
+    return either ? both / either : 0;
   }
   function inkGrid(px, w, h) {
     var sums = [], cnt = [], i, x, y, k, max = 0, ys = new Float32Array(w * h);
@@ -196,6 +221,8 @@
     var queue = [], busy = {}, waiting = {}, failedAt = {}, inHand = {}, running = 0, stopped = '', stoppedAt = 0, done = 0;
     var sourceTurn = Promise.resolve(), photos = {};
     function now() { return host.now ? host.now() : Date.now(); }
+    /* Cut from a page the pupil wrote on: the server is told so with every step. */
+    function byHand(m) { return !!(host.written && host.written(m)); }
     function later(message) { var e = new Error(message); e.kind = 'later'; return e; }
 
     function status(m) {
@@ -251,7 +278,7 @@
 
     /* ① */
     async function read(uid, id) {
-      var m = mine(uid, id);
+      var m = mine(uid, id), pen = byHand(m);
       /* One page rendered at a time: two at 2200px side by side is what makes
          Safari throw the tab away. The answers are waited for side by side. */
       var turn = sourceTurn.then(function () { return host.source(m); });
@@ -264,7 +291,7 @@
       }
       try {
         var got = await host.ask('read', {
-          number: str(m.number, 16), question: str(m.question, 1200),
+          number: str(m.number, 16), question: str(m.question, 1200), written: pen,
           images: src.shots.map(function (s) { return host.jpeg(s.canvas); })
         });
         mine(uid, id);
@@ -276,7 +303,7 @@
           if (b.type !== 'image') { blocks.push({ type: 'text', text: b.text }); continue; }
           var shot = src.shots[(b.page || 1) - 1] || src.shots[0];
           var cut = host.crop(shot.canvas, b.box, false, b.role === 'options');
-          if (cut && b.role !== 'options') cut = await second(cut, wording);
+          if (cut && b.role !== 'options') cut = await second(cut, wording, pen);
           mine(uid, id);
           if (!cut) { lost = true; continue; }
           var path = await host.upload(cut, id + '-r' + stamp + blocks.length);
@@ -324,9 +351,9 @@
       await put(id, { clean: { v: V, state: 'done', tries: 0, run: 0, at: now(), by: '', model: '', q: m.imagePath && !figuresOf(m).length ? 'failed' : '' } });
       return 'done';
     }
-    async function second(cut, wording) {
+    async function second(cut, wording, pen) {
       try {
-        var r = await host.ask('refine', { wording: wording, images: [host.inline(cut)] });
+        var r = await host.ask('refine', { wording: wording, written: pen, images: [host.inline(cut)] });
         var box = refineBox(r && r.result);
         return box ? (await host.trim(cut, box)) || cut : cut;
       } catch (e) { return cut; }              // a crop with a stray word is still the question
@@ -342,20 +369,27 @@
 
     /* ② One picture. { path } of the redraw, { kept } when the paper's own
        stays, or a throw when it could not be judged and is worth asking again. */
-    async function redraw(id, path, wording, name, whole) {
+    async function redraw(id, path, wording, name, whole, pen) {
       var cut = inHand[path] || await host.load(path);
       if (!cut) return { kept: 'failed' };
       var avoid = '', drew = false, unsure = null;
       for (var go = 0; go < 2; go++) {
         var out = null;
-        try { out = await host.draw(drawPrompt(host.basePrompt, wording, whole), cut, avoid); }
+        try { out = await host.draw(drawPrompt(host.basePrompt, wording, whole, pen), cut, avoid); }
         catch (e) { unsure = e; break; }
         if (!out || !out.url) break;
         drew = true;
         avoid = out.engine || 'openai';
-        var pic = await host.finish(out.url, cut);
-        if (!pic || !looksFaithful(await host.measure(cut), await host.measure(pic))) continue;
-        var said = await host.ask('compare', { wording: whole ? '' : wording, images: [host.inline(cut), host.inline(pic)] });
+        var was = await host.measure(cut), pic = await host.finish(out.url, cut), now2 = pic && await host.measure(pic);
+        /* The redraw is laid over the cut by its ink, and a pupil's writing round
+           the figure moves the edges of that ink. Laid by its frame instead, it may
+           sit better: whichever shares more with the cut is the one that is judged. */
+        if (pen) {
+          var framed = await host.finish(out.url, cut, true), f2 = framed && await host.measure(framed);
+          if (f2 && (!now2 || inkShared(was, f2) > inkShared(was, now2))) { pic = framed; now2 = f2; }
+        }
+        if (!pic || !looksFaithful(was, now2, pen)) continue;
+        var said = await host.ask('compare', { wording: whole ? '' : wording, written: pen, images: [host.inline(cut), host.inline(pic)] });
         if (said.result.faithful === true && !said.result.differences.length) {
           var p = await host.upload(pic, name);
           if (p) return { path: p };
@@ -369,7 +403,7 @@
       var m = mine(uid, id), last = (Number(m.clean.tries) || 0) >= TRIES_MAX, stamp = now().toString(36);
       var words = wordingOf(m.blocks) || str(m.question, WORDING_CHARS), trouble = null;
       async function one(path, name, isWhole) {
-        try { return await redraw(id, path, words, name, isWhole); }
+        try { return await redraw(id, path, words, name, isWhole, byHand(m)); }
         catch (e) {
           if (e && e.kind === 'cap') throw e;
           if (last) return { kept: 'failed' };
@@ -567,7 +601,7 @@
 
   root.MistakeClean = {
     create: create, toggle: toggle,
-    pure: { leansOut: leansOut, V: V, TRIES_MAX: TRIES_MAX, RUN_MS: RUN_MS, wordingOf: wordingOf, drawPrompt: drawPrompt, looksFaithful: looksFaithful, inkGrid: inkGrid,
+    pure: { leansOut: leansOut, V: V, TRIES_MAX: TRIES_MAX, RUN_MS: RUN_MS, wordingOf: wordingOf, drawPrompt: drawPrompt, looksFaithful: looksFaithful, inkShared: inkShared, inkGrid: inkGrid,
       monochrome: monochrome, refineBox: refineBox, stateOf: stateOf, wants: wants, keptOf: keptOf, canClean: canClean, fresh: fresh, pathsOf: pathsOf, bare: bare }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

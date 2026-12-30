@@ -27,6 +27,36 @@
   outline-offset: 2px;
   border-radius: 6px;
 }
+/* ✍️ A SHEET OF PAPER TO WRITE ON (v1.122.0). Its height is its padding, so it
+   keeps its shape at any width; the rules under it are only there to write by. */
+.pdPad {
+  margin: 8px 0 6px;
+  border: 1px solid rgba(0, 0, 0, .2);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+.pdPaper { width: 100%; height: 0; background-color: #fff; }
+.pdPaper-lines { background-image: linear-gradient(transparent 35px, #D6E2F5 35px); background-size: 100% 36px; }
+.pdPaper-squares {
+  background-image: linear-gradient(#E3EBF7 1px, transparent 1px), linear-gradient(90deg, #E3EBF7 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+.pdPad.pdReadOnly { border-style: dashed; }
+.pdPadFoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin: 0 0 14px; }
+.pdPadFoot .pdHint { flex: 1 1 200px; }
+.pdMore {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid rgba(0, 0, 0, .14);
+  border-radius: 10px;
+  background: var(--card, #fff);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.pdMore:disabled { opacity: .45; cursor: default; }
 .pdBar {
   position: sticky;
   top: 0;

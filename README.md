@@ -17,6 +17,23 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.122.0 — 📷 Da Vinci's mistakes keep their question, ✍️ a place to write, 📄 a PDF to print
+
+- **A mistake from a paper scan keeps its own question and diagram.** The part of the page the question stands on is cut out as it is filed and goes
+  down the same ✨ line as an uploaded worksheet's: the words set out as text, every figure redrawn in black and white and checked against the paper,
+  the paper's own one tap away under **Original**. The pupil's pencil is on that cut-out, so the reader, the artist and the checker are all told to
+  leave handwriting out. If a redraw does not match, the paper's picture stays.
+- **The pages are still deleted.** Only the questions that went wrong keep anything, and what they keep goes when the mistake is deleted. The first
+  card says so, and that the cut-out goes to ChatGPT or Google Gemini to be set out. A mistake filed late, after the tab was closed, has its words only.
+- **✍️ Every practice question has a sheet to write on**, with a stylus, a finger or a mouse, as well as the box to type in: squares for Maths, lines
+  for the rest, and ＋ More space. ✅ Check my answer reads the handwriting. What cannot be read is said, and the sheet is given back to try again
+  with the answer still covered. A multiple-choice question has one too, for working only.
+- **📄 PDF of the mistakes**, in the mistake book and on Papers' Practice mistakes: A4, each question with its diagram and room to work and write, the
+  answers on a last page if wanted. Print it, save it, or **Write on it here**, which adds it to the worksheets to be done and marked.
+
+Checks: `node --test tools/davinci-*-tests.mjs tools/mistake-pdf-tests.mjs tools/practice-draw-tests.mjs tools/mistake-clean-tests.mjs`,
+`tools/mistake-pdf-browser-check.mjs` in Chromium. The handwriting rules need the functions deploy that a merge starts.
+
 ## v1.121.0 — 📷 Da Vinci's window moves, and it keeps up
 
 - **The camera's window is moved by its bar and resized by any corner**, with a finger, a mouse or the arrow keys. It stays on the screen, opens
