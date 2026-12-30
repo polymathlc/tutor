@@ -171,7 +171,7 @@ function harness(options = {}) {
     setInterval(fn, ms) { const id = ++nextTimer; calls.timers.set(id, { fn, ms }); return id; },
     clearInterval(id) { calls.timers.delete(id); },
     currentUser: { uid: 'student-a', getIdToken: async () => 'user-token' },
-    currentDocId: 'worksheet-a', wsEpoch: 1, view: 'ws',
+    currentDocId: 'worksheet-a', wsEpoch: 1, view: 'ws', workId() { return c.currentDocId; },
     aiTurnTaken: () => false, aiTurnStart: () => ({}), aiTurnEnd() {}, aiFailText: e => e.message,
     wsMeta: { subject: 'science', level: 'p5', guidance: 'nudge' },
     docName: 'Water cycle', voice: { on: false, busy: false, starting: false, startSeq: 0 },

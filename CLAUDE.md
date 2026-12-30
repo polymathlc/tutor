@@ -2,6 +2,35 @@
 
 Guidance for Claude when working in this repo.
 
+## 📷 DA VINCI: A PAPER WORKSHEET UNDER A CAMERA (v1.119.0)
+
+Zhi Kai: "using a webcam … continually view and scan their work, mark and annotate it, show model answers on the scan, and explain"; "Da Vinci" is the
+feature's whole name, in both apps; "sample a screenshot every few seconds rather than send the whole video"; "Delete each sampled image and
+app-controlled temporary copies after processing"; "do what Study Buddy and Papers can do as well"; his camera is a pocket gimbal "pointing down so
+the top of the worksheet will be wider and bottom will be thinner".
+- **It is labelled Beta** (`.dvBeta`, and in Papers' Menu) until he says otherwise. The name stays "Da Vinci".
+- **A scan is a worksheet that is open and not saved.** `scanWork` is the ScanDoc (davinci.js) standing in for the PDF; **`currentDocId` stays null**, so
+  no save can reach it. Need only a NAME for the work? Ask **`workId()`**, never `currentDocId ||` something of your own. `scanOn()` / `isScanId(id)`.
+- **Files:** `pagewise-scan.js` is polymathlc/cer pagewise/scan.js BYTE FOR BYTE (a test compares them: change it there, copy it here).
+  `davinci-core.js` is the working out, no DOM. `davinci.js` is the camera, the panel, what is sent. index.html `📷 DA VINCI, THE WORKSHEET SIDE`.
+- **Corners:** Pagewise finds the sheet on a 480 px copy and can be 60 px out on a tilted one; `sharpenQuad` finds each side again. **Shape:** `pageShape`
+  works out the real proportions from the perspective and snaps to A4 when A4 fits; averaging the sides (Pagewise's `flatten`) squashes a tilted sheet.
+- **Which sheet:** matched by its ink map at four turns, no AI. Printing never goes away: print gone AND other print there (`ANOTHER_SHEET`) is a second
+  sheet, however alike. Loosen that and a second worksheet takes the first one's page and its marks. A page that curls is unbent (`quad.bow`).
+- **Which way up:** a NEW sheet is asked about once (`scanUpright`), and the marking may
+  say `clockwise` instead of marking (`SCAN_UPRIGHT_RULE`, Da Vinci's own look only), which turns the page once.
+- **One canvas, one ledger.** Every canvas davinci.js makes goes through `ledger.take` and `ledger.drop`; `left()` must be 0 after `close()`. A new canvas
+  that is not in the ledger is a picture that is not deleted. `emptied()` catches the one inside Pagewise's finder.
+- **Every picture that leaves shows itself**: `aiAskWith` calls `DaVinci.sending`. A new road to an AI that does not pass there must call it too. Kimi is
+  left out while a scan is open, because the first card names ChatGPT and Google.
+- **Marking:** `scanLook(num)` is one page of ✅ Mark my work, kept with `premarkPageKeep`; `premarkInkSig` carries the scan's stamp, so a new picture is
+  new ink. Nothing is filed or counted until `scanFinish` → `runMarking`. Closed early: `scanFileLoose` files what was marked, through `mistOwe`.
+- **No picture of a scan is ever kept:** `fileMistakes` sets `clean.state` 'done' and skips `mcAdd`; adventure.js queues no picture; `wbSnipStart` refuses;
+  consult.js `onWorksheet()` is false. Anything new that keeps a picture of a page must ask `scanOn()`.
+- **`scanAllowed` wants a VERIFIED approval** (`protected === true`), and the live lesson's lease checks `studentAccess` on the server. Never loosen either.
+- The card's words are promises: change `LIMITS`, the engines or what is kept, and change the card. `what the first card promises` in the tests.
+- Checks: `tools/davinci-suite.mjs` runs the WHOLE inline script over `tools/davinci-dom.mjs`; `tools/davinci-browser-check.mjs` in Chromium.
+
 ## 👧 A SIGN-IN NAMED AFTER A CHILD OPENS ON THAT CHILD (v1.118.0)
 
 A parent: one child logged in, and Study Buddy showed the sister "at her Level P6". The portal shows the SIGN-IN's name; this app showed the first

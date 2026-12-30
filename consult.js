@@ -740,6 +740,8 @@
   }
 
   function onWorksheet() {
+    // 📷 A consult keeps pictures of the page, and a Da Vinci scan's are deleted: to a consult it is no worksheet.
+    if (typeof global.scanOn === 'function' && global.scanOn()) return false;
     return global.view === 'ws' && Array.isArray(global.pages) && global.pages.length > 0;
   }
   function currentPage() {

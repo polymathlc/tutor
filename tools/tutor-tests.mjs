@@ -1883,6 +1883,7 @@ const UNGROUNDED_BY_DESIGN = {
                 'writes that down instead of what is printed, and a key rewritten on the way in is a whole ' +
                 'class marked against something the paper never said.',
   KEY_EYE_SYS:  'asks which PAGES are the answer key. It returns page numbers, not science said to anybody.',
+  SCAN_WAY_SYS: 'says which way up a photographed sheet is lying (📷 Da Vinci). It returns a number of degrees.',
   KEY_INSPECT_SYS: 'classifies original printed pages as key, question, blank or uncertain; it does not teach or answer a question.',
   PAPER_READ_SYS: 'reads what a paper IS — its subject, its level, its name and which of its pages are its ' +
                   'answer key — off its first and last pages. Metadata about the paper, not science said to ' +
@@ -7776,7 +7777,7 @@ section('⏩ Marking ahead');
     setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
     clearTimeout: () => {},
     document: { hidden: false },
-    wsEpoch: 1, pages: [], annotations: [], wsMeta: { subject: 'science', level: 'P5', guidance: 'full' },
+    wsEpoch: 1, pages: [], annotations: [], wsMeta: { subject: 'science', level: 'P5', guidance: 'full' }, scanOn: () => false,
     marking: { items: [], runAt: null, running: false }, _markFiling: false,
     MARK_SYS: 'SYS', markBlankRule: () => '', aiGrounding: () => '[G]', keyRuleBlock: () => '', tutorMethodRule: () => '',
     markSyllabusBlock: () => '', markKeyFirstRule: () => '', markConceptBlock: () => '', markLoLevel: () => 'P5',
@@ -8562,6 +8563,7 @@ section('⚡ The run, end to end');
   let renders = 0;
   const askLog = [];
   const R = {
+    scanOn: () => false,
     console: { warn() {}, info() {} }, JSON, Math, Date, Promise, Array, String, Object, Number,
     setTimeout, clearTimeout, setImmediate,
     document: { hidden: false },

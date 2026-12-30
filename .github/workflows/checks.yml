@@ -61,6 +61,10 @@ jobs:
         env:
           PW: ./node_modules/playwright/index.mjs
         run: node tools/sample-browser-check.mjs
+      - name: Check Da Vinci with a made-up camera, on a laptop, an iPad and a phone
+        env:
+          PW: ./node_modules/playwright/index.mjs
+        run: node tools/davinci-browser-check.mjs
       - name: Check the consult call, the teacher's ink and the pop-up
         env:
           PW: ./node_modules/playwright/index.mjs

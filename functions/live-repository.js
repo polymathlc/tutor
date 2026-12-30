@@ -13,6 +13,16 @@ const GIVE_UP_MS = 2 * 60 * 60 * 1000;   // past a lesson's end by this much, it
 function userKey(uid) { return createHash('sha256').update(uid).digest('hex'); }
 function dayKey(now) { return new Date(now + 8 * 3600000).toISOString().slice(0, 10); }
 
+const SCAN_ID = /^davinci-[a-z0-9]{12}$/;
+/* The same reading of the record as the sign-in gate (cer student/access-gate.js): approved, and a trial still running. */
+function approvedNow(snapshot, now) {
+  const record = snapshot.exists ? snapshot.data() || {} : {};
+  if (String(record.status || '').trim().toLowerCase() !== 'approved') return false;
+  if (record.trial !== true) return true;
+  const ends = record.trialEndsAt, at = typeof ends?.toMillis === 'function' ? ends.toMillis() : typeof ends === 'number' ? ends : Date.parse(ends);
+  return record.trialEnded !== true && Number.isFinite(at) && at > now;
+}
+
 function createRepository(db) {
   const sessions = db.collection(SESSION_COLLECTION);
   const limits = db.collection(LIMIT_COLLECTION);
@@ -48,10 +58,16 @@ function createRepository(db) {
       const [worksheet, owner, global, profile] = await Promise.all([
         tx.get(db.collection('tutorWorksheets').doc(worksheetId)), tx.get(ownerRef), shared ? tx.get(globalRef) : null, tx.get(db.collection('studentProfiles').doc(uid))
       ]);
-      if (!worksheet.exists || worksheet.data().ownerUid !== uid) {
+      /* 📷 A PAPER SCAN (Da Vinci, v1.119.0) is open and never saved, so there is no worksheet to own. Its lesson is
+         let in on something stricter: the centre's own record, read here and not taken from the page, has to say this
+         account is approved and its trial, if it is one, is not over. A scan's id that IS a document, or anybody
+         without that record, gets the answer they always did. Nothing else is taken on the page's word: the level is
+         the saved profile's. */
+      const scan = !worksheet.exists && SCAN_ID.test(worksheetId) && approvedNow(await tx.get(db.collection('studentAccess').doc(uid)), now);
+      if (!scan && (!worksheet.exists || worksheet.data().ownerUid !== uid)) {
         throw new LiveError(403, 'worksheet_not_owned', 'Open one of your saved worksheets before starting a live lesson.');
       }
-      const savedWorksheet = worksheet.data();
+      const savedWorksheet = scan ? {} : worksheet.data();
       let assignment;
       if (savedWorksheet.assignmentId) {
         if (typeof savedWorksheet.assignmentId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(savedWorksheet.assignmentId)) throw new LiveError(409, 'worksheet_changed', 'Reopen this worksheet to refresh its teaching settings.');
