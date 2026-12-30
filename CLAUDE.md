@@ -2,7 +2,7 @@
 
 Guidance for Claude when working in this repo.
 
-## 📷 DA VINCI: A PAPER WORKSHEET UNDER A CAMERA (v1.120.0)
+## 📷 DA VINCI: A PAPER WORKSHEET UNDER A CAMERA (v1.121.0)
 
 Zhi Kai: "using a webcam … continually view and scan their work, mark and annotate it, show model answers on the scan, and explain"; "Da Vinci" is the
 feature's whole name, in both apps; "sample a screenshot every few seconds rather than send the whole video"; "Delete each sampled image and
@@ -22,6 +22,9 @@ the top of the worksheet will be wider and bottom will be thinner".
 - **`findSheet` is the one way a sheet is found**, best first: Pagewise's corners (`edges`), four sides of something paler or less coloured than the
   desk (`looseSheet`, `loose`), where the print of a known page now lies (`follow`, `print`), the whole picture if it is plainly a page of print
   (`wholePage`, `whole`). Pagewise takes ONE side of an open book: a loose sheet half as big again that holds it wins. Rooms are never pages: a test.
+- **The window** (v1.121.0, "resizable and movable"): `movable`, `settle` and `pull` in createView; where it may go is `Core.windowFit`. Only `.dvBody`
+  scrolls. The picture's box must stay the video's own shape: the outline and the marks are laid over it in percent.
+- **A look never waits for the marking** (`tick` does not await `sendNext`), and never talks over it: `calm`. `S.auto` starts true at every opening.
 - **Under a hand** (`coverOf`'s mask, `out.under`) the page keeps the dots it had (`paint`), and `light.under` is what has never been seen bare.
 - **Writing is new when two looks running see it in the same place** (`fresh`); a sway or a change in brightness is not writing (`whatChanged`).
 - **Which sheet:** matched by its ink map at four turns, no AI. Printing never goes away: print gone AND other print there (`ANOTHER_SHEET`) is a second

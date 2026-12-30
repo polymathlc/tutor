@@ -17,6 +17,15 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.121.0 — 📷 Da Vinci's window moves, and it keeps up
+
+- **The camera's window is moved by its bar and resized by any corner**, with a finger, a mouse or the arrow keys. It stays on the screen, opens
+  where it was left on that device, and a double click on the bar puts it back.
+- **Mark as I work is on from the start, every time**, and stands on the panel, not under More options.
+- **It looks every second** (it was two), a page can be sent every 5 seconds (it was 10), and somebody who does not stop writing is marked after 6
+  seconds (it was 15). It goes on looking while a page is being marked, so the page on the screen does not stand still.
+- Marking that fails three times is tried again once a minute, not given up until somebody presses a button.
+
 ## v1.120.0 — 📷 Da Vinci is hands-free
 
 Press **Start camera** once. The first version waited for four clear corners on a dark desk, a page lying still and no hand on it, and on a real

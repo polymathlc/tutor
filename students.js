@@ -70,7 +70,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '1.120.0';
+  var VERSION = '1.121.0';
   var MAX_STUDENTS = 8;          // the roster's own cap (`onboardClean`)
   var MAX_ON_PAPERS = 5;         // 📚 Polymath Papers adds up to five; a family that has more keeps every one of them
   var NAME_MAX = 80;

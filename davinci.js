@@ -1,5 +1,5 @@
 /* =====================================================================
-   📷 DA VINCI: A PAPER WORKSHEET UNDER A CAMERA               (v1.120.0)
+   📷 DA VINCI: A PAPER WORKSHEET UNDER A CAMERA               (v1.121.0)
    ---------------------------------------------------------------------
    The student writes on real paper. Da Vinci looks at it through a webcam
    (a laptop's own, one on a stand, a pocket gimbal camera plugged in as a
@@ -37,7 +37,8 @@
         is stopped.
      5. NOTHING IS SAVED BUT WORDS. The scan has no worksheet document, so no
         save can reach it. Mistakes go into the book as words. What this
-        device remembers is which camera was picked, and nothing else.
+        device remembers is which camera was picked and where its window was
+        put, and nothing else.
      6. IT NEVER TOUCHES WHAT IS ALREADY SAVED. This file deletes canvases and
         nothing besides: no document, no file, no worksheet.
    ===================================================================== */
@@ -51,7 +52,8 @@
 })(typeof self !== 'undefined' ? self : this, function (Core) {
   'use strict';
 
-  var VERSION = '1.120.0';
+  var VERSION = '1.121.0';
+  var WINDOW_KEY = 'polymath.tutor.davinciWindow';     // where its window was put, on this device
   var CAMERA_KEY = 'polymath.tutor.davinciCamera';     // which camera was picked on this device
   var JPEG = 0.82;
 
@@ -79,7 +81,7 @@
       return 'Page ' + n + ' is marked: ' + got.right + ' right' + (got.marked > got.right ? ', ' + (got.marked - got.right) + ' to look at again.' : '.');
     },
     markFail: function (n) { return 'Page ' + n + ' could not be marked just now. I will try again.'; },
-    markStop: 'Marking is not getting through, so I have stopped sending. Tap “Mark now” to try again.',
+    markStop: 'Marking is not getting through. I will try again in a minute, or tap “Mark now”.',
     budget: function (n) { return 'I have sent ' + n + ' pictures by myself this time. Tap “Keep going” if you want me to carry on.'; },
     off: {
       stop: 'The camera is off.',
@@ -184,7 +186,7 @@
         stream: null, video: null, camera: '', cameras: [], timer: null,
         busy: false,                // a still is being looked at
         adding: false,              // a new sheet is being put the right way up
-        auto: true, notes: true, manual: null, quad: null, lastAtSheet: null, misses: 0, how: '', took: 0, score: '', lastTurn: 0, lastNum: 0,
+        auto: true, notes: true, manual: null, quad: null, lastAtSheet: null, misses: 0, how: '', took: 0, failAt: 0, score: '', lastTurn: 0, lastNum: 0,
         waiting: {},                // page number → { since, quiet }: changed, and not read since
         reading: 0, sentAuto: 0, allowed: limits.autoPictures, lastAt: 0, fails: 0, askedMore: false,
         log: [], flying: 0, bytes: 0, looked: 0, activeAt: 0, status: '', kind: '', abort: null, filed: false, since: {}
@@ -234,6 +236,13 @@
       draw();
     }
     function savedCamera() { try { return (store() && store().getItem(CAMERA_KEY)) || ''; } catch (e) { return ''; } }
+    function windowPlace(v) {
+      try {
+        if (v === undefined) { var p = JSON.parse((store() && store().getItem(WINDOW_KEY)) || 'null'); return p && isFinite(p.x) && isFinite(p.y) && isFinite(p.w) ? p : null; }
+        if (store()) { if (v) store().setItem(WINDOW_KEY, JSON.stringify(v)); else store().removeItem(WINDOW_KEY); }
+      } catch (e) { /* private window: it opens in its usual place */ }
+      return null;
+    }
     function keepCamera(id) { try { if (store()) store().setItem(CAMERA_KEY, id); } catch (e) { /* private window: picked again next time */ } }
 
     /* ---- 2. THE CAMERA ---- */
@@ -338,13 +347,16 @@
       if (S.phase === 'card') { S.phase = 'off'; if (view) { view.cardShut(); view.undock(); } draw(); if (why && why !== 'stop') host.toast(text, 6000); }
     }
 
-    /* ---- 3. THE LOOK, every two seconds; less often on a device that takes long over one, so that the page stays quick ---- */
+    /* ---- 3. THE LOOK, every second; less often on a device that takes long over one, so that the page stays quick ---- */
     function again(ms) {
       timers.clear(S.timer);
       if (S.phase !== 'on') return;
       var gen = S.gen;
       S.timer = timers.set(function () { if (gen === S.gen) tick().catch(function (e) { console.warn('Da Vinci: a look failed', e); }).then(function () { if (gen === S.gen) again(Math.max(limits.sampleMs, S.took * 4)); }); }, ms === undefined ? limits.sampleMs : ms);
     }
+    /* What a look has to say, unless something matters more: a page on its way to be marked, marking that does not get
+       through, or a question they have not answered. */
+    function calm(text, kind) { if (!S.reading) { if (S.fails >= 3) say(SAYS.markStop, 'bad'); else if (S.askedMore) say(SAYS.budget(S.sentAuto), 'bad'); else say(text, kind); } }
     /* One still, off the camera's picture. It is counted from this moment and emptied by whoever asked for it. */
     function grab() {
       var v = S.video, w = v && v.videoWidth, h = v && v.videoHeight;
@@ -389,17 +401,17 @@
         var out = watch.look(e || { why: 'edges' }, force);
         if (out.num) { S.lastNum = out.num; S.lastTurn = out.turn; S.lastAtSheet = { quad: e.quad, num: out.num, turn: out.turn }; }
         did = out.act === 'hold' ? out.why : out.act;
-        if (out.act === 'none') { say(SAYS[out.why], 'look'); }
-        else if (out.act === 'hold') { say(SAYS[out.why], out.why === 'covered' ? 'hand' : 'look'); if (out.why !== 'covered') S.coverAt = 0; else { S.coverAt = S.coverAt || now(); if (now() - S.coverAt < 3 * 60000) S.activeAt = now(); } }      // somebody writing; not a book left lying on it
+        if (out.act === 'none') { calm(SAYS[out.why], 'look'); }
+        else if (out.act === 'hold') { calm(SAYS[out.why], out.why === 'covered' ? 'hand' : 'look'); if (out.why !== 'covered') S.coverAt = 0; else { S.coverAt = S.coverAt || now(); if (now() - S.coverAt < 3 * 60000) S.activeAt = now(); } }      // somebody writing; not a book left lying on it
         else if (out.act === 'same') {
           S.coverAt = 0;
           if (S.waiting[out.num]) S.waiting[out.num].quiet = true;
-          if (!S.reading) say(S.waiting[out.num] ? SAYS.seen : S.score ? S.score + ' ' + SAYS.more : SAYS.same, 'good');
+          calm(S.waiting[out.num] ? SAYS.seen : S.score ? S.score + ' ' + SAYS.more : SAYS.same, 'good');
         }
         else if (out.act === 'update') {
           S.activeAt = now();
           paint(out.num, cut(still, e.quad, out.turn), out.light, out.under);
-          say(SAYS.seen, 'good');
+          calm(SAYS.seen, 'good');
           changed(out.num, out.quiet);
         }
         else if (out.act === 'new') {
@@ -420,7 +432,9 @@
         if (still) ledger.drop(still.canvas);                 // whatever happened, the still is gone
         s.busy = false;                                       // (its own scan's: another may be open by now)
       }
-      if (gen === S.gen) { draw(); if (view && view.outline && S.phase === 'on') view.outline(state(), marksOnPreview()); await sendNext(gen); }
+      if (gen === S.gen) { draw(); if (view && view.outline && S.phase === 'on') view.outline(state(), marksOnPreview()); }
+      // Not waited for: the next look goes on while a page is being marked, so what is on the screen never stands still.
+      if (gen === S.gen && !force) sendNext(gen).catch(function (e) { console.warn('Da Vinci: a page was not sent', e); });
       return did;
     }
     /* The page cut out of the still, flat, upright and in its true shape. */
@@ -524,7 +538,7 @@
     async function sendNext(gen) {
       if (!S.opened || S.reading || S.adding || (host.marking && host.marking())) return;
       var pick = Core.nextToSend({
-        auto: S.auto && S.fails < 3, busy: !!S.reading, sent: S.sentAuto, allowed: S.allowed, lastAt: S.lastAt, now: now(),
+        auto: S.auto && (S.fails < 3 || now() - S.failAt >= limits.retryMs), busy: !!S.reading, sent: S.sentAuto, allowed: S.allowed, lastAt: S.lastAt, now: now(),
         waiting: Object.keys(S.waiting).map(function (n) { return Object.assign({ num: Number(n) }, S.waiting[n]); })
       }, limits);
       if (pick.why === 'budget' && !S.askedMore) { S.askedMore = true; say(SAYS.budget(S.sentAuto), 'bad'); }
@@ -552,7 +566,7 @@
         return mark(num, gen);
       }
       if (got && got.ok) { S.fails = 0; S.activeAt = now(); S.score = SAYS.marked(num, got); say(S.score, 'good'); if (host.shown) host.shown(num); return true; }
-      S.fails++;
+      S.fails++; S.failAt = now();
       if (!S.waiting[num]) S.waiting[num] = was || { since: now(), quiet: true };
       say(S.fails >= 3 ? SAYS.markStop : SAYS.markFail(num), 'bad');
       return false;
@@ -638,6 +652,7 @@
       tick: tick, active: function () { return S.phase !== 'off'; }, cameraOn: function () { return S.phase === 'on' || S.phase === 'asking'; },
       scanId: function () { return S.doc && S.opened ? S.doc.id : ''; },
       left: function (what) { return ledger.left(what); }, ledger: ledger, watch: watch,
+      windowPlace: windowPlace,
       setAuto: function (v) { S.auto = !!v; S.fails = 0; draw(); },
       keepGoing: function () { S.allowed += limits.autoPictures; S.askedMore = false; say(SAYS.same, 'good'); },
       setNotes: function (v) { S.notes = !!v; if (host.notes) host.notes(); draw(); },
@@ -665,7 +680,7 @@
      Words from the AI or from a camera's name only ever go in as text.
      ===================================================================== */
   function createView(da, doc) {
-    var card = null, dock = null, el = {}, picked = {}, setting = null, handles = null;
+    var card = null, dock = null, el = {}, picked = {}, setting = null, handles = null, place = null, win = doc.defaultView || (typeof window !== 'undefined' ? window : {});
     function make(tag, cls, text) { var n = doc.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
     function button(cls, text, run, title) {
       var b = make('button', cls, text);
@@ -705,7 +720,7 @@
       box.appendChild(row);
       var list = make('ul', 'dvFacts');
       [
-        'While the camera is on, I look at one still picture every ' + Math.round(Core.LIMITS.sampleMs / 1000) + ' seconds. That happens on this device, and no video is recorded or sent.',
+        'While the camera is on, I look at one still picture every ' + (Core.LIMITS.sampleMs < 1500 ? 'second' : Math.round(Core.LIMITS.sampleMs / 1000) + ' seconds') + '. That happens on this device, and no video is recorded or sent.',
         'When there is a new page or new writing, a picture of the page (or of all the camera sees, if I cannot make out its edges) goes over the internet to be marked by ' + o.engines + '. You will see every time that happens.',
         'Each still is deleted as soon as it has been looked at. The page pictures stay in this tab and are deleted when you close the scan.',
         'Mistakes are kept as words in ' + (o.child ? o.child + '’s' : 'your') + ' mistake book, with the marks, and ' + o.teacher + ' can see them. No picture is kept there.',
@@ -735,35 +750,40 @@
       dock = make('section', 'dvDock');
       dock.id = 'dvDock';
       dock.setAttribute('aria-label', SAYS.name);
-      var top = make('div', 'dvTop');
+      var top = make('div', 'dvTop'), body = make('div', 'dvBody');
+      top.title = 'Drag to move. Double-click to put it back.';
+      el.grip = button('dvGrip', '⠿', function () {});
+      el.grip.setAttribute('aria-label', 'Move this window. Drag its bar, or use the arrow keys. Home puts it back.');
+      top.appendChild(el.grip);
       el.lamp = make('span', 'dvLamp');
       el.lamp.setAttribute('role', 'status'); el.lamp.setAttribute('aria-live', 'polite');
       top.appendChild(el.lamp);
       var called = make('b', 'dvName', SAYS.name + ' ');
       called.appendChild(make('span', 'dvBeta', SAYS.beta));
       top.appendChild(called);
-      el.fold = button('dvFold', '–', function () { dock.classList.toggle('dvSmall'); el.fold.textContent = dock.classList.contains('dvSmall') ? '+' : '–'; }, 'Make this smaller or bigger');
+      el.fold = button('dvFold', '–', function () { dock.classList.toggle('dvSmall'); el.fold.textContent = dock.classList.contains('dvSmall') ? '+' : '–'; settle(); }, 'Make this smaller or bigger');
       el.fold.setAttribute('aria-label', 'Make Da Vinci smaller or bigger');
       top.appendChild(el.fold);
       dock.appendChild(top);
+      dock.appendChild(body);
       el.see = make('div', 'dvSee');
       el.lines = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
       el.lines.setAttribute('class', 'dvLines'); el.lines.setAttribute('viewBox', '0 0 1000 1000'); el.lines.setAttribute('preserveAspectRatio', 'none'); el.lines.setAttribute('aria-hidden', 'true');
       el.see.appendChild(el.lines);
       el.pins = make('div', 'dvPins'); el.see.appendChild(el.pins);
-      dock.appendChild(el.see);
+      body.appendChild(el.see);
       el.say = make('p', 'dvSay'); el.say.setAttribute('role', 'status'); el.say.setAttribute('aria-live', 'polite');
-      dock.appendChild(el.say);
-      el.send = make('p', 'dvSend'); dock.appendChild(el.send);
+      body.appendChild(el.say);
+      el.send = make('p', 'dvSend'); body.appendChild(el.send);
       var row = make('div', 'dvBtns');
       el.cam = button('btn btnSm', '', function () { if (da.cameraOn()) da.stop(); else da.start(); }); el.cam.id = 'dvCam';
       el.mark = button('btn btnSm', 'Mark now', function () { da.markNow(); }); el.mark.id = 'dvMark';
       el.more = button('btn btnSm', 'Keep going', function () { da.keepGoing(); });
       row.appendChild(el.cam); row.appendChild(el.mark); row.appendChild(el.more);
-      dock.appendChild(row);
-      el.camera = field('Camera', [], '', function (v) { da.pickCamera(v); }); dock.appendChild(el.camera.node);
+      body.appendChild(row);
+      el.auto = tick('Mark as I work', function (v) { da.setAuto(v); }); body.appendChild(el.auto.node);
+      el.camera = field('Camera', [], '', function (v) { da.pickCamera(v); }); body.appendChild(el.camera.node);
       el.rest = make('details', 'dvRest'); el.rest.appendChild(make('summary', '', 'More options'));
-      el.auto = tick('Mark by itself', function (v) { da.setAuto(v); }); el.rest.appendChild(el.auto.node);
       el.notes = tick('Model answers on the page', function (v) { da.setNotes(v); }); el.rest.appendChild(el.notes.node);
       var turns = make('div', 'dvBtns');
       turns.appendChild(button('btn btnSm', '⟲ Turn page', function () { da.turn(da.pageShown(), 3); }, 'Turn this page a quarter to the left'));
@@ -771,14 +791,73 @@
       el.rest.appendChild(turns);
       el.edges = button('btn btnSm btnGhost', '', function () { setting ? edgesDone() : da.state().manual ? da.setEdges(null) : edgesStart(); }); el.rest.appendChild(el.edges);
       el.log = make('details', 'dvLog'); el.logSum = make('summary', ''); el.logList = make('ol', ''); el.log.appendChild(el.logSum); el.log.appendChild(el.logList); el.rest.appendChild(el.log);
-      dock.appendChild(el.rest);
+      body.appendChild(el.rest);
       var foot = make('div', 'dvBtns dvEnd');
       el.finish = button('btn btnSm btnPrimary', 'Finish and save mistakes', function () { da.finish(); }); el.finish.id = 'dvFinish';
       el.shut = button('btn btnSm', 'Close and delete pictures', function () { da.close('close'); }); el.shut.id = 'dvClose';
       foot.appendChild(el.finish); foot.appendChild(el.shut);
-      dock.appendChild(foot);
+      body.appendChild(foot);
+      movable(top);
       doc.body.appendChild(dock);
+      place = da.windowPlace(); if (place) { dock.style.width = place.w + 'px'; settle(place); }
+      if (win.addEventListener) win.addEventListener('resize', onResize);
       if (doc.body.classList) doc.body.classList.add('dvOn');
+    }
+    /* ---- THE WINDOW: dragged by its bar, resized by any corner, remembered on this device ----
+       A finger, a pen, a mouse or the arrow keys. `place` is null until it has been moved: then the style sheet says where it is. */
+    function screenOf() { var d = doc.documentElement || {}; return [d.clientWidth || win.innerWidth || 1024, d.clientHeight || win.innerHeight || 768]; }
+    function settle(want) {
+      if (!dock || !(want || place)) return;
+      var v = screenOf(), box = dock.getBoundingClientRect(), r = want || { x: box.left, y: box.top, w: box.width };
+      var fit = Core.windowFit({ x: r.x, y: r.y, w: r.w, h: box.height }, v[0], v[1]), s = dock.style;
+      s.left = fit.x + 'px'; s.right = 'auto'; s.width = fit.w + 'px'; s.maxHeight = fit.most + 'px';
+      s.top = fit.low ? 'auto' : fit.off + 'px'; s.bottom = fit.low ? fit.off + 'px' : 'auto';
+      place = { x: fit.x, y: fit.y, w: fit.w };
+    }
+    function putBack() { place = null; ['left', 'right', 'width', 'maxHeight', 'top', 'bottom'].forEach(function (k) { dock.style[k] = ''; }); da.windowPlace(null); }
+    function onResize() { settle(); }
+    function pull(corner, from, dx, dy) {
+      var v = screenOf(), w = Core.windowFit({ x: 0, y: 0, w: Core.windowPull(corner, dx, dy, from.width), h: 0 }, v[0], v[1]).w;
+      if (corner.indexOf('w') >= 0) w = Math.min(w, from.right - 8); else w = Math.min(w, v[0] - from.left - 8);
+      dock.style.width = w + 'px'; dock.style.maxHeight = v[1] - 16 + 'px';      // as wide as it will be, to see how tall that makes it
+      var h = dock.getBoundingClientRect().height;
+      settle({ x: corner.indexOf('w') >= 0 ? from.right - w : from.left, y: corner.indexOf('n') >= 0 ? from.bottom - h : from.top, w: w });
+    }
+    function dragged(node, start, move) {
+      var on = null;
+      node.addEventListener('pointerdown', function (e) {
+        if (e.button || (e.target && e.target.closest && e.target.closest('.dvFold'))) return;
+        on = { id: e.pointerId, x: e.clientX, y: e.clientY, from: dock.getBoundingClientRect() };
+        e.preventDefault();
+        if (node.setPointerCapture) node.setPointerCapture(e.pointerId);
+        dock.classList.add('dvMoving');
+      });
+      node.addEventListener('pointermove', function (e) { if (on && e.pointerId === on.id) move(on.from, e.clientX - on.x, e.clientY - on.y); });
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) {
+        node.addEventListener(n, function (e) { if (!on || e.pointerId !== on.id) return; on = null; if (dock) dock.classList.remove('dvMoving'); if (place) da.windowPlace(place); });
+      });
+    }
+    function movable(bar) {
+      dragged(bar, null, function (from, dx, dy) { if (place || Math.abs(dx) + Math.abs(dy) > 3) settle({ x: from.left + dx, y: from.top + dy, w: from.width }); });
+      bar.addEventListener('dblclick', function (e) { if (!(e.target && e.target.closest && e.target.closest('.dvFold'))) putBack(); });
+      function keys(node, act) {
+        node.addEventListener('keydown', function (e) {
+          var d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+          if (e.key === 'Home') { e.preventDefault(); putBack(); return; }
+          if (!d) return;
+          e.preventDefault(); e.stopPropagation();
+          act(dock.getBoundingClientRect(), d[0] * 24, d[1] * 24);
+          da.windowPlace(place);
+        });
+      }
+      keys(el.grip, function (from, dx, dy) { settle({ x: from.left + dx, y: from.top + dy, w: from.width }); });
+      ['nw', 'ne', 'sw', 'se'].forEach(function (c) {
+        var h = make(c === 'se' ? 'button' : 'span', 'dvCorner dv-' + c);
+        if (c === 'se') { h.type = 'button'; h.setAttribute('aria-label', 'Resize this window. Drag a corner, or use the arrow keys.'); h.title = 'Drag to resize'; keys(h, function (from, dx, dy) { pull('se', from, dx, dy); }); }
+        else h.setAttribute('aria-hidden', 'true');
+        dragged(h, null, function (from, dx, dy) { pull(c, from, dx, dy); });
+        dock.appendChild(h);
+      });
     }
     function tick(label, on) {
       var l = make('label', 'dvTick'), i = make('input');
@@ -789,7 +868,7 @@
     }
     function undock() {
       edgesOff();
-      if (dock) dock.remove();
+      if (dock) { dock.remove(); if (win.removeEventListener) win.removeEventListener('resize', onResize); }
       dock = null;
       if (doc.body.classList) doc.body.classList.remove('dvOn');
     }

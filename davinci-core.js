@@ -1,5 +1,5 @@
 /* =====================================================================
-   📷 DA VINCI, THE PART WITH NO CAMERA IN IT                  (v1.120.0)
+   📷 DA VINCI, THE PART WITH NO CAMERA IN IT                  (v1.121.0)
    ---------------------------------------------------------------------
    Da Vinci watches a paper worksheet through a webcam. Everything it has
    to WORK OUT from a still picture is here, as plain functions over plain
@@ -41,18 +41,19 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var VERSION = '1.120.0';
+  var VERSION = '1.121.0';
 
   /* ---- Numbers a teacher might want to change ----
      All in one place. davinci.js reads them; nothing else writes them down. */
   var LIMITS = {
-    sampleMs: 2000,          // a still is looked at on the device this often
-    sendGapMs: 10000,        // …and at most one page picture is sent this often by itself
-    settleMs: 15000,         // still writing? the page is sent anyway after this long
+    sampleMs: 1000,          // a still is looked at on the device this often
+    sendGapMs: 5000,         // …and at most one page picture is sent this often by itself
+    settleMs: 6000,          // still writing? the page is sent anyway after this long
     autoPictures: 80,        // pictures sent by itself before it asks to go on
     movingLooks: 3,          // looks at a sheet that will not lie still before it is read as it is
     coveredLooks: 4,         // looks at a sheet with a hand on it before the rest of it is read
     wholeLooks: 3,           // looks with no edges to be found before the whole picture is taken as the page
+    retryMs: 60000,          // marking failed three times running: tried once more after this long, and again
     maxPages: 12,            // sheets held in memory at once (an iPad has little of it)
     pagePx: 2000,            // the longest side of a page kept in memory
     uprightPx: 900,          // the small picture for "which way up is it?"
@@ -1041,6 +1042,23 @@
   Ledger.prototype.dropAll = function () { var me = this; this.open.slice().forEach(function (o) { me.drop(o.canvas); }); };
   Ledger.prototype.left = function (what) { return this.open.filter(function (o) { return !what || o.what === what; }).length; };
 
+  /* ================= WHERE THE CAMERA'S WINDOW GOES =================
+     It is moved by its bar and resized by its corners, and it can never be put where it cannot be got back. `r` is
+     where somebody would have it, { x, y, w, h }, on a screen of vw × vh. Held by whichever of top and bottom it is
+     nearer to, so that when its words get longer it grows into the screen and not off it. */
+  var WINDOW_LEAST = 240, WINDOW_GAP = 8;
+  function windowFit(r, vw, vh) {
+    var room = Math.max(WINDOW_LEAST, vw - 2 * WINDOW_GAP), w = clamp(Number(r.w) || 0, Math.min(WINDOW_LEAST, room), room);
+    var h = Math.min(Number(r.h) || 0, vh - 2 * WINDOW_GAP), x = clamp(Number(r.x) || 0, WINDOW_GAP, Math.max(WINDOW_GAP, vw - w - WINDOW_GAP));
+    var y = clamp(Number(r.y) || 0, WINDOW_GAP, Math.max(WINDOW_GAP, vh - h - WINDOW_GAP)), low = y + h / 2 > vh / 2;
+    return { x: Math.round(x), y: Math.round(y), w: Math.round(w), low: low, off: Math.round(low ? vh - y - h : y), most: Math.round(low ? y + h - WINDOW_GAP : vh - y - WINDOW_GAP) };
+  }
+  /* A corner pulled by dx, dy: how wide the window is then. It keeps its shape, so either way of pulling makes it bigger. */
+  function windowPull(corner, dx, dy, w) {
+    var out = corner.indexOf('w') >= 0 ? -dx : dx, down = (corner.indexOf('n') >= 0 ? -dy : dy) * 1.3;
+    return w + (Math.abs(down) > Math.abs(out) ? down : out);
+  }
+
   function sizeWords(bytes) {
     if (!(bytes > 0)) return '0 KB';
     return bytes < 1024 * 1024 ? Math.max(1, Math.round(bytes / 1024)) + ' KB' : (bytes / 1048576).toFixed(1) + ' MB';
@@ -1054,6 +1072,6 @@
     lightOf: lightOf, turnMap: turnMap, turnLight: turnLight, soften: soften, likeness: likeness, matchPage: matchPage,
     whatChanged: whatChanged, covered: covered, coverOf: coverOf, linesRun: linesRun,
     looseSheet: looseSheet, inkOfFrame: inkOfFrame, follow: follow, wholePage: wholePage, findSheet: findSheet,
-    Watch: Watch, nextToSend: nextToSend, placeNotes: placeNotes, Ledger: Ledger, sizeWords: sizeWords
+    Watch: Watch, nextToSend: nextToSend, placeNotes: placeNotes, Ledger: Ledger, windowFit: windowFit, windowPull: windowPull, WINDOW_LEAST: WINDOW_LEAST, sizeWords: sizeWords
   };
 });
