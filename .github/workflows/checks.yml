@@ -11,7 +11,8 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # Every check, the made-up camera's included, takes 3 to 5 minutes, depending on the machine it is given.
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
