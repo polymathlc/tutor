@@ -33548,12 +33548,13 @@ function pracDrawSession(m, tool) {
    have workign area to use stylus to write down the answer instead of just
    typing the answer". Under a picture it shares that picture's tools (one bar,
    which stays in view); alone, the tools stand right over it, with the pen up.
-   Once the answer is shown it stays, read-only, if there is anything on it.
+   Once the answer is shown it stays where it was, read-only, blank or not: a
+   sheet taken away pulls the page up from under the pupil, away from the answer
+   they have just asked for.
    `scratch` is an MCQ's: working only, for the options are the answer. */
 function pracPadMount(m, body, drawn, scratch) {
   if (!pracDrawReady() || !prac || !m) return null;
-  var had = pracDrawOf(m), over = !!prac.revealed || !!prac.busy;
-  if (over && !(had && had.hasInk(PRAC_PAD))) return null;
+  var over = !!prac.revealed || !!prac.busy;
   var S = pracDrawSession(m, 'pen'), bar = null;
   S.setReadOnly(over);
   if (!drawn) { bar = S.toolbar(document); body.appendChild(bar); }
@@ -33561,21 +33562,20 @@ function pracPadMount(m, body, drawn, scratch) {
   body.appendChild(S.pad(document, PRAC_PAD, { tall: scratch ? (narrow ? 0.6 : 0.32) : (narrow ? 0.85 : 0.5), lines: PracDraw.paperFor(m.subject) }));
   var foot = document.createElement('div');
   foot.className = 'pdPadFoot';
-  if (!over) {
-    var hint = document.createElement('div');
-    hint.className = 'pdHint';
-    hint.textContent = scratch ? '✍️ Space to work it out. Only the answer you choose above is marked.'
-      : drawn ? '✍️ Or write here with a stylus or the mouse. To use a finger, pick the pen first.'
-      : '✍️ Write your working and your answer here, with a stylus, a finger or the mouse.';
-    foot.appendChild(hint);
-    var more = document.createElement('button');
-    more.type = 'button';
-    more.className = 'pdMore';
-    more.textContent = '＋ More space';
-    more.disabled = !S.canGrow(PRAC_PAD);
-    more.addEventListener('click', function () { S.grow(PRAC_PAD); more.disabled = !S.canGrow(PRAC_PAD); });
-    foot.appendChild(more);
-  }
+  if (over) foot.classList.add('pdOver');
+  var hint = document.createElement('div');
+  hint.className = 'pdHint';
+  hint.textContent = over ? (S.hasInk(PRAC_PAD) ? '✍️ What you wrote, to compare.' : '') : scratch ? '✍️ Space to work it out. Only the answer you choose above is marked.'
+    : drawn ? '✍️ Or write here with a stylus or the mouse. To use a finger, pick the pen first.'
+    : '✍️ Write your working and your answer here, with a stylus, a finger or the mouse.';
+  foot.appendChild(hint);
+  var more = document.createElement('button');
+  more.type = 'button';
+  more.className = 'pdMore';
+  more.textContent = '＋ More space';
+  more.disabled = over || !S.canGrow(PRAC_PAD);
+  more.addEventListener('click', function () { S.grow(PRAC_PAD); more.disabled = !S.canGrow(PRAC_PAD); });
+  foot.appendChild(more);
   body.appendChild(foot);
   return { S: S, bar: bar };
 }
