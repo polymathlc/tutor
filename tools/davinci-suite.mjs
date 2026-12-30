@@ -138,21 +138,22 @@ test('one small digit is new writing; the same page nudged, or in a new shadow, 
   assert.ok(c.added >= Core.NEW_WRITING, 'a 7 is seen: ' + c.added);
   near((c.box[0] + c.box[2]) / 2 * 210, w.answers[1].x + 2, 5, 'where'); near((c.box[1] + c.box[3]) / 2 * 297, w.answers[1].y + 3, 6, 'where');
 });
-test('a hand on the page holds everything; the page being moved holds everything; still again, it goes on', () => {
+test('a hand on the page is waited for, and so is a page being moved; still again, it goes on', () => {
   const s = F.worksheet(6), w = new Core.Watch(), look = (o, sheet = s) => { const f = F.photograph(sheet, o), q = find(f); return w.look(q ? { light: lightFrom(f, q), quad: q } : { why: 'edges' }); };
   assert.equal(look({}).why, 'moving', 'one look is never enough');
   let r = look({ seed: 4 }); assert.equal(r.act, 'new'); w.hold(1, r.light);
   assert.equal(look({}).act, 'same');
-  for (let i = 0; i < 4; i++) { r = look({ hand: { to: [0.62, 0.5], from: [0.8, 1.3] }, seed: i }); assert.ok(r.act === 'hold' || r.act === 'none', 'hand, look ' + i + ': ' + r.act); }
+  for (let i = 0; i < 3; i++) { r = look({ hand: { to: [0.62, 0.5], from: [0.8, 1.3] }, seed: i }); assert.equal(r.why, 'covered', 'hand, look ' + i + ': ' + r.act); }
+  r = look({ hand: { to: [0.62, 0.5], from: [0.8, 1.3] }, seed: 9 }); assert.equal(r.act, 'same', 'it stays, and the page is read round it'); assert.ok(r.under.some(Boolean));
   look({}); assert.equal(look({}).act, 'same', 'the hand is gone and nothing was written');
   assert.equal(look({ slide: [120, 40] }).why, 'moving'); assert.equal(look({ slide: [120, 40], seed: 3 }).act, 'same');
   const done = s.copy(); done.write(done.answers[0].x, done.answers[0].y, '42', { size: 6 });
   assert.equal(look({}, done).why, 'moving', 'it has only just been put down');
-  r = look({ seed: 8 }, done); assert.equal(r.act, 'update'); assert.equal(r.num, 1);
+  look({ seed: 8 }, done); r = look({ seed: 9 }, done); assert.equal(r.act, 'update', 'seen twice in the same place'); assert.equal(r.num, 1);
 });
 
 /* ================= 4. WHEN IT IS SENT ================= */
-test('a page is sent once it is new and quiet, twenty seconds apart, forty times, then it asks', () => {
+test('a page is sent once it is new and quiet, ten seconds apart, eighty times, then it asks', () => {
   const L = Core.LIMITS, t = 1e6, s = o => Core.nextToSend({ auto: true, sent: 0, allowed: 40, lastAt: 0, now: t, waiting: [{ num: 2, since: t - 1000, quiet: true }], ...o });
   assert.deepEqual(s({}).send, 2);
   assert.equal(s({ auto: false }).why, 'off'); assert.equal(s({ waiting: [] }).why, 'nothing'); assert.equal(s({ busy: true }).why, 'busy');
@@ -349,7 +350,7 @@ test('another account signs in: the camera, the pages and the marks are gone, an
   const owed = [...h.app.storage.entries()].filter(([k]) => /family-one/.test(k) && /davinci-/.test(k)); assert.equal(owed.length, 1); assert.ok(!/base64|data:image/.test(owed[0][1]), 'words, and no picture'); assert.equal(JSON.parse(owed[0][1]).child, 'Mei Test');
 });
 test('an answer that comes back after the scan was closed is nobody’s', async () => {
-  const h = await desk(); let let_go; await h.begin(answered(h.sheets[0], [2]), {}); await h.look(1); h.reader.slow = row => (/in order/.test(row.prompt) ? new Promise(r => { let_go = r; }) : null); await h.look(3); assert.ok(let_go, 'it is being read');
+  const h = await desk(); let let_go; await h.begin(answered(h.sheets[0], [2]), {}); await h.look(0); h.reader.slow = row => (/in order/.test(row.prompt) ? new Promise(r => { let_go = r; }) : null); await h.look(4); assert.ok(let_go, 'it is being read');
   await h.D.close('left'); let_go(); await h.app.pass(3000); assert.equal(h.w.marking.items.length, 0); assert.equal(h.w.pages.length, 0); assert.equal(h.book().length, 0); assert.equal(h.D.left(), 0);
 });
 test('no verified approval, no camera: a kept answer, a waiting account, a guest and a missing gate are all refused before anything is asked', async () => {
@@ -391,7 +392,8 @@ test('the camera is asked for only after “Start camera”, with no sound, and 
   }
 });
 test('ten minutes with nothing new and it switches itself off, and says so', async () => {
-  const h = await desk({ sheets: [F.worksheet(3)] }); await h.begin(answered(h.sheets[0], [1]), {}); await h.look(4); h.sheet = null; await h.app.pass(9 * 60000); assert.equal(h.D.state().on, true); await h.app.pass(2 * 60000); assert.equal(h.D.state().on, false); assert.equal(h.cam.live.length, 0); assert.match(h.D.state().status, /nothing had changed/); assert.equal(h.w.pages.length, 1, 'the scan is still there to read'); await h.D.close('left');
+  const h = await desk({ sheets: [F.worksheet(3)] }); await h.begin(answered(h.sheets[0], [1]), {}); await h.look(4); h.sheet = null; h.w.DaVinciCore.LIMITS.sampleMs = 12000;      // (ten minutes in fewer looks)
+  await h.app.pass(9 * 60000); assert.equal(h.D.state().on, true); await h.app.pass(2 * 60000); assert.equal(h.D.state().on, false); assert.equal(h.cam.live.length, 0); assert.match(h.D.state().status, /nothing had changed/); assert.equal(h.w.pages.length, 1, 'the scan is still there to read'); await h.D.close('left');
 });
 test('every refusal says what to do about it, and Start can be pressed again', async () => {
   for (const [name, words] of [['NotAllowedError', /blocked for this page/], ['NotFoundError', /No camera was found/], ['NotReadableError', /Another app is using/], ['TypeError', /did not start/]]) {
@@ -423,12 +425,12 @@ test('each picture is shown as it leaves and listed after, by hints and Ask too;
 test('“Mark as I write” off: nothing is sent until “Mark now”', async () => {
   const h = await desk(); await h.begin(answered(h.sheets[0], [1]), {}); h.D.setAuto(false); await h.look(8); assert.equal(h.reader.count('mark'), 0); assert.equal(await h.D.markNow(), true); assert.equal(h.reader.count('mark'), 1); await h.D.close('left');
 });
-test('forty pictures by itself, and then it asks', async () => {
-  const h = await desk({ sheets: [F.worksheet(3)] }), L = h.w.DaVinciCore.LIMITS; assert.equal(L.autoPictures, 40); assert.equal(L.sampleMs, 4000); assert.ok(L.sendGapMs >= 20000); await h.begin(answered(h.sheets[0], [1]), {}); await h.look(4); assert.equal(h.D.state().sentAuto, 1); assert.equal(h.D.state().allowed, 40); await h.D.close('left');
+test('eighty pictures by itself, and then it asks', async () => {
+  const h = await desk({ sheets: [F.worksheet(3)] }), L = h.w.DaVinciCore.LIMITS; assert.equal(L.autoPictures, 80); assert.equal(L.sampleMs, 2000); assert.ok(L.sendGapMs >= 10000); await h.begin(answered(h.sheets[0], [1]), {}); await h.look(4); assert.equal(h.D.state().sentAuto, 1); assert.equal(h.D.state().allowed, 80); await h.D.close('left');
 });
 test('what the first card promises is what the numbers and the code do', async () => {
   const h = await desk({ sheets: [F.worksheet(3)] }); h.D.open(); const t = h.w.document.getElementById('dvCard').textContent;
-  for (const say of [/every 4 seconds/, /no video is recorded or sent/, /ChatGPT, or Google Gemini/, /deleted as soon as it has been looked at/, /Mei Test’s mistake book/, /No picture is kept/, /30 days at OpenAI and 55 days at Google/]) assert.match(t, say); assert.doesNotMatch(t, /—/); h.D.cancel();
+  for (const say of [/every 2 seconds/, /or of all the camera sees, if I cannot make out its edges/, /no video is recorded or sent/, /ChatGPT, or Google Gemini/, /deleted as soon as it has been looked at/, /Mei Test’s mistake book/, /No picture is kept/, /30 days at OpenAI and 55 days at Google/]) assert.match(t, say); assert.doesNotMatch(t, /—/); h.D.cancel();
 });
 
 /* =====================================================================
@@ -441,7 +443,7 @@ test('two worksheets laid out alike are two pages: the second never takes the pl
   }
 });
 test('stopped before any sheet was seen: the panel goes away, and Da Vinci opens again', async () => {
-  for (const off of [h => h.D.stop(), h => h.D.hiddenNow(), h => h.cam.live[0].onended()]) { const h = await desk({ sheets: [F.worksheet(3)] }); await h.begin(null, {}); await h.look(1); assert.ok(h.w.document.getElementById('dvDock').isConnected); off(h); assert.equal(h.w.document.getElementById('dvDock').isConnected, false); assert.equal(h.w.document.body.classList.contains('dvOn'), false); assert.equal(h.D.open(), true); h.D.cancel(); }
+  for (const off of [h => h.D.stop(), h => h.cam.live[0].onended()]) { const h = await desk({ sheets: [F.worksheet(3)] }); await h.begin(null, {}); await h.look(1); assert.ok(h.w.document.getElementById('dvDock').isConnected); off(h); assert.equal(h.w.document.getElementById('dvDock').isConnected, false); assert.equal(h.w.document.body.classList.contains('dvOn'), false); assert.equal(h.D.open(), true); h.D.cancel(); }
 });
 test('closed a moment after Finish was pressed: what had been marked is still filed, once', async () => {
   const h = await desk(); await h.begin(answered(h.sheets[0], [2, 3]), {}); await h.look(5); const want = h.marks().filter(i => i.marked && i.verdict !== 'correct').length; let go; h.w.loadTeachingNotes = () => new Promise(r => { go = r; });
@@ -470,5 +472,82 @@ test('closing takes the ✂️ cut-out with it, stops the question about which w
 test('blanks counted as wrong stay so on a finished scan; the app never marks a scan ahead by itself; a book left on the page is not somebody writing', async () => {
   const h = await desk(), w = h.w; await h.begin(answered(h.sheets[0], [1]), {}); await h.look(4); assert.equal(await h.D.finish(), true); w.markBlanksWrongOn = () => true; w.scanShowMarks(); const blanks = h.sheets[0].answers.length - 1; assert.equal(w.marking.items.filter(i => i.blankWrong).length, blanks);
   w.marking.runAt = null; const sent = h.reader.asked.length; await w.premarkTick(); assert.equal(h.reader.asked.length, sent);
-  await h.D.start(); h.put(answered(h.sheets[0], [1]), { hand: { to: [0.62, 0.5], from: [0.8, 1.3] } }); await h.look(1); await h.app.pass(14 * 60000); assert.equal(h.D.state().on, false); assert.equal(h.cam.live.length, 0); await h.D.close('left');
+  await h.D.start(); h.put(answered(h.sheets[0], [1]), { hand: { to: [0.62, 0.5], from: [0.8, 1.3] } }); await h.look(4); w.DaVinciCore.LIMITS.sampleMs = 20000; await h.app.pass(14 * 60000); assert.equal(h.D.state().on, false); assert.equal(h.cam.live.length, 0); await h.D.close('left');
+});
+
+/* =====================================================================
+   HANDS OFF: a real desk, one press of Start, and nothing else (v1.120.0)
+   What stopped the first version was an open book, held under a pocket
+   camera, upside down, with an edge out of the picture. All of these are
+   made up: no pupil's work is in here.
+   ===================================================================== */
+const findIn = (f, o = {}) => Core.findSheet(f.data, f.W, f.H, { found: Scan.detect(F.canvasOf(f)), pages: [], ...o });
+/* A camera left alone over whatever `scene(look)` shows, and what Da Vinci does about it. */
+function watchOver(scene, looks, L) {
+  const w = new Core.Watch(L), did = []; let last = null, misses = 0;
+  for (let i = 0; i < looks; i++) {
+    const f = scene(i), e = findIn(f, { pages: w.pages, last, before: w.last, misses }); misses = e ? 0 : misses + 1;
+    const r = w.look(e || { why: 'edges' });
+    if (r.act === 'new') { w.hold(w.pages.length + 1, r.light); r.num = w.pages.length; } else if (r.act === 'update') w.hold(r.num, r.light);
+    if (r.num) last = { quad: e.quad, num: r.num, turn: r.turn };
+    did.push({ act: r.act, num: r.num, e, f, r });
+  }
+  return { did, w, acts: did.map(d => d.act), pages: w.pages.length };
+}
+test('an open book, upside down, running out of the picture, a pencil on it: one flat page, the right shape, by itself', () => {
+  const book = F.openBook(2), seen = watchOver(i => F.photograph(book, { spin: 181, tip: 12, fill: 0.99, slide: [-14, 0], desk: [126, 112, 98], shade: 0.3, seed: i + 1 }), 4);
+  assert.ok(seen.acts.slice(0, 3).includes('new'), 'it is on the screen within three looks: ' + seen.acts); assert.equal(seen.pages, 1, 'both sides are one page');
+  const at = seen.did.find(d => d.act === 'new'), size = Core.pageSize(at.e.quad, at.f.W, at.f.H, 2000); assert.ok(size.w > size.h, 'wider than tall'); near(size.w / size.h, Math.SQRT2, 0.12, 'and an open book’s shape');
+at.f.quad.forEach((c, i) => { const d = Math.min(...at.e.quad.map(p => Math.hypot((p[0] - c[0]) * 1280, (p[1] - c[1]) * 720))); assert.ok(d < 4, 'corner ' + i + ' is ' + d.toFixed(1) + ' dots off'); });
+});
+test('a pale desk, a white desk, a page with its foot out of the picture, or too close: opened by itself, flat, and left alone', () => {
+  const s = answered(F.worksheet(3), [1, 2]);
+  for (const [name, pose, most] of [['pale wood in lamplight', { desk: [214, 196, 170], shade: 0.35 }, 4], ['a white desk', { desk: [236, 234, 230] }, 4], ['its foot cut off', { slide: [0, 150] }, 16], ['too close', { fill: 1.7 }, 1e9]]) {
+    const seen = watchOver(i => F.photograph(s, { ...pose, seed: i + 1 }), 7);
+    assert.ok(seen.acts.slice(0, 3).includes('new'), name + ' opens: ' + seen.acts); assert.equal(seen.acts.filter(a => a === 'update').length, 0, name + ': nothing new, nothing sent: ' + seen.acts); assert.equal(seen.pages, 1, name);
+    const at = seen.did.find(d => d.act === 'new'); at.f.quad.slice(0, 2).forEach(c => { const d = Math.min(...at.e.quad.map(p => Math.hypot((p[0] - c[0]) * 1280, (p[1] - c[1]) * 720))); assert.ok(d < most, name + ': a corner is ' + d.toFixed(0) + ' off'); });
+  }
+});
+test('a stand that sways, a camera that keeps changing its brightness: it opens, and only real writing is news', () => {
+  const s = answered(F.worksheet(3), [1]), more = answered(F.worksheet(3), [1, 2]), r = F.rng(5), any = k => (r() - 0.5) * k;
+  const seen = watchOver(i => F.photograph(i < 7 ? s : more, { slide: [any(70), any(50)], spin: any(3), light: 1 + any(0.25), seed: i + 1 }), 11);
+  assert.ok(seen.acts.slice(0, 3).includes('new'), String(seen.acts)); assert.equal(seen.acts.slice(0, 7).filter(a => a === 'update').length, 0, 'nothing was written: ' + seen.acts); assert.ok(seen.acts.slice(7).includes('update'), 'the 7 is seen: ' + seen.acts); assert.equal(seen.pages, 1);
+});
+test('a hand that never leaves the page does not stop it, and never makes a second page of the same one', () => {
+  const still = watchOver(i => F.photograph(answered(F.worksheet(3), [1]), i < 3 ? { seed: 1 } : { hand: { to: [0.62, 0.5], from: [0.8, 1.3] }, seed: i + 1 }), 16);
+  assert.equal(still.acts.filter(a => a === 'update').length, 0, 'a hand that rests on it is not writing: ' + still.acts);
+  const s = answered(F.worksheet(3), [1, 2]), r = F.rng(9);
+  const seen = watchOver(i => F.photograph(s, { hand: { to: [0.62 + r() * 0.08, 0.55 + r() * 0.08], from: [0.8, 1.3] }, seed: i + 1 }), 12);
+  assert.ok(seen.acts.slice(0, 6).includes('new'), String(seen.acts)); assert.equal(seen.pages, 1);
+});
+test('a room, a wall, a bare desk or a keyboard is never taken for a page, however long it looks', () => {
+  const W = 1280, H = 720, scene = paint => { const r = F.rng(4), data = new Uint8ClampedArray(W * H * 4); for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i += 4) { const c = paint(x, y), n = (r() - 0.5) * 6; data[i] = c[0] + n; data[i + 1] = c[1] + n; data[i + 2] = c[2] + n; data[i + 3] = 255; } return { data, W, H }; };
+  const face = (x, y) => Math.hypot((x - 640) / 170, (y - 380) / 230) < 1 ? (Math.hypot((x - 640) / 175, (y - 250) / 120) < 1 ? [40, 30, 26] : [206, 160, 134]) : null;
+  const rooms = { 'a white desk': () => [226, 225, 222], 'a wooden desk': (x, y) => [150 + 12 * Math.sin(y / 9 + Math.sin(x / 200)), 108 + 9 * Math.sin(y / 9 + Math.sin(x / 200)), 72], 'a face and a white wall': (x, y) => face(x, y) || [220 - x / 30, 218 - x / 30, 214 - x / 30], 'a face in a bright doorway': (x, y) => face(x, y) || (x > 380 && x < 900 && y > 40 ? [240, 240, 236] : [70, 66, 62]),
+    'a keyboard': (x, y) => (x > 140 && x < 1140 && y > 200 && y < 560 ? ((x - 140) % 72 < 62 && (y - 200) % 72 < 62 ? [38, 38, 42] : [16, 16, 18]) : [232, 231, 228]) };
+  for (const [name, paint] of Object.entries(rooms)) { const f = scene(paint); for (const misses of [0, 9]) { const e = findIn(f, { misses }); assert.ok(!e || e.light.inked < 0.004, name + ' was taken for a page (' + (e && e.how) + ')'); } }
+});
+test('one press of Start and nothing more: the page is on the screen, straight, marked, marked again as more is written, and the next page is added below', async () => {
+  const h = await desk(), [A, B] = h.sheets, wood = { desk: [214, 196, 170], shade: 0.3, spin: 180, tip: 14 };
+  await h.begin(answered(A, [1]), wood); await h.look(4);
+  assert.equal(h.w.pages.length, 1); assert.equal(h.w.view, 'ws'); same(h.marks().filter(i => i.marked).map(i => i.number), ['1']);
+  const first = h.w.pages[0].page.canvas; assert.ok(Math.max(...crossErrors(A, first._px, first.width, first.height)) < 3, 'its perspective is put right');
+  assert.match(h.D.state().note || h.w.document.getElementById('dvDock').textContent, /Page 1 is marked: 1 right/);
+  h.put(answered(A, [1, 2]), wood); await h.look(5);
+  assert.equal(h.w.pages.length, 1, 'a newer picture of the same page takes the older one’s place'); same(h.marks().filter(i => i.marked).map(i => i.number + i.verdict), ['1correct', '2wrong']);
+  h.put(answered(B, [1]), wood); await h.look(5);
+  assert.equal(h.w.pages.length, 2, 'another page is added'); assert.ok(h.marks().some(i => i.marked && /Sheet 2/.test(i.question)), 'and marked'); assert.equal(h.marks().filter(i => i.marked && /Sheet 1/.test(i.question)).length, 2, 'and the first keeps its marks');
+  await h.D.close('left'); assert.equal(h.D.left(), 0); assert.equal(h.app.errors.length, 0, h.app.errors.join('\n'));
+});
+test('a page seen first with a hand over it is filled in when the hand goes, and what a hand lies on is never lost', async () => {
+  const h = await desk({ sheets: [F.worksheet(3)] }), s = answered(h.sheets[0], [1, 4]), a = h.sheets[0].answers, over = { hand: { to: [0.6, 0.72], from: [0.75, 1.3] } };
+  await h.begin(s, over); await h.look(8); assert.equal(h.w.pages.length, 1, 'it did not wait for the hand'); const skin = () => { const c = h.w.pages[0].page.canvas, i = (Math.round(c.height * 0.8) * c.width + Math.round(c.width * 0.63)) * 4; return c._px[i] - c._px[i + 2] > 40; };
+  h.put(s, {}); await h.look(6); assert.equal(h.w.pages.length, 1); assert.equal(skin(), false, 'the hand is off the page'); if (a.some(x => x.num === 4)) assert.ok(h.marks().some(i => i.number === '4' && i.marked), 'and what was under it is marked');
+  h.put(s, over); await h.look(6); assert.equal(skin(), false, 'and a hand laid on it later does not cover it on the screen'); await h.D.close('left');
+});
+test('leave the tab and the camera goes off; come back and it goes on again by itself, unless it was stopped', async () => {
+  const h = await desk({ sheets: [F.worksheet(3)] }); await h.begin(answered(h.sheets[0], [1]), {}); await h.look(3);
+  h.D.hiddenNow(); assert.equal(h.cam.live.length, 0, 'off at once'); assert.equal(h.D.state().phase, 'paused'); h.D.shownNow(); await h.app.settle(); assert.equal(h.D.state().phase, 'on'); assert.equal(h.cam.live.length, 1); assert.equal(h.w.pages.length, 1, 'the same scan');
+  h.D.stop(); h.D.shownNow(); await h.app.settle(); assert.equal(h.cam.live.length, 0, 'stopped by hand, it stays off');
+  await h.D.start(); await h.app.settle(); h.D.hiddenNow(); await h.app.pass(Core.LIMITS.idleMs + 1000); h.D.shownNow(); await h.app.settle(); assert.equal(h.cam.live.length, 0, 'and after ten minutes away it waits to be asked'); await h.D.close('left');
 });

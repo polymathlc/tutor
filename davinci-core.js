@@ -1,5 +1,5 @@
 /* =====================================================================
-   📷 DA VINCI, THE PART WITH NO CAMERA IN IT                  (v1.119.0)
+   📷 DA VINCI, THE PART WITH NO CAMERA IN IT                  (v1.120.0)
    ---------------------------------------------------------------------
    Da Vinci watches a paper worksheet through a webcam. Everything it has
    to WORK OUT from a still picture is here, as plain functions over plain
@@ -41,17 +41,20 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var VERSION = '1.119.0';
+  var VERSION = '1.120.0';
 
   /* ---- Numbers a teacher might want to change ----
      All in one place. davinci.js reads them; nothing else writes them down. */
   var LIMITS = {
-    sampleMs: 4000,          // a still is looked at on the device this often
-    sendGapMs: 20000,        // …and at most one page picture is sent this often by itself
-    settleMs: 45000,         // still writing? the page is sent anyway after this long
-    autoPictures: 40,        // pictures sent by itself before it asks to go on
+    sampleMs: 2000,          // a still is looked at on the device this often
+    sendGapMs: 10000,        // …and at most one page picture is sent this often by itself
+    settleMs: 15000,         // still writing? the page is sent anyway after this long
+    autoPictures: 80,        // pictures sent by itself before it asks to go on
+    movingLooks: 3,          // looks at a sheet that will not lie still before it is read as it is
+    coveredLooks: 4,         // looks at a sheet with a hand on it before the rest of it is read
+    wholeLooks: 3,           // looks with no edges to be found before the whole picture is taken as the page
     maxPages: 12,            // sheets held in memory at once (an iPad has little of it)
-    pagePx: 1700,            // the longest side of a page kept in memory
+    pagePx: 2000,            // the longest side of a page kept in memory
     uprightPx: 900,          // the small picture for "which way up is it?"
     idleMs: 10 * 60 * 1000,  // no sheet seen, and nothing new, for this long: the camera goes off
     leastPagePx: 850         // a sheet smaller than this in the picture is hard to read
@@ -147,7 +150,7 @@
      straight line is laid through the steps that agree (a hand or a shadow
      over part of the side does not bend it), and the corners are where the
      four lines cross. A side that cannot be found keeps the line it had. */
-  function sharpenQuad(rgba, W, H, quad) {
+  function sharpenQuad(rgba, W, H, quad, reach) {
     var p = quad.map(function (q) { return [q[0] * W, q[1] * H]; });
     var mid = [0, 1].map(function (k) { return (p[0][k] + p[1][k] + p[2][k] + p[3][k]) / 4; });
     function grey(x, y) {
@@ -179,7 +182,7 @@
       return use[0][0] < 0.12 && use[use.length - 1][0] > 0.88 ? c : null;      // it has to be seen near both corners
     }
     function off(l, q) { return Math.abs(l[0] * q[0] + l[1] * q[1] - l[2]); }
-    var most = Math.max(W, H) * 0.045, found = 0, bows = [null, null, null, null];
+    var most = Math.max(W, H) * (reach || 0.045), found = 0, bows = [null, null, null, null];
     var lines = [0, 1, 2, 3].map(function (s) {
       var a = p[s], b = p[(s + 1) % 4], len = dist(a, b);
       var out = [(b[1] - a[1]) / len, -(b[0] - a[0]) / len];
@@ -417,7 +420,9 @@
     return out;
   }
   function turnLight(l, turn) {
-    return { ink: turnMap(l.ink, N, turn), lum: turnMap(l.lum, M, turn), tint: turnMap(l.tint, M, turn), inked: l.inked, white: l.white };
+    var o = { ink: turnMap(l.ink, N, turn), lum: turnMap(l.lum, M, turn), tint: turnMap(l.tint, M, turn), inked: l.inked, white: l.white };
+    if (l.under) o.under = turnMap(l.under, M, turn);
+    return o;
   }
 
   /* ================= WHICH SHEET IS THIS, AND WHICH WAY UP? =================
@@ -466,6 +471,271 @@
     return best;
   }
 
+  /* ================= WHEN THE FOUR CORNERS ARE NOT THERE (v1.120.0) =================
+     v1.119.0 waited for four clean corners on a dark desk, a still camera and no hand, and on a real table it waited
+     for ever: the student had to press “Mark now” for every picture. A pale desk, a foot of the page out of the
+     picture, a camera that sways and a hand that never leaves the paper are ordinary. So:
+       looseSheet   looks for the whitest four-sided thing, at a dozen brightnesses, its sides cut off by the picture or not
+       follow       a sheet we know is found by its PRINT, with no edge at all, from where it was
+       wholePage    and failing all of it, a picture that is mostly a page of print is the page */
+  function small(rgba, W, H, most) {
+    var k = Math.max(1, Math.ceil(Math.max(W, H) / most)), w = Math.floor(W / k), h = Math.floor(H / k), lum = new Float32Array(w * h), white = new Float32Array(w * h);
+    var step = Math.max(1, Math.floor(k / 2));
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+      var R = 0, G = 0, B = 0, n = 0;
+      for (var b = 0; b < k; b += step) for (var a = 0; a < k; a += step) { var i = ((y * k + b) * W + x * k + a) * 4; R += rgba[i]; G += rgba[i + 1]; B += rgba[i + 2]; n++; }
+      R /= n; G /= n; B /= n;
+      lum[y * w + x] = (R + 2 * G + B) / 4;
+      white[y * w + x] = lum[y * w + x] - 0.9 * (Math.max(R, G, B) - Math.min(R, G, B));
+    }
+    return { w: w, h: h, lum: lum, white: white };
+  }
+  function turnOut(a, b, c) { return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); }
+  function hullOf(points) {
+    points.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    function chain(list) { var o = []; list.forEach(function (p) { while (o.length > 1 && turnOut(o[o.length - 2], o[o.length - 1], p) <= 0) o.pop(); o.push(p); }); o.pop(); return o; }
+    return chain(points).concat(chain(points.slice().reverse()));
+  }
+  /* Is this place inside those four corners, give or take a little? */
+  function holds(quad, p, slack) {
+    var c = [0, 1].map(function (i) { return quad.reduce(function (s, q) { return s + q[i] / 4; }, 0); }), way = 0;
+    var big = quad.map(function (q) { return [q[0] + (q[0] > c[0] ? slack : -slack), q[1] + (q[1] > c[1] ? slack : -slack)]; });
+    big.forEach(function (a, i) { way += turnOut(a, big[(i + 1) % 4], p) >= 0 ? 1 : -1; });
+    return Math.abs(way) === 4;
+  }
+  function areaOf(p) { var s = 0; p.forEach(function (a, i) { var b = p[(i + 1) % p.length]; s += a[0] * b[1] - a[1] * b[0]; }); return Math.abs(s / 2); }
+  /* Down to four sides, and always from the OUTSIDE: the side that costs least to do without goes, and the two beside it
+     are drawn on until they meet. A corner under a laptop, a curled edge or the dip in the middle of an open book then
+     loses nothing that is on the page; cutting corners off, which is Pagewise's way, does. */
+  function fourSides(hull) {
+    hull = hull.slice();
+    while (hull.length > 4) {
+      var n = hull.length, least = Infinity, at = -1, where = null;
+      for (var i = 0; i < n; i++) {                       // the side from i to i + 1
+        var a = hull[(i + n - 1) % n], b = hull[i], c = hull[(i + 1) % n], d = hull[(i + 2) % n];
+        var ux = b[0] - a[0], uy = b[1] - a[1], vx = c[0] - d[0], vy = c[1] - d[1], k = ux * vy - uy * vx;
+        if (Math.abs(k) < 1e-6) continue;
+        var t = ((d[0] - b[0]) * vy - (d[1] - b[1]) * vx) / k, u = ((d[0] - b[0]) * uy - (d[1] - b[1]) * ux) / k;
+        if (t < 0 || u < 1 - 1e-6) continue;              // they part instead of meeting
+        var x = [b[0] + ux * t, b[1] + uy * t], cost = Math.abs(turnOut(b, x, c)) / 2;
+        if (cost < least) { least = cost; at = i; where = x; }
+      }
+      if (at < 0) return null;
+      var next = (at + 1) % n;
+      hull[at] = where; hull.splice(next, 1);
+    }
+    return hull.length === 4 ? hull : null;
+  }
+  function colourless(g) {
+    var out = new Float32Array(g.white.length), top = Float32Array.from(g.lum).sort()[Math.floor(g.lum.length * 0.9)];
+    for (var i = 0; i < out.length; i++) out[i] = g.lum[i] < top * 0.3 ? 0 : 255 * Math.max(0, 1 - (g.lum[i] - g.white[i]) / 0.9 / Math.max(1, g.lum[i]));
+    return out;
+  }
+  function looseSheet(rgba, W, H) {
+    var frame = null, g = small(rgba, W, H, 240), w = g.w, h = g.h, all = [];
+    /* Two ways a sheet stands out: it is whiter than the desk; or, where one end of a pale wooden desk is lit and the
+       other is not, it has less colour in it than the wood has, however bright either of them is. */
+    [g.white, colourless(g)].forEach(function (f) {
+    var sorted = Float32Array.from(f).sort();
+    // Half the levels tried are spread over the picture's own greys, half evenly between its darkest and its lightest:
+    // a plain dark desk is most of the picture, and would have nearly all of the first kind to itself.
+    var low = sorted[Math.floor(sorted.length * 0.04)], high = sorted[Math.floor(sorted.length * 0.96)];
+    for (var step = 0; step < 14; step++) {
+      var cut = step < 7 ? sorted[Math.floor(sorted.length * (0.14 + step * 0.115))] : low + (high - low) * (step - 6) / 8, seen = new Uint8Array(w * h), top = null;
+      for (var i = 0; i < f.length; i++) {
+        if (seen[i] || f[i] <= cut) continue;
+        var q = [i]; seen[i] = 1;
+        for (var k = 0; k < q.length; k++) {
+          var j = q[k], x = j % w, y = (j / w) | 0;
+          if (x && !seen[j - 1] && f[j - 1] > cut) { seen[j - 1] = 1; q.push(j - 1); }
+          if (x < w - 1 && !seen[j + 1] && f[j + 1] > cut) { seen[j + 1] = 1; q.push(j + 1); }
+          if (y && !seen[j - w] && f[j - w] > cut) { seen[j - w] = 1; q.push(j - w); }
+          if (y < h - 1 && !seen[j + w] && f[j + w] > cut) { seen[j + w] = 1; q.push(j + w); }
+        }
+        if (!top || q.length > top.length) top = q;
+      }
+      if (!top || top.length < w * h * 0.12) continue;
+      var left = {}, right = {}, pts = [];
+      top.forEach(function (j) { var y = (j / w) | 0, x = j % w; if (left[y] === undefined || x < left[y]) left[y] = x; if (right[y] === undefined || x > right[y]) right[y] = x; });
+      Object.keys(left).forEach(function (y) { pts.push([left[y], +y], [right[y] + 1, +y], [left[y], +y + 1], [right[y] + 1, +y + 1]); });
+      var hull = fourSides(hullOf(pts));
+      if (!hull) continue;
+      hull = hull.map(function (p) { return [clamp(p[0], -0.06 * w, 1.06 * w), clamp(p[1], -0.06 * h, 1.06 * h)]; });
+      var area = areaOf(hull), sides = 0, good = 0, open = 0, sharp = 0;
+      if (area < w * h * 0.15 || area > w * h * 0.93 || top.length / area < 0.55) continue;
+      hull.forEach(function (a, i) {
+        var b = hull[(i + 1) % 4], n = [-(b[1] - a[1]), b[0] - a[0]], len = Math.hypot(n[0], n[1]) || 1, steps = 0, tried = 0;
+        n = [n[0] / len, n[1] / len];
+        var mx = (a[0] + b[0]) / 2 + n[0] * 4, my = (a[1] + b[1]) / 2 + n[1] * 4, cx = hull.reduce(function (s, p) { return s + p[0] / 4; }, 0), cy = hull.reduce(function (s, p) { return s + p[1] / 4; }, 0);
+        if (Math.hypot(mx - cx, my - cy) > Math.hypot((a[0] + b[0]) / 2 - cx, (a[1] + b[1]) / 2 - cy)) n = [-n[0], -n[1]];      // n points inwards
+        var onEdge = (a[0] < 2 && b[0] < 2) || (a[1] < 2 && b[1] < 2) || (a[0] > w - 2 && b[0] > w - 2) || (a[1] > h - 2 && b[1] > h - 2);
+        if (onEdge) { open++; return; }
+        sides++;
+        for (var t = 1; t < 20; t++) {
+          var px = a[0] + (b[0] - a[0]) * t / 20, py = a[1] + (b[1] - a[1]) * t / 20, ix = Math.round(px + n[0] * 2), iy = Math.round(py + n[1] * 2), ox = Math.round(px - n[0] * 2), oy = Math.round(py - n[1] * 2);
+          if (ix < 0 || iy < 0 || ox < 0 || oy < 0 || ix >= w || ox >= w || iy >= h || oy >= h) continue;
+          tried++; if (f[iy * w + ix] - f[oy * w + ox] > 7) steps++;
+        }
+        if (tried <= 6) { sides--; open++; return; }        // it runs along the edge of the picture: there is no telling
+        if (steps / tried > 0.7) { good++; sharp += steps / tried; }
+      });
+      // Its sides are plain to see; or they are not (an open book, a corner under something), and it is a page of print.
+      // The most page there is wins, both sides of an open book and not one, but plain sides are worth half as much again.
+      var plain = sides >= 2 && good === sides, score = (area / (w * h)) * (top.length / area) * (plain ? 1.5 * Math.pow(sharp / good, 3) : 1);
+      all.push({ score: score, hull: hull, plain: plain, open: plain ? open : 4 });
+    }
+    });
+    all.sort(function (a, b) { return b.score - a.score; });
+    var best = all.find(function (c) { return printed(c, c.plain); }), boxed = all.find(function (c) { return c.plain && !c.open; });
+    if (!best) return null;
+    function printed(c, plain) { return wholePage(frame || (frame = inkOfFrame(rgba, W, H)), c.hull.map(function (p) { return [p[0] / w, p[1] / h]; }), plain); }
+    // Four plain sides, and all but nothing printed outside them: what lies outside is the desk.
+    if (boxed && best.open && inkIn(best.hull, grown(boxed.hull)) < inkIn(boxed.hull) * 0.12 && printed(boxed, true)) best = boxed;
+    function inside(hull, p) { var s = 0; hull.forEach(function (a, i) { s += turnOut(a, hull[(i + 1) % 4], p) >= 0 ? 1 : -1; }); return Math.abs(s) === 4; }
+    // (The desk right beside a bright sheet looks inked, being darker than what is next to it: a little further out is what counts.)
+    function grown(hull) { var c = [0, 1].map(function (i) { return hull.reduce(function (s, p) { return s + p[i] / 4; }, 0); }); return hull.map(function (p) { return [c[0] + (p[0] - c[0]) * 1.2, c[1] + (p[1] - c[1]) * 1.2]; }); }
+    function inkIn(hull, not) {
+      var n = 0, by = frame || (frame = inkOfFrame(rgba, W, H)), kx = by.w / w, ky = by.h / h;
+      for (var y = 0; y < by.h; y++) for (var x = 0; x < by.w; x++) if (by.ink[y * by.w + x] > 0.12) { var p = [x / kx, y / ky]; if (inside(hull, p) && !(not && inside(not, p))) n++; }
+      return n;
+    }
+    var c = best.hull, from = 0;
+    c.forEach(function (p, i) { if (p[0] + p[1] < c[from][0] + c[from][1]) from = i; });
+    var quad = [0, 1, 2, 3].map(function (i) { var p = c[(from + i) % 4]; return [p[0] / w, p[1] / h]; });
+    if (turnOut(quad[0], quad[1], quad[2]) < 0) quad = [quad[0], quad[3], quad[2], quad[1]];
+    return squareToQuad(quad) ? { quad: quad, open: best.open } : null;
+  }
+
+  /* The picture's ink, small and soft: what a sheet's print is looked for in. */
+  function inkOfFrame(rgba, W, H) {
+    var g = small(rgba, W, H, 480), w = g.w, h = g.h, B = 20, bw = Math.ceil(w / B), bh = Math.ceil(h / B), paper = new Float32Array(bw * bh), out = new Float32Array(w * h), x, y;
+    for (y = 0; y < bh; y++) for (x = 0; x < bw; x++) {
+      var v = [];
+      for (var b = y * B; b < Math.min(h, (y + 1) * B); b += 2) for (var a = x * B; a < Math.min(w, (x + 1) * B); a += 2) v.push(g.lum[b * w + a]);
+      v.sort(function (p, q) { return p - q; }); paper[y * bw + x] = Math.max(24, v[Math.floor(v.length * 0.85)]);
+    }
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      var gx = clamp(x / B - 0.5, 0, bw - 1), gy = clamp(y / B - 0.5, 0, bh - 1), ax = Math.min(bw - 2, gx | 0), ay = Math.min(bh - 2, gy | 0), ux = gx - ax, uy = gy - ay, k = Math.max(0, ay) * bw + Math.max(0, ax);
+      var there = bw > 1 && bh > 1 ? (1 - uy) * ((1 - ux) * paper[k] + ux * paper[k + 1]) + uy * ((1 - ux) * paper[k + bw] + ux * paper[k + bw + 1]) : paper[0];
+      var c = 1 - g.lum[y * w + x] / there;
+      out[y * w + x] = c > 0.08 ? Math.min(1, (c - 0.08) * 1.6) : 0;
+    }
+    return { w: w, h: h, ink: out, lum: g.lum, white: g.white };
+  }
+  /* A sheet we know, followed by its print. The four corners are walked, a little at a time and less each time, to where
+     what lies between them is most like the page we have. */
+  var G = 72;
+  function follow(frame, quad, turn, soft) {
+    var want = new Float32Array(G * G), got = new Float32Array(G * G), x, y;
+    for (y = 0; y < G; y++) for (x = 0; x < G; x++) want[y * G + x] = soft[Math.floor((y + 0.5) * N / G) * N + Math.floor((x + 0.5) * N / G)];
+    function score(q) {
+      var up = turnQuad(q, turn), m = squareToQuad(up);
+      if (!m) return -1;
+      for (var y = 0; y < G; y++) for (var x = 0; x < G; x++) {
+        var u = (x + 0.5) / G, v = (y + 0.5) / G, z = m[6] * u + m[7] * v + 1, X = ((m[0] * u + m[1] * v + m[2]) / z) * frame.w, Y = ((m[3] * u + m[4] * v + m[5]) / z) * frame.h, s = 0;
+        var ix = X | 0, iy = Y | 0;
+        if (X >= 1 && Y >= 1 && ix < frame.w - 1 && iy < frame.h - 1) { var j = iy * frame.w + ix; s = (2 * frame.ink[j] + frame.ink[j - 1] + frame.ink[j + 1] + frame.ink[j - frame.w] + frame.ink[j + frame.w]) / 6; }
+        got[y * G + x] = s;
+      }
+      return likeness(got, want);
+    }
+    var at = quad.map(function (p) { return p.slice(); }), best = score(at);
+    function attempt(q) { var s = score(q); if (s > best + 1e-5) { best = s; at = q; return true; } return false; }
+    [0.04, 0.02, 0.01, 0.005, 0.0025].forEach(function (d) {
+      for (var go = 0; go < 6; go++) {
+        var moved = false;
+        [[d, 0], [-d, 0], [0, d], [0, -d]].forEach(function (v) { moved = attempt(at.map(function (p) { return [p[0] + v[0], p[1] + v[1]]; })) || moved; });      // the whole sheet slid
+        [1 + d, 1 - d].forEach(function (k) { var c = [0, 1].map(function (i) { return at.reduce(function (s, p) { return s + p[i] / 4; }, 0); }); moved = attempt(at.map(function (p) { return [c[0] + (p[0] - c[0]) * k, c[1] + (p[1] - c[1]) * k]; })) || moved; });
+        if (d < 0.04) for (var i = 0; i < 4; i++) [[d, 0], [-d, 0], [0, d], [0, -d]].forEach(function (v) { moved = attempt(at.map(function (p, j) { return j === i ? [p[0] + v[0], p[1] + v[1]] : p; })) || moved; });
+        if (!moved) break;
+      }
+    });
+    return { quad: at, score: best };
+  }
+  /* Is this picture mostly a page of print? A room, a face or a bare desk is not, and is never taken for one: a page is
+     mostly pale and uncoloured, and what is dark on it is thin strokes, in many places. */
+  function wholePage(frame, quad, plain) {
+    if (quad) frame = piece(frame, quad);
+    if (!frame) return false;
+    var w = frame.w, h = frame.h, pale = 0, thin = 0, dark = 0, tiles = new Uint16Array(64), sorted = Float32Array.from(frame.white).sort(), top = sorted[Math.floor(sorted.length * 0.9)];
+    // A stroke of print is thin one way or the other; a hand, a laptop or a head of hair is thick both ways.
+    var across = new Uint8Array(w * h), x, y, run;
+    for (y = 0; y < h; y++) for (x = 0, run = 0; x <= w; x++) {
+      if (x < w && frame.white[y * w + x] > top * 0.6) pale++;
+      if (x < w && frame.ink[y * w + x] > 0.12) run++; else { if (run && run <= 7) for (var k = 1; k <= run; k++) across[y * w + x - k] = 1; run = 0; }
+    }
+    for (x = 0; x < w; x++) for (y = 0, run = 0; y <= h; y++) {
+      if (y < h && frame.ink[y * w + x] > 0.12) { run++; dark++; if (across[y * w + x]) thinAt(x, y); }
+      else { if (run && run <= 7) for (var j = 1; j <= run; j++) if (!across[(y - j) * w + x]) thinAt(x, y - j); run = 0; }
+    }
+    function thinAt(x, y) { thin++; tiles[Math.floor(y * 8 / h) * 8 + Math.floor(x * 8 / w)]++; }
+    var spread = 0, enough = w * h / 64 * 0.012;
+    tiles.forEach(function (n) { if (n > enough) spread++; });
+    // (Four plain sides say a good deal by themselves; a door with somebody standing in it has those too.)
+    return top > 70 && pale / (w * h) > (plain ? 0.66 : quad ? 0.78 : 0.55) && dark > w * h * 0.006 && dark < w * h * (plain ? 0.42 : 0.35) && thin / dark > (plain ? 0.28 : 0.35) && spread >= (plain ? 8 : 14);
+  }
+  /* The part of it inside four corners, as a picture of its own. */
+  function piece(frame, quad) {
+    var m = squareToQuad(quad), w = 320, h = 320, out = { w: w, h: h, ink: new Float32Array(w * h), white: new Float32Array(w * h) };
+    if (!m) return null;
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+      var u = (x + 0.5) / w, v = (y + 0.5) / h, z = m[6] * u + m[7] * v + 1;
+      var X = clamp((((m[0] * u + m[1] * v + m[2]) / z) * frame.w) | 0, 0, frame.w - 1), Y = clamp((((m[3] * u + m[4] * v + m[5]) / z) * frame.h) | 0, 0, frame.h - 1);
+      out.ink[y * w + x] = frame.ink[Y * frame.w + X]; out.white[y * w + x] = frame.white[Y * frame.w + X];
+    }
+    return out;
+  }
+  var ALL = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  /* THE SHEET IN THIS STILL, by whichever of these finds it, or null. `how` says which: edges | loose | print | whole.
+       o.found   Pagewise's corners, o.manual corners set by hand, o.pages the sheets held, o.last where one was last seen,
+       o.before  the still before this one,
+       o.misses  looks running with nothing found: a whole picture is the last thing tried, not the first */
+  function findSheet(rgba, W, H, o) {
+    var pages = o.pages || [], frame = null, first = null, best = null;
+    function lit(quad, how) { return { quad: quad, how: how, light: lightOf(warp(rgba, W, H, quad, 512, 512, 0), 512, 512) }; }
+    function frameInk() { return frame || (frame = inkOfFrame(rgba, W, H)); }
+    function consider(c, own) {
+      c.match = matchPage(c.light, pages);
+      if (own && !first) first = c;
+      if (c.match && c.match.score >= SAME_SHEET && (!best || c.match.score > best.match.score)) best = c;
+      return best && best.match.score > 0.97;
+    }
+    function byPrint(t) {
+      var p = pages.find(function (x) { return x.num === t.num; });
+      if (!p) return;
+      var at = follow(frameInk(), t.quad, t.turn, p.soft || (p.soft = soften(p.light.ink, N)));
+      if (at.score > 0.45) consider(lit(at.quad, 'print'), false);
+    }
+    if (o.manual) return lit(o.manual, 'edges');
+    if (o.found && consider(lit(sharpenQuad(rgba, W, H, o.found).quad, 'edges'), true)) return best;
+    var l = o.found && best ? null : looseSheet(rgba, W, H);
+    /* Pagewise looks for one sheet, and of an open book it takes one side. Both are wanted: what is found here holds
+       that side and as much again. */
+    if (o.found && l && areaOf(l.quad) > areaOf(o.found) * 1.5 && o.found.every(function (p) { return holds(l.quad, p, 0.03); })) { o.found = null; first = null; }
+    if (!o.found) {
+      // No plain sides, and a page it has already: its print says better where it lies than sides that are guessed at.
+      if ((!l || l.open === 4) && o.last && o.last.num) { byPrint(o.last); if (best && best.match.score > 0.85) return best; }
+      var q = l && (l.open === 4 ? l.quad : sharpenQuad(rgba, W, H, l.quad, 0.016).quad), b = o.before;
+      // Sides that can only just be seen are found a little differently each time. The print says where the sheet was last time.
+      if (b && b.light && b.how !== 'edges' && !(q && quadMoved(q, b.quad) < 0.02)) {
+        var held = follow(frameInk(), b.quad, 0, soften(b.light.ink, N));
+        if (held.score > 0.6) q = held.quad;
+      }
+      if (q && consider(lit(q, 'loose'), true)) return best;
+    }
+    // By its print, from the best place there is to start.
+    var tries = [];
+    if (best) tries.push({ quad: best.quad, num: best.match.num, turn: best.match.turn });
+    if (o.last && o.last.num) tries.push(o.last);
+    tries.forEach(byPrint);
+    if (best) return best;
+    if (first) return first;
+    if ((o.misses || 0) < LIMITS.wholeLooks - 1) return null;
+    if (!wholePage(frameInk())) return null;
+    var all = lit(ALL, 'whole'); consider(all, true);
+    return all;
+  }
+
   /* ================= WHAT IS NEW ON IT =================
      Compared by how much ink lies in a little window of 3 × 3 cells, not cell
      by cell: a ruled line that falls between two cells one time and inside one
@@ -480,9 +750,18 @@
     for (y = 0; y < n; y++) for (x = 0; x < n; x++) out[y * n + x] = row[y * n + x] + (y ? row[(y - 1) * n + x] : 0) + (y < n - 1 ? row[(y + 1) * n + x] : 0);
     return out;
   }
-  function whatChanged(was, now, n) {
+  function whatChanged(was, now, n, skip) {        // `skip` M × M: places that cannot be compared, for something lies on them
     n = n || N;
     var A = windows(was, n), B = windows(now, n);
+    /* A camera sets its own brightness, and the same print is then fainter or blacker all over. That is not writing:
+       the middle one of all the print's own changes is taken out first. */
+    var ratios = [];
+    for (var k = 0; k < A.length; k++) if (A[k] > 0.8 && !(skip && skip[Math.floor(((k / n) | 0) * M / n) * M + Math.floor((k % n) * M / n)])) ratios.push(B[k] / A[k]);
+    if (ratios.length > 60) {
+      ratios.sort(function (a, b) { return a - b; });
+      var gain = clamp(ratios[ratios.length >> 1], 0.55, 1.8);
+      if (Math.abs(gain - 1) > 0.03) B = B.map(function (v) { return v / gain; });
+    }
     function most(map, x, y) {
       var v = 0;
       for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
@@ -491,17 +770,23 @@
       }
       return v;
     }
-    var added = 0, gone = 0, had = 0, box = null;
-    for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) {
+    var added = 0, gone = 0, had = 0, box = null, off = null, cells = new Uint8Array(n * n);
+    // Not the outermost 5 mm: a hair of desk is in it one time and not the next, and nobody writes there.
+    var rim = Math.round(n * 0.024);
+    for (var y = rim; y < n - rim; y++) for (var x = rim; x < n - rim; x++) {
+      if (skip && skip[Math.floor(y * M / n) * M + Math.floor(x * M / n)]) continue;
       var i = y * n + x, before = most(A, x, y), after = most(B, x, y);
       if (A[i] > MORE_INK) had++;
       // Where there is print already, the light and the sharpness move it about a little: more is asked for there.
       if (B[i] - before > MORE_INK + before * 0.22) {
-        added++;
+        added++; cells[i] = 1;
         box = box ? [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)] : [x, y, x, y];
-      } else if (A[i] - after > MORE_INK + after * 0.22) gone++;
+      } else if (A[i] - after > MORE_INK + after * 0.22) {
+        gone++;
+        off = off ? [Math.min(off[0], x), Math.min(off[1], y), Math.max(off[2], x), Math.max(off[3], y)] : [x, y, x, y];
+      }
     }
-    return { added: added, gone: gone, had: had, box: box && [box[0] / n, box[1] / n, (box[2] + 1) / n, (box[3] + 1) / n] };
+    return { added: added, gone: gone, had: had, cells: cells, goneBox: off && [off[0] / n, off[1] / n, (off[2] + 1) / n, (off[3] + 1) / n], box: box && [box[0] / n, box[1] / n, (box[2] + 1) / n, (box[3] + 1) / n] };
   }
   var NEW_WRITING = 3;              // windows: a digit 5 mm high is six or more
 
@@ -509,11 +794,15 @@
      A hand, a sleeve or a pencil case comes in over an EDGE of the sheet, and
      is dimmer or more coloured than paper. A printed photograph can be as
      dark but sits inside its margins. */
-  function covered(light, was) {
-    var bad = new Uint8Array(M * M), i;
+  function covered(light, was) { return coverOf(light, was).share; }
+  /* …and where: `mask` M × M, with two cells to spare all round it: skin has a rim, and a shadow. */
+  function coverOf(light, was) {
+    var bad = new Uint8Array(M * M), mask = new Uint8Array(M * M), under = was && was.under, i;
     for (i = 0; i < bad.length; i++) {
-      var dim = light.lum[i] < 0.5 || (light.lum[i] < 0.93 && light.tint[i] > 0.2);
+      var dim = light.lum[i] < 0.5 || (light.lum[i] < 0.93 && light.tint[i] > 0.2), dark = dim;
       if (was) dim = (was.lum[i] - light.lum[i] > 0.22) || (light.tint[i] - was.tint[i] > 0.14 && was.lum[i] - light.lum[i] > 0.05);
+      // Never seen without a hand on it: still under it while it looks as it did, and not like paper.
+      if (under && under[i]) dim = dark && Math.abs(light.lum[i] - was.lum[i]) < 0.1 && Math.abs(light.tint[i] - was.tint[i]) < 0.09;
       bad[i] = dim ? 1 : 0;
     }
     var seen = new Uint8Array(M * M), worst = 0;
@@ -521,8 +810,8 @@
       if (!bad[i] || seen[i]) continue;
       var q = [i], size = 0, edge = false;
       seen[i] = 1;
-      while (q.length) {
-        var k = q.pop(), x = k % M, y = (k / M) | 0;
+      for (var head = 0; head < q.length; head++) {       // (the list is wanted again below)
+        var k = q[head], x = k % M, y = (k / M) | 0;
         size++;
         if (!x || !y || x === M - 1 || y === M - 1) edge = true;
         [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].forEach(function (p) {
@@ -531,8 +820,12 @@
         });
       }
       if (edge) worst = Math.max(worst, size);
+      if (edge && size > 2) q.forEach(function (k) {
+        var x = k % M, y = (k / M) | 0;
+        for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) if (Math.abs(dx) + Math.abs(dy) < 4 && x + dx >= 0 && y + dy >= 0 && x + dx < M && y + dy < M) mask[(y + dy) * M + x + dx] = 1;
+      });
     }
-    return worst / (M * M);
+    return { share: worst / (M * M), mask: mask };
   }
   var IN_THE_WAY = 0.03;
 
@@ -570,9 +863,12 @@
        new     a sheet we have not seen                    → a page of its own
 
      A sheet has to look the same in two stills running before anything is
-     done with it, so a page being turned or a hand on its way across is never
-     taken for work. */
-  function Watch() { this.pages = []; this.last = null; this.still = 0; this.lost = {}; }
+     done with it, so a page being turned or a hand on its way across is not
+     taken for work. BUT NOTHING IS WAITED FOR FOR EVER (v1.120.0): a sheet
+     that will not lie still is read as it is after `movingLooks`, and one
+     with a hand on it after `coveredLooks`, all but the part under the hand
+     (`under`, M × M), which is read when the hand has gone. */
+  function Watch(limits) { this.limits = limits || LIMITS; this.clear(); }
   Watch.prototype.hold = function (num, light) {
     var p = this.pages.find(function (x) { return x.num === num; });
     if (!p) { p = { num: num }; this.pages.push(p); }
@@ -581,35 +877,45 @@
     return p;
   };
   Watch.prototype.drop = function (num) { this.pages = this.pages.filter(function (p) { return p.num !== num; }); };
-  Watch.prototype.clear = function () { this.pages = []; this.last = null; this.still = 0; this.lost = {}; };
+  Watch.prototype.clear = function () { this.pages = []; this.last = null; this.still = 0; this.lost = {}; this.moving = 0; this.hands = 0; this.fresh = null; this.wasGone = false; this.odd = 0; this.other = 0; this.told = null; };
   Watch.prototype.look = function (seen, force) {
-    var before = this.last;
-    if (!seen || !seen.light) { this.last = null; this.still = 0; return { act: 'none', why: (seen && seen.why) || 'edges' }; }
+    var before = this.last, me = this;
+    if (!seen || !seen.light) { this.last = null; this.still = this.moving = this.hands = 0; return { act: 'none', why: (seen && seen.why) || 'edges' }; }
     this.last = seen;
     if (seen.light.inked < 0.004) return { act: 'none', why: 'blank' };
     var light = seen.light, m = matchPage(light, this.pages), known = m && m.score >= SAME_SHEET ? m : null;
     var page = known && this.pages.find(function (p) { return p.num === known.num; });
     /* Lines ruled for answers look nearly the same both ways up. When the two
        ways score alike, a sheet that has not moved is the way up it was. */
-    if (known && !known.sure && before && before.known && before.known.num === known.num && quadMoved(before.quad, seen.quad) < 0.02) {
+    if (known && !known.sure && before && before.known && before.known.num === known.num && quadMoved(before.quad, seen.quad) < 0.06) {
       known = m = { num: before.known.num, turn: before.known.turn, score: known.score, next: known.next, sure: true };
     }
     seen.known = known;
-    var up = turnLight(light, known ? known.turn : 0);
-    // Two stills running, alike in every cell and with the sheet in one place.
-    var steady = !!before && !!before.light && quadMoved(before.quad, seen.quad) < 0.025;
+    var up = turnLight(light, known ? known.turn : 0), over = coverOf(up, page && page.light), skip = null;
+    // Two stills running, alike in every cell and with the sheet in nearly one place.
+    var steady = !!before && !!before.light && quadMoved(before.quad, seen.quad) < 0.08;
     if (steady) {
       var d = whatChanged(before.light.ink, light.ink);
-      steady = d.added + d.gone < 14;
+      steady = d.added + d.gone < Math.max(14, d.had * 0.06);
       seen.quiet = d.added + d.gone < NEW_WRITING;
     }
     this.still = steady ? this.still + 1 : 0;
-    var way = covered(up, page && page.light);
-    var out = { act: 'hold', why: '', num: known ? known.num : 0, turn: known ? known.turn : 0, score: m ? m.score : 0, light: up, cover: way, quiet: !!seen.quiet };
-    if (way > IN_THE_WAY && !force) { out.why = 'covered'; return out; }
-    if (!steady && !force) { out.why = 'moving'; return out; }
-    if (!known) { out.act = 'new'; return out; }
-    var c = whatChanged(page.light.ink, up.ink), missing = c.gone / Math.max(1, c.had), extra = c.added / Math.max(1, c.had);
+    // The same print, though it sways: that can be read. Pages being leafed through are not alike, and are waited for.
+    var alike = !!before && !!before.light && likeness(soften(before.light.ink, N), soften(light.ink, N)) > 0.6;
+    this.moving = steady ? 0 : alike || (known && before && before.known && before.known.num === known.num) ? this.moving + 1 : 0;
+    var out = { act: 'hold', why: '', num: known ? known.num : 0, turn: known ? known.turn : 0, score: m ? m.score : 0, light: up, cover: over.share, quiet: !!seen.quiet, under: null };
+    if (!steady && !force && this.moving < this.limits.movingLooks) { out.why = over.share > IN_THE_WAY ? 'covered' : 'moving'; if (over.share > IN_THE_WAY) this.hands++; return out; }
+    if (over.share > IN_THE_WAY) {
+      this.hands++;
+      if (!force && (this.hands < this.limits.coveredLooks || over.share > 0.6)) { out.why = 'covered'; return out; }
+      skip = out.under = over.mask;
+    } else this.hands = 0;
+    // (A hand that stays has been waited for once: what is written beside it is seen as it is written.)
+    function done(act) { me.moving = 0; if (act !== 'same') me.hands = skip && act === 'update' ? me.limits.coveredLooks - 2 : 0; out.act = act; return out; }
+    if (!known) { if (skip) up.under = skip; return done('new'); }
+    var hidden = page.light.under, blind = skip || hidden ? new Uint8Array(M * M) : null, shown = 0;
+    if (blind) for (var i = 0; i < blind.length; i++) { blind[i] = (skip && skip[i]) || (hidden && hidden[i]) ? 1 : 0; if (hidden && hidden[i] && !(skip && skip[i])) shown++; }
+    var c = whatChanged(page.light.ink, up.ink, N, blind), missing = c.gone / Math.max(1, c.had), extra = c.added / Math.max(1, c.had);
     out.changed = c;
     /* PRINTING DOES NOT GO AWAY. Two worksheets from one school are laid out alike and can look like one sheet written
        on, and a second sheet taken for the first would lose the first one's marks. What tells them apart is the
@@ -617,15 +923,47 @@
          gone, and other print in its place   another sheet: a page of its own
          gone, and nothing in its place       something lying on it, a white sleeve or a rubber: wait for it to go
          a little gone                        writing rubbed out: seen three times running, it is believed */
-    if (missing > ANOTHER_SHEET && extra > ANOTHER_SHEET / 2 && m.score < 0.78) { out.act = 'new'; out.num = 0; out.turn = 0; out.light = light; seen.known = null; return out; }
-    if (missing > ANOTHER_SHEET && extra <= ANOTHER_SHEET / 2 && !force) { out.why = 'covered'; return out; }
+    if (missing > ANOTHER_SHEET && extra > ANOTHER_SHEET / 2 && m.score < 0.78) {
+      // With a hand on it the corners can be put wrong, and a page would then come in a second time: it is looked at again first.
+      if (++this.other < (skip ? this.limits.coveredLooks : 2) && !force) { out.why = skip ? 'covered' : 'moving'; return out; }
+      this.other = 0; out.num = 0; out.turn = 0; out.light = light; out.under = null; seen.known = null; return done('new'); }
+    this.other = 0;
     if (c.gone > Math.max(6, c.had * 0.05) && !force) {
       this.lost[page.num] = (this.lost[page.num] || 0) + 1;
-      if (this.lost[page.num] < 3) { out.why = 'covered'; return out; }
+      if (this.lost[page.num] < (missing > ANOTHER_SHEET ? this.limits.coveredLooks : 3)) { out.why = 'covered'; return out; }
     } else delete this.lost[page.num];
-    out.act = c.added >= NEW_WRITING || c.gone >= NEW_WRITING * 2 || force ? 'update' : 'same';
-    return out;
+    /* A camera that sways, or a page found by its print, differs a hair here and a hair there, somewhere else each time.
+       Writing stays where it was written: it is new when two looks running find it in the same place. */
+    var stays = 0, was = this.fresh && this.fresh.num === page.num ? this.fresh.cells : null;
+    if (was) for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
+      if (!c.cells[y * N + x]) continue;
+      near: for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) if (x + dx >= 0 && y + dy >= 0 && x + dx < N && y + dy < N && was[(y + dy) * N + x + dx]) { stays++; break near; }
+    }
+    // All over the page and nowhere in particular: the page lies a hair differently. Four looks of it, and it is read again after all.
+    var tiles = {}, wide = 0;
+    if (stays >= NEW_WRITING) { for (var t = 0; t < c.cells.length; t++) if (c.cells[t]) tiles[((t / N / 16) | 0) * 8 + (((t % N) / 16) | 0)] = 1; wide = Object.keys(tiles).length; }
+    if (wide > 12 && c.gone > c.added * 0.15) { this.odd++; if (this.odd < 4) stays = 0; } else this.odd = 0;
+    this.fresh = { num: page.num, cells: c.cells };
+    var rubbed = c.gone >= NEW_WRITING * 2 && c.goneBox && (c.goneBox[2] - c.goneBox[0]) * (c.goneBox[3] - c.goneBox[1]) < 0.08;      // one place, not a hair off all over
+    if (!(stays >= NEW_WRITING || rubbed && this.wasGone || shown > 2 || force)) { this.wasGone = !!rubbed; out.fresh = c.added >= NEW_WRITING; return done('same'); }
+    // What shows round a hand that rests there would be news again and again. Told once is enough, until it goes.
+    if (skip && !force) {
+      var told = this.told && this.told.num === page.num ? this.told.cells : null, old = 0;
+      if (told) for (var o = 0; o < N * N; o++) if (c.cells[o] && told[o]) old++;
+      if (told && old > c.added * 0.7) return done('same');
+      this.told = { num: page.num, cells: c.cells };
+    } else this.told = null;
+    this.fresh = null; this.wasGone = false; this.odd = 0;
+    // Under a hand, the page keeps what it had there.
+    if (skip) out.light = up = patchLight(up, page.light, skip);
+    return done('update');
   };
+  function patchLight(now, was, mask) {
+    var ink = now.ink.slice(), lum = now.lum.slice(), tint = now.tint.slice(), still = null;
+    for (var i = 0; i < mask.length; i++) if (mask[i]) { lum[i] = was.lum[i]; tint[i] = was.tint[i]; if (was.under && was.under[i]) { still = still || new Uint8Array(M * M); still[i] = 1; } }
+    for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) if (mask[Math.floor(y * M / N) * M + Math.floor(x * M / N)]) ink[y * N + x] = was.ink[y * N + x];
+    return { ink: ink, lum: lum, tint: tint, inked: now.inked, white: now.white, under: still };
+  }
 
   /* ================= WHEN A PICTURE IS SENT =================
      PURE: `s` in, a decision out. Nothing is sent for being looked at; a page
@@ -714,7 +1052,8 @@
     squareToQuad: squareToQuad, pageToFrame: pageToFrame, frameToPage: frameToPage, quadMoved: quadMoved,
     sharpenQuad: sharpenQuad, pageShape: pageShape, pageSize: pageSize, pagePoints: pagePoints, warp: warp,
     lightOf: lightOf, turnMap: turnMap, turnLight: turnLight, soften: soften, likeness: likeness, matchPage: matchPage,
-    whatChanged: whatChanged, covered: covered, linesRun: linesRun,
+    whatChanged: whatChanged, covered: covered, coverOf: coverOf, linesRun: linesRun,
+    looseSheet: looseSheet, inkOfFrame: inkOfFrame, follow: follow, wholePage: wholePage, findSheet: findSheet,
     Watch: Watch, nextToSend: nextToSend, placeNotes: placeNotes, Ledger: Ledger, sizeWords: sizeWords
   };
 });

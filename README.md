@@ -17,6 +17,22 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.120.0 — 📷 Da Vinci is hands-free
+
+Press **Start camera** once. The first version waited for four clear corners on a dark desk, a page lying still and no hand on it, and on a real
+desk, with an open book under a pocket camera, that never came. Now:
+
+- **It finds the page on an ordinary desk:** white, pale wood, an open book (both pages), upside down, at an angle, an edge out of the picture, a
+  pencil lying on it, a camera that sways. Its perspective is put right. When it cannot make out the edges at all, and what it sees is plainly
+  print, it uses the whole picture and says so. A room, a face, a keyboard or a bare desk is never sent.
+- **The page is on the screen as soon as it is seen**, then turned the right way up, marked, and the score said in the panel. A newer picture of the
+  same page takes the older one's place, marks and all. Another page is added below, and the screen goes to it.
+- **It does not wait for a hand to go.** It reads round it, and what is under a hand keeps the picture it had.
+- One still every 2 seconds, on the device. A picture goes out for a new page or new writing, at most every 10 seconds and 80 times by itself,
+  and then it asks.
+- **Leave the tab and the camera goes off; come back within ten minutes and it goes on again.** Stop camera is still stop.
+- An open book is sent at 2000 dots, not 1600, and the marker is told about facing pages, print showing through and faint pencil.
+
 ## v1.119.0 — 📷 Da Vinci (Beta): a paper worksheet under a camera
 
 A student does a worksheet on real paper, under a webcam. **📷 Da Vinci** (on Study Buddy's home screen and on a worksheet's toolbar; in Papers'

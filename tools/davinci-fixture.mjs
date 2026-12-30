@@ -110,6 +110,26 @@ export function worksheet(seed = 1, { wide = 210, tall = 297 } = {}) {
   return s;
 }
 
+/* An open workbook: two printed pages side by side, a shadow down the fold, and sums with room for an answer. Made up. */
+export function openBook(seed = 1, { pencil = true } = {}) {
+  const s = new Sheet(420, 297), r = rng(seed * 31);
+  s.answers = [];
+  for (let side = 0; side < 2; side++) {
+    const X = side * 210 + 18;
+    s.text(X, 16, side ? 'MORE PRACTICE' : 'ADDING WITHIN 1000', 6); s.line(X, 27, X + 174, 27, 0.2);
+    for (let q = 0; q < 8; q++) {
+      const y = 40 + q * 30, num = side * 8 + q + 1, a = Math.floor(r() * 400 + 100), b = Math.floor(r() * 400 + 100);
+      s.text(X, y, num + '.', 5); s.text(X + 16, y, a + ' + ' + b + ' =', 6); s.line(X + 78, y + 9, X + 118, y + 9, 0.2);
+      s.text(X + 16, y + 13, Array.from({ length: 5 }, () => WORDS[Math.floor(r() * WORDS.length)]).join(' '), 3);
+      s.answers.push({ num, x: X + 82, y, sum: a + b });
+    }
+  }
+  for (let i = 0; i < 9; i++) s.line(210 - 1.6 + i * 0.4, 0, 210 - 1.6 + i * 0.4, 297, 0.2, [214 - (4 - Math.abs(i - 4)) * 14, 212 - (4 - Math.abs(i - 4)) * 14, 208 - (4 - Math.abs(i - 4)) * 14]);
+  if (pencil) for (let i = -12; i <= 12; i++) s.line(250 + i * 0.25, 60, 385 + i * 0.25, 205, 0.2, Math.abs(i) > 8 ? [150, 110, 30] : [226, 178, 58]);
+  s.cross('top left', 10, 10); s.cross('top right', 410, 10); s.cross('bottom right', 410, 287); s.cross('bottom left', 10, 287);
+  return s;
+}
+
 /* The camera. `lens` is its focal length over the picture's longer side: about
    0.8 for a laptop webcam, 0.55 for a wide gimbal camera such as a pocket one
    on a stand. `tip` is how far it leans, in degrees: 0 looks straight down,

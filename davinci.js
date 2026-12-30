@@ -1,5 +1,5 @@
 /* =====================================================================
-   📷 DA VINCI: A PAPER WORKSHEET UNDER A CAMERA               (v1.119.0)
+   📷 DA VINCI: A PAPER WORKSHEET UNDER A CAMERA               (v1.120.0)
    ---------------------------------------------------------------------
    The student writes on real paper. Da Vinci looks at it through a webcam
    (a laptop's own, one on a stand, a pocket gimbal camera plugged in as a
@@ -51,7 +51,7 @@
 })(typeof self !== 'undefined' ? self : this, function (Core) {
   'use strict';
 
-  var VERSION = '1.119.0';
+  var VERSION = '1.120.0';
   var CAMERA_KEY = 'polymath.tutor.davinciCamera';     // which camera was picked on this device
   var JPEG = 0.82;
 
@@ -61,24 +61,29 @@
   var SAYS = {
     name: 'Da Vinci',
     beta: 'Beta',
-    edges: 'Looking for your worksheet. Keep all four corners in view, on something darker than the paper.',
+    edges: 'Looking for your page. Point the camera at it. It can be upside down, at an angle or an open book.',
+    whole: 'I cannot make out the edges, so I am using the whole picture.',
     small: 'I can see your worksheet, but it is small. Move the camera closer, or turn the paper sideways so it fills more of the picture.',
     blank: 'That sheet looks blank. Show me the side with the questions.',
-    moving: 'Hold still for a moment…',
-    covered: 'Something is over the page. Carry on writing: I will look when your hand is away.',
-    same: 'Watching. Nothing new on the page.',
-    seen: 'New writing seen.',
+    moving: 'Getting a clear picture…',
+    covered: 'Carry on writing. I am reading around your hand.',
+    same: 'Watching. Write an answer, or turn to another page.',
+    more: 'Still watching.',
+    seen: 'New writing seen. I will mark it in a moment.',
     upright: 'New page. Checking which way up it is…',
     full: 'That is the most pages I can hold in one go. Finish this scan first, then start another.',
     unsure: 'I could not check which way up this page is. If it is the wrong way round, use the turn buttons.',
     reading: function (n) { return 'Chung GPT is marking page ' + n + '…'; },
-    marked: function (n) { return 'Page ' + n + ' is marked.'; },
+    marked: function (n, got) {
+      if (!got || !got.marked) return 'Page ' + n + ' is read. Nothing is answered on it yet.';
+      return 'Page ' + n + ' is marked: ' + got.right + ' right' + (got.marked > got.right ? ', ' + (got.marked - got.right) + ' to look at again.' : '.');
+    },
     markFail: function (n) { return 'Page ' + n + ' could not be marked just now. I will try again.'; },
     markStop: 'Marking is not getting through, so I have stopped sending. Tap “Mark now” to try again.',
     budget: function (n) { return 'I have sent ' + n + ' pictures by myself this time. Tap “Keep going” if you want me to carry on.'; },
     off: {
       stop: 'The camera is off.',
-      hidden: 'The camera went off because you left this tab.',
+      hidden: 'The camera is off while you are away from this tab. It comes back on when you do.',
       idle: 'The camera went off because nothing had changed for a while.',
       ended: 'The camera was unplugged or taken by another app.',
       who: 'The camera went off because somebody else is using the app now.',
@@ -163,14 +168,14 @@
     var host = null, view = null;
     var timers = env.timers || { set: function (f, ms) { return setTimeout(f, ms); }, clear: function (t) { clearTimeout(t); } };
     var now = env.now || function () { return Date.now(); };
-    var limits = Object.assign({}, Core.LIMITS, env.limits || {});
+    var limits = env.limits ? Object.assign({}, Core.LIMITS, env.limits) : Core.LIMITS;
     function media() { return env.media || (typeof navigator !== 'undefined' && navigator.mediaDevices) || null; }
     function secure() { return env.secure !== undefined ? env.secure : (typeof window === 'undefined' || window.isSecureContext !== false); }
     function hidden() { return env.hidden ? env.hidden() : (typeof document !== 'undefined' && document.hidden); }
     function store() { try { return env.store !== undefined ? env.store : localStorage; } catch (e) { return null; } }
 
     var ledger = new Core.Ledger();
-    var watch = new Core.Watch();
+    var watch = new Core.Watch(limits);
     var S = fresh();
     function fresh() {
       return {
@@ -179,7 +184,7 @@
         stream: null, video: null, camera: '', cameras: [], timer: null,
         busy: false,                // a still is being looked at
         adding: false,              // a new sheet is being put the right way up
-        auto: true, notes: true, manual: null, quad: null, lastQuad: null, lastTurn: 0, lastNum: 0,
+        auto: true, notes: true, manual: null, quad: null, lastAtSheet: null, misses: 0, how: '', took: 0, score: '', lastTurn: 0, lastNum: 0,
         waiting: {},                // page number → { since, quiet }: changed, and not read since
         reading: 0, sentAuto: 0, allowed: limits.autoPictures, lastAt: 0, fails: 0, askedMore: false,
         log: [], flying: 0, bytes: 0, looked: 0, activeAt: 0, status: '', kind: '', abort: null, filed: false, since: {}
@@ -326,18 +331,19 @@
       if (S.phase !== 'on' && S.phase !== 'asking') return;
       S.gen++;
       cameraOff();
-      S.phase = S.doc || S.adding ? 'paused' : 'card';      // (a first page on its way is a scan already)
+      S.phase = S.doc || S.adding || why === 'hidden' ? 'paused' : 'card';      // (a first page on its way is a scan already)
+      S.away = why === 'hidden' ? now() : 0;
       var text = SAYS.off[why] || SAYS.off.stop;
       say(text, why === 'stop' || why === 'finish' || !why ? '' : 'bad');
       if (S.phase === 'card') { S.phase = 'off'; if (view) { view.cardShut(); view.undock(); } draw(); if (why && why !== 'stop') host.toast(text, 6000); }
     }
 
-    /* ---- 3. THE LOOK, every four seconds ---- */
+    /* ---- 3. THE LOOK, every two seconds; less often on a device that takes long over one, so that the page stays quick ---- */
     function again(ms) {
       timers.clear(S.timer);
       if (S.phase !== 'on') return;
       var gen = S.gen;
-      S.timer = timers.set(function () { if (gen === S.gen) tick().catch(function (e) { console.warn('Da Vinci: a look failed', e); }).then(function () { if (gen === S.gen) again(limits.sampleMs); }); }, ms === undefined ? limits.sampleMs : ms);
+      S.timer = timers.set(function () { if (gen === S.gen) tick().catch(function (e) { console.warn('Da Vinci: a look failed', e); }).then(function () { if (gen === S.gen) again(Math.max(limits.sampleMs, S.took * 4)); }); }, ms === undefined ? limits.sampleMs : ms);
     }
     /* One still, off the camera's picture. It is counted from this moment and emptied by whoever asked for it. */
     function grab() {
@@ -358,14 +364,10 @@
         made.forEach(function (c) { c.width = 0; c.height = 0; });
       }
     }
-    function edges(still) {
-      var found = S.manual;
-      if (!found) {
-        found = emptied(function () { return host.scanner().detect(still.canvas); });
-        // A hand over one edge hides it. A sheet that has not moved is where it was: the core says whether it really is.
-        if (!found) { found = S.lastQuad; if (!found) return null; return { quad: found, guess: true }; }
-      }
-      return { quad: S.manual ? found : Core.sharpenQuad(still.data, still.W, still.H, found).quad, guess: false };
+    /* The sheet in this still, however it can be found (Core.findSheet): Pagewise's corners, paler sides, or its own print. */
+    function sheetIn(still) {
+      var found = S.manual ? null : emptied(function () { try { return host.scanner().detect(still.canvas); } catch (e) { return null; } });
+      return Core.findSheet(still.data, still.W, still.H, { found: found, manual: S.manual, pages: watch.pages, last: S.lastAtSheet, before: watch.last, misses: S.misses });
     }
     function idle() { return now() - S.activeAt > limits.idleMs; }
     async function tick(force) {
@@ -379,30 +381,24 @@
         still = grab();
         if (!still) { if (idle()) { stop('idle'); return 'idle'; } say('Waiting for the camera’s picture…', 'wait'); return 'wait'; }
         S.looked++;
-        var e = edges(still);
+        var from = now(), e = sheetIn(still);
+        S.took = now() - from;
         S.quad = e ? e.quad : null;
-        var light = null;
-        if (e) {
-          var flat = Core.warp(still.data, still.W, still.H, e.quad, 512, 512, 0);
-          light = Core.lightOf(flat, 512, 512);
-          flat = null;
-          // The guess is only good for a sheet we already have, found where it was.
-          if (e.guess && !((Core.matchPage(light, watch.pages) || {}).score >= Core.SAME_SHEET)) { light = null; S.quad = null; S.lastQuad = null; }
-        }
-        var out = watch.look(light ? { light: light, quad: e.quad } : { why: 'edges' }, force);
-        if (light && !e.guess) S.lastQuad = e.quad;
-        if (out.num) { S.lastNum = out.num; S.lastTurn = out.turn; }
+        S.misses = e ? 0 : S.misses + 1;
+        S.how = e ? e.how : '';
+        var out = watch.look(e || { why: 'edges' }, force);
+        if (out.num) { S.lastNum = out.num; S.lastTurn = out.turn; S.lastAtSheet = { quad: e.quad, num: out.num, turn: out.turn }; }
         did = out.act === 'hold' ? out.why : out.act;
         if (out.act === 'none') { say(SAYS[out.why], 'look'); }
         else if (out.act === 'hold') { say(SAYS[out.why], out.why === 'covered' ? 'hand' : 'look'); if (out.why !== 'covered') S.coverAt = 0; else { S.coverAt = S.coverAt || now(); if (now() - S.coverAt < 3 * 60000) S.activeAt = now(); } }      // somebody writing; not a book left lying on it
         else if (out.act === 'same') {
           S.coverAt = 0;
           if (S.waiting[out.num]) S.waiting[out.num].quiet = true;
-          if (!S.reading) say(S.waiting[out.num] ? SAYS.seen : SAYS.same, 'good');
+          if (!S.reading) say(S.waiting[out.num] ? SAYS.seen : S.score ? S.score + ' ' + SAYS.more : SAYS.same, 'good');
         }
         else if (out.act === 'update') {
           S.activeAt = now();
-          paint(out.num, cut(still, e.quad, out.turn), out.light);
+          paint(out.num, cut(still, e.quad, out.turn), out.light, out.under);
           say(SAYS.seen, 'good');
           changed(out.num, out.quiet);
         }
@@ -414,6 +410,7 @@
             var lean = Core.linesRun(out.light) < 0 ? 3 : 0;
             var page = cut(still, e.quad, lean);
             ledger.drop(still.canvas); still = null;          // the desk and the room are gone before anything is asked
+            S.lastAtSheet = { quad: e.quad, num: pagesOf() + 1, turn: lean };
             await addPage(gen, page, Core.turnLight(out.light, lean));
             did = 'new';
           }
@@ -439,38 +436,49 @@
       if (Math.max(c.width, c.height) > most) { small = c = ledger.take(host.scanner().resize(canvas, most), 'still'); }
       try { return c.toDataURL('image/jpeg', q || JPEG).split(',')[1] || ''; } finally { if (small) ledger.drop(small); }
     }
-    /* A NEW SHEET. Which way up is it? Pagewise asks the AI the same question
-       of a photograph; it is asked once, of a small picture, and the page is
-       turned on this device. No answer: the page goes in as it was seen and the
-       student is shown the turn buttons. */
+    /* A NEW SHEET. It is on the screen at once, as it was seen. Which way up is it? Pagewise asks the AI the same
+       question of a photograph; it is asked once, of a small picture, and the page is turned on this device. No
+       answer: the page stays as it was seen, the marking looks at it again, and there are the turn buttons. */
     async function addPage(gen, page, light) {
       var s = S;
       s.adding = true;
       s.asking = typeof AbortController === 'function' ? new AbortController() : null;
       say(SAYS.upright, 'wait');
-      var turn = null, sheet = null;
       try {
-        try { turn = await host.upright(jpegOf(page.canvas, limits.uprightPx, 0.75), s.asking && s.asking.signal); }
-        catch (e) { console.warn('Da Vinci: which way up was not answered', e); }
-        // (Stopped meanwhile, the scan goes on without its camera and the page still belongs to it. Closed, it belongs to nobody.)
-        if (S !== s || (s.phase !== 'on' && s.phase !== 'paused' && s.phase !== 'asking') || host.who() !== s.who) { ledger.drop(page.canvas); return; }
-        if (turn) page = turned(page, turn);
-        if (!S.doc) S.doc = new ScanDoc(ledger, newId());
-        sheet = S.doc.add(page.canvas, page.points);
-        sheet.unsure = turn === null; sheet.seen = page.seen;
-        watch.hold(sheet.num, turn ? Core.turnLight(light, turn) : light);
-        S.lastNum = sheet.num;
-        if (!S.opened) {
-          var doc = s.doc, ok = await host.openScan(doc, s.choice || {});
+        if (!s.doc) s.doc = new ScanDoc(ledger, newId());
+        var doc = s.doc, sheet = doc.add(page.canvas, page.points), num = sheet.num, turn = null;
+        sheet.seen = page.seen;
+        watch.hold(num, light);
+        s.lastNum = num;
+        if (!s.opened) {
+          var ok = await host.openScan(doc, s.choice || {});
           if (S !== s || s.phase === 'closing') { if (ok) host.wipe(doc); return; }      // closed in the meantime: nothing of it stays
           if (!ok) { await close('left'); return; }
-          S.opened = true;
-        } else host.addPage(sheet.num);
-        changed(sheet.num, true);
+          s.opened = true;
+        } else host.addPage(num);
+        if (host.shown) host.shown(num);
+        say(SAYS.upright, 'wait');
+        try { turn = await host.upright(jpegOf(sheet.canvas, limits.uprightPx, 0.75), s.asking && s.asking.signal); }
+        catch (e) { console.warn('Da Vinci: which way up was not answered', e); }
+        // (Stopped meanwhile, the scan goes on without its camera. Closed, or somebody else's: there is no page to turn.)
+        if (S !== s || s.phase === 'off' || s.phase === 'closing' || host.who() !== s.who || !sheet.canvas) return;
+        if (turn) rotateSheet(sheet, turn);
+        sheet.unsure = turn === null;
+        changed(num, true);
         if (sheet.unsure) { host.toast(SAYS.unsure, 7000); say(SAYS.unsure, 'bad'); }
-        else if (page.seen < limits.leastPagePx) say(SAYS.small, 'bad');
-        else say('Page ' + sheet.num + ' is in.', 'good');
+        else if (sheet.seen < limits.leastPagePx) say(SAYS.small, 'bad');
+        else say(s.how === 'whole' ? SAYS.whole : 'Page ' + num + ' is in. Marking it next.', 'good');
       } finally { s.adding = false; s.asking = null; }
+    }
+    /* A page turned on this device, with everything that knows which way it lies. */
+    function rotateSheet(sheet, by) {
+      var page = turned({ canvas: sheet.canvas, points: sheet.points }, by), held = watch.pages.find(function (p) { return p.num === sheet.num; });
+      sheet.canvas = null;                                    // (already dropped by `turned`)
+      sheet.swap(page.canvas, page.points);
+      if (held) watch.hold(sheet.num, Core.turnLight(held.light, by));
+      watch.last = null;
+      if (S.lastAtSheet && S.lastAtSheet.num === sheet.num) S.lastAtSheet.turn = Core.turnOf(S.lastAtSheet.turn + by);
+      host.repaint(sheet.num, true);
     }
     function turned(page, turn) {
       var c = ledger.take(host.scanner().rotate(page.canvas, turn), 'page');
@@ -478,9 +486,17 @@
       return { canvas: c, points: turn % 2 ? { w: page.points.h, h: page.points.w } : page.points, seen: page.seen };
     }
     /* New writing: the same sheet, a newer picture, in the very same box, so every mark stays on its question. */
-    function paint(num, page, light) {
+    function paint(num, page, light, under) {
       var sheet = S.doc && S.doc.sheets[num - 1];
       if (!sheet) { ledger.drop(page.canvas); return; }
+      if (under && sheet.canvas) {                            // where a hand lies, the page keeps what was seen there before
+        var ctx = page.canvas.getContext('2d'), n = Core.M, W = page.canvas.width, H = page.canvas.height, w = sheet.canvas.width, h = sheet.canvas.height;
+        for (var y = 0; y < n; y++) for (var x = 0, from = -1; x <= n; x++) {
+          var on = x < n && under[y * n + x];
+          if (on && from < 0) from = x;
+          if (!on && from >= 0) { ctx.drawImage(sheet.canvas, from * w / n, y * h / n, (x - from) * w / n, h / n, from * W / n, y * H / n, (x - from) * W / n, H / n); from = -1; }
+        }
+      }
       sheet.swap(page.canvas);
       watch.hold(num, light);
       host.repaint(num, false);
@@ -497,13 +513,8 @@
       by = Core.turnOf(by);
       if (!sheet || !by || S.reading === num || S.adding) return false;
       if (host.marking && host.marking()) { host.toast('One moment, the scan is being marked. Turn the page after that.', 4000); return false; }
-      var page = turned({ canvas: sheet.canvas, points: sheet.points }, by), held = watch.pages.find(function (p) { return p.num === num; });
-      sheet.canvas = null;                                    // (already dropped by `turned`)
-      sheet.swap(page.canvas, page.points);
+      rotateSheet(sheet, by);
       sheet.unsure = false;
-      if (held) watch.hold(num, Core.turnLight(held.light, by));
-      watch.last = null;
-      host.repaint(num, true);
       changed(num, true);
       draw();
       return true;
@@ -540,7 +551,7 @@
         turnPage(num, got.clockwise);
         return mark(num, gen);
       }
-      if (got && got.ok) { S.fails = 0; S.activeAt = now(); say(SAYS.marked(num), 'good'); return true; }
+      if (got && got.ok) { S.fails = 0; S.activeAt = now(); S.score = SAYS.marked(num, got); say(S.score, 'good'); if (host.shown) host.shown(num); return true; }
       S.fails++;
       if (!S.waiting[num]) S.waiting[num] = was || { since: now(), quiet: true };
       say(S.fails >= 3 ? SAYS.markStop : SAYS.markFail(num), 'bad');
@@ -632,10 +643,12 @@
       setNotes: function (v) { S.notes = !!v; if (host.notes) host.notes(); draw(); },
       notesOn: function () { return S.notes; },
       pageShown: function () { return host && host.pageShown ? host.pageShown() : 1; },
-      setEdges: function (quad) { S.manual = quad || null; S.lastQuad = null; watch.last = null; draw(); },
+      setEdges: function (quad) { S.manual = quad || null; S.lastAtSheet = null; watch.last = null; draw(); },
       unsure: function (num) { var s = S.doc && S.doc.sheets[num - 1]; return !!(s && s.unsure); },
       refresh: draw,
-      hiddenNow: function () { if (S.phase === 'on' || S.phase === 'asking') stop('hidden'); }
+      hiddenNow: function () { if (S.phase === 'on' || S.phase === 'asking') stop('hidden'); },
+      // Back on this tab: the camera they started, and did not stop, goes on where it was. Nothing to press.
+      shownNow: function () { if (S.phase === 'paused' && S.away && now() - S.away < limits.idleMs) { S.away = 0; start(); } }
     };
     return api;
   }
@@ -682,7 +695,7 @@
       h.id = 'dvCardTitle';
       h.appendChild(document.createTextNode(' ')); h.appendChild(make('span', 'dvBeta', SAYS.beta));
       box.appendChild(h);
-      box.appendChild(make('p', 'dvLead', 'Do your worksheet on paper. Put it under the camera and I will scan it, mark it as you write, and show you the model answers.'));
+      box.appendChild(make('p', 'dvLead', 'Press Start camera once. I take the pictures by myself, put each page on the screen, mark it, and mark it again as you write. Turn to another page and it is added.'));
       if (o.child) box.appendChild(make('p', 'dvFor', 'For ' + o.child + (o.paper ? ', on “' + o.paper + '”' : '')));
       else if (o.paper) box.appendChild(make('p', 'dvFor', 'On “' + o.paper + '”'));
       var row = make('div', 'dvRow');
@@ -693,7 +706,7 @@
       var list = make('ul', 'dvFacts');
       [
         'While the camera is on, I look at one still picture every ' + Math.round(Core.LIMITS.sampleMs / 1000) + ' seconds. That happens on this device, and no video is recorded or sent.',
-        'When there is new writing, a picture of just the worksheet goes over the internet to be marked by ' + o.engines + '. You will see every time that happens.',
+        'When there is a new page or new writing, a picture of the page (or of all the camera sees, if I cannot make out its edges) goes over the internet to be marked by ' + o.engines + '. You will see every time that happens.',
         'Each still is deleted as soon as it has been looked at. The page pictures stay in this tab and are deleted when you close the scan.',
         'Mistakes are kept as words in ' + (o.child ? o.child + '’s' : 'your') + ' mistake book, with the marks, and ' + o.teacher + ' can see them. No picture is kept there.',
         'The AI companies may hold what they are sent for a while for safety checks: up to 30 days at OpenAI and 55 days at Google. Cover any name you do not want in the picture.'
@@ -708,7 +721,7 @@
       el.go.id = 'dvStart';
       foot.appendChild(el.go);
       box.appendChild(foot);
-      box.appendChild(make('p', 'dvTip', 'Tip: any camera your computer lists as a webcam will do, and it can look down at an angle. Just keep all four corners in the picture.'));
+      box.appendChild(make('p', 'dvTip', 'Tip: any camera your computer lists as a webcam will do, and it can look down at an angle. An open book, an upside-down page or a hand on the paper is fine.'));
       card.appendChild(box);
       card.addEventListener('click', function (e) { if (e.target === card) da.cancel(); });
       card.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); da.cancel(); } });
@@ -744,18 +757,18 @@
       el.send = make('p', 'dvSend'); dock.appendChild(el.send);
       var row = make('div', 'dvBtns');
       el.cam = button('btn btnSm', '', function () { if (da.cameraOn()) da.stop(); else da.start(); }); el.cam.id = 'dvCam';
-      el.mark = button('btn btnSm btnPrimary', 'Mark now', function () { da.markNow(); }); el.mark.id = 'dvMark';
+      el.mark = button('btn btnSm', 'Mark now', function () { da.markNow(); }); el.mark.id = 'dvMark';
       el.more = button('btn btnSm', 'Keep going', function () { da.keepGoing(); });
       row.appendChild(el.cam); row.appendChild(el.mark); row.appendChild(el.more);
       dock.appendChild(row);
-      el.rest = make('div', 'dvRest');
-      el.auto = tick('Mark as I write', function (v) { da.setAuto(v); }); el.rest.appendChild(el.auto.node);
+      el.camera = field('Camera', [], '', function (v) { da.pickCamera(v); }); dock.appendChild(el.camera.node);
+      el.rest = make('details', 'dvRest'); el.rest.appendChild(make('summary', '', 'More options'));
+      el.auto = tick('Mark by itself', function (v) { da.setAuto(v); }); el.rest.appendChild(el.auto.node);
       el.notes = tick('Model answers on the page', function (v) { da.setNotes(v); }); el.rest.appendChild(el.notes.node);
       var turns = make('div', 'dvBtns');
       turns.appendChild(button('btn btnSm', '⟲ Turn page', function () { da.turn(da.pageShown(), 3); }, 'Turn this page a quarter to the left'));
       turns.appendChild(button('btn btnSm', '⟳ Turn page', function () { da.turn(da.pageShown(), 1); }, 'Turn this page a quarter to the right'));
       el.rest.appendChild(turns);
-      el.camera = field('Camera', [], '', function (v) { da.pickCamera(v); }); el.rest.appendChild(el.camera.node);
       el.edges = button('btn btnSm btnGhost', '', function () { setting ? edgesDone() : da.state().manual ? da.setEdges(null) : edgesStart(); }); el.rest.appendChild(el.edges);
       el.log = make('details', 'dvLog'); el.logSum = make('summary', ''); el.logList = make('ol', ''); el.log.appendChild(el.logSum); el.log.appendChild(el.logList); el.rest.appendChild(el.log);
       dock.appendChild(el.rest);

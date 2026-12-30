@@ -7976,7 +7976,7 @@ section('🖼 The picture the marking reads');
   const pc = {
     console: { warn() {} }, Promise, Math, String, Object, Date, Error, setTimeout, clearTimeout,
     MARK_PAGE_PX: 1600, MARK_PAGE_PX_SMALL: 1100, MARK_PIC_MIN: 600, MARK_PIC_MS: 20000,
-    _pdfDraws: 0, pageTidy: () => {},          // what gives a page's decoded pictures back (needs pdf.js)
+    _pdfDraws: 0, scanOn: () => false, pageTidy: () => {},          // what gives a page's decoded pictures back (needs pdf.js)
     annotations: [{ page: 1, type: 'pen' }],
     syncActiveTextEditValue: () => {},
     drawAnnsOnCtx: (ctx, kx, ky, anns, num) => drawn.push({ kx, ky, num }),
