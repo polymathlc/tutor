@@ -311,7 +311,7 @@ test('Finish is ✅ Mark my work: pages already read are not sent again, and the
   assert.equal(h.reader.count('mark'), sent, 'nothing sent twice'); assert.ok(h.w.marking.runAt); assert.equal(h.D.state().on, false, 'and the camera is off'); assert.equal(h.cam.live.length, 0);
   const book = h.book(), wrong = book.filter(m => !m.skipped); same(wrong.map(m => m.number).sort(), ['2', '3'].filter(n => h.sheets[0].answers.some(a => String(a.num) === n)));
   const two = wrong.find(m => m.number === '2'); assert.equal(two.answer, 'Model answer 1.2'); assert.equal(two.explanation, 'Because of step 2'); assert.equal(two.studentAnswer, '7'); assert.equal(two.feedback, 'Feedback 2'); assert.equal(two.child, 'Mei Test'); assert.match(two.docId, /^davinci-[a-z0-9]{12}$/);
-  assert.equal(two.imagePath, ''); same(two.blocks, []); assert.equal(two.clean.state, 'done', 'it waits for no picture');
+  assert.equal(two.clean.state, 'wait', 'its question is cut out, and waits to be set out'); assert.equal(two.imagePath, '', 'nowhere to keep it in this test, so nothing is said to be kept');
   // Written on after finishing: only that page is read again, and the book is not doubled.
   await h.D.start(); h.put(answered(h.sheets[0], [1, 2, 3, 4]), { spin: 180 }); await h.look(9); await h.D.finish(); await h.app.pass(3000);
   assert.equal(h.book().filter(m => m.number === '2').length, 1); await h.D.close('left'); assert.equal(h.app.errors.length, 0, h.app.errors.join('\n'));
@@ -360,7 +360,79 @@ test('no verified approval, no camera: a kept answer, a waiting account, a guest
   }
 });
 
-/* ================= WHAT IS KEPT: NOTHING BUT WORDS ================= */
+/* ================= A MISTAKE KEEPS ITS OWN QUESTION, AND NOTHING ELSE OF THE PAGE ================= */
+/* Somewhere to keep files, somebody to read a cut-out and somebody to draw: what the server and Storage do. */
+function shelf(h, o = {}) {
+  const w = h.w, files = new Map(), S = { files, asks: [], draws: [], gone: [], down: false };
+  const blank = (cw, ch) => { const c = w.document.createElement('canvas'); c.width = cw; c.height = ch; return c; };
+  const canvasOf = url => { const p = F.jpegs.get(String(url).split(',')[1]); assert.ok(p, 'a real picture'); const c = blank(p.w, p.h); c._px.set(p.data); return c; };
+  w.storage = { ref: p => ({ putString: async d => { if (S.down) throw new Error('offline'); files.set(p, d); }, getDownloadURL: async () => { if (!files.has(p)) throw new Error('none'); return 'https://files.test/' + p; }, delete: async () => { S.gone.push(p); files.delete(p); } }) };
+  w.__stored = async url => { const p = String(url).replace('https://files.test/', ''); return files.has(p) ? canvasOf(files.get(p)) : null; }; w.__canvasOf = async url => canvasOf(url);
+  h.app.run('mbStoredPage = window.__stored; mcCanvasOf = window.__canvasOf; mcFinish = async function (url) { return url; };', 'test');
+  w.mistakeCleanAsk = async (action, payload) => { S.asks.push({ action, payload }); if (o.ask) { const said = await o.ask(action, payload); if (said) return said; }
+    return { engine: 'openai', model: 'reader', result: action === 'read' ? { blocks: [{ type: 'text', text: 'Set out: ' + payload.question }, { type: 'image', page: 1, box_2d: [200, 100, 700, 900] }], questionBox: [100, 50, 800, 950], questionPage: 1 } : action === 'refine' ? { clean: true } : { faithful: true, differences: [] } }; };
+  w.redrawPicture = async (prompt, url) => { S.draws.push(prompt); return { url, engine: 'openai' }; };
+  return S;
+}
+const shapeOf = url => { const p = F.jpegs.get(String(url).split(',')[1]); return p.w / p.h; };
+
+test('a mistake from a scan keeps its own question, set out as text with its figure redrawn, and nothing else of the page is kept', async () => {
+  const h = await desk(), S = shelf(h), w = h.w; await h.begin(answered(h.sheets[0], [1, 2, 3]), { spin: 180, tip: 20 }); await h.look(5);
+  const whole = w.scanWork.sheets[0].canvas, page = whole.width / whole.height; let first = null; const put = w.storage.ref; w.storage.ref = p => { const r = put(p); return { ...r, putString: async d => { first ||= { p, d }; return r.putString(d); } }; };
+  await h.D.finish(); await h.app.pass(4000); await h.app.settle(200);
+  const book = [...w.mistakes].filter(m => !m.skipped), right = h.book().filter(m => m.verdict === 'correct'); assert.ok(book.length >= 1); assert.equal(right.length, 0);
+  for (const m of book) {
+    assert.equal(m.clean.state, 'done', JSON.stringify(m.clean)); assert.equal(m.blocks[0].text, 'Set out: ' + m.question); const fig = m.blocks[1]; assert.equal(fig.type, 'image'); assert.ok(fig.orig && fig.path !== fig.orig, 'the redraw is shown and the paper’s own is kept behind it'); assert.ok(!fig.kept && !fig.todo);
+    assert.equal(m.shot, 'question'); for (const p of [m.imagePath, fig.path, fig.orig]) { assert.ok(p.startsWith('tutor-mistakes/family-one/' + m.id) || p.startsWith('tutor-mistakes/family-one/k'), p); assert.ok(S.files.has(p), p + ' is there'); }
+  }
+  // Told, at every step, that the pupil's own pencil is on it; and the artist too.
+  assert.ok(S.asks.length >= 3 * book.length); assert.ok(S.asks.every(a => a.payload.written === true)); assert.ok(S.draws.every(p => /A PUPIL HAS WRITTEN ON THIS PAPER BY HAND/.test(p)));
+  // The first, wider cut was never the page, and is gone once the question has been cut out of it.
+  assert.ok(first && shapeOf(first.d) > page * 1.15, 'a part of the page: ' + shapeOf(first.d).toFixed(2) + ' against ' + page.toFixed(2)); assert.ok(!S.files.has(first.p), 'and it is deleted'); assert.equal(S.files.size, 3 * book.length, [...S.files.keys()].join('\n'));
+  for (const d of S.files.values()) assert.ok(shapeOf(d) > page * 1.15, 'nothing kept is a whole page');
+  await h.D.close('close'); await h.app.pass(6000); assert.equal(h.D.left(), 0); same(Object.keys(w._scanCuts), []); assert.equal(h.app.errors.length, 0, h.app.errors.join('\n'));
+  // Taken out of the book, its pictures go with it.
+  h.app.run('askSure = async function () { return true; };', 'test'); for (const m of [...w.mistakes]) await w.deleteMistake(m.id); await h.app.pass(3000); assert.equal(S.files.size, 0, [...S.files.keys()].join('\n'));
+});
+test('closed without finishing: the question was cut out before the page was emptied', async () => {
+  const h = await desk(), S = shelf(h); await h.begin(answered(h.sheets[0], [1, 2]), {}); await h.look(4);
+  await h.D.close('left'); assert.equal(h.D.left(), 0); await h.app.pass(4000); await h.app.settle(200);
+  const two = h.book().find(m => m.number === '2'); assert.equal(two.clean.state, 'done'); assert.equal(two.blocks.length, 2); assert.equal(S.files.size, 3); same(Object.keys(h.w._scanCuts), []); assert.match(h.w.__said.join(' '), /its pictures are deleted\. 1 mistake is going into the mistake book, each with its own question/);
+});
+test('nowhere to save the cut-out just now: it is read from the copy in hand, and the words are never lost', async () => {
+  const h = await desk(), S = shelf(h), w = h.w; S.down = true; await h.begin(answered(h.sheets[0], [2]), {}); await h.look(4); await h.D.finish(); await h.app.pass(2000);
+  const two = () => h.book().find(m => m.number === '2'); assert.equal(two().answer, 'Model answer 1.2'); assert.equal(two().imagePath, ''); assert.equal(S.files.size, 0); assert.equal(Object.keys(w._scanCuts).length >= 1, true, 'still in hand');
+  await h.D.close('close'); S.down = false; await h.app.pass(6 * 60000); w.mcSweep(); await h.app.pass(12 * 60000); w.mcSweep(); await h.app.pass(3000); await h.app.settle(200); assert.equal(two().clean.state, 'done', JSON.stringify(two().clean)); assert.equal(two().blocks.length, 2, 'set out on a later go'); assert.ok(S.files.size >= 2);
+});
+test('no internet when the scan is closed: filed later in the same tab with its question, and by a later visit with its words', async () => {
+  const h = await desk(), S = shelf(h), w = h.w; await h.begin(answered(h.sheets[0], [2]), {}); await h.look(4); h.app.db.refuse = new Error('offline'); await h.D.close('left'); await h.app.pass(1000);
+  assert.equal(h.book().length, 0); assert.equal(Object.keys(w._scanCuts).length, 1); assert.ok([...h.app.storage.values()].every(v => !/base64|data:image/.test(v)), 'never written to the device');
+  h.app.db.refuse = null; await h.app.pass(60000); await h.app.settle(200); assert.equal(h.book().length, 1); assert.equal(h.book()[0].blocks.length, 2); assert.equal(S.files.size, 3);
+  // The tab was closed instead: another visit finds the words on the device, and has nothing to cut from.
+  const g = await desk(), T = shelf(g); await g.begin(answered(g.sheets[0], [2]), {}); await g.look(4); g.app.db.refuse = new Error('offline'); await g.D.close('left'); await g.app.pass(1000); g.app.run('_scanCuts = {}', 'test'); g.app.db.refuse = null; await g.app.pass(60000);
+  assert.equal(g.book().length, 1); assert.equal(g.book()[0].clean.state, 'done'); assert.equal(T.files.size, 0); assert.equal(T.asks.length, 0, 'and nobody is asked to read what is not there');
+});
+test('another account signs in while a cut-out waits: it is dropped, and nothing of it reaches their folder', async () => {
+  const h = await desk(), S = shelf(h), w = h.w; S.down = true; await h.begin(answered(h.sheets[0], [2]), {}); await h.look(4); await h.D.finish(); await h.app.pass(1000); assert.ok(Object.keys(w._scanCuts).length);
+  w.accountLeaves(); w.mcReset(); h.app.signIn('family-two', [{ name: 'Ravi Test', level: 'P4', subject: 'both' }]); S.down = false; await h.app.pass(60000);
+  same(Object.keys(w._scanCuts), []); assert.equal(S.files.size, 0); assert.equal(h.book('family-two').length, 0); assert.equal(w.scanCutUrl('family-two', 'k1'), '');
+});
+test('which part of the page a question is: from the answer before it to the answer after it, never less than it needs', () => {
+  const it = (number, y, more = {}) => ({ number: String(number), page: 1, at: y == null ? null : { y, x: 500 }, ...more }), P = (list, i) => Core.questionParts(list, i), one = (list, i) => { const p = P(list, i); assert.equal(p.length, 1); return [p[0].page, +p[0].top.toFixed(3), +p[0].bot.toFixed(3)]; };
+  const plain = [it(1, 200), it(2, 450), it(3, 700)]; same(one(plain, 0), [1, 0, 0.462]); same(one(plain, 1), [1, 0.188, 0.712]); same(one(plain, 2), [1, 0.438, 1]);
+  // (b) needs the words over (a): the parts of one question are one question.
+  const parts = [it(1, 200), it('2(a)', 400), it('2(b)', 550), it('3', 800)]; same(one(parts, 2), [1, 0.188, 0.812]); same(one(parts, 1), [1, 0.188, 0.812]);
+  // Two questions side by side: all of the page, for no strip of it is one question.
+  same(one([it(1, 200), it(2, 800), it(3, 210), it(4, 790)], 1), [1, 0, 1]);
+  // Over the page: the foot of one and the head of the next, down to the next answer.
+  const over = [it(4, 600), it(5, 150, { page: 1, endPage: 2, atPage: 2 }), it(6, 500, { page: 2 })]; same(P(over, 1).map(p => [p.page, +p.top.toFixed(3), +p.bot.toFixed(3)]), [[1, 0.588, 1], [2, 0, 0.512]]);
+  // A question left blank has no place of its own; nor may a wrong place leave a sliver.
+  same(one([it(1, 200), it(2, null), it(3, 700)], 1), [1, 0.188, 0.712]); const thin = one([it(1, 480), it(2, 510), it(3, 540)], 1); assert.ok(thin[2] - thin[1] >= 0.179 && thin[1] < 0.42 && thin[2] > 0.51, thin.join());
+  // Nothing to go by: the page, and not a crash.
+  same(one([it('', null)], 0), [1, 0, 1]); same(P([], 0), []); same(P([{ number: '1' }], 0), []); same(P(null, 3), []);
+});
+
+/* ================= WHAT IS KEPT: THE MISTAKES, AND NOTHING ELSE ================= */
 test('every still is emptied as soon as it has been looked at, and closing leaves no picture anywhere', async () => {
   const h = await desk(), w = h.w; await h.begin(answered(h.sheets[0], [1, 2]), { spin: 180, tip: 20 });
   for (let i = 0; i < 7; i++) { await h.look(1); assert.equal(h.D.left('still'), 0, 'after look ' + (i + 1)); assert.ok(h.D.left('page') <= w.pages.length); }
@@ -430,7 +502,7 @@ test('eighty pictures by itself, and then it asks', async () => {
 });
 test('what the first card promises is what the numbers and the code do', async () => {
   const h = await desk({ sheets: [F.worksheet(3)] }); h.D.open(); const t = h.w.document.getElementById('dvCard').textContent;
-  for (const say of [/every second\. /, /or of all the camera sees, if I cannot make out its edges/, /no video is recorded or sent/, /ChatGPT, or Google Gemini/, /deleted as soon as it has been looked at/, /Mei Test’s mistake book/, /No picture is kept/, /30 days at OpenAI and 55 days at Google/]) assert.match(t, say); assert.doesNotMatch(t, /—/); h.D.cancel();
+  for (const say of [/every second\. /, /or of all the camera sees, if I cannot make out its edges/, /no video is recorded or sent/, /ChatGPT, or Google Gemini/, /deleted as soon as it has been looked at/, /deleted when you close the scan/, /goes wrong is kept in Mei Test’s mistake book, with the marks and its own part of the page/, /The rest of the page is not kept/, /goes to ChatGPT or Google Gemini once more/, /deleted when the mistake is/, /30 days at OpenAI and 55 days at Google/]) assert.match(t, say); assert.doesNotMatch(t, /—/); h.D.cancel();
 });
 
 /* =====================================================================

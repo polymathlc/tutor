@@ -209,7 +209,9 @@
 .paSubject .paBigIcon { width: 60px; height: 60px; border-radius: 18px; background: var(--pa-w); color: var(--pa-c); }
 .paSubject .paBigIcon .paIcon { width: 30px; height: 30px; }
 .paNone .paBigIcon { background: var(--ui-sunken); color: var(--ui-ink-3); }
-.paSee { color: var(--pa-c); margin-bottom: 8px; }
+.paSee, .paPdf { color: var(--pa-c); }
+.paSee { margin-bottom: 8px; }
+.paPdf { margin: -6px 0 8px; }
 .paNone .paSubjectGo { padding-bottom: 22px; }
 
 .paDone { margin-top: 24px; }

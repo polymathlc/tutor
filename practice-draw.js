@@ -32,6 +32,15 @@
    ✋ Scroll a finger scrolls the window as usual and the pencil still
    writes; with a drawing tool a finger (or mouse) draws too.
 
+   ✍️ A PLACE TO WRITE (v1.122.0). Zhi Kai: "mistakes can have workign area to
+   use stylus to write down the answer instead of just typing the answer". A
+   word problem has no picture to draw on, so `pad()` puts a sheet of paper in
+   the window: the same ink, the same tools, ruled lines or maths squares under
+   it. A mouse writes on it whatever tool is up (there is nothing on it to
+   scroll by), a pencil always does, and a finger does once ✏️ is picked. It
+   is stretched downwards with `grow`, and what is on it stays where it was.
+   The marker gets the part that has been written on, at a size it can read.
+
    The pure half (`wantsDrawing`, `cleanStroke`, `strokeHit`, `inkCount`)
    is pinned by tools/practice-draw-tests.mjs; the rest by
    tools/practice-draw-browser-check.mjs in a real Chromium.
@@ -51,6 +60,10 @@
   var ERASE_R = 0.022;       // how close the eraser must come to a stroke
   var MAX_POINTS = 4000;     // one stroke
   var MAX_STROKES = 400;     // one picture
+  var MAX_WRITTEN = 2000;    // one sheet of writing: a page of working is a stroke or two a figure
+  var PAD_TALL = 0.55;       // a sheet's height, as a fraction of its width
+  var PAD_MOST = 3;          // …and as far down as it can be stretched
+  var MAX_DOTS = 12e6;       // an iPad gives a canvas no more than about 16 million
 
   /* ---- pure ---- */
 
@@ -103,10 +116,39 @@
     }
     return false;
   }
+  /* Squares to line sums up in, for a Maths question; ruled lines for the rest. */
+  function paperFor(subject) { return subject === 'math' ? 'squares' : 'lines'; }
   function inkCount(inks) {
     var n = 0;
     Object.keys(inks || {}).forEach(function (k) { n += (inks[k] || []).length; });
     return n;
+  }
+
+  /* A sheet stretched from `was` to `now` (heights over the width): the writing
+     stays where it is on the paper, so its place as a FRACTION of the height
+     shrinks. New strokes, never the old ones changed: ↶ Undo holds those too. */
+  function stretched(strokes, was, now) {
+    var f = was > 0 && now > 0 ? was / now : 1;
+    return (strokes || []).map(function (s) {
+      return { t: s.t, c: s.c, w: s.w, p: s.p.map(function (q) { return [q[0], clamp01(q[1] * f), q[2]]; }) };
+    });
+  }
+  /* The part of a sheet that has been written on, with a margin, as fractions
+     { x, y, w, h }; null when nothing has. `tall` is its height over its width. */
+  function writtenBox(strokes, tall) {
+    var x0 = 1, y0 = 1, x1 = 0, y1 = 0;
+    tall = tall > 0 ? tall : 1;
+    (strokes || []).forEach(function (s) {
+      var r = (s.w || 0) / 2;
+      (s.p || []).forEach(function (q) {
+        x0 = Math.min(x0, q[0] - r); x1 = Math.max(x1, q[0] + r);
+        y0 = Math.min(y0, q[1] - r / tall); y1 = Math.max(y1, q[1] + r / tall);
+      });
+    });
+    if (x1 <= x0 || y1 <= y0) return null;
+    var m = 0.03;
+    x0 = Math.max(0, x0 - m); x1 = Math.min(1, x1 + m); y0 = Math.max(0, y0 - m / tall); y1 = Math.min(1, y1 + m / tall);
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
   }
 
   /* ---- drawing a list of strokes onto a 2D context of width W, height H ---- */
@@ -174,6 +216,7 @@
       readOnly: false,
       penSeen: false,
       layers: [],
+      pads: {},               // key → { tall, lines }: the sheets of paper, kept when the window is drawn again
       bars: [],
       onChange: typeof opts.onChange === 'function' ? opts.onChange : null
     };
@@ -195,7 +238,7 @@
     function sizeLayer(L) {
       var r = L.img.getBoundingClientRect();
       var cw = Math.max(1, Math.round(r.width)), ch = Math.max(1, Math.round(r.height));
-      var dpr = Math.min(3, (root.devicePixelRatio || 1));
+      var dpr = Math.min(3, (root.devicePixelRatio || 1), Math.sqrt(MAX_DOTS / (cw * ch)));
       var W = Math.round(cw * dpr), H = Math.round(ch * dpr);
       if (L.canvas.width !== W || L.canvas.height !== H) { L.canvas.width = W; L.canvas.height = H; }
       L.cw = cw; L.ch = ch;
@@ -216,7 +259,7 @@
         L.canvas.style.touchAction = touchAction();
         L.wrap.classList.toggle('pdDrawing', !S.readOnly && S.tool !== 'scroll');
         L.wrap.classList.toggle('pdReadOnly', !!S.readOnly);
-        L.canvas.style.cursor = S.readOnly || S.tool === 'scroll' ? '' : (S.tool === 'erase' ? 'cell' : 'crosshair');
+        L.canvas.style.cursor = S.readOnly || (S.tool === 'scroll' && !L.pad) ? '' : (S.tool === 'erase' ? 'cell' : 'crosshair');
       });
     }
 
@@ -234,10 +277,10 @@
       canvas.className = 'pdInk';
       canvas.setAttribute('aria-label', 'Draw your answer on the question');
       wrap.appendChild(canvas);
-      var L = { wrap: wrap, img: img, canvas: canvas, key: String(key), cw: 0, ch: 0, cur: null, pid: null };
+      var L = { wrap: wrap, img: img, canvas: canvas, key: String(key), pad: !!(how && how.pad), cw: 0, ch: 0, cur: null, pid: null };
       S.layers.push(L);
       var onSize = function () { if (wrap.isConnected) sizeLayer(L); };
-      if (img.complete && img.naturalWidth) setTimeout(onSize, 0);
+      if (L.pad || (img.complete && img.naturalWidth)) setTimeout(onSize, 0);
       img.addEventListener('load', onSize);
       if (typeof root.ResizeObserver === 'function') {
         L.ro = new root.ResizeObserver(onSize);
@@ -246,6 +289,54 @@
       bind(L);
       syncLayers();
       return wrap;
+    }
+
+    /* ✍️ A sheet of paper to write on. `opts.lines`: 'lines' | 'squares'. The same
+       key again (the window drawn once more) is the same sheet, as tall as it was. */
+    function pad(doc, key, opts) {
+      doc = doc || root.document;
+      key = String(key);
+      var P = S.pads[key] || (S.pads[key] = { tall: opts && opts.tall > 0 ? Math.min(PAD_MOST, opts.tall) : PAD_TALL, lines: opts && opts.lines === 'squares' ? 'squares' : 'lines' });
+      var paper = doc.createElement('div');
+      paper.className = 'pdPaper pdPaper-' + P.lines;
+      paper.style.paddingBottom = (P.tall * 100) + '%';           // its height follows its width, on every browser there is
+      var wrap = attach(paper, key, { full: true, pad: true });
+      wrap.classList.add('pdPad');
+      wrap.lastChild.setAttribute('aria-label', 'Write your answer here');
+      return wrap;
+    }
+    function canGrow(key) { var P = S.pads[String(key)]; return !!P && !S.readOnly && P.tall < PAD_MOST; }
+    function grow(key) {
+      key = String(key);
+      if (!canGrow(key)) return false;
+      var P = S.pads[key], was = P.tall, now = Math.min(PAD_MOST, was + PAD_TALL);
+      P.tall = now;
+      S.inks[key] = stretched(strokesOf(key), was, now);
+      S.undo.forEach(function (u) { if (u.key === key) u.before = stretched(u.before, was, now); });
+      live();
+      S.layers.forEach(function (L) { if (L.key === key) { L.img.style.paddingBottom = (now * 100) + '%'; sizeLayer(L); } });
+      return true;
+    }
+    /* What was written on a sheet, for the marker: the part with ink on it, black
+       paper-white and no ruled lines, never smaller than it was written. */
+    function written(key, maxSide) {
+      key = String(key);
+      var P = S.pads[key], list = strokesOf(key), box = P && writtenBox(list, P.tall);
+      if (!box) return null;
+      var W = 1500, H = W * P.tall, f = Math.min(1, (maxSide || 1600) / Math.max(box.w * W, box.h * H));
+      W *= f; H *= f;
+      var c = root.document.createElement('canvas');
+      c.width = Math.max(1, Math.round(box.w * W)); c.height = Math.max(1, Math.round(box.h * H));
+      var ctx = c.getContext('2d'), data = '';
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.save();
+      ctx.translate(-box.x * W, -box.y * H);
+      paint(ctx, list, W, H);
+      ctx.restore();
+      try { data = c.toDataURL('image/jpeg', 0.9); } catch (e) { data = ''; }
+      c.width = 0; c.height = 0;
+      return data ? { data: data.split(',')[1], mimeType: 'image/jpeg', withPicture: false, pad: true } : null;
     }
 
     function at(L, e) {
@@ -269,6 +360,7 @@
         if (S.readOnly || L.pid !== null) return;
         if (e.pointerType === 'pen') { S.penSeen = true; }
         var tool = S.tool;
+        if (tool === 'scroll' && L.pad && e.pointerType === 'mouse') tool = 'pen';     // a blank sheet is for writing on, and a mouse scrolls by its wheel
         if (tool === 'scroll') {
           if (e.pointerType !== 'pen') return;       // a finger or mouse scrolls
           tool = 'pen';                              // the pencil always writes
@@ -292,7 +384,11 @@
         if (!evs || !evs.length) evs = [e];
         if (L.cur.erase) { evs.forEach(function (ev) { eraseAt(L, at(L, ev)); }); return; }
         evs.forEach(function (ev) { if (L.cur.p.length < MAX_POINTS) L.cur.p.push(at(L, ev)); });
-        redraw(L, L.cur);
+        /* A sheet full of working is not drawn again for every dot of the next figure,
+           or the pencil runs ahead of its line: the new line goes on top, and the
+           whole is drawn once, cleanly, when the pencil lifts. */
+        if (L.cur.t === 'pen' && strokesOf(L.key).length > 20) paint(L.canvas.getContext('2d'), [L.cur], L.canvas.width, L.canvas.height);
+        else redraw(L, L.cur);
       });
       var end = function (e) {
         if (L.pid !== e.pointerId) return;
@@ -308,7 +404,7 @@
         snapshot(L.key);
         var list = strokesOf(L.key);
         list.push(s);
-        if (list.length > MAX_STROKES) list.shift();
+        if (list.length > (L.pad ? MAX_WRITTEN : MAX_STROKES)) list.shift();
         redraw(L);
         changed();
       };
@@ -453,6 +549,10 @@
     }
 
     S.attach = attach;
+    S.pad = pad;
+    S.grow = grow;
+    S.canGrow = canGrow;
+    S.written = written;
     S.toolbar = toolbar;
     S.setTool = setTool;
     S.setColour = setColour;
@@ -474,6 +574,9 @@
     cleanStroke: cleanStroke,
     strokeHit: strokeHit,
     inkCount: inkCount,
+    paperFor: paperFor,
+    stretched: stretched,
+    writtenBox: writtenBox,
     paint: paint,
     session: session
   };

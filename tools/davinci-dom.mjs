@@ -47,6 +47,7 @@ export class El {
     if (i < 0) this.childNodes.push(n); else this.childNodes.splice(i, 0, n);
     n.parentNode = this; return n;
   }
+  replaceChild(n, was) { this.insertBefore(n, was); this.removeChild(was); return was; }
   removeChild(n) { const i = this.childNodes.indexOf(n); if (i >= 0) this.childNodes.splice(i, 1); n.parentNode = null; return n; }
   remove() { if (this.parentNode) this.parentNode.removeChild(this); } replaceChildren(...a) { this._clear(); this.append(...a); } replaceWith(n) { if (this.parentNode) { this.parentNode.insertBefore(n, this); this.remove(); } }
   before(n) { if (this.parentNode) this.parentNode.insertBefore(typeof n === 'object' ? n : this.ownerDocument.createTextNode(n), this); } after(n) { if (this.parentNode) this.parentNode.insertBefore(n, this.nextSibling); }

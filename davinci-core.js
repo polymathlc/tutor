@@ -1,5 +1,5 @@
 /* =====================================================================
-   📷 DA VINCI, THE PART WITH NO CAMERA IN IT                  (v1.121.0)
+   📷 DA VINCI, THE PART WITH NO CAMERA IN IT                  (v1.122.0)
    ---------------------------------------------------------------------
    Da Vinci watches a paper worksheet through a webcam. Everything it has
    to WORK OUT from a still picture is here, as plain functions over plain
@@ -41,7 +41,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var VERSION = '1.121.0';
+  var VERSION = '1.122.0';
 
   /* ---- Numbers a teacher might want to change ----
      All in one place. davinci.js reads them; nothing else writes them down. */
@@ -1042,6 +1042,65 @@
   Ledger.prototype.dropAll = function () { var me = this; this.open.slice().forEach(function (o) { me.drop(o.canvas); }); };
   Ledger.prototype.left = function (what) { return this.open.filter(function (o) { return !what || o.what === what; }).length; };
 
+  /* ================= WHICH PART OF THE PAGE A QUESTION IS =================
+     A mistake is kept with its own question and nothing else of the page (v1.122.0), and a photograph has no text to find
+     it by. What is known is where every ANSWER on the page stands (`at`, out of 1000 across and down) and in what order. A
+     question starts somewhere after the answer to the one before it, and is over before the answer to the one after it: so
+     that is what is cut, from one answer to the next, and the reader finds the question inside it and cuts it down to size.
+     It is always too much and never too little: a question with its diagram cut off cannot be done again.
+       items   every row the marking read, in the order of the paper
+       i       which of them
+     Gives [{ page, top, bot }], in fractions of the page: two when the question runs over onto the next page. */
+  var LEAST_PART = 0.18, PART_ROOM = 0.012, SIDE_BY_SIDE = 0.12;
+  function mainNumber(n) { var m = /\d+/.exec(String(n == null ? '' : n)); return m ? m[0] : ''; }
+  function questionParts(items, i) {
+    var it = (items || [])[i];
+    if (!it) return [];
+    var from = Number(it.page) || Number(it.atPage) || 0;
+    if (!(from >= 1)) return [];
+    var to = Math.max(from, Math.min(from + 1, Math.max(Number(it.endPage) || 0, Number(it.atPage) || 0))), me = mainNumber(it.number);
+    function high(x, page) {
+      var y = x && x.at ? Number(x.at.y) : NaN;
+      return isFinite(y) && (Number(x.atPage) || Number(x.page)) === page ? clamp(y / 1000, 0, 1) : null;
+    }
+    // (b) needs the words over (a), so the parts of one question are one question.
+    function other(x) { return !!x && (!me || mainNumber(x.number) !== me); }
+    /* Two questions side by side: a later one stands clearly higher than an earlier one. From one answer to the next is then
+       no part of the page at all, so all of it is handed over. */
+    function columns(page) {
+      var low = -1;
+      return items.some(function (x) { var y = high(x, page); if (y == null) return false; if (y < low - SIDE_BY_SIDE) return true; low = Math.max(low, y); return false; });
+    }
+    var out = [], k, y, own;
+    for (var page = from; page <= to; page++) {
+      var top = 0, bot = 1;
+      own = high(it, page);
+      if (!columns(page)) {
+        if (page === from) for (k = i - 1; k >= 0; k--) {
+          if (!other(items[k])) continue;
+          y = high(items[k], page);
+          if (y == null) { if ((Number(items[k].endPage) || Number(items[k].page)) < page) break; continue; }
+          if (own == null || y < own - 0.02) top = Math.max(0, y - PART_ROOM);
+          break;
+        }
+        if (page === to) for (k = i + 1; k < items.length; k++) {
+          if (!other(items[k])) continue;
+          y = high(items[k], page);
+          if (y == null) { if (Number(items[k].page) > page) break; continue; }
+          if (y > (own == null ? top : own) + 0.02) bot = Math.min(1, y + PART_ROOM);
+          break;
+        }
+      }
+      if (bot - top < LEAST_PART) {                          // a line or two: more likely a misplaced answer than a question that small
+        var mid = own == null ? (top + bot) / 2 : own;
+        top = clamp(Math.min(top, mid - LEAST_PART * 0.7), 0, 1 - LEAST_PART);
+        bot = Math.min(1, Math.max(bot, top + LEAST_PART));
+      }
+      out.push({ page: page, top: top, bot: bot });
+    }
+    return out;
+  }
+
   /* ================= WHERE THE CAMERA'S WINDOW GOES =================
      It is moved by its bar and resized by its corners, and it can never be put where it cannot be got back. `r` is
      where somebody would have it, { x, y, w, h }, on a screen of vw × vh. Held by whichever of top and bottom it is
@@ -1072,6 +1131,6 @@
     lightOf: lightOf, turnMap: turnMap, turnLight: turnLight, soften: soften, likeness: likeness, matchPage: matchPage,
     whatChanged: whatChanged, covered: covered, coverOf: coverOf, linesRun: linesRun,
     looseSheet: looseSheet, inkOfFrame: inkOfFrame, follow: follow, wholePage: wholePage, findSheet: findSheet,
-    Watch: Watch, nextToSend: nextToSend, placeNotes: placeNotes, Ledger: Ledger, windowFit: windowFit, windowPull: windowPull, WINDOW_LEAST: WINDOW_LEAST, sizeWords: sizeWords
+    Watch: Watch, nextToSend: nextToSend, placeNotes: placeNotes, Ledger: Ledger, windowFit: windowFit, windowPull: windowPull, questionParts: questionParts, WINDOW_LEAST: WINDOW_LEAST, sizeWords: sizeWords
   };
 });
