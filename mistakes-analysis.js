@@ -33,7 +33,10 @@
 
    TYPING IS NEVER LOST. The page around this screen draws itself again
    whenever the book changes. A row is drawn again only when something in it
-   changed, and never while its remark is being typed.
+   changed, and never while its remark is being typed. One remark is written
+   at a time for each question, in the order they were made, so that a slow
+   save can never put back an older one; and one that could not be saved
+   stays in its box and is tried again when the internet is back.
 
    The pure half is exported for node: tools/mistakes-analysis-tests.mjs.
    ===================================================================== */
@@ -46,6 +49,7 @@
   var ASK_AT_ONCE = 6;               // questions in one ask of the AI
   var ASK_MOST = 30;                 // questions one press may send
   var SAVE_MS = 1200;                // after the last letter
+  var AGAIN_MS = 20000;              // a remark that could not be saved is tried again after this long, three times
 
   /* ==================================================================
      PURE
@@ -56,7 +60,7 @@
     var t = str(v).replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
     if (t.length <= most) return t;
     t = t.slice(0, most - 1);
-    return t.replace(/\s+\S*$/, '') + '…';
+    return t.replace(/\s+\S{0,24}$/, '') + '…';          // a word cut in half goes; a line of Chinese, which is one long “word”, stays
   }
 
   var SHOW = [['all', 'All mistakes'], ['redo', 'To redo'], ['wait', 'Coming back'], ['done', 'Sorted'], ['none', 'No remark yet'], ['has', 'With a remark']];
@@ -125,7 +129,7 @@
     return out;
   }
 
-  var pure = { VERSION: VERSION, SHOW: SHOW, SORT: SORT, REMARK_MAX: REMARK_MAX, REMARK_SYS: REMARK_SYS, tidy: tidy, passes: passes, sortBy: sortBy, mostOften: mostOften, askWords: askWords, readRemarks: readRemarks };
+  var pure = { VERSION: VERSION, SHOW: SHOW, SORT: SORT, REMARK_MAX: REMARK_MAX, REMARK_SYS: REMARK_SYS, tidy: tidy, passes: passes, sortBy: sortBy, mostOften: mostOften, SAVE_MS: SAVE_MS, AGAIN_MS: AGAIN_MS, askWords: askWords, readRemarks: readRemarks };
   if (typeof module !== 'undefined' && module.exports) module.exports = pure;
   if (typeof document === 'undefined') return;
 
@@ -153,25 +157,39 @@
   function plural(n, one) { return n + ' ' + one + (n === 1 ? '' : 's'); }
 
   var ui = null, who = '';
-  var filter, ticked, showing, opened, rows, typing, asking, undo, due = false;
+  var filter, ticked, showing, opened, rows, typing, asking, undo, stay, line, due = false, memo = null;
   function fresh() {
     filter = { subject: '', topic: '', show: 'all', sort: 'new', q: '' };
     ticked = {}; showing = PAGE; opened = {}; typing = {}; undo = {}; rows = {};
     asking = null;                   // { ids: { id: 1 }, done, of, stop }
+    stay = {};                       // remarked just now: it stays on “No remark yet” until another choice is made
+    line = {};                       // what is being saved, for each question: one after the other
   }
   fresh();
 
   function mine() { return call('myMistakes') || []; }
   function byId(id) { return call('mistakeById', id) || null; }
   function at(m) { return call('stampOf', m.createdAt) || 0; }
+  /* (Kept while one drawing lasts: it is asked several times for every question of the book.) */
   function see(m) {
+    if (!memo) return looked(m);
+    var s = memo.get(m);
+    if (!s) memo.set(m, s = looked(m));
+    return s;
+  }
+  function looked(m) {
     var place = call('mistPlace', m) || {}, words = str(call('mistakeBlockWords', m)).trim();
     return { subject: call('qpSubjectOf', m) || '', topic: str(place.topic || m.topic), words: words || str(m.question), state: root.MistakeRule.stateOf(m, Date.now()) };
   }
   function subjectName(key) {
-    return ({ math: 'Math', science: 'Science', english: 'English', chinese: 'Chinese', both: 'Maths & Science' })[key] || call('subjectLabel', key) || 'Others';
+    return ({ math: 'Math', science: 'Science', english: 'English', chinese: 'Chinese', both: 'Maths & Science' })[key] || call('mistSubjectLabel', key) || 'Others';
   }
-  function shown() { return sortBy(mine().filter(function (m) { return passes(m, filter, see); }), filter.sort, see, at); }
+  function shown() {
+    var said = filter.show === 'none' || filter.show === 'has', loose = said ? Object.assign({}, filter, { show: 'all' }) : null;
+    return sortBy(mine().filter(function (m) { return passes(m, filter, see) || (said && stay[m.id] && passes(m, loose, see)); }), filter.sort, see, at);
+  }
+  /* Another choice: what is shown starts again from the top. */
+  function choose() { showing = PAGE; stay = {}; draw(); }
   /* Ticked, still in the book, and on this list: a button never reaches past what can be seen. */
   function chosen(list) { return (list || shown()).filter(function (m) { return ticked[m.id]; }); }
 
@@ -180,7 +198,7 @@
     var f = make('label', 'paField'), s = make('select');
     f.appendChild(make('span', '', label));
     s.id = id;
-    s.addEventListener('change', function () { change(s.value); showing = PAGE; draw(); });
+    s.addEventListener('change', function () { change(s.value); choose(); });
     f.appendChild(s);
     f.pick = s;
     return f;
@@ -212,7 +230,7 @@
     find.appendChild(make('span', '', 'Search'));
     ui.q = make('input');
     ui.q.type = 'search'; ui.q.id = 'maFind'; ui.q.placeholder = 'Words, paper or remark'; ui.q.autocomplete = 'off'; ui.q.setAttribute('enterkeyhint', 'search');
-    ui.q.addEventListener('input', function () { filter.q = ui.q.value; showing = PAGE; draw(); });
+    ui.q.addEventListener('input', function () { filter.q = ui.q.value; choose(); });
     find.appendChild(ui.q);
     bar.appendChild(find);
     ui.all.appendChild(bar);
@@ -234,6 +252,7 @@
     ui.back.title = 'They are asked again in Practice mistakes, from the beginning';
     [ui.ai, ui.again, ui.back, ui.pdf].forEach(function (b) { ui.acts.appendChild(b); });
     tools.appendChild(ui.acts);
+    ui.tools = tools;
     ui.all.appendChild(tools);
     ui.busy = make('p', 'maBusy');
     ui.busy.setAttribute('role', 'status');
@@ -241,9 +260,11 @@
 
     ui.table = make('table', 'maTable');
     var cap = make('caption', 'maCap', 'All past mistakes'), head = make('thead'), tr = make('tr');
-    ['Tick', 'Question', 'What I wrote', 'Right answer', 'Where it stands', 'Remark'].forEach(function (t, i) { var th = make('th', 'maH' + i, i ? t : ''); th.scope = 'col'; if (!i) th.setAttribute('aria-label', t); tr.appendChild(th); });
+    // On a phone the rows are drawn as cards, and a table drawn as anything else is no longer read out as one unless it says so.
+    ui.table.setAttribute('role', 'table'); head.setAttribute('role', 'rowgroup'); tr.setAttribute('role', 'row');
+    ['Tick', 'Question', 'What I wrote', 'Right answer', 'Where it stands', 'Remark'].forEach(function (t, i) { var th = make('th', 'maH' + i, i ? t : ''); th.scope = 'col'; th.setAttribute('role', 'columnheader'); if (!i) th.setAttribute('aria-label', t); tr.appendChild(th); });
     head.appendChild(tr);
-    ui.body = make('tbody');
+    ui.body = make('tbody'); ui.body.setAttribute('role', 'rowgroup');
     ui.table.appendChild(cap); ui.table.appendChild(head); ui.table.appendChild(ui.body);
     ui.all.appendChild(ui.table);
     ui.none = make('div', 'paEmpty');
@@ -259,10 +280,14 @@
 
   /* ---------------- drawing ---------------- */
   function draw(box) {
+    memo = new Map();
+    try { drawAll(box); } finally { memo = null; }
+  }
+  function drawAll(box) {
     if (box && (!ui || ui.box !== box || !ui.all.isConnected)) { rows = {}; build(box); }
     if (!ui) return;
     var name = [g('currentUser') ? g('currentUser').uid : '', call('mistChildNow') || ''].join('|');
-    if (name !== who) { if (who) flush(); who = name; if (asking) asking.stop = true; fresh(); ui.body.textContent = ''; ui.q.value = ''; }
+    if (name !== who) { if (who && who.split('|')[0] === name.split('|')[0]) flush(); who = name; if (asking) asking.stop = true; fresh(); ui.body.textContent = ''; ui.q.value = ''; }
     var list = mine(), known = !!call('mistakesKnown');
     ui.all.hidden = !list.length;
     ui.note.hidden = !!list.length;
@@ -287,13 +312,15 @@
     var order = here.slice(0, showing), want = {};
     order.forEach(function (m) { want[m.id] = 1; });
     if (held && !want[held]) { due = true; return; }
-    Object.keys(rows).forEach(function (id) { if (!want[id]) { rows[id].tr.remove(); rows[id].tr2 && rows[id].tr2.remove(); delete rows[id]; } });
+    Object.keys(rows).forEach(function (id) { if (!want[id]) { rows[id].tr.remove(); delete rows[id]; } });
     var moved = false;
     order.forEach(function (m) { if (!rows[m.id]) rows[m.id] = rowOf(m); else if (rows[m.id].m !== m || rows[m.id].sig !== sigOf(m)) fill(rows[m.id], m); });
-    var at_ = 0, kids = ui.body.children;
+    var at_ = 0;
     order.forEach(function (m) {
-      var r = rows[m.id];
-      [r.tr, r.tr2].forEach(function (n) { if (!n) return; if (kids[at_] !== n) { if (held) moved = true; else ui.body.insertBefore(n, kids[at_] || null); } at_++; });
+      var n = rows[m.id].tr;
+      var there = ui.body.children[at_] || null;
+      if (there !== n) { if (held) moved = true; else ui.body.insertBefore(n, there); }
+      at_++;
     });
     if (held && moved) {
       // New rows still have to stand somewhere: at the end, until the typing stops.
@@ -320,6 +347,7 @@
   }
   function drawTools(here) {
     var picked = chosen(here), n = picked.length, bare = picked.filter(function (m) { return !str(m.remark).trim(); }).length;
+    ui.tools.classList.toggle('maBare', !n);           // on a phone the buttons come when there is something for them to do
     ui.every.checked = n > 0 && n === here.length;
     ui.every.indeterminate = n > 0 && n < here.length;
     ui.every.disabled = !here.length;
@@ -338,9 +366,10 @@
     return JSON.stringify([!!ticked[m.id], s.state, m.due, s.topic, s.words, m.studentAnswer, m.answer, m.verdict, m.skipped, m.docName, m.number, m.imagePath, m._show, m.remark, m.remarkBy, !!(asking && asking.ids[m.id]), !!undo[m.id], !!opened[m.id],
       (m.blocks || []).map(function (b) { return b && [b.path, b.text]; }), m.clean && m.clean.state]);
   }
-  function cell(cls, label) { var td = make('td', cls); td.setAttribute('data-label', label); return td; }
+  function cell(cls, label) { var td = make('td', cls); td.setAttribute('role', 'cell'); td.setAttribute('data-label', label); return td; }
   function rowOf(m) {
-    var r = { tr: make('tr', 'maRow'), tr2: null, m: null, sig: '' };
+    var r = { tr: make('tr', 'maRow'), m: null, sig: '' };
+    r.tr.setAttribute('role', 'row');
     r.tr.dataset.id = m.id;
     var t0 = cell('maTick', ''), lab = make('label', '');
     r.box = make('input'); r.box.type = 'checkbox';
@@ -350,12 +379,12 @@
     r.say = cell('maSay', 'Remark');
     r.text = make('textarea', 'maText');
     r.text.rows = 3; r.text.maxLength = REMARK_MAX; r.text.placeholder = 'Why did it go wrong? What will I do next time?';
-    r.text.addEventListener('input', function () { typing[m.id] = { text: r.text.value, timer: 0 }; delete undo[m.id]; put(r.said, 'Not saved yet'); grow(r.text); saveSoon(m.id); });
-    r.text.addEventListener('blur', function () { save(m.id); if (due) { due = false; setTimeout(draw, 0); } });
+    r.text.addEventListener('input', function () { typing[m.id] = { text: r.text.value }; delete undo[m.id]; put(r.said, 'Not saved yet'); grow(r.text); saveSoon(m.id); });
+    r.text.addEventListener('blur', function () { save(m.id); due = false; r.sig = ''; setTimeout(function () { draw(); }, 0); });
     r.say.appendChild(r.text);
     var foot = make('div', 'maSayFoot');
     r.ai = button('maAiOne', '', function () { askFor([m.id], true); });
-    r.undo = button('maAiOne', 'Undo', function () { var was = undo[m.id]; if (!was) return; delete undo[m.id]; keep(m.id, was.remark, was.remarkBy); });
+    r.undo = button('maAiOne', 'Undo', function () { var was = undo[m.id]; if (!was) return; delete undo[m.id]; delete typing[m.id]; keep(m.id, was.remark, was.remarkBy); });
     r.said = make('span', 'maSaid'); r.said.setAttribute('role', 'status');
     foot.appendChild(r.ai); foot.appendChild(r.undo); foot.appendChild(r.said);
     r.say.appendChild(foot);
@@ -372,7 +401,8 @@
     var name = (m.number ? 'question ' + str(m.number).replace(/^\s*Q(?:uestion)?\s*/i, '') : 'this question') + (m.docName ? ' of ' + m.docName : '');
     r.box.setAttribute('aria-label', 'Tick ' + name);
     r.text.setAttribute('aria-label', 'Remark on ' + name);
-    var qsig = JSON.stringify([s.words, m.imagePath, m._show, m.blocks, m.docName, m.number, s.topic, !!opened[m.id]]);
+    // (Never the pictures' own addresses: they are filled in when a picture has been fetched, and would have it fetched again.)
+    var qsig = JSON.stringify([s.words, m.imagePath, m.imageOrig, m.shot, m._show, (m.blocks || []).map(function (b) { return b && [b.type, b.text, b.path, b.orig, b.role, b._show]; }), m.options, m.docName, m.number, s.topic, m.feedback, m.explanation, !!opened[m.id]]);
     if (r.qsig !== qsig) { r.qsig = qsig; drawQuestion(r, m, s); }
     var skipped = !!call('mistSkipped', m);
     put(r.wrote, skipped ? 'Left blank' : str(m.studentAnswer) || 'Not kept');
@@ -383,7 +413,11 @@
     r.state.appendChild(make('span', 'maChip maChip-' + s.state, root.MistakeRule.chip(m, Date.now())));
     var when = at(m);
     if (when) r.state.appendChild(make('span', 'maWhen', 'Added ' + (call('mistWhenText', when) || '')));
-    if (!typing[m.id]) { if (r.text.value !== str(m.remark)) r.text.value = str(m.remark); setTimeout(function () { if (r.text.isConnected) grow(r.text); }, 0); }
+    /* What is typed and not saved yet is what the box holds, in a row drawn afresh too. What has just been saved is not put
+       back under the cursor for a space at its end. */
+    var want = typing[m.id] ? typing[m.id].text : str(m.remark), here = document.activeElement === r.text;
+    if (r.text.value !== want && !(here && tidy(r.text.value, REMARK_MAX) === want)) r.text.value = want;
+    setTimeout(function () { if (r.text.isConnected) grow(r.text); }, 0);
     r.text.disabled = busy;
     r.ai.disabled = !!asking || !call('aiReady');
     put(r.ai, busy ? 'Writing…' : str(m.remark).trim() ? '✨ Write it again' : '✨ Write it for me');
@@ -391,11 +425,12 @@
     if (!typing[m.id]) put(r.said, m.remark ? (m.remarkBy === 'ai' ? 'Written by AI. Change it if it is not right.' : 'Saved') : '');
   }
   function drawQuestion(r, m, s) {
+    var pressed = document.activeElement && r.q.contains(document.activeElement);
     r.q.textContent = '';
     r.q.appendChild(make('span', 'maFrom', [m.number ? 'Q' + str(m.number).replace(/^\s*Q(?:uestion)?\s*/i, '') : '', m.docName].filter(Boolean).join(' · ')));
     var open = !!opened[m.id], full = make('div', 'maFull' + (open ? ' open' : ''));
     /* The question as the mistake book shows it: its words, its figures and its choices. */
-    (call('questionNodes', m, 'card') || []).forEach(function (n) { if (n) full.appendChild(n); });
+    (call('questionNodes', m, 'card') || []).forEach(function (n) { if (!n) return; if (n.tagName === 'IMG') n.loading = 'lazy'; full.appendChild(n); });
     if (!full.childNodes.length) full.appendChild(make('p', '', s.words || 'This question’s words were not kept.'));
     r.q.appendChild(full);
     if (open && (m.feedback || m.explanation)) {
@@ -405,18 +440,19 @@
       r.q.appendChild(more);
     }
     var line = make('div', 'maQFoot');
-    if (s.topic) line.appendChild(button('maTopicBtn', s.topic, function () { filter.topic = s.topic; showing = PAGE; draw(); }));
+    if (s.topic) line.appendChild(button('maTopicBtn', s.topic, function () { filter.topic = s.topic; choose(); if (ui.topic.pick.focus) ui.topic.pick.focus({ preventScroll: true }); }));
     var b = button('paLink maOpen', open ? 'Show less' : 'Show all of it', function () { if (opened[m.id]) delete opened[m.id]; else opened[m.id] = 1; draw(); });
     b.setAttribute('aria-expanded', open ? 'true' : 'false');
     line.appendChild(b);
     r.q.appendChild(line);
+    if (pressed) b.focus({ preventScroll: true });       // the button that was pressed has just been made again
   }
 
   /* ---------------- 💬 a remark, kept ---------------- */
-  function saveSoon(id) {
+  function saveSoon(id, ms) {
     var t = typing[id];
     clearTimeout(saveSoon['t' + id]);
-    if (t) saveSoon['t' + id] = setTimeout(function () { save(id); }, SAVE_MS);
+    if (t) saveSoon['t' + id] = setTimeout(function () { save(id); }, ms || SAVE_MS);
   }
   function save(id) {
     var t = typing[id];
@@ -424,24 +460,38 @@
     if (!t) return Promise.resolve(true);
     return keep(id, t.text, 'me', t);
   }
-  /* Written on the mistake. What is being typed stays on the screen until it is really saved. */
-  async function keep(id, text, by, t) {
-    var m = byId(id), mark = who;
-    if (!m) { delete typing[id]; return false; }
+  /* Written on the mistake. What is being typed stays on the screen until it is really saved. For one question the saves
+     go one after the other: a first one that fails late would otherwise put the old remark back over a second that landed. */
+  function keep(id, text, by, t) {
+    var mark = who, mine = line, go = function () { return write(id, text, by, t, mark); };
+    var run = (mine[id] || Promise.resolve()).then(go, go);
+    mine[id] = run;
+    run.then(function () { if (mine[id] === run) delete mine[id]; }, function () {});
+    return run;
+  }
+  async function write(id, text, by, t, mark) {
+    var m = byId(id), user = g('currentUser');
+    if (!m || !user || user.uid !== mark.split('|')[0]) { if (typing[id] === t) delete typing[id]; return false; }      // out of the book, or somebody else is signed in
     text = tidy(text, REMARK_MAX);
-    if (text === str(m.remark)) {                     // nothing changed: one the AI wrote stays marked as that if (typing[id] === t) delete typing[id]; if (rows[id]) { rows[id].sig = ''; draw(); } return true; }
-    if (rows[id]) put(rows[id].said, 'Saving…');
-    var ok = await call('mistakePut', id, { remark: text, remarkBy: text ? by : '', remarkAt: Date.now() });
-    if (mark !== who) return ok;
-    if (ok && typing[id] === t) delete typing[id];
-    if (rows[id]) {
-      if (ok) { rows[id].sig = ''; }
-      else put(rows[id].said, 'Not saved. Check the internet, then try again.');
+    if (t && t !== typing[id] && mark === who) return true;        // typed on since: that is what is saved
+    if (text === str(m.remark)) {                     // nothing changed: one the AI wrote stays marked as that
+      if (mark === who) { if (typing[id] === t) delete typing[id]; if (rows[id]) { rows[id].sig = ''; draw(); } }
+      return true;
     }
-    if (ok) draw();
+    if (mark === who && rows[id]) put(rows[id].said, 'Saving…');
+    if (mark === who) stay[id] = 1;
+    var ok = false;
+    try { ok = !!(await call('mistakePut', id, { remark: text, remarkBy: text ? by : '', remarkAt: Date.now() })); }
+    catch (e) { console.warn('A remark could not be saved', e); }
+    if (mark !== who) return ok;
+    if (ok) { if (typing[id] === t) delete typing[id]; if (rows[id]) rows[id].sig = ''; draw(); }
+    else {
+      if (rows[id]) put(rows[id].said, t ? 'Not saved. Check the internet. It is tried again by itself.' : 'Not saved. Check the internet, then try again.');
+      if (t && typing[id] === t && (t.tries = (t.tries || 0) + 1) < 4) saveSoon(id, AGAIN_MS);
+    }
     return ok;
   }
-  function flush() { Object.keys(typing).forEach(save); }
+  function flush() { Object.keys(typing).forEach(function (id) { save(id); }); }
 
   /* ---------------- ✨ remarks from the AI ---------------- */
   function material(m) {
@@ -456,14 +506,17 @@
     if (!call('aiReady')) { call('toast', 'The AI is not ready just now. Try again in a moment, or type the remark.', 5000); return; }
     var left = Math.max(0, ids.length - ASK_MOST), job = { ids: {}, done: 0, of: 0, stop: false }, wrote = 0, missed = 0;
     ids = ids.slice(0, ASK_MOST);
+    var mark = who;
     await Promise.all(ids.map(save));                 // what was being typed is kept first, so that Undo can bring it back
-    if (asking) return;
+    if (asking || mark !== who) return;
+    ids = ids.filter(function (id) { return !typing[id]; });        // that could not be saved: it is not written over
+    if (!ids.length) return;
     job.of = ids.length;
     ids.forEach(function (id) { job.ids[id] = 1; });
     asking = job;
     draw();
     for (var i = 0; i < ids.length && !job.stop; i += ASK_AT_ONCE) {
-      var part = ids.slice(i, i + ASK_AT_ONCE), list = part.map(byId), got = {};
+      var part = ids.slice(i, i + ASK_AT_ONCE), size = part.length, list = part.map(byId), got = {};
       if (list.some(function (m) { return !m; })) { part = part.filter(byId); list = part.map(byId); }
       try {
         var raw = part.length ? await root.askGemini(askWords(list.map(material)), { system: REMARK_SYS, json: true, temperature: 0.3, maxOutputTokens: 4000, thinkingLevel: 'low', timeoutMs: 60000 }) : '';
@@ -474,11 +527,14 @@
         var m = byId(part[k]), text = got[k];
         delete job.ids[part[k]];
         // Typed by hand meanwhile, on this device or another: that one stands.
-        if (!m || !text || (!one && str(m.remark).trim())) { if (m && !text) missed++; continue; }
+        if (!m || !text || (!one && (str(m.remark).trim() || typing[part[k]]))) { if (m && !text) missed++; continue; }
         var was = { remark: str(m.remark), remarkBy: m.remarkBy || '' };
-        if (await keep(part[k], text, 'ai')) { wrote++; if (was.remark) undo[part[k]] = was; } else missed++;
+        var ok = await keep(part[k], text, 'ai');
+        if (job.stop) break;
+        if (ok) { wrote++; if (was.remark) undo[part[k]] = was; } else missed++;
       }
-      job.done += part.length;
+      if (job.stop) break;
+      job.done += size;
       draw();
     }
     if (asking === job) asking = null;
@@ -501,6 +557,7 @@
   }
 
   root.addEventListener('pagehide', flush);
+  root.addEventListener('online', flush);              // what could not be saved a moment ago
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
   root.MistakesAnalysis = { version: VERSION, draw: draw, leave: flush, pure: pure };
 })(typeof window !== 'undefined' ? window : globalThis);

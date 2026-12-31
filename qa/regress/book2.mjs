@@ -3,14 +3,18 @@ import { start, press, ended, again, marks, table, Q, R, filed, book, openBook, 
 const four = v => R([1, 2, 3, 4].map(n => Q(String(n), v, v === 'correct' ? '2/2' : '0/2', { y: n })));
 const list = page => page.evaluate(() => [...document.querySelectorAll('#mistList .mistCard')].map(c => c.dataset.mid).sort().join());
 
-/* MARKS-7, STORY-4. Skipped then answered; wrong then right; ticked off and left alone. */
+/* MARKS-7, STORY-4. Skipped then answered; wrong then right; sorted long ago and left alone. */
 export async function theBookFollowsTheMarks(lab) {
   const t = { 1: [Q('1', '', '0/2', { answer: '' }), Q('2', '', '0/2', { y: 1 }), Q('3', 'wrong', '0/2', { y: 2 }), Q('4', 'wrong', '0/2', { y: 3 }), Q('5', 'correct', '1/1', { y: 4 })] }; table(lab, t);
   const { kid, page } = await start(lab, { pages: 1 }); await press(page); await ended(lab, page); await until(async () => await filed(lab, kid.uid) === '1,2,3,4');
-  await openBook(lab, page, 4); const tick = (await book(lab, kid.uid)).find(m => m.number === '4').id; await page.locator('#mistList .mistCard[data-mid="' + tick + '"] button', { hasText: 'I can do this now' }).click(); await until(async () => (await book(lab, kid.uid)).find(m => m.id === tick).cleared);
+  await openBook(lab, page, 4); const four4 = (await book(lab, kid.uid)).find(m => m.number === '4').id;
+  lab.ok('nothing in the book is ticked off by hand any more', await page.locator('#mistList .mistCard button', { hasText: 'I can do this now' }).count() === 0);
+  // Question 4 was sorted by the pupil before the two-in-a-row rule came: such a one stays sorted.
+  await lab.db.collection('users').doc(kid.uid).collection('mistakes').doc(four4).update({ cleared: true, sortedBy: 'pupil' });
   await page.evaluate(() => { showView('ws'); openBuddy('marking'); });
   t[1] = [Q('1', 'wrong', '0/2', { studentAnswer: '72 / 3 = 23' }), Q('2', 'correct', '2/2', { y: 1 }), Q('3', 'correct', '2/2', { y: 2 }), Q('4', 'wrong', '0/2', { y: 3 }), Q('5', 'correct', '1/1', { y: 4 })]; await again(lab, page);
-  lab.ok('what is right now is sorted, and what the pupil sorted stays sorted', await until(async () => await filed(lab, kid.uid) === '1,2 done,3 done,4 done'), await filed(lab, kid.uid));
+  lab.ok('what is right now is right once, and what the pupil sorted stays sorted', await until(async () => await filed(lab, kid.uid) === '1,2 once,3 once,4 done'), await filed(lab, kid.uid)); const due = (await book(lab, kid.uid)).filter(m => m.run).map(m => (m.due - Date.now()) / 864e5); lab.ok('…to come back in two weeks', due.length === 2 && due.every(d => d > 12.9 && d <= 14.1), due);
+  await again(lab, page); await lab.wait(800); lab.ok('the same go marked once more is still one right answer', await filed(lab, kid.uid) === '1,2 once,3 once,4 done', await filed(lab, kid.uid));
   const one = (await book(lab, kid.uid)).find(m => m.number === '1'); lab.ok('question 1 says what was written, not that it was left blank', !one.skipped && one.studentAnswer === '72 / 3 = 23' && !!one.answer, one); quiet(lab, page);
 }
 /* A paper marked, and a book filled, by an older version: opened, and marked again with the same answers, nothing in either moves. */
@@ -54,9 +58,9 @@ export async function aBookThatCannotBeRead(lab) {
 aBookThatCannotBeRead.limit = 150000;
 /* r1-5. A tick, and a removal, that the server refused. */
 export async function whatWasNotSavedGoesBack(lab) {
-  const kid = await lab.student(); await mistake(lab, kid.uid, { id: 'm1', pic: 'Picture' }); await mistake(lab, kid.uid, { id: 'm2', number: '2', ago: 1 }); const page = await lab.page({ user: kid, size: 'ipadWide' }); page.on('dialog', d => d.accept()); await openBook(lab, page, 2);
+  const kid = await lab.student(); await mistake(lab, kid.uid, { id: 'm1', pic: 'Picture' }); await mistake(lab, kid.uid, { id: 'm2', number: '2', ago: 1, run: 1, due: Date.now() - 60000 }); const page = await lab.page({ user: kid, size: 'ipadWide' }); page.on('dialog', d => d.accept()); await openBook(lab, page, 2);
   await page.evaluate(() => { const P = firebase.firestore.DocumentReference.prototype; window.__no = 0; P.update = P.delete = () => { window.__no++; return Promise.reject(Object.assign(new Error('refused'), { code: 'permission-denied' })); }; });
-  const n = () => page.evaluate(() => window.__no); let was = await n(); await page.locator('#mistList .mistCard[data-mid=m2] button', { hasText: 'I can do this now' }).click(); await until(async () => await n() > was); lab.ok('the tick goes back', await until(async () => await list(page) === 'm1,m2'), await list(page));
+  const n = () => page.evaluate(() => window.__no); let was = await n(); await page.locator('#mistList .mistCard[data-mid=m2] button', { hasText: 'Ask me again now' }).click(); await until(async () => await n() > was); lab.ok('what it had been right once goes back', await until(async () => await list(page) === 'm1,m2' && await page.evaluate(() => mistakeById('m2').run === 1 && /ready for the second time/.test(document.querySelector('#mistList .mistCard[data-mid=m2] .mistTurn')?.textContent || ''))), [await list(page), await page.evaluate(() => mistakeById('m2').run)]);
   was = await n(); await page.locator('#mistList .mistCard[data-mid=m1] button', { hasText: 'Remove' }).click(); await page.waitForFunction(() => { const y = document.getElementById('delYes'); return y && !y.disabled && document.getElementById('delModal').classList.contains('open'); }); await page.click('#delYes'); await until(async () => await n() > was); lab.ok('the question is still there', await until(async () => await list(page) === 'm1,m2'), await list(page));
   lab.ok('…with its picture', (await lab.bucket.file('tutor-mistakes/' + kid.uid + '/m1.jpg').exists())[0]); quiet(lab, page);
 }

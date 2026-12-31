@@ -35,6 +35,11 @@
    sheet = { title, sub, foot, key, questions: [{ code, was, look, marks, mcq, subject,
              answer, parts: [ { t: 'text', text } | { t: 'pic', pic, wide }
              | { t: 'opts', rows: ['(1) …'] } ] }] }
+   `code` is printed over a question so that the sheet can be marked as those
+   mistakes when it comes back (mistake-rule.js). `look` [{ label, text, lines }]
+   is for a sheet to look back on: what was written, the answer and the remark
+   stand there in place of the room to write (index.html `mpdfLook`), and with
+   `sheet.look` there is no line for a name and a score.
    ===================================================================== */
 (function (root) {
   'use strict';
@@ -47,6 +52,7 @@
   var FAMILY = 'Arial, "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif';
   var TEXT = 11.5, LINE = 17.5;                  // a primary-school paper's size
   var INDENT = 26;                               // the question's number stands in the margin of it
+  var NOTE_X = 58;                               // where it is from, beside the code of a question
   var PIC_TALL = 270, FIG_WIDE = 380;
   var SCALE = 2.5;                               // 180 dots to the inch
   var MOST = 60;                                 // questions on one sheet
@@ -122,7 +128,11 @@
       wrap(text, room, size, bold, measure).forEach(function (line) { out.push({ k: 'words', text: line, size: size, h: size + (gap || 6), bold: bold, grey: grey }); });
     }
     // The code says which mistake this is when the sheet comes back as a photograph: black, and big enough for a camera.
-    if (q.code) out.push({ k: 'words', text: str(q.code), size: 10.5, h: 15.5, bold: true, note: str(q.was) });
+    if (q.code) {
+      // Where it is from stands beside it, on the one line there is: a long paper's name is cut, never printed off the page.
+      var from = str(q.was), at = wrap(from, room - NOTE_X - 10, 8.5, false, measure)[0];
+      out.push({ k: 'words', text: str(q.code), size: 10.5, h: 15.5, bold: true, note: at.length < from.trim().length ? at.replace(/[\s,]+$/, '') + '…' : at });
+    }
     else if (q.was) words(q.was, 8.5, 5, false, true);
     (q.parts || []).forEach(function (p) {
       if (!p) return;
@@ -141,7 +151,7 @@
     if (q.look) {
       q.look.forEach(function (r) {
         out.push({ k: 'gap', h: 4 });
-        out.push({ k: 'words', text: r.label, size: 8.5, h: 12.5, bold: true, grey: true });
+        out.push({ k: 'words', text: r.label, size: 8.5, h: 12.5, bold: true, grey: true, keep: 32 });      // never the last line of a page
         if (str(r.text).trim()) words(r.text, 10.5, 4.5);
         else if (r.lines) out.push({ k: 'room', kind: 'lines', h: 26 * r.lines + 6 });
         else words('Not kept', 10.5, 4.5, false, true);
@@ -171,7 +181,7 @@
       if (!fresh && y + tall - give > LAST && (tall <= LAST - TOP || y > TOP + (LAST - TOP) * 0.6)) turn();
       things.forEach(function (t) {
         if (t.k === 'room' && y + t.h > LAST && LAST - y >= 70 && t.kind !== 'bracket') t = Object.assign({}, t, { h: LAST - y });     // a little less room beats a page of nothing
-        if (y + t.h > LAST + (t.k === 'gap' ? t.h : 0)) turn();
+        if (y + t.h + (t.keep || 0) > LAST + (t.k === 'gap' ? t.h : 0)) turn();
         if (t.k === 'gap' && y <= TOP) return;
         put(t, EDGE + (t.k === 'room' && t.kind === 'work' ? 0 : INDENT));
       });
@@ -211,7 +221,7 @@
     things.forEach(function (t) {
       if (t.n) say(t.n + '.', EDGE, t.y + (t.k === 'words' ? t.size : TEXT), t.k === 'words' && !t.grey ? t.size : TEXT, true);
       if (t.k === 'words') say(t.text, t.x, t.y + t.size, t.size, t.bold, t.grey ? '#666' : '#111');
-      if (t.note) say(t.note, t.x + 58, t.y + t.size, 8.5, false, '#666');
+      if (t.note) say(t.note, t.x + NOTE_X, t.y + t.size, 8.5, false, '#666');
       else if (t.k === 'pic') { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(t.pic, t.x, t.y + 2, t.w, t.ph); }
       else if (t.k === 'fields') {
         say('Name:', t.x, t.y + 20, 10.5); line(t.x + 34, t.y + 21, t.x + 220, t.y + 21);

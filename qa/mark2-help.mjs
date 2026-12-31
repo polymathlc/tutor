@@ -12,7 +12,7 @@ export const R = rows => JSON.stringify({ questions: rows });
 export const table = (lab, t) => marks(lab, p => { const v = typeof t[p] === 'function' ? t[p]() : t[p]; return typeof v === 'string' ? v : R(v || []); });
 export const shown = page => page.evaluate(() => marking.items.map(i => (i.number || '-') + ':' + (i.marked ? i.verdict : 'blank') + ' ' + i.marks).join(' | '));
 export const score = page => page.evaluate(() => { const m = markMarkTally(); return m.awarded + '/' + m.attempted; });
-export const filed = async (lab, uid) => (await book(lab, uid)).map(m => m.number + (m.cleared ? ' done' : '')).sort().join();
+export const filed = async (lab, uid) => (await book(lab, uid)).map(m => m.number + (m.cleared ? ' done' : m.run ? ' once' : '')).sort().join();
 /* More is written, and the paper is marked again. */
 export async function again(lab, page, how = 'Remark all') {
   await lab.write(page, 1, [[60, 600], [200, 605], [300, 600]]); await choose(page, how);

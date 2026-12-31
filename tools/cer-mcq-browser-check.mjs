@@ -47,8 +47,9 @@ try {
     aiAvailable = () => true;
     loadTeachingNotes = async () => {};
     usageNote = usageAdd = () => {};
-    window.__cleared = [];
-    setMistakeCleared = async (id, on) => { window.__cleared.push([id, on]); };
+    // What is written on a mistake, the one door for it (index.html `mistakePut`).
+    window.__put = [];
+    mistakePut = async (id, patch) => { window.__put.push([id, Object.assign({}, patch)]); Object.assign(mistakeById(id), patch); return true; };
     renderMistakes = () => {};
     if (typeof StudyAdventure !== 'undefined') { StudyAdventure.capture = () => null; StudyAdventure.practice = () => {}; }
     window.__asked = [];
@@ -120,7 +121,7 @@ try {
     why: (document.querySelector('#pracBody .cmq-why') || {}).textContent || '',
     done: prac.done, right: prac.right, revealed: prac.revealed,
     foot: Array.from(document.querySelectorAll('#pracFoot button')).map(b => b.textContent),
-    cleared: window.__cleared.slice()
+    put: window.__put.slice()
   }));
   assert.deepEqual(marked.green, [false, true, false, false], 'the right option green');
   assert.deepEqual(marked.red, [false, false, true, false], 'the chosen wrong one red');
@@ -130,7 +131,7 @@ try {
   assert.match(marked.why, /36 ÷ 2 = 18/, 'the book’s own Why follows');
   assert.equal(marked.done, 1); assert.equal(marked.right, 0); assert.equal(marked.revealed, true);
   assert.deepEqual(marked.foot, ['Next question', 'Stop']);
-  assert.deepEqual(marked.cleared, [], 'a wrong retry stays in the book');
+  assert.deepEqual(marked.put, [], 'a wrong retry stays in the book as it is');
 
   // The one why-not call: grounded, a vision-shaped JSON ask, the whole list.
   await page.waitForFunction(() => window.__asked.some(a => a.json));
@@ -177,15 +178,16 @@ try {
   await page.waitForFunction(() => /✓ Correct/.test((document.querySelector('#pracBody .cmq-feedback') || {}).textContent || ''));
   const second = await page.evaluate(() => ({
     fb: document.querySelector('#pracBody .cmq-feedback').textContent,
-    right: prac.right, done: prac.done, cleared: window.__cleared.slice(),
+    right: prac.right, done: prac.done, put: window.__put.slice(), days: (mistakeById('mB').due - Date.now()) / 864e5,
     badges: document.querySelectorAll('#pracBody .cmq-badge').length,
     unknownAsk: window.__asked.filter(a => /was not recorded/.test(a.prompt)).length,
-    happy: /moved to Sorted/.test(document.getElementById('pracBody').textContent)
+    happy: /Right once\. It comes back on \d+ \w{3}\. Get it right again then and it leaves your mistakes\./.test(document.getElementById('pracBody').textContent)
   }));
   assert.match(second.fb, /✓ Correct \(you chose 2\)/);
   assert.equal(second.unknownAsk, 1, 'the model settled which option is right');
   assert.equal(second.right, 1); assert.equal(second.done, 2);
-  assert.deepEqual(second.cleared, [['mB', true]], 'a right answer files it under Sorted');
+  assert.deepEqual(second.put.map(p => [p[0], p[1].run, p[1].cleared]), [['mB', 1, false]], 'right once: written once, and not sorted yet');
+  assert.ok(second.days > 12.9 && second.days <= 14.1, 'it comes back in two weeks: ' + second.days);
   assert.equal(second.badges, 3, 'the ⓘ on the three others');
   assert.ok(second.happy);
   await shot('3-correct');
@@ -201,18 +203,18 @@ try {
   await page.evaluate(() => pracClose());
 
   /* ④ "Show me the answer" on an MCQ: the key and the ⓘ, nothing marked. */
-  await page.evaluate(() => { window.__cleared = []; pracStart(['mA']); });
+  await page.evaluate(() => { window.__put = []; pracStart(['mA']); });
   await page.click('#pracFoot button');
   const shown = await page.evaluate(() => ({
     fb: document.querySelector('#pracBody .cmq-feedback').textContent,
     badges: document.querySelectorAll('#pracBody .cmq-badge').length,
-    done: prac.done, right: prac.right, cleared: window.__cleared.length,
+    done: prac.done, right: prac.right, put: window.__put.length,
     radios: Array.from(document.querySelectorAll('#pracBody .cmq-opt input')).every(r => r.disabled)
   }));
   assert.match(shown.fb, /The answer/);
   assert.match(shown.fb, /Correct answer: 2\) 18 cm/);
   assert.equal(shown.badges, 3);
-  assert.equal(shown.done, 1); assert.equal(shown.right, 0); assert.equal(shown.cleared, 0);
+  assert.equal(shown.done, 1); assert.equal(shown.right, 0); assert.equal(shown.put, 0);
   assert.ok(shown.radios, 'locked once shown');
   await page.evaluate(() => pracClose());
 

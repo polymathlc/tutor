@@ -93,5 +93,4 @@ body.dvScan #saveBtn, body.dvScan #wsBoardBtn, body.dvScan #consultBtn, body.dvS
 @media print { .dvDock, .dvCardBack { display: none !important; } }
 
 /* 📄 A scan made from photos or a file (v1.124.0): there is no camera's picture, and nothing to do as they work. */
-.dvDock.dvFiles :is(.dvSee, .dvTick, #dvCam, #dvMark) { display: none; }
-.dvDock.dvFiles .dvRest .dvTick { display: flex; }
+.dvDock.dvFiles .dvSee, .dvDock.dvFiles .dvBody > .dvTick, .dvDock.dvFiles #dvCam, .dvDock.dvFiles #dvMark { display: none; }

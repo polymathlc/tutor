@@ -34282,7 +34282,7 @@ function mpdfRender() {
     var which = document.createElement('div');
     which.className = 'rowBtns'; which.setAttribute('role', 'group'); which.setAttribute('aria-label', 'Which PDF');
     [[true, 'To look back on', 'mpdfLook'], [false, 'To practise again', 'mpdfRedo']].forEach(function (x) {
-      var b = button('btn' + (P.look === x[0] ? ' btnPrimary' : ''), x[1], function () { P.look = x[0]; mpdfRender(); });
+      var b = button('btn' + (P.look === x[0] ? ' btnPrimary' : ''), x[1], function () { P.look = x[0]; mpdfRender(); $(x[2]).focus(); });
       b.id = x[2]; b.setAttribute('aria-pressed', P.look === x[0] ? 'true' : 'false');
       which.appendChild(b);
     });

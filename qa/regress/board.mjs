@@ -1,5 +1,5 @@
 /* 🗒 The whiteboard: nothing a pupil puts on it is lost, whatever the network and their other device are doing. */
-import { quiet, mistake, openBook, btn, marks, cleared, dir, json, cloud, listed, poll, newBoard, openBoard, line, saved, strokes, closeBoard, cut, mend } from '../practice-help.mjs';
+import { quiet, mistake, openBook, btn, marks, cleared, once, fortnight, dir, json, cloud, listed, poll, newBoard, openBoard, line, saved, strokes, closeBoard, cut, mend } from '../practice-help.mjs';
 const put = (lab, p, o) => lab.bucket.file(p).save(JSON.stringify(o), { contentType: 'application/json', metadata: { metadata: { firebaseStorageDownloadTokens: 'tok' } } });
 export async function twoDevicesOneBoard(lab) {
   const kid = await lab.student(), a = await lab.page({ user: kid }), id = await newBoard(lab, a); await line(a, 120); await line(a, 160); await saved(lab, a);
@@ -57,8 +57,10 @@ export async function questionCards(lab) {
   const card = t => page.locator('.wbItem.wb_q', { hasText: t }), check = async (t, v) => { await card(t).locator('.wbQInput').fill(v); await card(t).locator('button', { hasText: 'Check' }).click(); return page.evaluate(m => wb.inst.board().items.find(i => i.mid === m).verdict, t === 'beads' ? 'm1' : 'm2'); };
   const got = []; for (const [t, v] of [['beads', '24'], ['beads', '72 ÷ 3 = 24'], ['beads', '23'], ['heated', 'heat'], ['heated', 'the'], ['heated', 'The water gains heat and evaporates to become water vapour']]) got.push(await check(t, v));
   lab.ok('the verdicts: right, right, wrong, and one stray word is never right', got.join() === 'right,right,wrong,compare,compare,right', got);
-  await card('beads').locator('button', { hasText: 'Practise' }).click(); await page.fill('#pracAnswer', '24 beads'); await btn(page, 'Check my answer', '#pracFoot').click(); await lab.until(page, () => prac.revealed); await page.evaluate(() => { pracClose(); document.querySelector('.adv-celebration')?.remove(); });
-  lab.ok('practised and right: the card says so', await page.evaluate(() => wb.inst.board().items.find(i => i.mid === 'm1').done)); lab.ok('…and so does the book', await cleared(lab, kid.uid, 'm1')); quiet(lab, page);
+  const practise = async () => { await card('beads').locator('button', { hasText: 'Practise' }).click(); await page.fill('#pracAnswer', '24 beads'); await btn(page, 'Check my answer', '#pracFoot').click(); await lab.until(page, () => prac.revealed); await page.evaluate(() => { pracClose(); document.querySelector('.adv-celebration')?.remove(); }); }, done = () => page.evaluate(() => !!wb.inst.board().items.find(i => i.mid === 'm1').done);
+  await practise(); lab.ok('practised and right once: the book asks for it again in two weeks', await once(lab, kid.uid, 'm1')); lab.ok('…and the card is not ticked yet', !(await done()));
+  await fortnight(lab, page, kid.uid, 'm1'); await practise();
+  lab.ok('right again two weeks later: the card says so', await done()); lab.ok('…and so does the book', await cleared(lab, kid.uid, 'm1')); quiet(lab, page);
 }
 export async function zoomAndAnOldDraft(lab) {
   const kid = await lab.student(), page = await lab.page({ user: kid }), id = await newBoard(lab, page); await line(page, 200); await page.locator('.wbBar button[aria-label="Zoom in"]').click(); await page.locator('.wbBar button[aria-label="Zoom in"]').click(); await line(page, 300);

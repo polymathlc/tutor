@@ -284,7 +284,7 @@ try {
     assert.ok(s.prac && !s.sheet, '▶ Practise opens ✏️ Practise over the book and puts the sheet away');
     assert.match(s.title, /^🎯 /, 'the session is named after the objective');
     assert.equal(s.count, 'Question 1 of 3');
-    // Get one right, close: back on the objective, with the bar moved.
+    // One leaves the book, close: back on the objective, with the bar moved.
     await page.evaluate(async () => { await setMistakeCleared(prac.ids[0], true).catch(() => {}); mistakeById(prac.ids[0]).cleared = true; pracClose(); });
     await page.waitForTimeout(350);
     const back = await page.evaluate(() => ({ open: LoTracker.isFocusOpen(), key: LoTracker.focusKey(),

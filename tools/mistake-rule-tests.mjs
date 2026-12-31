@@ -85,5 +85,5 @@ test('only the student’s own mistakes are looked in, and a student with none i
 test('marking a sheet of mistakes answers them, and files none of them again', () => {
   const file = cut('async function fileMistakes(opts) {', 'var MIST_READ_MS');
   assert.match(file, /mistakeAnswered\(again\[i\], it\.verdict, sheet\.docId \+ '#' \+ sheet\.attempt\)/); assert.match(file, /if \(!it \|\| again\[i\] \|\| waits\.indexOf\(it\) >= 0\) return;/); assert.match(file, /if \(!it \|\| again\[i\] \|\| !it\.marked \|\| it\.verdict !== 'correct'\) return;/);
-  assert.match(html, /code: MistakeRule\.clean\(r\.code\)/); assert.match(html, /code: MistakeRule\.printed\(m\.id\)/);
+  assert.match(html, /code: MistakeRule\.clean\(r\.code\)/); assert.match(html, /code: look \? '' : MistakeRule\.printed\(m\.id\)/);
 });

@@ -97,11 +97,28 @@ test('only papers.html loads it: Study Buddy is as it was', () => {
   assert.ok(papers.indexOf('papers-home.css') > papers.indexOf('premium.css'), 'after the shared look');
   assert.ok(papers.indexOf('src="papers-home.js') > papers.indexOf('src="students.js'));
   assert.match(papers, /papers-home\.js[^>]*onerror="document\.documentElement\.classList\.remove\('papersApp'\)"/);
+  // 📄 🔎 What stands behind the fourth and the fifth button is there before the buttons are drawn, and in papers.html alone.
+  assert.ok(!/<(?:script|link)[^>]*(?:scan-sheet|mistakes-analysis|papers-more)/.test(index));
+  for (const f of ['scan-sheet.js', 'mistakes-analysis.js']) { assert.equal(papers.split(`<script src="${f}?v=${v}"></script>`).length, 2, f); assert.ok(papers.indexOf(`src="${f}`) < papers.indexOf('src="papers-home.js')); }
+  assert.ok(papers.indexOf(`href="papers-more.css?v=${v}"`) > papers.indexOf('href="papers-home.css'), 'after the buttons it adds to');
   // Every rule in the stylesheet is about its own things.
   const css = read('papers-home.css').replace(/\/\*[\s\S]*?\*\//g, '');
   for (const sel of css.match(/[^{}]+(?=\{)/g).map(s => s.trim()).filter(s => s && !s.startsWith('@'))) {
     for (const one of sel.split(/,(?![^(]*\))/)) assert.match(one, /\.pa[A-Z]|\.papersApp/, one);
   }
+  const more = read('papers-more.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const sel of more.match(/[^{}]+(?=\{)/g).map(s => s.trim()).filter(s => s && !s.startsWith('@'))) {
+    for (const one of sel.split(/,(?![^(]*\))/)) assert.match(one, /\.(?:pa|ss|ma)[A-Z]|\.papersApp/, one);
+  }
+});
+
+test('five buttons, each with a screen of its own, and a remark being typed is saved on every way out of its screen', () => {
+  const home = read('papers-home.js'), css = read('papers-home.css');
+  const five = [...home.matchAll(/\['(\w+)', '(pa[A-Z]\w+)', '\w+', '([^']+)'\]/g)].map(m => m.slice(1, 4).join('|'));
+  assert.deepEqual(five, ['new|paNew|New paper', 'mistakes|paMistakes|Practice mistakes', 'continue|paContinue|Continue worksheet', 'scan|paScan|Scan worksheet', 'analysis|paAnalysis|Mistakes analysis']);
+  for (const k of ['new', 'mistakes', 'continue', 'scan', 'analysis']) assert.ok(css.includes(`.papersApp[data-pa="${k}"] .paScreen-${k}`), k);
+  for (const i of ['scan', 'look', 'eye', 'upload', 'camera']) assert.match(home, new RegExp('\\n    ' + i + ": 'M"), i + ' is drawn');
+  assert.match(home, /if \(panel === 'analysis' && to !== 'analysis'\) leaveAnalysis\(\);/); assert.match(home, /if \(view !== 'home'\) \{ if \(panel === 'analysis'\) leaveAnalysis\(\);/);
 });
 
 test('what index.html does for Papers is behind the switch, and the teacher’s class is safe from it', () => {

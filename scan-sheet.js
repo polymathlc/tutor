@@ -116,9 +116,9 @@
   }
   function put(n, text) { if (n && n.textContent !== text) n.textContent = text; }
 
-  var ui = null, tray = [], who = '', subject = '', busy = null, said = '', made = 0;
+  var ui = null, tray = [], who = '', subject = '', busy = null, said = '';
 
-  function touch() { try { return root.matchMedia('(any-pointer: coarse)').matches; } catch (e) { return false; } }
+  function touch() { try { return root.matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } }
   function empty() {
     tray.forEach(function (t) { if (t.url) { try { URL.revokeObjectURL(t.url); } catch (e) {} } t.url = ''; if (t.doc) { try { t.doc.destroy(); } catch (e) {} } t.doc = null; });
     tray = [];
@@ -168,7 +168,7 @@
     ui.clear.id = 'ssClear';
     end.appendChild(ui.go); end.appendChild(ui.clear);
     box.appendChild(end);
-    ui.note = make('p', 'ssNote', 'Lay each page flat in good light, with all of it in the photo. Pictures of the pages go to ChatGPT or Google Gemini to be marked. The app does not keep the photos: it keeps each mistake, with its own part of the page.');
+    ui.note = make('p', 'ssNote', 'Lay each page flat in good light, with all of it in the photo. Each page is cut out of its photo and goes to ChatGPT or Google Gemini to be marked. When its edges cannot be made out, all of the photo goes. The app does not keep the photos: it keeps each mistake, with its own part of the page.');
     box.appendChild(ui.note);
     /* Dropped anywhere on this screen, on a computer. */
     ['dragover', 'drop'].forEach(function (n) {
@@ -187,7 +187,6 @@
     if (busy || !files.length) return;
     var got = sift(tray, files);
     got.take.forEach(function (t) {
-      t.id = ++made;
       if (t.kind === 'photo') { try { t.url = URL.createObjectURL(t.file); } catch (e) { t.url = ''; } }
       tray.push(t);
       if (t.kind === 'pdf') count(t);
@@ -235,13 +234,11 @@
     put(ui.clear, busy ? 'Stop' : 'Clear');
   }
   function drawTray() {
-    var have = {};
-    tray.forEach(function (t) { have[t.id] = 1; });
-    Array.prototype.slice.call(ui.tray.children).forEach(function (li) { if (!have[li.dataset.id]) li.remove(); });
+    Array.prototype.slice.call(ui.tray.children).forEach(function (li) { if (!tray.some(function (t) { return t.li === li; })) li.remove(); });
     tray.forEach(function (t, i) {
-      var li = ui.tray.querySelector('[data-id="' + t.id + '"]');
+      var li = t.li;
       if (!li) {
-        li = make('li', 'ssItem'); li.dataset.id = t.id;
+        li = t.li = make('li', 'ssItem');
         var pic = make('span', 'ssPic');
         if (t.url) { var im = make('img'); im.alt = ''; im.src = t.url; im.onerror = function () { im.remove(); pic.textContent = 'Photo'; }; pic.appendChild(im); }
         else pic.textContent = t.kind === 'pdf' ? 'PDF' : 'Photo';
