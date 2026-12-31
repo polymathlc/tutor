@@ -162,7 +162,7 @@ const sandbox = {
   worksheets: [], COLLECTION: 'tutorWorksheets', studentPages: () => [],
   // The two locks on a worksheet the teacher SET.
   assignments: [], assignmentsLoaded: false,
-  mistakeImageUrl: () => Promise.resolve(''), setMistakeCleared: noop, renderMistakes: noop,
+  mistakeImageUrl: () => Promise.resolve(''), setMistakeCleared: noop, renderMistakes: noop, MistakeRule: createRequire(import.meta.url)('../mistake-rule.js'),
   aiAvailable: () => true, loadTeachingNotes: () => Promise.resolve(),
   chungAvatar: () => ({ style: {}, classList: { add: noop } }), chungSays: n => n,
   boxNode: () => ({}), escHtml: v => String(v),
@@ -1279,7 +1279,7 @@ ok('called with NOTHING it is the end-of-run pass it always was',
    !/opts\.marked \|\|/.test(FILING),
    'every older reading of it is unchanged');
 ok('it hands its counts BACK rather than only toasting them',
-   /return \{ filed: filed, wentPast: wentPast, owed: failed > 0 \};/.test(FILING),
+   /return \{ filed: filed, wentPast: wentPast, owed: failed > 0, redone: redone\.length \};/.test(FILING),
    'the caller is what adds a paper up');
 ok('…and an early exit answers in the same shape',
    /return \{ filed: 0, wentPast: 0 \};/.test(FILING));
@@ -4579,15 +4579,14 @@ ok('the block figures are awaited too, not only the whole-page picture',
 ok('a picture that will not load takes itself off the sheet',
    /im\.onerror = res;/.test(html) &&
    /img\.addEventListener\('error', function \(\) \{[\s\S]{0,900}if \(gone\.parentNode\) gone\.parentNode\.removeChild\(gone\);/.test(html));
-/* Getting it right is what the book is for, so a correct retry files it
-   under Sorted — and it must be reversible, which is the card's own ↩︎. */
-ok('a correct retry clears the mistake',
+/* Right once is put away for two weeks, right again after that is out: one rule, mistake-rule.js. */
+ok('a retry goes through the one rule for leaving the book',
    // pracFile: by the id it was asked under, so a mark that comes late still lands on its own question.
-   /function pracFile\([\s\S]{0,500}if \(verdict !== 'correct'\) return;[\s\S]{0,600}setMistakeCleared\(m\.id, true\)/.test(html));
+   /function pracFile\([\s\S]{0,1100}return mistakeAnswered\(m, verdict, ''\);/.test(html) && /function mistakeAnswered\(m, verdict, go, when\) \{\s*var now = mistakeById\(m\.id\) \|\| m, r = MistakeRule\.answered\(/.test(html));
 ok('a blank retry is never marked wrong',
    /if \(!mine && !drew\) \{\s*toast\('Have a go first/.test(html));
 ok('the answer is not on screen until the question has been answered',
-   /if \(prac\.revealed\) \{[\s\S]{0,900}boxNode\('The answer'/.test(html));
+   /if \(prac\.revealed\) \{[\s\S]{0,1300}boxNode\('The answer'/.test(html));
 
 /* =====================================================================
    THE FIRST SIGN-IN, AND WHO HAS SIGNED IN

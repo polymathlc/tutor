@@ -6,6 +6,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { createRequire } from 'node:module';
+const MistakeRule = createRequire(import.meta.url)('../mistake-rule.js');
 
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const start = html.indexOf('/* =====================================================================\n   ⚡ QUICK PRACTICE');
@@ -22,7 +24,7 @@ function load(extra = {}) {
       getItem: k => (k in store ? store[k] : null),
       setItem: (k, v) => { store[k] = String(v); }
     },
-    Date,
+    Date, MistakeRule,
     ...extra
   };
   vm.createContext(ctx);
@@ -134,7 +136,7 @@ test('a device that refuses storage still picks', () => {
 test('every practice answer stamps, and the session is the book’s own', () => {
   // Written answers and MCQs are stamped in pracFile, by the id they were asked under; "show me" on an MCQ stamps itself.
   assert.match(html, /function pracFile\([^)]*\) \{\n[^\n]*\n\s*qpStamp\(m\.id\);/);
-  assert.equal((html.match(/^\s*pracFile\(m, /gm) || []).length, 2, 'the written retry and the MCQ');
+  assert.equal((html.match(/pracTold\(\w+, pracFile\(m, /g) || []).length, 2, 'the written retry and the MCQ');
   assert.equal((html.match(/prac\.done\+\+;\n\s*qpStamp\(m\.id\);/g) || []).length, 1, 'the MCQ whose answer was shown');
   assert.match(src, /pracStart\(picked\.ids, \{ quick:/, 'quick practice goes through pracStart');
   assert.match(html, /id="quickPracBtn"/, 'the home button');

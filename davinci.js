@@ -54,7 +54,7 @@
 })(typeof self !== 'undefined' ? self : this, function (Core) {
   'use strict';
 
-  var VERSION = '1.124.0';
+  var VERSION = '1.125.0';
   var WINDOW_KEY = 'polymath.tutor.davinciWindow';     // where its window was put, on this device
   var CAMERA_KEY = 'polymath.tutor.davinciCamera';     // which camera was picked on this device
   var JPEG = 0.82;
@@ -92,6 +92,7 @@
       return 'Page ' + n + ' is marked: ' + got.right + ' right' + (got.marked > got.right ? ', ' + (got.marked - got.right) + ' to look at again.' : '.');
     },
     markFail: function (n) { return 'Page ' + n + ' could not be marked just now. I will try again.'; },
+    reads: function (n, of) { return 'Getting page ' + n + ' of ' + of + ' ready…'; },
     markStop: 'Marking is not getting through. I will try again in a minute, or tap “Mark now”.',
     budget: function (n) { return 'I have sent ' + n + ' pictures by myself this time. Tap “Keep going” if you want me to carry on.'; },
     off: {
@@ -229,7 +230,7 @@
         auto: S.auto, notes: S.notes, manual: !!S.manual, quad: S.quad, cameras: S.cameras, camera: S.camera,
         waiting: Object.keys(S.waiting).length, reading: S.reading, flying: S.flying, log: S.log.slice(), bytes: S.bytes,
         sentAuto: S.sentAuto, allowed: S.allowed, needMore: S.sentAuto >= S.allowed && (S.pageWaits || S.auto && Object.keys(S.waiting).length > 0),
-        looked: S.looked, video: S.video, lastNum: S.lastNum, lastTurn: S.lastTurn, child: host && S.phase !== 'off' ? host.child() : '',
+        files: !!S.files && !S.video, feeding: !!S.feeding, looked: S.looked, video: S.video, lastNum: S.lastNum, lastTurn: S.lastTurn, child: host && S.phase !== 'off' ? host.child() : '',
         busyMarking: !!(host && host.marking && host.marking()), adding: S.adding,
         stuck: S.phase === 'on' && !S.manual && !S.adding && (S.refusedRun >= 3 || now() - S.sureAt >= limits.lostMs)
       };
@@ -241,7 +242,7 @@
     /* ---- 1. THE CARD that says what will happen, before any camera is asked for ---- */
     function open() {
       if (!host) return false;
-      if (S.phase === 'on' || S.phase === 'asking') { draw(); return true; }
+      if (S.phase === 'on' || S.phase === 'asking' || S.feeding) { draw(); return true; }
       if (S.phase === 'paused') { start(); return true; }
       var may = host.allowed();
       if (!may.ok) { host.toast(may.why, 6500); return false; }
@@ -270,7 +271,7 @@
 
     /* ---- 2. THE CAMERA ---- */
     async function start(choice) {
-      if (!host || S.phase === 'on' || S.phase === 'asking' || S.phase === 'closing') return false;
+      if (!host || S.phase === 'on' || S.phase === 'asking' || S.phase === 'closing' || S.feeding) return false;
       var may = host.allowed();
       if (!may.ok) { host.toast(may.why, 6500); return false; }
       if (S.phase === 'off') { open(); return false; }
@@ -319,6 +320,7 @@
       } catch (e) { return gen === S.gen ? no('other') : false; }
       if (!mine(gen)) { stopTracks(stream); return false; }
       S.phase = 'on'; S.activeAt = S.sureAt = now(); S.last = null;
+      if (S.files) { S.files = false; S.auto = true; }        // 📄 a scan made from photos goes on under the camera, like any other
       watch.last = null;
       if (view) { view.cardShut(); view.dock(video); }
       say(SAYS.edges, 'look');
@@ -501,13 +503,18 @@
       if (gen === S.gen && !force) sendNext(gen).catch(function (e) { console.warn('Da Vinci: a page was not sent', e); });
       return did;
     }
-    /* The page cut out of the still, flat, upright and in its true shape. */
-    function cut(still, quad, turn) {
-      var size = Core.pageSize(Core.turnQuad(quad, turn), still.W, still.H, limits.pagePx);
+    /* The page cut out of the still, flat, upright and in its true shape. (`asItIs`: all of a photo, or a PDF's page, which
+       has the shape it has: a phone's 4 by 3 is not an A4 sheet seen at an angle.) */
+    function cut(still, quad, turn, asItIs) {
+      var size = asItIs ? sizeAsItIs(still.W, still.H) : Core.pageSize(Core.turnQuad(quad, turn), still.W, still.H, limits.pagePx);
       var c = ledger.take(host.scanner().canvas(size.w, size.h), 'page'), ctx = c.getContext('2d'), img = ctx.createImageData(size.w, size.h);
       img.data.set(Core.warp(still.data, still.W, still.H, quad, size.w, size.h, turn));
       ctx.putImageData(img, 0, 0);
       return { canvas: c, points: Core.pagePoints(size.ratio, size.a4), seen: size.seen, crisp: Core.crispness(img.data, size.w, size.h) };
+    }
+    function sizeAsItIs(W, H) {
+      var k = Math.min(1, limits.pagePx / Math.max(W, H)), r = W / H;
+      return { w: Math.max(32, Math.round(W * k)), h: Math.max(32, Math.round(H * k)), ratio: r, a4: Math.abs(Math.log(r < 1 ? r / Core.A4 : r * Core.A4)) < 0.012, seen: Math.max(W, H) };
     }
     function jpegOf(canvas, most, q) {
       var c = canvas, small = null;
@@ -524,8 +531,9 @@
       var s = S, answer = null, asked = true;
       s.adding = true;
       s.asking = typeof AbortController === 'function' ? new AbortController() : null;
-      say(SAYS.checking, 'wait');
+      if (!page.given) say(SAYS.checking, 'wait');
       function gone() { return S !== s || s.phase === 'off' || s.phase === 'closing' || host.who() !== s.who; }
+      function askAgain() { return addPage(gen, page, light); }
       try {
         s.sentAuto++;
         try { answer = await host.upright(jpegOf(page.canvas, limits.uprightPx, 0.75), s.asking && s.asking.signal); }
@@ -535,9 +543,16 @@
         // (A plain number, or nothing, is an answer about which way up and no more.)
         var turn = answer && typeof answer === 'object' ? answer.turn : answer, no = !!answer && typeof answer === 'object' && (answer.page === false || answer.flat === false);
         if (typeof turn !== 'number') turn = null;
-        var doubtful = !asked && (page.sure < 0.8 || (typeof page.straight === 'number' && page.straight < 0.6));
+        /* 📄 A photo or a file they chose themselves is not turned away for how it was cut out: then all of the photo is the
+           page. Only one that shows no school work at all, looked at whole, is left out. */
+        if (no && page.given) {
+          if (page.whole) { var all = page.whole(); ledger.drop(page.canvas); page = all; light = page.light; return await askAgain(); }
+          if (answer.page !== false || page.file) no = false;
+        }
+        var doubtful = !page.given && !asked && (page.sure < 0.8 || (typeof page.straight === 'number' && page.straight < 0.6));
         if ((no || doubtful) && !page.byHand) {
           ledger.drop(page.canvas);
+          if (page.given) return;
           s.refusedRun += no ? 1 : 0; s.noAnswers = no ? 0 : (s.noAnswers || 0) + 1;
           s.askAfter = now() + Math.min(20000, limits.checkGapMs * Math.pow(2, (no ? s.refusedRun : s.noAnswers) - 1));
           watch.refuse(light, page.quad, false, no ? s.refusedRun >= 3 ? limits.refusedLongMs : limits.refusedMs : limits.checkGapMs);
@@ -562,16 +577,81 @@
         } else host.addPage(num);
         if (host.shown) host.shown(num);
         changed(num, true);
+        if (page.given) return;                               // (`feed` says how far it is, and marks them all together)
         if (sheet.unsure) { host.toast(SAYS.wayUp, 7000); say(SAYS.wayUp, 'bad'); }
         else if (sheet.seen < limits.leastPagePx) say(SAYS.small, 'bad');
         else say(s.how === 'whole' ? SAYS.whole : 'Page ' + num + ' is in. Marking it next.', 'good');
       } finally { s.adding = false; s.asking = null; if (S === s) s.sureAt = now(); }
     }
+    /* 📄 PHOTOS AND FILES INSTEAD OF A CAMERA (v1.125.0, Papers' “Scan worksheet”). The same page finder, the same question
+       about which way up, the same worksheet and the same clean-up; what it does not have is a camera. `source` is
+       { count, get(i) }, and get(i) gives { canvas, file: true for a page of a PDF, which is a page already } or null when it
+       cannot be opened. One is held at a time. When all are in, they are marked and the mistakes filed, without a press.
+       Gives { ok, pages, bad: [i], left: [i], over, marked }. */
+    async function feed(source, choice, told) {
+      var out = { ok: false, pages: 0, bad: [], left: [], over: 0, marked: false };
+      if (!host || S.phase === 'on' || S.phase === 'asking' || S.phase === 'closing' || S.adding) return out;
+      var may = host.allowed();
+      if (!may.ok) { host.toast(may.why, 6500); return out; }
+      if (S.phase !== 'off') await close('left');
+      var gen = S.gen + 1, s;
+      S = fresh(); watch.clear();
+      s = S; S.gen = gen; S.phase = 'paused'; S.who = host.who(); S.choice = choice || {}; S.files = S.feeding = true; S.auto = false; S.camera = savedCamera();
+      function gone() { return S !== s || s.phase === 'off' || s.phase === 'closing' || host.who() !== s.who; }
+      var most = Math.min(source.count, limits.maxPages);
+      out.over = Math.max(0, source.count - most);
+      for (var i = 0; i < most; i++) {
+        var had = null, page = null, before = pagesOf();
+        if (told) told(i + 1, most);
+        say(SAYS.reads(i + 1, most), 'wait');
+        await new Promise(function (r) { timers.set(r, 0); });       // the screen gets to say so before the working out begins
+        try { had = await source.get(i); } catch (e) { console.warn('Da Vinci: a photo or a page could not be opened', e); }
+        if (gone()) { empty(had); return out; }
+        if (!had || !had.canvas) { out.bad.push(i); continue; }
+        try { page = givenPage(had); }
+        catch (e) { console.warn('Da Vinci: a photo could not be read', e); }
+        finally { empty(had); }
+        if (!page) { out.bad.push(i); continue; }
+        await addPage(gen, page, page.light);
+        if (gone()) return out;
+        if (pagesOf() === before) out.left.push(i);
+        if (s.opened && view) { view.dock(null); draw(); }     // the panel is there from the first page on: how far it is, and the way out
+      }
+      out.pages = pagesOf();
+      if (!out.pages) { await close('empty'); return out; }
+      out.ok = true;
+      // A page whose way up could not be told is read by itself first: the marking says so when it lies the wrong way, and it is turned.
+      var unsure = s.doc.sheets.filter(function (x) { return x.unsure && !x.gone; }).map(function (x) { return x.num; });
+      for (var k = 0; k < unsure.length && !s.fails; k++) { await mark(unsure[k], gen); if (gone()) return out; }      // (no answer: `finish` asks for all of them, and says so)
+      s.fails = 0; s.feeding = false;
+      out.marked = await finish();
+      return out;
+    }
+    /* One photo, or one page of a PDF, as a page: cut out along its edges when they are clear, or all of it. */
+    function givenPage(had) {
+      var c = ledger.take(host.scanner().resize(had.canvas, 2560), 'still'), still, ALL = [[0, 0], [1, 0], [1, 1], [0, 1]];
+      empty(had);                                             // one of each at a time: an iPad has little room for pictures this size
+      try { still = { W: c.width, H: c.height, data: c.getContext('2d').getImageData(0, 0, c.width, c.height).data }; }
+      finally { ledger.drop(c); }                             // (from here on it is only numbers, and they go with the page)
+      var whole = function () {
+        var e = Core.findSheet(still.data, still.W, still.H, { manual: ALL }), p = cut(still, ALL, 0, true);
+        var lean = had.file ? 0 : Core.linesRun(e.light) < 0 ? 3 : 0;
+        if (lean) p = turned(p, lean);
+        return Object.assign(p, { quad: ALL, lean: lean, sure: 1, given: true, file: !!had.file, light: Core.turnLight(e.light, lean) });
+      };
+      if (had.file) return whole();
+      var e = Core.findSheet(still.data, still.W, still.H, {});
+      if (!e || sureOf(e) < limits.keepSure || !Core.soundQuad(e.quad, still.W, still.H) || (typeof e.straight === 'number' && e.straight < limits.levelLeast)) return whole();
+      var page = cut(still, e.quad, 0), lean = Core.linesRun(e.light) < 0 ? 3 : 0;
+      if (lean) page = turned(page, lean);
+      return Object.assign(page, { quad: e.quad, lean: lean, sure: sureOf(e), given: true, whole: whole, light: Core.turnLight(e.light, lean) });
+    }
+    function empty(had) { if (had && had.canvas) had.canvas.width = had.canvas.height = 0; }
     /* 🗑 A page that should not be there, thrown away by the student: its picture, its marks and what waited to be marked on
        it. What was filed from it is filed: that is in the mistake book, and is deleted there. */
     function removePage(num) {
       var sheet = S.doc && S.doc.sheets[num - 1];
-      if (!S.opened || !sheet || sheet.gone || S.adding) return false;
+      if (!S.opened || !sheet || sheet.gone || S.adding || S.feeding) return false;
       if (host.marking && host.marking()) { host.toast('One moment, the scan is being marked. Remove the page after that.', 4000); return false; }
       if (host.kept && host.kept(num)) { host.toast('This page is finished and its mistakes are saved. Delete them in the mistake book instead.', 6000); return false; }
       if (S.reading === num && S.abort) { try { S.abort.abort(); } catch (e) { /* it has just answered */ } }
@@ -705,7 +785,7 @@
     /* ---- 5. THE END OF IT ---- */
     async function finish() {
       if (!S.opened || !pagesOf()) return false;
-      if (S.reading || S.adding) { host.toast('One moment, a page is still being marked.', 3500); return false; }
+      if (S.reading || S.adding || S.feeding) { host.toast('One moment, a page is still being marked.', 3500); return false; }
       if (S.phase === 'on') stop('finish');
       var mineNow = S, pagesNew = Object.keys(S.since).map(Number), waiting = S.waiting;
       S.waiting = {}; S.since = {};
@@ -756,7 +836,7 @@
     var api = {
       VERSION: VERSION, init: init, open: open, cancel: cancel, start: start, stop: function () { stop('stop'); }, stopFor: stop,
       close: close, finish: finish, markNow: markNow, turn: turnPage, remove: removePage, pickCamera: pickCamera, sending: sending, state: state,
-      tick: tick, active: function () { return S.phase !== 'off'; }, cameraOn: function () { return S.phase === 'on' || S.phase === 'asking'; },
+      tick: tick, feed: feed, active: function () { return S.phase !== 'off'; }, cameraOn: function () { return S.phase === 'on' || S.phase === 'asking'; },
       scanId: function () { return S.doc && S.opened ? S.doc.id : ''; },
       left: function (what) { return ledger.left(what); }, ledger: ledger, watch: watch,
       windowPlace: windowPlace,
@@ -982,7 +1062,7 @@
       dock = null;
       if (doc.body.classList) doc.body.classList.remove('dvOn');
     }
-    function showDock(video) { build(); el.see.insertBefore(video, el.see.firstChild); video.className = 'dvVideo'; }
+    function showDock(video) { build(); if (!video) return; el.see.insertBefore(video, el.see.firstChild); video.className = 'dvVideo'; }
 
     function draw(s) {
       if (el.cardSay) {
@@ -993,7 +1073,8 @@
       if (!dock) return;
       dock.classList.toggle('dvLive', s.on);
       dock.classList.toggle('dvSending', s.flying > 0);
-      el.lamp.textContent = s.on ? '● Camera on' : s.phase === 'asking' ? 'Starting…' : '○ Camera off';
+      dock.classList.toggle('dvFiles', s.files);               // 📄 made from photos: no camera's picture to show
+      el.lamp.textContent = s.files ? (s.feeding ? 'Reading your pages…' : s.busyMarking ? 'Marking…' : 'Your scan') : s.on ? '● Camera on' : s.phase === 'asking' ? 'Starting…' : '○ Camera off';
       el.lamp.className = 'dvLamp' + (s.on ? ' on' : '');
       el.see.classList.toggle('dvDark', !s.on);
       el.say.textContent = s.status;
@@ -1005,11 +1086,11 @@
       el.mark.textContent = s.reading ? 'Marking page ' + s.reading + '…' : 'Mark now';
       el.more.hidden = !s.needMore;
       el.auto.input.checked = s.auto; el.notes.input.checked = s.notes;
-      el.finish.disabled = !s.scan || !!s.reading || s.busyMarking;
+      el.finish.disabled = !s.scan || !!s.reading || s.busyMarking || s.feeding;
       el.edges.textContent = setting ? 'Use these edges' : s.manual ? 'Find the edges for me' : 'Set the page edges myself';
-      el.edges.disabled = !s.on;
+      el.edges.disabled = !s.on; el.edges.hidden = s.files;
       el.quick.hidden = !(s.on && (setting || s.stuck)); el.quick.textContent = el.edges.textContent;
-      el.away.hidden = !s.scan || !s.pages; el.away.textContent = s.pages > 1 ? 'Remove page ' + da.pageShown() : 'Remove this page';
+      el.away.disabled = s.feeding; el.away.hidden = !s.scan || !s.pages; el.away.textContent = s.pages > 1 ? 'Remove page ' + da.pageShown() : 'Remove this page';
       var ids = s.cameras.map(function (c) { return c.id; }).join('|');
       el.camera.node.hidden = s.cameras.length < 2;
       if (el.camera.ids !== ids) {

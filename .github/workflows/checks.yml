@@ -109,6 +109,10 @@ jobs:
         env:
           PW: ./node_modules/playwright/index.mjs
         run: node tools/students-browser-check.mjs
+      - name: Check Scan worksheet and Mistakes analysis in Polymath Papers, on a laptop, an iPad and a phone
+        env:
+          PW: ./node_modules/playwright/index.mjs
+        run: node tools/papers-more-browser-check.mjs
       - name: Check the toolbar scroll and zoom buttons, and a broad fingertip still scrolls
         env:
           PW: ./node_modules/playwright/index.mjs

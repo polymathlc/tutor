@@ -1,0 +1,166 @@
+/* =====================================================================
+   📚 POLYMATH PAPERS — THE FOURTH AND THE FIFTH BUTTON  (v1.125.0)
+   ---------------------------------------------------------------------
+   Loaded by papers.html only (tools/papers-app.mjs), after papers-home.css.
+
+   ① Five buttons where there were three: three on top and two under them,
+     as wide together, and one under the other on a phone.
+   ② Scan worksheet (scan-sheet.js).
+   ③ Mistakes analysis (mistakes-analysis.js): a table, and on a narrow
+     screen the same rows as cards.
+   Colours and corners are the shared --ui-* tokens; everything pressed is
+   at least 44px.
+   ===================================================================== */
+@media screen {
+
+/* ---------- ① Five buttons ---------- */
+.paThree { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.paThree > .paBig { grid-column: span 2; min-height: 208px; }
+.paThree > :is(.paBig-scan, .paBig-analysis) { grid-column: span 3; min-height: 132px; flex-direction: row; justify-content: flex-start; text-align: left; padding: 20px 28px; }
+.paBig[hidden] { display: none; }
+@media (min-width: 641px) and (min-height: 521px) { .paHello { padding: clamp(20px, 5vh, 56px) 0 clamp(16px, 3vh, 28px); } }
+
+/* ---------- ② Scan worksheet ---------- */
+.ssFile { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+.ssWays { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.ssWay {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 178px; padding: 20px 14px; cursor: pointer;
+  border: 1px solid var(--ui-line); border-radius: 22px; background: var(--ui-surface); box-shadow: var(--ui-shadow-1); text-align: center;
+  font: 400 15px/1.35 var(--font); color: var(--ui-ink);
+}
+.ssWay[hidden], .ssEnd[hidden] { display: none; }
+.ssWay:hover:not(:disabled) { border-color: var(--ui-line-strong); box-shadow: var(--ui-shadow-2); }
+.ssWay:disabled { opacity: .55; cursor: default; }
+.ssWay .paBigText b { font-size: 18px; }
+/* Pages in the tray already: the ways in step back, and “Mark it” is what stands out. */
+.ssWays.ssMore .ssWay { min-height: 76px; flex-direction: row; justify-content: flex-start; text-align: left; padding: 10px 16px; border-radius: 16px; }
+.ssWays.ssMore .paBigIcon { width: 46px; height: 46px; border-radius: 14px; }
+.ssWays.ssMore .paBigIcon .paIcon { width: 24px; height: 24px; }
+.ssWays.ssMore .paBigText b { font-size: 16px; }
+.ssWays.ssMore .paBigText small { display: none; }
+.ssOver { outline: 3px dashed var(--ui-accent); outline-offset: 8px; border-radius: 18px; }
+.ssSay { min-height: 22px; padding: 12px 2px 4px; font-size: 15px; line-height: 1.45; color: var(--ui-ink-2); }
+.ssSay.busy { color: var(--ui-accent); font-weight: 600; }
+.ssTray { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; margin: 0; padding: 8px 0 16px; list-style: none; }
+.ssTray:empty { display: none; }
+.ssItem { position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 8px; border: 1px solid var(--ui-line); border-radius: 16px; background: var(--ui-surface); }
+.ssItem.bad { border-color: #C2410C; }
+.ssPic { display: grid; place-items: center; height: 150px; border-radius: 10px; overflow: hidden; background: var(--ui-sunken); font: 650 15px/1 var(--font); color: var(--ui-ink-3); }
+.ssPic img { width: 100%; height: 100%; object-fit: contain; image-orientation: from-image; }
+.ssName { padding: 0 2px 2px; font-size: 13px; line-height: 1.35; color: var(--ui-ink-2); overflow-wrap: anywhere; }
+.ssOut {
+  position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; border: 0; background: none; cursor: pointer; font: 700 15px/1 var(--font); color: var(--ui-ink);
+}
+.ssOut::before { content: ''; position: absolute; inset: 7px; z-index: 0; border-radius: 50%; background: var(--ui-surface); box-shadow: var(--ui-shadow-1); opacity: .94; }
+.ssOut { isolation: isolate; }
+.ssOut::before { z-index: -1; }
+.ssOut:disabled { opacity: .4; }
+.ssEnd { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding-bottom: 14px; }
+.ssSubject { flex: 0 1 220px; }
+.ssGo { min-width: 200px; }
+.ssNote { font-size: 13px; line-height: 1.5; color: var(--ui-ink-3); }
+
+/* ---------- ③ Mistakes analysis ---------- */
+.papersApp[data-pa="analysis"] #homeView main { max-width: 1320px; }
+.maAll[hidden], .maNote[hidden], .maTable[hidden], .maTools [hidden], .paEmpty[hidden], .paMore[hidden] { display: none; }
+.maFilters { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.maTools {
+  position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+  margin-top: 14px; padding: 10px 14px; border: 1px solid var(--ui-line); border-radius: 16px; background: var(--ui-surface);
+}
+.maEvery { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font: 600 15px/1.2 var(--font); color: var(--ui-ink); cursor: pointer; }
+.maEvery input, .maTick input { width: 22px; height: 22px; margin: 0; accent-color: var(--ui-accent); cursor: pointer; }
+.maActs { display: flex; flex-wrap: wrap; gap: 8px; }
+.maActs button { min-height: 44px; margin: 0; padding: 0 16px; font-size: 15px; }
+.maActs button:disabled { opacity: .45; cursor: default; }
+.maBusy { min-height: 20px; padding: 8px 4px; font-size: 14px; color: var(--ui-ink-3); }
+.maTable { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; border: 1px solid var(--ui-line); border-radius: 18px; background: var(--ui-surface); overflow: hidden; }
+.maCap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.maTable th { padding: 12px 14px; text-align: left; font: 600 13px/1.3 var(--font); color: var(--ui-ink-3); background: var(--ui-sunken); border-bottom: 1px solid var(--ui-line); }
+.maH0 { width: 54px; } .maH1 { width: 31%; } .maH2, .maH3 { width: 14%; } .maH4 { width: 132px; }
+.maRow > td { padding: 14px; vertical-align: top; border-bottom: 1px solid var(--ui-line); font-size: 15px; line-height: 1.5; color: var(--ui-ink); overflow-wrap: anywhere; white-space: pre-line; }
+.maRow:last-child > td { border-bottom: 0; }
+.maRow.on > td { background: var(--ui-accent-wash); }
+.maTick label { display: grid; place-items: center; width: 44px; height: 44px; margin: -10px; cursor: pointer; }
+.maFrom { display: block; padding-bottom: 4px; font-size: 13px; color: var(--ui-ink-3); }
+.maFull { position: relative; max-height: 190px; overflow: hidden; white-space: normal; -webkit-mask-image: linear-gradient(#000 160px, transparent 190px); mask-image: linear-gradient(#000 160px, transparent 190px); }
+.maFull.open { max-height: none; -webkit-mask-image: none; mask-image: none; }
+.maFull img { display: block; max-width: 100%; height: auto; border-bottom: 0; cursor: default; }
+.maFull.open .mistShot { max-height: none; }
+.maMoreWords { padding-top: 8px; white-space: normal; }
+.maQFoot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+.maTopicBtn { min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; font: 550 13px/1.3 var(--font); color: var(--ui-ink-2); }
+.maTopicBtn:hover { text-decoration: underline; }
+.maOpen { min-height: 44px; padding: 0; font-size: 14px; }
+.maFaint { color: var(--ui-ink-3) !important; }
+.maChip { display: inline-block; padding: 4px 10px; border-radius: 10px; font: 600 13px/1.35 var(--font); background: var(--ui-sunken); color: var(--ui-ink-2); }
+.maChip-done { background: #E3F4E8; color: #14602F; }
+.maChip-wait, .maChip-back { background: var(--ui-accent-wash); color: var(--ui-accent); }
+.maWhen { display: block; padding-top: 6px; font-size: 13px; color: var(--ui-ink-3); }
+.maText {
+  display: block; width: 100%; min-height: 76px; padding: 10px 12px; resize: vertical; border: 1px solid var(--ui-line-strong); border-radius: 12px;
+  background: var(--ui-surface); color: var(--ui-ink); font: 400 16px/1.45 var(--font); box-sizing: border-box;
+}
+.maText:disabled { opacity: .6; }
+.maSayFoot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; white-space: normal; }
+.maAiOne { min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; font: 600 14px/1.2 var(--font); color: var(--ui-accent); }
+.maAiOne:disabled { opacity: .5; cursor: default; }
+.maAiOne[hidden] { display: none; }
+.maSaid { font-size: 13px; line-height: 1.3; color: var(--ui-ink-3); }
+:is(.ssWay, .ssOut, .maTopicBtn, .maAiOne, .maText):focus-visible { outline: 3px solid var(--ui-accent); outline-offset: 2px; }
+
+/* An iPad standing up, and a phone: the same rows, one card each. */
+@media (max-width: 1020px) {
+  .maFilters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .maTable { display: block; border: 0; background: none; border-radius: 0; overflow: visible; }
+  .maTable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .maTable tbody { display: grid; gap: 14px; }
+  .maRow { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; padding: 16px; border: 1px solid var(--ui-line); border-radius: 18px; background: var(--ui-surface); }
+  .maRow.on { border-color: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent); }
+  .maRow.on > td { background: none; }
+  .maRow > td { display: block; padding: 6px 0; border: 0; }
+  .maRow > :is(.maWrote, .maRight, .maSay)::before { content: attr(data-label); display: block; padding-bottom: 2px; font: 600 13px/1.3 var(--font); color: var(--ui-ink-3); }
+  .maTick { position: absolute; top: 12px; right: 22px; padding: 0 !important; z-index: 1; }
+  .maTick label { margin: 0; }
+  .maQ { grid-column: 1 / -1; order: 1; }
+  .maState { grid-column: 1 / -1; order: 0; padding-right: 56px !important; }
+  .maWhen { display: inline; padding: 0 0 0 10px; }
+  .maWrote { order: 2; } .maRight { order: 3; }
+  .maSay { grid-column: 1 / -1; order: 4; }
+}
+@media (max-width: 640px) {
+  .paThree { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .paThree > .paBig, .paThree > :is(.paBig-scan, .paBig-analysis) { grid-column: auto; min-height: 88px; padding: 12px 18px; }
+  .paThree .paBigIcon { width: 56px; height: 56px; border-radius: 17px; }
+  .ssWays { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .ssWay { min-height: 92px; flex-direction: row; justify-content: flex-start; text-align: left; padding: 14px 18px; }
+  .ssTray { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ssGo { flex: 1; min-width: 0; }
+  .ssSubject { flex: 1 1 100%; }
+  .maFilters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .maTools { padding: 8px 12px; }
+  .maBare .maActs { display: none !important; }
+  /* The keyboard is up: what is being typed has the screen to itself. */
+  .maAll:has(.maText:focus) .maTools { position: static; }
+  .maActs { flex: 1 1 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .maActs button { padding: 0 8px; font-size: 14px; }
+  .maRow { padding: 14px; }
+}
+/* A small phone standing up: all five without scrolling. */
+@media (max-width: 640px) and (max-height: 780px) {
+  .paHello { padding: 16px 0 12px; font-size: 24px; }
+  .paThree { gap: 9px; padding-bottom: 12px; }
+  .paThree > .paBig, .paThree > :is(.paBig-scan, .paBig-analysis) { min-height: 82px; padding: 8px 16px; }
+  .paThree .paBigIcon { width: 48px; height: 48px; border-radius: 14px; }
+  .paThree .paBigText b { font-size: 18px; }
+}
+/* A phone lying down: all five on the screen, three and two. */
+@media (max-height: 520px) and (min-width: 641px) {
+  .paThree { gap: 10px; padding-bottom: 8px; }
+  .paThree > .paBig { flex-direction: row; justify-content: flex-start; text-align: left; min-height: 92px; padding: 8px 14px; gap: 12px; }
+  .paThree > :is(.paBig-scan, .paBig-analysis) { min-height: 72px; padding: 8px 14px; }
+  .paThree .paBigIcon { width: 44px; height: 44px; border-radius: 13px; }
+  .paThree .paBigText b { font-size: 17px; }
+  .maTools { position: static; }
+}
+}

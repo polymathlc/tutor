@@ -1,4 +1,4 @@
-/* 📚 Polymath Papers' three buttons (papers-home.js, v1.117.0), against the real emulators: New paper from the library,
+/* 📚 Polymath Papers' five buttons (papers-home.js, v1.117.0), against the real emulators: New paper from the library,
    Practice mistakes by subject, Continue worksheet, and the student at the top left. `answer: false` throughout: these
    scenarios answer “Who is this for?” by hand. */
 import { mistake } from '../practice-help.mjs';
@@ -19,10 +19,10 @@ const fetching = async (lab, pages = 1) => { const file = await lab.pdf(pages); 
 /* What is on the home screen to press, under the header. */
 const buttons = page => page.evaluate(() => [...document.querySelectorAll('#homeView button, #homeView a, #homeView input, #homeView select')].filter(n => n.checkVisibility()).map(n => n.id || n.textContent.trim().slice(0, 30)));
 
-/* The whole of the ask, in one go: three buttons, a paper from the library, and it is remembered. */
+/* The whole of the ask, in one go: five buttons, a paper from the library, and it is remembered. */
 export async function aPaperFromTheLibraryIsRemembered(lab) {
   await fetching(lab); const fam = await lab.student({ students: KIDS }), page = await lab.page({ user: fam, size: 'ipad', path: AT, answer: false }); await home(lab, page);
-  lab.ok('three buttons on the home screen, and nothing else', JSON.stringify(await buttons(page)) === '["paNew","paMistakes","paContinue"]', await buttons(page));
+  lab.ok('five buttons on the home screen, and nothing else', JSON.stringify(await buttons(page)) === '["paNew","paMistakes","paContinue","paScan","paAnalysis"]', await buttons(page));
   lab.ok('the student working is at the top left', await page.evaluate(() => { const r = document.getElementById('paWho').getBoundingClientRect(); return r.left < 40 && r.top < 40 && document.querySelector('#paWho b').textContent === 'Ann Goh'; }), await lab.text(page, '#paWho'));
   await lab.shot(page, 'home');
   await page.click('#paNew'); lab.ok('two students: the first tap of the visit asks who it is for', await asked(lab, page)); await lab.shot(page, 'who'); await answer(page, ANN);
@@ -34,7 +34,7 @@ export async function aPaperFromTheLibraryIsRemembered(lab) {
   lab.ok('a tap brings the paper in and opens it', await page.evaluate(() => view === 'ws' && pages.length === 1)); const id = await page.evaluate(() => currentDocId);
   const w = (await sheets(lab, fam.uid)).find(x => x.id === id); lab.ok('it is Ann’s, it remembers which paper it is, and when it was opened', w && w.child === ANN && w.paperUrl === url && !!w.lastOpenedAt && /ACS Junior/.test(w.name), w && [w.child, w.paperUrl, !!w.lastOpenedAt, w.name]);
   lab.ok('it was not set for any class', !(await lab.db.collection('tutorAssignments').get()).size); await lab.wait(1500);
-  await lab.shot(page, 'paper-open'); await back(lab, page); lab.ok('leaving it is back to the three buttons', JSON.stringify(await buttons(page)) === '["paNew","paMistakes","paContinue"]', await buttons(page));
+  await lab.shot(page, 'paper-open'); await back(lab, page); lab.ok('leaving it is back to the five buttons', JSON.stringify(await buttons(page)) === '["paNew","paMistakes","paContinue","paScan","paAnalysis"]', await buttons(page));
   await page.click('#paNew'); lab.ok('the second tap of the visit does not ask again', await lab.until(page, () => PapersHome.panel() === 'new' && !document.querySelector('#studentsModal.open')));
   await page.selectOption('#paPick-school', 'ACS Junior'); const row = page.locator('#paPapers .paRow[data-url="' + url + '"]'); const says = (await row.innerText()).replace(/\s+/g, ' ');
   lab.ok('the paper says it was opened, with the date and the time', /Last opened (today|\d+ \w+( \d{4})?),? ?(at )?\d{1,2}[:.]\d\d ?(am|pm)/i.test(says), says); await lab.shot(page, 'library-opened');
@@ -74,7 +74,7 @@ export async function mistakesAreSplitBySubjectAndStudent(lab) {
   await page.evaluate(() => goHome()); await home(lab, page); if (await page.evaluate(() => PapersHome.panel()) !== 'mistakes') await page.click('#paMistakes'); await page.locator('.paSubject-science .paPdf').click();
   lab.ok('“PDF to print” is this subject’s mistakes, and hers alone', await lab.until(page, () => document.getElementById('mpdfModal').classList.contains('open') && mpdf && mpdf.ids.length > 0 && mpdf.ids.every(id => mistakeById(id).subject === 'science')), await page.evaluate(() => mpdf && mpdf.ids)); await page.click('#mpdfGo'); lab.ok('and it is made', await lab.until(page, () => mpdf && mpdf.step === 'ready' && mpdf.file.size > 5000, null, 15000), await page.evaluate(() => mpdf && mpdf.step)); await lab.shot(page, 'pdf'); await page.evaluate(() => mpdfShut()); await page.click('#paBack');
   await page.evaluate(() => goHome()); await home(lab, page); await choose(lab, page, BEN); lab.ok('Ben has his own three', /3 to redo/.test(await lab.text(page, '#paMistakes')), await lab.text(page, '#paMistakes')); await page.click('#paMistakes'); lab.ok('in his own subjects', JSON.stringify(await tiles()) === '["math:none","science:open","english:open","chinese:open"]', await tiles());
-  await page.goBack(); lab.ok('the browser’s Back is the three buttons', await lab.until(page, () => PapersHome.panel() === 'home' && document.getElementById('paNew').checkVisibility())); noErrors(lab, page);
+  await page.goBack(); lab.ok('the browser’s Back is the five buttons', await lab.until(page, () => PapersHome.panel() === 'home' && document.getElementById('paNew').checkVisibility())); noErrors(lab, page);
 }
 mistakesAreSplitBySubjectAndStudent.limit = 150000;
 
@@ -98,7 +98,7 @@ export async function aFamilyOfSevenKeepsEveryone(lab) {
 export async function theTeachersOwnChildren(lab) {
   await fetching(lab); const t = await lab.teacher(), set = await lab.worksheet(t, { name: 'A class paper', pageCount: 1 }); await lab.db.collection('tutorAssignments').doc(set).set({ ...(await lab.db.collection('tutorWorksheets').doc(set).get()).data(), active: true, keyPages: [], keyRows: [], createdAt: lab.Timestamp.now() });
   const page = await lab.page({ user: t, size: 'ipad', path: AT, answer: false }), ready = () => lab.until(page, () => typeof currentUser !== 'undefined' && currentUser && worksheetsLoaded && view === 'home' && document.getElementById('paNew').checkVisibility(), null, 20000).then(() => lab.wait(900)); await ready();
-  lab.ok('three buttons for the teacher too', JSON.stringify(await buttons(page)) === '["paNew","paMistakes","paContinue"]', await buttons(page)); await lab.shot(page, 'teacher-home');
+  lab.ok('five buttons for the teacher too', JSON.stringify(await buttons(page)) === '["paNew","paMistakes","paContinue","paScan","paAnalysis"]', await buttons(page)); await lab.shot(page, 'teacher-home');
   await page.click('#paWho'); await lab.until(page, () => document.getElementById('paAddStudent')); await page.click('#paAddStudent'); await page.fill('#stuName', 'Zoe'); await page.locator('#stuAdd .pickChip', { hasText: /^P5$/ }).click(); await page.locator('#stuAdd .pickChip', { hasText: /^Mathematics$/ }).first().click(); await page.click('#stuAddSave');
   lab.ok('a child is added, and the page is theirs', await lab.until(page, () => document.querySelector('#paWho b') && document.querySelector('#paWho b').textContent === 'Zoe', null, 25000), await lab.text(page, '#paWho')); await ready(); lab.ok('no class paper is on the child’s list', /Nothing unfinished/.test(await lab.text(page, '#paContinue')), await lab.text(page, '#paContinue')); await lab.shot(page, 'teacher-child');
   lab.ok('nobody was added to the centre’s roster', !(await lab.db.collection('studentProfiles').doc(t.uid).get()).exists, (await lab.db.collection('studentProfiles').doc(t.uid).get()).data());
@@ -125,9 +125,9 @@ export async function everyScreenFits(lab) {
   for (const [size, dark] of [['smallPhone'], ['phone', true], ['ipad'], ['ipadWide'], ['laptop'], [[740, 360]]]) {
     const fam = await lab.student({ students: KIDS }); await lab.worksheet(fam, { name: '2025 P5 Mathematics End Of Year Examination Methodist Girls’ School (Primary)', pageCount: 1, extra: { child: ANN } }); await mistake(lab, fam.uid, { id: 'm1', child: ANN });
     const page = await lab.page({ user: fam, size, path: AT, answer: false, dark: !!dark }), at = Array.isArray(size) ? 'short' : size; await home(lab, page);
-    lab.ok(at + ': the three buttons are all on screen, and finger-sized', await page.evaluate(() => ['paNew', 'paMistakes', 'paContinue'].every(i => { const r = document.getElementById(i).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1 && r.height >= 56; })), await page.evaluate(() => ['paNew', 'paMistakes', 'paContinue'].map(i => { const r = document.getElementById(i).getBoundingClientRect(); return [r.top | 0, r.bottom | 0]; }).concat(innerHeight)));
+    lab.ok(at + ': the five buttons are all on screen, and finger-sized', await page.evaluate(() => ['paNew', 'paMistakes', 'paContinue', 'paScan', 'paAnalysis'].every(i => { const r = document.getElementById(i).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1 && r.height >= 56; })), await page.evaluate(() => ['paNew', 'paMistakes', 'paContinue', 'paScan', 'paAnalysis'].map(i => { const r = document.getElementById(i).getBoundingClientRect(); return [r.top | 0, r.bottom | 0]; }).concat(innerHeight)));
     lab.ok(at + ': the greeting and the student’s whole name can be read', await page.evaluate(() => { const h = document.getElementById('paHello').getBoundingClientRect(), top = document.querySelector('#app > header').getBoundingClientRect().bottom, b = document.querySelector('#paWho b'); return h.top >= top - 1 && b.scrollWidth <= b.clientWidth + 1; }), await page.evaluate(() => { const b = document.querySelector('#paWho b'); return [document.getElementById('paHello').getBoundingClientRect().top, b.scrollWidth, b.clientWidth]; }));
-    await lab.shot(page, 'fit-home-' + at, { quality: 70 }); for (const k of ['home', 'new', 'mistakes', 'continue', 'shelf']) { await page.evaluate(p => PapersHome.go(p), k); if (k === 'new') await lab.until(page, () => document.querySelectorAll('#paPapers .paRow').length > 0, null, 15000); await lab.wait(250); const bad = await lab.sideways(page); lab.ok(at + ': ' + k + ' stays inside the screen', !bad.length, bad); if (k !== 'home') await lab.shot(page, 'fit-' + k + '-' + at); }
+    await lab.shot(page, 'fit-home-' + at, { quality: 70 }); for (const k of ['home', 'new', 'mistakes', 'continue', 'scan', 'analysis', 'shelf']) { await page.evaluate(p => PapersHome.go(p), k); if (k === 'new') await lab.until(page, () => document.querySelectorAll('#paPapers .paRow').length > 0, null, 15000); await lab.wait(250); const bad = await lab.sideways(page); lab.ok(at + ': ' + k + ' stays inside the screen', !bad.length, bad); if (k !== 'home') await lab.shot(page, 'fit-' + k + '-' + at); }
     noErrors(lab, page); await page.context().close();
   }
 }

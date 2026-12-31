@@ -82,6 +82,24 @@ test('a question with nothing left of it says so, and is not a bare number', () 
   const things = all(M.plan({ questions: [{ parts: [] }, { was: 'Was question 4', parts: [{ t: 'text', text: '  ' }, { t: 'pic', pic: null }, null] }] }, measure)); assert.equal(things.filter(t => /words were not kept/.test(t.text || '')).length, 2); assert.equal(things.filter(t => t.n).length, 2);
 });
 
+/* ---- v1.125.0: a code over each question, and a sheet to look back on ---- */
+test('the code stands over its question, black and big enough for a camera, with where it is from beside it', () => {
+  const pages = M.plan({ questions: [sum(1, { code: '#K7M2P' }), sum(2, { code: '#9XWQ4', was: 'Was question 12, ' + 'A very long name of a paper from a school '.repeat(6) })] }, measure), codes = all(pages).filter(t => /^#/.test(t.text || ''));
+  assert.deepEqual([...codes.map(t => t.text)], ['#K7M2P', '#9XWQ4']); codes.forEach(t => { assert.ok(t.size >= 10 && t.bold && !t.grey); assert.ok(t.x + 58 + measure(t.note, 8.5) <= M.PAGE.w - 40, 'never off the page'); }); assert.equal(codes[0].note, 'Was question 1, Paper worksheet, 31 Dec'); assert.match(codes[1].note, /^Was question 12, .*…$/); assert.equal(codes[0].n, 1);
+  assert.equal(all(M.plan({ questions: [{ code: '#K7M2P', parts: [] }] }, measure)).filter(t => /words were not kept/.test(t.text || '')).length, 1, 'a code alone is no question');
+  const said = [], ctx2 = new Proxy({}, { get: (o, k) => k === 'fillText' ? (t, x, y) => said.push([t, x, y]) : () => {}, set: () => true }); M.draw(ctx2, pages[0], {}); const c = said.find(x => x[0] === '#K7M2P'), n = said.find(x => /^Was question 1,/.test(x[0])); assert.ok(n[1] > c[1] + measure('#K7M2P', 10.5) && n[2] === c[2], 'on one line, side by side');
+});
+const look = (n, more = {}) => sum(n, { code: '', look: [{ label: 'What I wrote', text: '12' }, { label: 'Right answer', text: '14' }, { label: 'How to get there', text: 'Three units are 12, so one unit is 4. '.repeat(4) }, { label: 'My remark', text: n % 2 ? 'I forgot the unit.' : '', lines: 3 }], ...more });
+test('a sheet to look back on: what was written, the answer and the remark, lines only where there is no remark, and no name or score to fill in', () => {
+  const things = all(M.plan({ title: 'Looking back at my mistakes', look: true, questions: Array.from({ length: 9 }, (_, i) => look(i + 1)) }, measure)), words = things.map(t => t.text || '');
+  assert.equal(things.filter(t => t.k === 'fields').length, 0); assert.deepEqual([...things.filter(t => t.n).map(t => t.n)], [1, 2, 3, 4, 5, 6, 7, 8, 9]); for (const l of ['What I wrote', 'Right answer', 'How to get there', 'My remark']) assert.equal(words.filter(w => w === l).length, 9);
+  const rooms = things.filter(t => t.k === 'room'); assert.equal(rooms.length, 4); rooms.forEach(r => assert.equal(r.kind, 'lines')); assert.equal(words.filter(w => w === 'I forgot the unit.').length, 5); assert.ok(!words.some(w => /^#/.test(w))); things.forEach(t => assert.ok(t.y + (t.k === 'gap' ? 0 : t.h) <= M.LAST + 0.5));
+});
+test('…long explanations run over the page whole, and a heading is never left alone at the foot of one', () => {
+  for (let lines = 20; lines < 60; lines++) { const text = Array.from({ length: lines }, (_, i) => 'Step ' + (i + 1) + '.').join('\n'), pages = M.plan({ look: true, questions: [look(1, { look: [{ label: 'How to get there', text }, { label: 'My remark', text: 'Slow down.' }, { label: 'Right answer', text: '' }] })] }, measure);
+    assert.equal(all(pages).filter(t => /^Step \d+\.$/.test(t.text || '')).length, lines); pages.forEach(p => { const last = p.filter(t => t.k !== 'gap').at(-1); assert.ok(!(last && last.keep), lines + ': ' + (last && last.text)); }); assert.equal(all(pages).filter(t => t.text === 'Not kept').length, 1); }
+});
+
 /* A reader of PDFs: every address in the table at the end has to be where its object is. */
 function readPdf(bytes) {
   const text = Buffer.from(bytes).toString('latin1'); assert.ok(text.startsWith('%PDF-1.4\n')); assert.ok(text.endsWith('%%EOF\n'));

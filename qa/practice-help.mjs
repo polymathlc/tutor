@@ -24,6 +24,10 @@ const rows = async (lab, uid) => (await lab.db.collection('users').doc(uid).coll
 export const book = async (lab, uid) => (await rows(lab, uid)).filter(m => !m.removed);
 export const taken = async (lab, uid) => (await rows(lab, uid)).filter(m => m.removed);
 export const cleared = async (lab, uid, id) => { for (let i = 0; i < 40; i++) { if ((await book(lab, uid)).find(m => m.id === id)?.cleared) return true; await lab.wait(150); } return false; };
+// 📕 Right once is not out: it is put away for two weeks (mistake-rule.js), until the start of the 14th day after this one.
+export const once = async (lab, uid, id) => { for (let i = 0; i < 40; i++) { const m = (await book(lab, uid)).find(x => x.id === id), days = m ? (m.due - Date.now()) / 864e5 : 0; if (m && m.run === 1 && !m.cleared && days > 12.9 && days <= 14.1) return true; await lab.wait(150); } return false; };
+// …and those two weeks have gone by, in the book and on the pupil's screen.
+export const fortnight = async (lab, page, uid, ...ids) => { for (const id of ids) await lab.db.collection('users').doc(uid).collection('mistakes').doc(id).update({ due: Date.now() - 60000 }); await page.evaluate(() => loadMistakes(true)); return lab.until(page, l => l.every(i => MistakeRule.stateOf(mistakeById(i), Date.now()) === 'back'), ids); };
 export const openBook = async (lab, page, n) => { await page.click('#mistakesBtn'); return lab.until(page, k => view === 'mistake' && mistakes.length >= k && document.querySelectorAll('#mistList .mistCard').length >= k, n); };
 export const btn = (page, text, root = '') => page.locator(root + ' button', { hasText: text }).first();
 // The marking of one retry, slowed down so that something can happen meanwhile.

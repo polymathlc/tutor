@@ -91,3 +91,6 @@ body.dvScan #saveBtn, body.dvScan #wsBoardBtn, body.dvScan #consultBtn, body.dvS
 }
 @media (prefers-reduced-motion: reduce) { .dvFlash { animation: none; outline: 3px solid var(--ui-accent, #5A41A5); } }
 @media print { .dvDock, .dvCardBack { display: none !important; } }
+
+/* 📄 A scan made from photos or a file (v1.125.0): there is no camera's picture, and nothing to do as they work. */
+.dvDock.dvFiles .dvSee, .dvDock.dvFiles .dvBody > .dvTick, .dvDock.dvFiles #dvCam, .dvDock.dvFiles #dvMark { display: none; }

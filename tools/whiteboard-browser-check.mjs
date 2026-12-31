@@ -241,7 +241,8 @@ ok('…and 👁 Answer shows it', /20 ÷ 4 = 5/.test(await page.locator('.wb_q')
 await page.locator('.wb_q').first().locator('button:has-text("I can do this now")').click();
 await page.waitForTimeout(80);
 ok('✓ I can do this now ticks the card off', await page.locator('.wb_q.wbQDone').count() === 1);
-ok('…and sorts the mistake in the book', await page.evaluate(() => JSON.stringify(__cleared) === JSON.stringify([['m1', true]])));
+ok('…and leaves the mistake in the book, which asks for two right answers', await page.evaluate(() => __cleared.length === 0 && !mistakeById('m1').cleared && !mistakeById('m1').run));
+ok('…and says so', /Ticked on this board\. It leaves your mistakes once you get it right twice, two weeks apart/.test(await page.locator('#toast').textContent()));
 await page.locator('.wb_q').first().locator('button:has-text("Practise")').click();
 ok('▶ Practise opens the practice on that mistake', await page.evaluate(() => JSON.stringify(window.__prac) === '["m1"]'));
 await shot('question');
