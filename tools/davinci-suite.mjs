@@ -648,7 +648,7 @@ test('the camera’s window: wherever it is dragged, and however it is pulled, i
 });
 
 /* =====================================================================
-   A WRONG OUTLINE NEVER BECOMES A PAGE (v1.123.0)
+   A WRONG OUTLINE NEVER BECOMES A PAGE (v1.124.0)
    His own camera, on one page: “Page 8”, “Marking page 9…”. Every wrong
    outline had been let in as a page, marked, and looked for again.
    `sure` and `straight` are what the finder says of its own find; here the
@@ -737,7 +737,7 @@ test('nothing found for six seconds: the button to set the edges is in the panel
   h.put(answered(h.sheets[1], [1]), { ...desks, slide: [170, 20] }); await h.look(6); assert.equal(h.D.state().manual, false, 'the camera has gone somewhere else'); assert.equal(h.w.pages.length, 2); await h.D.close('left');
 });
 
-/* ================= WHAT A SECOND PAIR OF EYES FOUND (v1.123.0) ================= */
+/* ================= WHAT A SECOND PAIR OF EYES FOUND (v1.124.0) ================= */
 test('a page removed while it is being read stops nothing: the other pages go on being marked, and the screen still knows its places', async () => {
   const h = await desk(), [A, B] = h.sheets; await h.begin(answered(A, [1]), {}); await h.look(4); h.put(answered(B, [1]), {}); await h.look(5); assert.equal(h.w.pages.length, 2);
   let go = () => {}; h.reader.slow = row => (/in order/.test(row.prompt) ? new Promise(r => { go = r; }) : null); h.D.turn(1, 1); h.D.turn(1, 3); h.D.markNow(); await h.app.pass(200); await h.app.settle(6);

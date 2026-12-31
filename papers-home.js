@@ -247,6 +247,7 @@
     people: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M2.5 20a6.5 6.5 0 0 1 13 0 M16 4a4 4 0 0 1 0 7 M18.5 14.5c2 .8 3 2.6 3 5.5',
     notes: 'M6 3h13v18H6z M3 8h4 M3 16h4 M11 8h5 M11 12h5',
     engine: 'M8 8h8v8H8z M12 3v3 M12 18v3 M3 12h3 M18 12h3',
+    card: 'M3 6h18v12H3z M3 10h18 M7 14.5h4',
     install: 'M12 3v11 M8 10l4 4 4-4 M4 17v3h16v-3',
     apps: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z',
     out: 'M10 4H5v16h5 M14 8l4 4-4 4 M18 12H9'
@@ -995,10 +996,12 @@
       { icon: 'board', text: 'Whiteboards', run: function () { press('boardBtn'); } }
     ];
     if (offered('adventureNav') && !teacher()) rows.push({ icon: 'star', text: 'Adventure', run: function () { press('adventureNav'); } });
-    if (offered('consultLogBtn')) rows.push({ icon: 'hand', text: wordsOf('consultLogBtn') || 'Consults', run: function () { press('consultLogBtn'); } });
+    var pays = root.PapersPlan && root.PapersPlan.outsider();      // 💳 a family on a plan: consults are for the centre's students
+    if (offered('consultLogBtn') && !pays) rows.push({ icon: 'hand', text: wordsOf('consultLogBtn') || 'Consults', run: function () { press('consultLogBtn'); } });
     if (offered('peopleBtn')) rows.push({ icon: 'people', text: 'People', run: function () { press('peopleBtn'); } });
     if (offered('notesBtn')) rows.push({ icon: 'notes', text: 'Teaching notes', run: function () { press('notesBtn'); } });
     if (offered('engineBtn')) rows.push({ icon: 'engine', text: 'AI engine: ' + (wordsOf('engineBtn') || 'choose'), run: function () { press('engineBtn'); } });
+    if (root.PapersPlan && !teacher() && !practising()) rows.push({ icon: 'card', text: 'Plan and billing', id: 'paPlan', run: function () { root.PapersPlan.open(); } });
     if (offered('installAppBtn')) rows.push({ icon: 'install', text: 'Install as an app', run: function () { press('installAppBtn'); } });
     rows.push({ icon: 'out', text: practising() ? 'End practice' : 'Sign out', id: 'paSignOut', run: function () { press('signOutBtn'); } });
     return rows;
