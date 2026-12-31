@@ -110,3 +110,33 @@ test('marking a sheet of mistakes answers them, and files none of them again', (
   assert.ok(file.indexOf('scanCutAll(sheet, due)') < file.indexOf('await loadMistakes(true);'), 'the pictures are cut before the book is waited for'); assert.match(file, /if \(!mistakesKnown\(\)[^\n]*owed: true/);
   assert.match(html, /code: MistakeRule\.clean\(r\.code\)/); assert.match(html, /code: look \? '' : MistakeRule\.printed\(m\.id\)/); assert.match(html, /n\.textContent = \(i \+ 1\) \+ '\.  ' \+ MistakeRule\.printed\(m\.id\);/, 'the printed worksheet too');
 });
+/* The real `fileMistakes`, over a made-up book: a scanned sheet of two mistakes and one question of an ordinary worksheet. */
+function desk(book, { known = true, comes = book } = {}) {
+  const S = sheetOf(book, true), done = { toasts: [], puts: [], created: [], loads: 0 };
+  let ready = known; if (!known) S.mistakes = [];
+  Object.assign(S, {
+    mistakesKnown: () => ready, loadMistakes: async () => { done.loads++; if (comes) { S.mistakes = comes; ready = true; } }, myMistakes: () => S.mistakes, childToKeep: () => 'Ana', Date,
+    currentUser: { uid: 'u' }, toast: t => done.toasts.push(t), markSheetRows: () => [], isScanId: () => true, scanCutAll: () => [], scanCutUrl: () => '', _scanCuts: {}, qpStamp: () => {}, markSkipped: () => false, mistakesCollRef: () => ({ doc: id => ({ id }) }),
+    mistSheetRows: async () => [], markPairs: () => [-1, -1, -1], mistakeKeys: (d, items) => items.map((x, i) => d + '|' + i), mistakeIdOf: k => 'new' + k, mistakeCreate: async (ref, doc) => { done.created.push(doc.question); return null; }, mistOption: () => '', _mkStr: (x, n) => String(x || '').slice(0, n), QB_V: 4, mistakeCopies: () => [], mistOwe: () => {}, mistOweDone: () => { done.settled = true; }, mistakeMirrorSync: () => {}, mcAdd: () => {}, mistakeById: id => S.mistakes.find(m => m.id === id),
+    mistakePut: (id, p) => { done.puts.push([id, p.run, !!p.cleared]); Object.assign(S.mistakes.find(m => m.id === id), p); }, firebase: { firestore: { FieldValue: { serverTimestamp: () => 0 } } }, renderMistakes: () => {}, scanOn: () => true
+  });
+  vm.runInContext(cut('async function fileMistakes(opts) {', 'var MIST_READ_MS') + cut('function mistakeAnswered(', '\n}\n') + '\n}\n;this.fileMistakes = fileMistakes;', S);
+  return { S, done };
+}
+const paper = (at, verdicts) => ({ uid: 'u', docId: 'davinci-one', docName: 'Paper worksheet', level: 'P5', subject: 'math', child: 'Ana', attempt: 1, runAt: at, unread: 0,
+  items: [['1', R.codeOf('mk1'), 'First of the sheet, and why?'], ['2', R.codeOf('mk2'), 'Second of the sheet, and how?'], ['3', '', 'A question of an ordinary worksheet?']].map(([number, code, question], i) => ({ number, code, question, page: 1, type: 'open', options: [], marked: true, verdict: verdicts[i], studentAnswer: 'x' })) });
+test('the real filing: a scanned sheet answers its own mistakes once, and only the other question is filed', async () => {
+  const book = [{ id: 'mk1', child: 'Ana', question: 'First' }, { id: 'mk2', child: 'Ana', question: 'Second' }], { S, done } = desk(book);
+  await S.fileMistakes({ sheet: paper(Date.now(), ['correct', 'wrong', 'wrong']) });
+  assert.deepEqual(done.created, ['A question of an ordinary worksheet?']); assert.equal(book[0].run, 1); assert.ok(book[0].due > Date.now() + 12 * 864e5); assert.ok(!book[1].run); assert.match(done.toasts[0], /2 questions from your mistakes marked\. 1 right, coming back on .* 1 to do again/);
+  const before = JSON.stringify(book), said = done.toasts.length; await S.fileMistakes({ sheet: paper(Date.now(), ['correct', 'wrong', 'correct']) }); assert.equal(JSON.stringify(book), before, 'marked again: nothing new'); assert.equal(done.toasts.length, said);
+});
+test('the real filing: with the book not read yet it is read first; when it cannot be, nothing is filed and it is owed', async () => {
+  const book = [{ id: 'mk1', child: 'Ana', question: 'First' }, { id: 'mk2', child: 'Ana', question: 'Second' }]; let d = desk(book, { known: false });
+  await d.S.fileMistakes({ sheet: paper(Date.now(), ['correct', 'correct', 'wrong']) }); assert.equal(d.done.loads >= 1, true); assert.deepEqual(d.done.created, ['A question of an ordinary worksheet?']); assert.deepEqual(book.map(m => m.run), [1, 1]);
+  d = desk(book, { known: false, comes: null }); const r = await d.S.fileMistakes({ sheet: paper(Date.now(), ['correct', 'wrong', 'wrong']) }); assert.equal(r.owed, true); assert.deepEqual(d.done.created, []); assert.equal(d.done.settled, undefined);
+});
+test('the real filing: filed late, it counts for the day it was marked, and not over a newer answer', async () => {
+  const was = at(2027, 1, 4), book = [{ id: 'mk1', child: 'Ana', question: 'First' }, { id: 'mk2', child: 'Ana', question: 'Second', run: 0, saidAt: was + 9e7 }], { S } = desk(book);
+  await S.fileMistakes({ sheet: paper(was, ['correct', 'correct', 'correct']), late: true, quiet: true }); assert.equal(book[0].due, at(2027, 1, 18, 0)); assert.equal(book[1].run, 0);
+});
