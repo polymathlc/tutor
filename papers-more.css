@@ -128,9 +128,6 @@
   .maWrote { order: 2; } .maRight { order: 3; }
   .maSay { grid-column: 1 / -1; order: 4; }
 }
-@media (max-width: 900px) {
-  .paThree > .paBig { grid-column: span 2; }
-}
 @media (max-width: 640px) {
   .paThree { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .paThree > .paBig, .paThree > :is(.paBig-scan, .paBig-analysis) { grid-column: auto; min-height: 88px; padding: 12px 18px; }
@@ -159,8 +156,11 @@
 }
 /* A phone lying down: all five on the screen, three and two. */
 @media (max-height: 520px) and (min-width: 641px) {
-  .paThree > .paBig { min-height: 118px; }
-  .paThree > :is(.paBig-scan, .paBig-analysis) { min-height: 74px; padding: 8px 16px; }
+  .paThree { gap: 10px; padding-bottom: 8px; }
+  .paThree > .paBig { flex-direction: row; justify-content: flex-start; text-align: left; min-height: 92px; padding: 8px 14px; gap: 12px; }
+  .paThree > :is(.paBig-scan, .paBig-analysis) { min-height: 72px; padding: 8px 14px; }
+  .paThree .paBigIcon { width: 44px; height: 44px; border-radius: 13px; }
+  .paThree .paBigText b { font-size: 17px; }
   .maTools { position: static; }
 }
 }
