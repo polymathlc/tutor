@@ -1,5 +1,5 @@
 /* =====================================================================
-   📚 POLYMATH PAPERS — THREE BUTTONS  (v1.117.0)
+   📚 POLYMATH PAPERS — FIVE BUTTONS  (v1.117.0, v1.124.0)
    ---------------------------------------------------------------------
    Loaded by papers.html only (tools/papers-app.mjs), after every other
    stylesheet. Colours, corners and depth are the shared --ui-* tokens
@@ -7,7 +7,7 @@
 
    ① What Study Buddy puts on its home screen and in its header is hidden
      here, never removed: papers-home.js's Menu presses the same buttons.
-   ② The header, the three buttons, and the screens behind them.
+   ② The header, the five buttons, and the screens behind them.
    Everything pressed is at least 44px; the three buttons far more.
    ===================================================================== */
 @media screen {
@@ -95,7 +95,9 @@
 .papersApp[data-pa="home"] .paScreenHome,
 .papersApp[data-pa="new"] .paScreen-new,
 .papersApp[data-pa="mistakes"] .paScreen-mistakes,
-.papersApp[data-pa="continue"] .paScreen-continue { display: block; }
+.papersApp[data-pa="continue"] .paScreen-continue,
+.papersApp[data-pa="scan"] .paScreen-scan,
+.papersApp[data-pa="analysis"] .paScreen-analysis { display: block; }
 .papersApp[data-pa]:not([data-pa="home"]) .paBar { display: flex; }
 .paHello {
   padding: clamp(28px, 9vh, 96px) 0 clamp(20px, 4vh, 36px); text-align: center; outline: none;

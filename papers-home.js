@@ -1,5 +1,5 @@
 /* =====================================================================
-   📚 POLYMATH PAPERS — THREE BUTTONS  (v1.117.0)
+   📚 POLYMATH PAPERS — FIVE BUTTONS  (v1.117.0, two more in v1.124.0)
    ---------------------------------------------------------------------
    Zhi Kai, 28 December 2026:
 
@@ -13,6 +13,10 @@
       the same paper … the date, and the time it was last opened …
       This is only for the polymathlc.com.sg/papers platform.”
 
+   and on 31 December: “add scan worksheet as the 4th button”, “add a 5th
+   button mistakes analysis”. What stands behind those two is in files of
+   their own, scan-sheet.js and mistakes-analysis.js.
+
    THIS FILE IS LOADED BY papers.html ONLY (tools/papers-app.mjs puts it
    there). Study Buddy never sees it, and it does nothing at all unless
    window.POLYMATH_PAPERS_APP is set.
@@ -21,7 +25,8 @@
    • the header: the student at the top left, the name in the middle, Menu
      at the right. Study Buddy's own header buttons stay in the page,
      hidden, and Menu presses them, so each still has one place that runs it;
-   • the home screen: New paper · Practice mistakes · Continue worksheet;
+   • the home screen: New paper · Practice mistakes · Continue worksheet ·
+     Scan worksheet · Mistakes analysis;
    • one screen behind each of them, and “All my papers” (the shelves Study
      Buddy has, whole) behind Menu.
 
@@ -42,7 +47,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '1.117.0';
+  var VERSION = '1.124.0';
   var PAGE = 40;                       // papers drawn at a time
   var ASK_AGAIN_MS = 4 * 36e5;         // “Who is this for?” once a visit; an iPad left open since the morning asks again
   var LOG_MAX = 400;                   // papers this device remembers by itself, for each student
@@ -247,6 +252,9 @@
     people: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M2.5 20a6.5 6.5 0 0 1 13 0 M16 4a4 4 0 0 1 0 7 M18.5 14.5c2 .8 3 2.6 3 5.5',
     notes: 'M6 3h13v18H6z M3 8h4 M3 16h4 M11 8h5 M11 12h5',
     engine: 'M8 8h8v8H8z M12 3v3 M12 18v3 M3 12h3 M18 12h3',
+    eye: 'M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z M12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+    scan: 'M4 8V5a1 1 0 0 1 1-1h3 M16 4h3a1 1 0 0 1 1 1v3 M20 16v3a1 1 0 0 1-1 1h-3 M8 20H5a1 1 0 0 1-1-1v-3 M8 9h8 M8 12.5h8 M8 16h5',
+    look: 'M4 5h16 M4 10h7 M4 15h5 M15.5 17.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M18.5 16.5L21 19',
     install: 'M12 3v11 M8 10l4 4 4-4 M4 17v3h16v-3',
     apps: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z',
     out: 'M10 4H5v16h5 M14 8l4 4-4 4 M18 12H9'
@@ -321,28 +329,32 @@
   }
 
   /* ---------------- which screen ---------------- */
-  var panel = 'home';               // home | new | mistakes | continue | shelf
-  var TITLES = { 'new': 'New paper', mistakes: 'Practice mistakes', 'continue': 'Continue worksheet', shelf: 'All my papers' };
+  var panel = 'home';               // home | new | mistakes | continue | scan | analysis | shelf
+  var TITLES = { 'new': 'New paper', mistakes: 'Practice mistakes', 'continue': 'Continue worksheet', scan: 'Scan worksheet', analysis: 'Mistakes analysis', shelf: 'All my papers' };
   function inside() { return panel !== 'home' && !!user(); }
   function go(to) {
     if (!user()) { call('signIn'); return; }
     if (panel === 'new' && to !== 'new') letGo();
+    if (panel === 'analysis' && to !== 'analysis') leaveAnalysis();
     if (g('view') !== 'home') call('goHome');
     panel = to;
     drawNow();
     toTop();
-    if (to === 'mistakes' && !call('mistakesKnown')) call('loadMistakes', true);
+    if ((to === 'mistakes' || to === 'analysis') && !call('mistakesKnown')) call('loadMistakes', true);
     call('navSync');
     var h = to === 'home' ? $id('paHello') : $id('paTitle');
     if (h) { try { h.focus({ preventScroll: true }); } catch (e) { /* old Safari */ } }
   }
   function back() { go('home'); }
   function toTop() { var v = $id('homeView'); if (v) v.scrollTop = 0; }
-  /* index.html is showing another of its views: coming home from it is coming to the three buttons. */
+  /* index.html is showing another of its views: coming home from it is coming to the five buttons. */
   function seen(view) {
-    if (view !== 'home') { panel = 'home'; popShut(); taking = null; say(''); }
+    if (view !== 'home') { if (panel === 'analysis') leaveAnalysis(); panel = 'home'; popShut(); taking = null; say(''); }
     refresh();
   }
+
+  /* A remark still being typed is saved on the way out. */
+  function leaveAnalysis() { if (root.MistakesAnalysis) root.MistakesAnalysis.leave(); }
 
   /* ---------------- the header ---------------- */
   var head = null, shown = {};
@@ -365,7 +377,7 @@
     wrap.appendChild(head.pop);
     head.brand = button('paBrand', 'Polymath Papers', function () { panel = 'home'; if (g('view') === 'home') go('home'); else call('goHome'); });
     head.brand.id = 'paBrand';
-    head.brand.title = 'Back to the three buttons';
+    head.brand.title = 'Back to the five buttons';
     head.menu = button('paMenuBtn', null, menuOpen);
     head.menu.id = 'paMenuBtn';
     head.menu.setAttribute('aria-haspopup', 'dialog');
@@ -463,7 +475,7 @@
     var after = $id('newVersion'), up = $id('upState');
     if (after) { var says = after.querySelector('span'); if (says) says.textContent = 'There is a newer Polymath Papers.'; after.after(body.root); } else home.insertBefore(body.root, home.firstChild);
     if (up) body.root.before(up);
-    /* the three buttons */
+    /* the five buttons */
     body.home = make('section', 'paScreen paScreenHome');
     body.home.id = 'paScreenHome';
     body.hello = make('h1', 'paHello');
@@ -472,9 +484,11 @@
     body.home.appendChild(body.hello);
     var three = make('div', 'paThree');
     body.big = {};
-    [['new', 'paNew', 'paper', 'New paper'], ['mistakes', 'paMistakes', 'again', 'Practice mistakes'], ['continue', 'paContinue', 'on', 'Continue worksheet']].forEach(function (x) {
+    [['new', 'paNew', 'paper', 'New paper'], ['mistakes', 'paMistakes', 'again', 'Practice mistakes'], ['continue', 'paContinue', 'on', 'Continue worksheet'],
+     ['scan', 'paScan', 'scan', 'Scan worksheet'], ['analysis', 'paAnalysis', 'look', 'Mistakes analysis']].forEach(function (x) {
       var b = button('paBig paBig-' + x[0], null, function () { go(x[0]); });
       b.id = x[1];
+      if ((x[0] === 'scan' && !root.ScanSheet) || (x[0] === 'analysis' && !root.MistakesAnalysis)) b.hidden = true;      // its file did not load: no button that does nothing
       var i = make('span', 'paBigIcon');
       i.appendChild(icon(x[2]));
       b.appendChild(i);
@@ -500,7 +514,7 @@
     body.bar.appendChild(bk);
     body.bar.appendChild(body.title);
     body.root.appendChild(body.bar);
-    ['new', 'mistakes', 'continue'].forEach(function (k) {
+    ['new', 'mistakes', 'continue', 'scan', 'analysis'].forEach(function (k) {
       body[k] = make('section', 'paScreen paScreen-' + k);
       body[k].id = 'paScreen-' + k;
       body.root.appendChild(body[k]);
@@ -516,6 +530,8 @@
     put(body.big['new'], 'Pick by level, subject and school');
     var c = counts(), known = call('mistakesKnown');
     put(body.big.mistakes, !c.total ? (known ? 'No mistakes yet' : 'Math, Science, English, Chinese') : (c.open ? c.open + ' to redo' : c.wait ? 'None today, ' + c.wait + ' coming back' : 'All ' + c.total + ' sorted'));
+    put(body.big.scan, 'Photos, files or camera');
+    put(body.big.analysis, !c.total ? 'Look back and learn' : 'Look back on ' + (c.total === 1 ? '1 question' : 'all ' + c.total));
     var list = mine().filter(function (x) { return !x.at.done; });
     put(body.big['continue'], !loaded() ? (g('listOffline') ? 'You are offline' : 'Loading your papers…')
       : !list.length ? 'Nothing unfinished'
@@ -1078,6 +1094,8 @@
     else if (panel === 'new') drawNew();
     else if (panel === 'mistakes') drawMistakes();
     else if (panel === 'continue') drawContinue();
+    else if (panel === 'scan' && root.ScanSheet) root.ScanSheet.draw(body.scan, icon);
+    else if (panel === 'analysis' && root.MistakesAnalysis) root.MistakesAnalysis.draw(body.analysis);
   }
 
   root.PapersHome = {

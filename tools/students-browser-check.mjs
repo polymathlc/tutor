@@ -27,7 +27,7 @@
    • a dropped PDF opens the same upload window;
 
    Polymath Papers (v1.117.0, papers-home.js), on a laptop and a phone
-   • its home screen is three buttons, with the student at the top left;
+   • its home screen is five buttons, with the student at the top left;
    • ➕ Add a student from there; one student is never asked about, two are
      asked about once a visit; a library paper is filed under the child.
 
@@ -544,7 +544,7 @@ const rowsIn = page => page.locator('#studentsModal .stuRow');
   await ctx.close();
 }
 
-/* ---------------- 📚 Polymath Papers: three buttons (papers-home.js) ----------------
+/* ---------------- 📚 Polymath Papers: five buttons (papers-home.js) ----------------
    The whole of it, against real emulators, is qa/regress/papers.mjs. */
 for (const [label, context] of [['Polymath Papers (papers.html)', undefined], ['Polymath Papers on a phone', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]]) {
   const { ctx, page, errors } = await openApp('papers.html', label, context ? { context } : {});
@@ -555,7 +555,7 @@ for (const [label, context] of [['Polymath Papers (papers.html)', undefined], ['
   await page.waitForTimeout(200);
   ok('it is called Polymath Papers', (await page.title()).startsWith('Polymath Papers') && (await page.locator('#paBrand').textContent()) === 'Polymath Papers');
   const seen = await page.evaluate(() => [...document.querySelectorAll('#homeView button, #homeView a, #homeView input, #homeView select')].filter(n => n.checkVisibility()).map(n => n.id));
-  ok('three buttons on its home screen, and nothing else', JSON.stringify(seen) === '["paNew","paMistakes","paContinue"]', JSON.stringify(seen));
+  ok('five buttons on its home screen, and nothing else', JSON.stringify(seen) === '["paNew","paMistakes","paContinue","paScan","paAnalysis"]', JSON.stringify(seen));
   ok('the student working is at the top left', /Mei/.test(await page.locator('#paWho').textContent()) && (await page.locator('#paWho').boundingBox()).x < 40);
   await shot(page, tag + '-1-home');
 

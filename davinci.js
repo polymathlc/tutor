@@ -92,6 +92,7 @@
       return 'Page ' + n + ' is marked: ' + got.right + ' right' + (got.marked > got.right ? ', ' + (got.marked - got.right) + ' to look at again.' : '.');
     },
     markFail: function (n) { return 'Page ' + n + ' could not be marked just now. I will try again.'; },
+    reads: function (n, of) { return 'Getting page ' + n + ' of ' + of + ' ready…'; },
     markStop: 'Marking is not getting through. I will try again in a minute, or tap “Mark now”.',
     budget: function (n) { return 'I have sent ' + n + ' pictures by myself this time. Tap “Keep going” if you want me to carry on.'; },
     off: {
@@ -229,7 +230,7 @@
         auto: S.auto, notes: S.notes, manual: !!S.manual, quad: S.quad, cameras: S.cameras, camera: S.camera,
         waiting: Object.keys(S.waiting).length, reading: S.reading, flying: S.flying, log: S.log.slice(), bytes: S.bytes,
         sentAuto: S.sentAuto, allowed: S.allowed, needMore: S.sentAuto >= S.allowed && (S.pageWaits || S.auto && Object.keys(S.waiting).length > 0),
-        looked: S.looked, video: S.video, lastNum: S.lastNum, lastTurn: S.lastTurn, child: host && S.phase !== 'off' ? host.child() : '',
+        files: !!S.files && !S.video, looked: S.looked, video: S.video, lastNum: S.lastNum, lastTurn: S.lastTurn, child: host && S.phase !== 'off' ? host.child() : '',
         busyMarking: !!(host && host.marking && host.marking()), adding: S.adding,
         stuck: S.phase === 'on' && !S.manual && !S.adding && (S.refusedRun >= 3 || now() - S.sureAt >= limits.lostMs)
       };
@@ -526,6 +527,7 @@
       s.asking = typeof AbortController === 'function' ? new AbortController() : null;
       say(SAYS.checking, 'wait');
       function gone() { return S !== s || s.phase === 'off' || s.phase === 'closing' || host.who() !== s.who; }
+      function askAgain() { return addPage(gen, page, light); }
       try {
         s.sentAuto++;
         try { answer = await host.upright(jpegOf(page.canvas, limits.uprightPx, 0.75), s.asking && s.asking.signal); }
@@ -535,9 +537,16 @@
         // (A plain number, or nothing, is an answer about which way up and no more.)
         var turn = answer && typeof answer === 'object' ? answer.turn : answer, no = !!answer && typeof answer === 'object' && (answer.page === false || answer.flat === false);
         if (typeof turn !== 'number') turn = null;
-        var doubtful = !asked && (page.sure < 0.8 || (typeof page.straight === 'number' && page.straight < 0.6));
+        /* 📄 A photo or a file they chose themselves is not turned away for how it was cut out: then all of the photo is the
+           page. Only one that shows no school work at all, looked at whole, is left out. */
+        if (no && page.given) {
+          if (page.whole) { var all = page.whole(); ledger.drop(page.canvas); page = all; light = page.light; return await askAgain(); }
+          if (answer.page !== false || page.file) no = false;
+        }
+        var doubtful = !page.given && !asked && (page.sure < 0.8 || (typeof page.straight === 'number' && page.straight < 0.6));
         if ((no || doubtful) && !page.byHand) {
           ledger.drop(page.canvas);
+          if (page.given) return;
           s.refusedRun += no ? 1 : 0; s.noAnswers = no ? 0 : (s.noAnswers || 0) + 1;
           s.askAfter = now() + Math.min(20000, limits.checkGapMs * Math.pow(2, (no ? s.refusedRun : s.noAnswers) - 1));
           watch.refuse(light, page.quad, false, no ? s.refusedRun >= 3 ? limits.refusedLongMs : limits.refusedMs : limits.checkGapMs);
@@ -562,10 +571,74 @@
         } else host.addPage(num);
         if (host.shown) host.shown(num);
         changed(num, true);
+        if (page.given) return;                               // (`feed` says how far it is, and marks them all together)
         if (sheet.unsure) { host.toast(SAYS.wayUp, 7000); say(SAYS.wayUp, 'bad'); }
         else if (sheet.seen < limits.leastPagePx) say(SAYS.small, 'bad');
         else say(s.how === 'whole' ? SAYS.whole : 'Page ' + num + ' is in. Marking it next.', 'good');
       } finally { s.adding = false; s.asking = null; if (S === s) s.sureAt = now(); }
+    }
+    /* 📄 PHOTOS AND FILES INSTEAD OF A CAMERA (v1.124.0, Papers' “Scan worksheet”). The same page finder, the same question
+       about which way up, the same worksheet and the same clean-up; what it does not have is a camera. `source` is
+       { count, get(i) }, and get(i) gives { canvas, file: true for a page of a PDF, which is a page already } or null when it
+       cannot be opened. One is held at a time. When all are in, they are marked and the mistakes filed, without a press.
+       Gives { ok, pages, bad: [i], left: [i], over, marked }. */
+    async function feed(source, choice, told) {
+      var out = { ok: false, pages: 0, bad: [], left: [], over: 0, marked: false };
+      if (!host || S.phase === 'on' || S.phase === 'asking' || S.phase === 'closing' || S.adding) return out;
+      var may = host.allowed();
+      if (!may.ok) { host.toast(may.why, 6500); return out; }
+      if (S.phase !== 'off') await close('left');
+      var gen = S.gen + 1, s;
+      S = fresh(); watch.clear();
+      s = S; S.gen = gen; S.phase = 'paused'; S.who = host.who(); S.choice = choice || {}; S.files = true; S.auto = false; S.camera = savedCamera();
+      function gone() { return S !== s || s.phase === 'off' || s.phase === 'closing' || host.who() !== s.who; }
+      var most = Math.min(source.count, limits.maxPages);
+      out.over = Math.max(0, source.count - most);
+      for (var i = 0; i < most; i++) {
+        var had = null, page = null, before = pagesOf();
+        if (told) told(i + 1, most);
+        say(SAYS.reads(i + 1, most), 'wait');
+        await new Promise(function (r) { timers.set(r, 0); });       // the screen gets to say so before the working out begins
+        try { had = await source.get(i); } catch (e) { console.warn('Da Vinci: a photo or a page could not be opened', e); }
+        if (gone()) { if (had && had.canvas) had.canvas.width = had.canvas.height = 0; return out; }
+        if (!had || !had.canvas) { out.bad.push(i); continue; }
+        try { page = givenPage(had); }
+        catch (e) { console.warn('Da Vinci: a photo could not be read', e); }
+        finally { had.canvas.width = had.canvas.height = 0; }
+        if (!page) { out.bad.push(i); continue; }
+        await addPage(gen, page, page.light);
+        if (gone()) return out;
+        if (pagesOf() === before) out.left.push(i);
+      }
+      out.pages = pagesOf();
+      if (!out.pages) { await close('empty'); return out; }
+      out.ok = true;
+      if (view) view.dock(null);
+      draw();
+      // A page whose way up could not be told is read by itself first: the marking says so when it lies the wrong way, and it is turned.
+      var unsure = s.doc.sheets.filter(function (x) { return x.unsure && !x.gone; }).map(function (x) { return x.num; });
+      for (var k = 0; k < unsure.length; k++) { await mark(unsure[k], gen); if (gone()) return out; }
+      out.marked = await finish();
+      return out;
+    }
+    /* One photo, or one page of a PDF, as a page: cut out along its edges when they are clear, or all of it. */
+    function givenPage(had) {
+      var c = ledger.take(host.scanner().resize(had.canvas, 2560), 'still'), still, ALL = [[0, 0], [1, 0], [1, 1], [0, 1]];
+      try {
+        still = { canvas: c, W: c.width, H: c.height, data: c.getContext('2d').getImageData(0, 0, c.width, c.height).data };
+        var whole = function () {
+          var e = Core.findSheet(still.data, still.W, still.H, { manual: ALL }), p = cut(still, ALL, 0);
+          var lean = had.file ? 0 : Core.linesRun(e.light) < 0 ? 3 : 0;
+          if (lean) p = turned(p, lean);
+          return Object.assign(p, { quad: ALL, lean: lean, sure: 1, given: true, file: !!had.file, light: Core.turnLight(e.light, lean) });
+        };
+        if (had.file) return whole();
+        var e = Core.findSheet(still.data, still.W, still.H, {});
+        if (!e || sureOf(e) < limits.keepSure || !Core.soundQuad(e.quad, still.W, still.H) || (typeof e.straight === 'number' && e.straight < limits.levelLeast)) return whole();
+        var page = cut(still, e.quad, 0), lean = Core.linesRun(e.light) < 0 ? 3 : 0;
+        if (lean) page = turned(page, lean);
+        return Object.assign(page, { quad: e.quad, lean: lean, sure: sureOf(e), given: true, whole: whole, light: Core.turnLight(e.light, lean) });
+      } finally { ledger.drop(c); }                           // (`whole` works from the dots, which go with the page)
     }
     /* 🗑 A page that should not be there, thrown away by the student: its picture, its marks and what waited to be marked on
        it. What was filed from it is filed: that is in the mistake book, and is deleted there. */
@@ -756,7 +829,7 @@
     var api = {
       VERSION: VERSION, init: init, open: open, cancel: cancel, start: start, stop: function () { stop('stop'); }, stopFor: stop,
       close: close, finish: finish, markNow: markNow, turn: turnPage, remove: removePage, pickCamera: pickCamera, sending: sending, state: state,
-      tick: tick, active: function () { return S.phase !== 'off'; }, cameraOn: function () { return S.phase === 'on' || S.phase === 'asking'; },
+      tick: tick, feed: feed, active: function () { return S.phase !== 'off'; }, cameraOn: function () { return S.phase === 'on' || S.phase === 'asking'; },
       scanId: function () { return S.doc && S.opened ? S.doc.id : ''; },
       left: function (what) { return ledger.left(what); }, ledger: ledger, watch: watch,
       windowPlace: windowPlace,
@@ -982,7 +1055,7 @@
       dock = null;
       if (doc.body.classList) doc.body.classList.remove('dvOn');
     }
-    function showDock(video) { build(); el.see.insertBefore(video, el.see.firstChild); video.className = 'dvVideo'; }
+    function showDock(video) { build(); if (!video) return; el.see.insertBefore(video, el.see.firstChild); video.className = 'dvVideo'; }
 
     function draw(s) {
       if (el.cardSay) {
@@ -993,7 +1066,8 @@
       if (!dock) return;
       dock.classList.toggle('dvLive', s.on);
       dock.classList.toggle('dvSending', s.flying > 0);
-      el.lamp.textContent = s.on ? '● Camera on' : s.phase === 'asking' ? 'Starting…' : '○ Camera off';
+      dock.classList.toggle('dvFiles', s.files);               // 📄 made from photos: no camera's picture to show
+      el.lamp.textContent = s.files ? (s.busyMarking ? 'Marking…' : 'Your scan') : s.on ? '● Camera on' : s.phase === 'asking' ? 'Starting…' : '○ Camera off';
       el.lamp.className = 'dvLamp' + (s.on ? ' on' : '');
       el.see.classList.toggle('dvDark', !s.on);
       el.say.textContent = s.status;

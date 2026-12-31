@@ -31819,7 +31819,7 @@ var _mistRoom = MIST_DRAW;
 var _mistLooking = '';
 /* Everything a card is drawn from that can change while it stands there. */
 function mistakeCardSig(m) {
-  return JSON.stringify([m.cleared, m.run, m.due, MistakeRule.stateOf(m, Date.now()), pracSel[m.id], m.verdict, m.studentAnswer, m.imagePath, m.imageOrig, m._show, m.clean && [m.clean.state, m.clean.q],
+  return JSON.stringify([m.remark || '', m.cleared, m.run, m.due, MistakeRule.stateOf(m, Date.now()), pracSel[m.id], m.verdict, m.studentAnswer, m.imagePath, m.imageOrig, m._show, m.clean && [m.clean.state, m.clean.q],
     _mcLine ? _mcLine.status(m) : '', (m.blocks || []).map(function (b) { return b && [b.path, b.orig, b.kept, b._show, b.text]; })]);
 }
 
@@ -32207,6 +32207,7 @@ function mistakeCard(m) {
      an answer that is not there — the rule the marking card already carries,
      and one a skipped question meets far more often than a wrong one. */
   if (m.explanation) notes.appendChild(boxNode(m.answer ? 'Why' : 'Where to start', m.explanation, 'whyBox'));
+  if (m.remark) notes.appendChild(boxNode('Remark', m.remark, 'whyBox'));       // 🔎 from Mistakes analysis
   body.appendChild(side);
   /* A card with nothing on its notes side keeps one column: an empty right
      half would be the wasted screen this layout exists to get rid of. */
@@ -34160,25 +34161,32 @@ async function mpdfParts(m) {
   if (opts.length) out.push({ t: 'opts', rows: opts.map(function (o, i) { return '(' + (String(o.label || (i + 1)).replace(/[()]/g, '')) + ')  ' + (o.text || ''); }) });
   return out;
 }
-async function mpdfSheet(list, withKey) {
+/* 🔎 `look`: the sheet for looking back (Mistakes analysis), with what was written, the answer and the remark. It carries no
+   code, for its answers are on it: doing it again is not practising. */
+function mpdfLook(m) {
+  return [{ label: 'What I wrote', text: mistSkipped(m) ? '(left blank)' : m.studentAnswer }, { label: 'Right answer', text: m.answer }]
+    .concat(m.explanation ? [{ label: 'How to get there', text: m.explanation }] : [], [{ label: 'My remark', text: m.remark, lines: 3 }]);
+}
+async function mpdfSheet(list, withKey, look) {
   var questions = [];
   for (var i = 0; i < list.length; i++) {
     var m = list[i], pair = markPairOf(m);
     questions.push({
-      code: MistakeRule.printed(m.id),            // read back when the sheet is marked: `redoOf`
+      code: look ? '' : MistakeRule.printed(m.id),            // read back when the sheet is marked: `redoOf`
+      look: look ? mpdfLook(m) : null,
       was: [m.number ? 'Was question ' + String(m.number).replace(/^\s*Q(?:uestion)?\s*/i, '') : '', m.docName || ''].filter(Boolean).join(', '),
       marks: pair ? pair.total : 0, mcq: mwsIsMcq(m), subject: m.subject || '', answer: m.answer || '', parts: await mpdfParts(m)
     });
   }
-  return { title: 'Try these again', sub: 'Polymath Learning Centre · ' + list.length + ' question' + (list.length === 1 ? '' : 's') + ' · ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
-           foot: 'Polymath Learning Centre', key: !!withKey, questions: questions };
+  return { title: look ? 'Looking back at my mistakes' : 'Try these again', look: !!look, sub: 'Polymath Learning Centre · ' + list.length + ' question' + (list.length === 1 ? '' : 's') + ' · ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
+           foot: 'Polymath Learning Centre', key: !!withKey && !look, questions: questions };
 }
-function mpdfOpen(ids) {
+function mpdfOpen(ids, how) {
   if (!mpdfReady() || !currentUser) return;
   ids = (ids || []).filter(function (id) { return !!mistakeById(id); });
   if (!ids.length) { toast('Pick at least one question to put in the PDF.'); return; }
   mpdfLetGo();
-  mpdf = { ids: ids.slice(0, MistakePdf.MOST), left: Math.max(0, ids.length - MistakePdf.MOST), key: mwsWithKey, uid: currentUser.uid, step: 'ask', said: '', url: '', file: null, pages: 0 };
+  mpdf = { ids: ids.slice(0, MistakePdf.MOST), left: Math.max(0, ids.length - MistakePdf.MOST), key: mwsWithKey, choose: !!(how && how.look), look: !!(how && how.look), uid: currentUser.uid, step: 'ask', said: '', url: '', file: null, pages: 0 };
   $('mpdfModal').classList.add('open');
   mpdfRender();
 }
@@ -34197,12 +34205,12 @@ async function mpdfMake() {
   // The window closed, or another account: this is nobody's file now.
   function gone() { return mpdf !== P || !currentUser || currentUser.uid !== P.uid; }
   try {
-    var list = P.ids.map(mistakeById).filter(Boolean), sheet = await mpdfSheet(list, P.key);
+    var list = P.ids.map(mistakeById).filter(Boolean), sheet = await mpdfSheet(list, P.key, P.look);
     if (gone()) return;
     var made = await MistakePdf.make(document, sheet, { stop: gone, each: function (n, of) { P.said = 'Page ' + n + ' of ' + of; if (!gone()) mpdfRender(); } });
     if (gone()) return;
     if (!made) throw new Error('no page could be drawn');
-    var name = 'Try these again, ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    var name = (P.look ? 'Looking back at my mistakes, ' : 'Try these again, ') + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
     P.name = name;
     try { P.file = new File([made.bytes], name + '.pdf', { type: 'application/pdf' }); }
     catch (e) { P.file = new Blob([made.bytes], { type: 'application/pdf' }); try { P.file.name = name + '.pdf'; } catch (e2) { /* the link names it */ } }
@@ -34257,9 +34265,9 @@ function mpdfRender() {
     var write = button('btn btnBig', '✍️ Write on it here', mpdfWrite);
     write.id = 'mpdfWriteBtn';
     write.title = 'It is added to your worksheets, to write on with a stylus and be marked';
-    col.appendChild(write);
+    if (!P.look) col.appendChild(write);
     body.appendChild(col);
-    para('“Write on it here” adds it to your worksheets, to do with a stylus and have marked. Printed, bring it back with a scan. Either way it counts as practising: right twice in a row, two weeks apart, and a question leaves your mistakes. Keep the small code over each question.', 'hint');
+    if (!P.look) para('“Write on it here” adds it to your worksheets, to do with a stylus and have marked. Printed, bring it back with a scan. Either way it counts as practising: right twice in a row, two weeks apart, and a question leaves your mistakes. Keep the small code over each question.', 'hint');
     foot.appendChild(button('btn', 'Done', mpdfShut));
     return;
   }
@@ -34269,14 +34277,24 @@ function mpdfRender() {
     return;
   }
   if (P.step === 'failed') para('The PDF could not be made just now. Check the internet connection, then try again.');
-  else para(count.charAt(0).toUpperCase() + count.slice(1) + ', each with its diagram and room to work and write the answer.' + (P.left ? ' A PDF holds ' + n + ' at a time, so the other ' + P.left + ' are left out.' : ''));
+  else para(count.charAt(0).toUpperCase() + count.slice(1) + ', each with its diagram' + (P.look ? ', what was written, the right answer and the remark.' : ' and room to work and write the answer.') + (P.left ? ' A PDF holds ' + n + ' at a time, so the other ' + P.left + ' are left out.' : ''));
+  if (P.choose) {
+    var which = document.createElement('div');
+    which.className = 'rowBtns'; which.setAttribute('role', 'group'); which.setAttribute('aria-label', 'Which PDF');
+    [[true, 'To look back on', 'mpdfLook'], [false, 'To practise again', 'mpdfRedo']].forEach(function (x) {
+      var b = button('btn' + (P.look === x[0] ? ' btnPrimary' : ''), x[1], function () { P.look = x[0]; mpdfRender(); });
+      b.id = x[2]; b.setAttribute('aria-pressed', P.look === x[0] ? 'true' : 'false');
+      which.appendChild(b);
+    });
+    body.appendChild(which);
+  }
   var lab = document.createElement('label'), box = document.createElement('input');
   lab.className = 'mwsKeyToggle';
   box.type = 'checkbox'; box.id = 'mpdfKey'; box.checked = !!P.key;
   box.addEventListener('change', function () { P.key = box.checked; });
   lab.appendChild(box);
   lab.appendChild(document.createTextNode(' Answers on a last page of their own'));
-  body.appendChild(lab);
+  if (!P.look) body.appendChild(lab);
   foot.appendChild(button('btn', 'Cancel', mpdfShut));
   var go = button('btn btnPrimary', P.step === 'failed' ? 'Try again' : 'Make the PDF', mpdfMake);
   go.id = 'mpdfGo';

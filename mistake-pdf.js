@@ -32,7 +32,7 @@
    IT KNOWS NOTHING OF THE APP: no database, no account, no AI. The app hands
    it words and pictures (`mpdfParts` in index.html) and gets a file back.
 
-   sheet = { title, sub, foot, key, questions: [{ code, was, marks, mcq, subject,
+   sheet = { title, sub, foot, key, questions: [{ code, was, look, marks, mcq, subject,
              answer, parts: [ { t: 'text', text } | { t: 'pic', pic, wide }
              | { t: 'opts', rows: ['(1) …'] } ] }] }
    ===================================================================== */
@@ -136,7 +136,18 @@
     });
     if (!out.some(function (x) { return (x.k === 'words' && !x.grey && x.note === undefined) || x.k === 'pic'; })) words('(This question’s words were not kept. Look at it on the paper it came from.)', TEXT, 6, false, true);
     out[0].n = n;
-    out.push(Object.assign({ k: 'room' }, roomFor(q)));
+    /* 🔎 For looking back (Mistakes analysis): what was written, what is right and the remark stand under the question,
+       and there are lines for the remark where there is none yet. */
+    if (q.look) {
+      q.look.forEach(function (r) {
+        out.push({ k: 'gap', h: 4 });
+        out.push({ k: 'words', text: r.label, size: 8.5, h: 12.5, bold: true, grey: true });
+        if (str(r.text).trim()) words(r.text, 10.5, 4.5);
+        else if (r.lines) out.push({ k: 'room', kind: 'lines', h: 26 * r.lines + 6 });
+        else words('Not kept', 10.5, 4.5, false, true);
+      });
+      out.push({ k: 'gap', h: 2 });
+    } else out.push(Object.assign({ k: 'room' }, roomFor(q)));
     return out;
   }
 
@@ -148,7 +159,7 @@
     turn();
     put({ k: 'words', text: str(sheet.title) || 'Try these again', size: 17, h: 24, bold: true }, EDGE);
     if (sheet.sub) wrap(sheet.sub, INNER, 9.5, false, measure).forEach(function (l) { put({ k: 'words', text: l, size: 9.5, h: 14, grey: true }, EDGE); });
-    put({ k: 'fields', h: 30 }, EDGE);
+    if (!sheet.look) put({ k: 'fields', h: 30 }, EDGE);
     put({ k: 'rule', h: 18 }, EDGE);
 
     (sheet.questions || []).slice(0, MOST).forEach(function (q, i) {
@@ -156,7 +167,7 @@
       /* Together with its room to write whenever one page can hold both. One that
          cannot starts here if its first few lines and any picture after them do. */
       // …and a little less room to write is better than half a page left empty.
-      var room = things[things.length - 1], give = room.kind === 'bracket' ? 0 : room.h * 0.4;
+      var room = things[things.length - 1], give = room.k !== 'room' || room.kind === 'bracket' ? 0 : room.h * 0.4;
       if (!fresh && y + tall - give > LAST && (tall <= LAST - TOP || y > TOP + (LAST - TOP) * 0.6)) turn();
       things.forEach(function (t) {
         if (t.k === 'room' && y + t.h > LAST && LAST - y >= 70 && t.kind !== 'bracket') t = Object.assign({}, t, { h: LAST - y });     // a little less room beats a page of nothing
