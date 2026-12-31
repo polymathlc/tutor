@@ -505,7 +505,7 @@ test('“Mark as I write” off: nothing is sent until “Mark now”', async ()
   const h = await desk(); await h.begin(answered(h.sheets[0], [1]), {}); h.D.setAuto(false); await h.look(8); assert.equal(h.reader.count('mark'), 0); assert.equal(await h.D.markNow(), true); assert.equal(h.reader.count('mark'), 1); await h.D.close('left');
 });
 test('eighty pictures by itself, and then it asks', async () => {
-  const h = await desk({ sheets: [F.worksheet(3)] }), L = h.w.DaVinciCore.LIMITS; assert.equal(L.autoPictures, 80); assert.equal(L.sampleMs, 1000); assert.ok(L.sendGapMs >= 5000); await h.begin(answered(h.sheets[0], [1]), {}); await h.look(4); assert.equal(h.D.state().sentAuto, 1); assert.equal(h.D.state().allowed, 80); await h.D.close('left');
+  const h = await desk({ sheets: [F.worksheet(3)] }), L = h.w.DaVinciCore.LIMITS; assert.equal(L.autoPictures, 80); assert.equal(L.sampleMs, 1000); assert.ok(L.sendGapMs >= 5000); await h.begin(answered(h.sheets[0], [1]), {}); await h.look(4); assert.equal(h.D.state().sentAuto, 2, 'the look at a new page and its marking'); assert.equal(h.D.state().allowed, 80); await h.D.close('left');
 });
 test('what the first card promises is what the numbers and the code do', async () => {
   const h = await desk({ sheets: [F.worksheet(3)] }); h.D.open(); const t = h.w.document.getElementById('dvCard').textContent;
