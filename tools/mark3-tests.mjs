@@ -12,7 +12,7 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const LP = createRequire(import.meta.url)('../lo-practice.js');
 const fn = name => { const at = html.search(new RegExp('\\n(async )?function ' + name + '\\(')); assert.ok(at >= 0, name); return html.slice(at, html.indexOf('\n}\n', at) + 3); };
 const part = (from, to) => { const a = html.indexOf(from), b = html.indexOf(to, a + 1); assert.ok(a >= 0 && b > a, from); return html.slice(a, b); };
-const S = { console, wsMeta: { subject: 'math' }, wsEpoch: 1, wsKey: null, order: [1, 2, 3, 4], studentPages: () => S.order.map(num => ({ num })) };
+const S = { console, MistakeRule: createRequire(import.meta.url)('../mistake-rule.js'), wsMeta: { subject: 'math' }, wsEpoch: 1, wsKey: null, order: [1, 2, 3, 4], studentPages: () => S.order.map(num => ({ num })) };
 vm.createContext(S);
 vm.runInContext([fn('_mkStr'), part('var MARK_VERDICTS = {', 'function _markNewItem('), fn('_markNewItem'), fn('markGapOf'), fn('markKeyedOf'), fn('markCarriesOn'), fn('_markFoldRows'),
   fn('markQText'), fn('markSameQuestion'), fn('markSameWords'), fn('markTwin'), fn('markDedupe'), fn('markItemCopy'), fn('markAssemble'), part('var MARK_SHEET_WORDS', 'function markSheetAnswer('), fn('markSheetAnswer'),

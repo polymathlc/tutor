@@ -1279,7 +1279,7 @@ ok('called with NOTHING it is the end-of-run pass it always was',
    !/opts\.marked \|\|/.test(FILING),
    'every older reading of it is unchanged');
 ok('it hands its counts BACK rather than only toasting them',
-   /return \{ filed: filed, wentPast: wentPast, owed: failed > 0, redone: redone\.all, right: redone\.right \};/.test(FILING),
+   /return \{ filed: filed, wentPast: wentPast, owed: failed > 0, redone: redone\.length \};/.test(FILING),
    'the caller is what adds a paper up');
 ok('…and an early exit answers in the same shape',
    /return \{ filed: 0, wentPast: 0 \};/.test(FILING));
@@ -4582,7 +4582,7 @@ ok('a picture that will not load takes itself off the sheet',
 /* Right once is put away for two weeks, right again after that is out: one rule, mistake-rule.js. */
 ok('a retry goes through the one rule for leaving the book',
    // pracFile: by the id it was asked under, so a mark that comes late still lands on its own question.
-   /function pracFile\([\s\S]{0,1100}return mistakeAnswered\(m, verdict, ''\);/.test(html) && /function mistakeAnswered\(m, verdict, go\) \{\s*var now = mistakeById\(m\.id\) \|\| m, r = MistakeRule\.answered\(/.test(html));
+   /function pracFile\([\s\S]{0,1100}return mistakeAnswered\(m, verdict, ''\);/.test(html) && /function mistakeAnswered\(m, verdict, go, when\) \{\s*var now = mistakeById\(m\.id\) \|\| m, r = MistakeRule\.answered\(/.test(html));
 ok('a blank retry is never marked wrong',
    /if \(!mine && !drew\) \{\s*toast\('Have a go first/.test(html));
 ok('the answer is not on screen until the question has been answered',

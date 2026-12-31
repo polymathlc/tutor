@@ -45,6 +45,7 @@
   'use strict';
 
   var VERSION = '1.125.0';
+  var GOES = 12;                               // pieces of work remembered on one mistake
   var DAYS = 14, TIMES = 2, DAY = 864e5;
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -67,23 +68,31 @@
        did  'once'   right the first time: put away until `due`
             'out'    right the second time, two weeks on: sorted
             'early'  right again too soon: it still waits
-            'again'  the same piece of work, marked again: it was counted then
             'back'   wrong, or half right, after it had been right: it starts again
             'still'  wrong, and it was to be done again anyway
             'kept'   sorted already, and right (or half right) once more
-     `go` names the piece of work the answer is on ('' for one that can only be marked once, like ✏️ Practise). */
+            'again'  this piece of work said the same before: it was counted then
+     `go` names the piece of work the answer is on ('' for one that can only be marked once, like ✏️ Practise). A sheet is
+     marked more than once (the rest of it, a page again), and brings its old marks along every time: `goes` remembers what
+     each piece of work last said, counted or not, and the same again is no news. An answer that was CHANGED on it is. */
   function answered(m, verdict, now, go) {
-    go = go ? String(go).slice(0, 80) : '';
     if (verdict !== 'correct' && verdict !== 'partial' && verdict !== 'wrong') return { patch: null, did: '' };
-    if (go && m.go === go && (runOf(m) || m.cleared) && verdict === 'correct') return { patch: null, did: 'again' };
-    if (m.cleared) return verdict === 'wrong' ? { patch: { cleared: false, sortedBy: '', run: 0, due: 0, go: go }, did: 'back' } : { patch: null, did: 'kept' };
-    if (verdict !== 'correct') return runOf(m) ? { patch: { run: 0, due: 0, go: go }, did: 'back' } : { patch: null, did: 'still' };
-    if (!runOf(m)) return { patch: { run: 1, due: dueAfter(now), rightAt: now, go: go, cleared: false }, did: 'once' };
+    var had = Array.isArray(m.goes) ? m.goes : [], key = go ? String(go).slice(0, 80) + '=' : '';
+    if (key && had.indexOf(key + verdict) >= 0) return { patch: null, did: 'again' };
+    var r = counted(m, verdict, now);
+    if (r.patch) r.patch.saidAt = now;
+    if (key) r.patch = Object.assign(r.patch || { saidAt: now }, { goes: had.filter(function (x) { return String(x).indexOf(key) !== 0; }).concat(key + verdict).slice(-GOES) });
+    return r;
+  }
+  function counted(m, verdict, now) {
+    if (m.cleared) return verdict === 'wrong' ? { patch: { cleared: false, sortedBy: '', run: 0, due: 0 }, did: 'back' } : { patch: null, did: 'kept' };
+    if (verdict !== 'correct') return runOf(m) ? { patch: { run: 0, due: 0 }, did: 'back' } : { patch: null, did: 'still' };
+    if (!runOf(m)) return { patch: { run: 1, due: dueAfter(now), rightAt: now, cleared: false }, did: 'once' };
     if ((Number(m.due) || 0) > now) return { patch: null, did: 'early' };
-    return { patch: { cleared: true, sortedBy: 'twice', run: 0, due: 0, rightAt: now, go: go }, did: 'out' };
+    return { patch: { cleared: true, sortedBy: 'twice', run: 0, due: 0, rightAt: now }, did: 'out' };
   }
   /* Brought up again by hand: from the beginning, whatever it was. */
-  function again() { return { cleared: false, sortedBy: 'pupil', run: 0, due: 0, go: '' }; }
+  function again() { return { cleared: false, sortedBy: 'pupil', run: 0, due: 0 }; }
 
   function day(ms) { var d = new Date(Number(ms) || 0); return isNaN(d.getTime()) || !(ms > 0) ? '' : d.getDate() + ' ' + MONTHS[d.getMonth()]; }
   /* Where it stands, in a few words for a chip. */

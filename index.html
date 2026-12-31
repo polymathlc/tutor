@@ -16790,7 +16790,7 @@ function markWholeRows(text, rows) {
    correct it is the same effect as other options”. mistake-pdf.js prints a code over each question; it is asked for on
    every page of a student who has mistakes, for a printed sheet can come back as a photograph, a scan or an upload. */
 function redoCodeRule() {
-  return typeof mistakes !== 'undefined' && mistakes && mistakes.length
+  return typeof mistakes !== 'undefined' && mistakes && (mistakes.length || !mistakesKnown())
     ? '\nSome sheets print a small code over a question, a # and five capital letters or digits, like #K7M2P. Where a question has one, add "code":"#K7M2P" ' +
       'to its entry, copied sign by sign. It is not the question\'s number and not part of its wording. Never make one up: most questions have none.'
     : '';
@@ -16799,14 +16799,52 @@ function redoCodeRule() {
    its code; and once a code on the sheet has been found, a question whose code could not be read by its words, when they
    can mean one mistake and no other. Only this student's book is looked in. */
 function redoOf(items, book) {
-  var out = (items || []).map(function (it) { return it && it.code ? MistakeRule.find(it.code, book) : null; });
+  items = items || [];
+  var first = {}, base = function (it) { return (/^\d+/.exec(markNumKey(it && it.number)) || [''])[0]; };
+  var out = items.map(function (it) {
+    var m = it && it.code ? MistakeRule.find(it.code, book) : null;
+    if (!m) return null;
+    if (first[m.id] === undefined) first[m.id] = base(it);
+    return first[m.id] === base(it) ? m : null;            // one code is over one question: on another it was copied wrongly
+  });
   if (!out.some(Boolean)) return out;
+  /* (a) and (b) of one question stand under one code: the parts beside it, on its page or running over it, are that mistake too. */
+  [1, -1].forEach(function (step) {
+    for (var i = step > 0 ? 1 : items.length - 2; i >= 0 && i < items.length; i += step) {
+      var it = items[i], by = items[i - step];
+      if (!out[i] && out[i - step] && it && !it.code && base(it) && base(it) === base(by) && Math.abs((Number(it.page) || 0) - (Number(by.page) || 0)) <= 1) out[i] = out[i - step];
+    }
+  });
   return out.map(function (m, i) {
     var it = items[i];
     if (m || !it || !it.question) return m;
     var like = book.filter(function (b) { return out.indexOf(b) < 0 && markSameWords(markQText(b.question), markQText(it.question), true); });
     return like.length === 1 ? like[0] : null;
   });
+}
+/* What each of them comes to, once for each mistake: right only when every part of it is. [{ m, verdict }] */
+function redoAnswers(items, again) {
+  var by = {}, order = [];
+  again.forEach(function (m, i) {
+    if (!m) return;
+    var it = items[i], v = it.marked ? it.verdict : 'blank', r = by[m.id];
+    if (!r) { r = by[m.id] = { m: m, all: [] }; order.push(r); }
+    r.all.push(v);
+  });
+  return order.map(function (r) {
+    var has = function (v) { return r.all.indexOf(v) >= 0; };
+    return { m: r.m, verdict: r.all.every(function (v) { return v === 'correct'; }) ? 'correct' : has('correct') || has('partial') ? 'partial' : has('wrong') ? 'wrong' : '' };
+  });
+}
+/* What a sheet of mistakes did, for the student. `did`: what the rule said of each (MistakeRule.answered). */
+function redoWords(did) {
+  function n(k) { return did.filter(function (x) { return x === k; }).length; }
+  var out = n('out'), once = n('once'), early = n('early'), wrong = n('back') + n('still'), kept = n('kept'), q = function (x) { return x + (x === 1 ? ' question' : ' questions'); };
+  return '📕 ' + q(did.length) + ' from your mistakes marked.' +
+    (out ? ' ' + out + (out === 1 ? ' has' : ' have') + ' left your mistakes, right twice in a row.' : '') +
+    (once ? ' ' + once + ' right, coming back on ' + MistakeRule.day(MistakeRule.dueAfter(Date.now())) + ' for the second time.' : '') +
+    (early ? ' ' + early + ' right again, but before the two weeks are up, so ' + (early === 1 ? 'it still comes' : 'they still come') + ' back.' : '') +
+    (kept ? ' ' + kept + ' sorted already.' : '') + (wrong ? ' ' + wrong + ' to do again.' : '');
 }
 function redoBook(sheet) {
   var child = sheet.child || '';
@@ -20968,14 +21006,8 @@ async function fileMistakes(opts) {
   var waits = sheet.unread || settledOnly ? markSheetRows(items) : [];
   var scanned = isScanId(sheet.docId);
   /* 📕 A question that IS a mistake, done again on a printed sheet, is an answer to that mistake and never a second entry of
-     it: the same rule as ✏️ Practise, once for each go at the sheet, however often it is marked. */
-  var again = redoOf(items, redoBook(sheet)), redone = { all: 0, right: 0 };
-  items.forEach(function (it, i) {
-    if (!again[i] || !it.marked || waits.indexOf(it) >= 0 || (settledOnly && !settledOnly(it)) || !it.verdict) return;
-    redone.all++; if (it.verdict === 'correct') redone.right++;
-    mistakeAnswered(again[i], it.verdict, sheet.docId + '#' + sheet.attempt);
-    if (!markedOnly) qpStamp(again[i].id);
-  });
+     it. A code is on it and the book has not been read yet: the book is read first, or nothing is filed. */
+  var again = redoOf(items, redoBook(sheet)), blind = items.some(function (it) { return it && it.code; }) && !mistakesKnown();
   items.forEach(function (it, i) {
     if (!it || again[i] || waits.indexOf(it) >= 0) return;
     if (it.marked) {
@@ -20986,10 +21018,25 @@ async function fileMistakes(opts) {
     }
   });
   if (markedOnly && !due.length) return { filed: 0, wentPast: 0 };
-  if (!markedOnly && redone.all && !(opts && opts.late)) toast('📕 ' + redone.all + ' question' + (redone.all === 1 ? '' : 's') + ' from your mistakes marked, ' + redone.right + ' right. ' +
-    (redone.right ? 'Right the first time, it comes back on ' + MistakeRule.day(MistakeRule.dueAfter(Date.now())) + '. Right the second time, it has left your mistakes.' : 'Have another go at them in Practice mistakes.'), 7000);
   // 📷 A scan's pages are emptied the moment it is closed, so each question is cut out of its page NOW, before anything is waited for.
   var cutNow = scanned ? scanCutAll(sheet, due) : [];
+  if (blind) {
+    await loadMistakes(true);
+    if (!mistakesKnown() || !currentUser || currentUser.uid !== sheet.uid) { cutNow.forEach(function (id) { delete _scanCuts[id]; }); return { filed: 0, wentPast: 0, owed: true }; }
+    again = redoOf(items, redoBook(sheet));
+    due = due.filter(function (row) { return !again[row.at]; });
+  }
+  /* The same rule as ✏️ Practise, once for each go at the sheet however often it is marked, and only when all of it has been
+     read: the second part of a question may be on the next page. Filed late, it counts for the day it was marked, and not at
+     all for a mistake that has been answered since. */
+  var redone = [], late = !!(opts && opts.late), when = late && Number(sheet.runAt) || Date.now();
+  if (!markedOnly) redoAnswers(items, again).forEach(function (r) {
+    if (!r.verdict || (late && (Number(r.m.saidAt) || 0) > when)) return;
+    var did = mistakeAnswered(r.m, r.verdict, sheet.docId + '#' + sheet.attempt, when);
+    qpStamp(r.m.id);
+    if (did && did !== 'again') redone.push(did);
+  });
+  if (redone.length && !late) toast(redoWords(redone), 7000);
   var coll = mistakesCollRef(), attempt = sheet.attempt;
   /* IS IT IN THE BOOK ALREADY? THE BOOK ITSELF IS ASKED, on the server, for all
      it holds of this paper: a long book is not all in memory, and a list read
@@ -21159,7 +21206,7 @@ async function fileMistakes(opts) {
             (wentPast ? ' — ' + wentPast + ' you skipped past' : '') + '.', 5000);
     }
   }
-  return { filed: filed, wentPast: wentPast, owed: failed > 0, redone: redone.all, right: redone.right };
+  return { filed: filed, wentPast: wentPast, owed: failed > 0, redone: redone.length };
 }
 var MIST_READ_MS = 15000;       // a read of the book on a line that never answers is given up on
 var MIST_WRITE_MS = 12000;
@@ -22389,8 +22436,8 @@ function setMistakeCleared(id, cleared) { return mistakePut(id, cleared ? { clea
 /* AN ANSWER TO A QUESTION OF THE BOOK, however it was done: ✏️ Practise, ⚡ Quick practice, a printed sheet that came back
    through the camera. Right twice in a row, two weeks apart, and it is out (MistakeRule.answered). `go` names the piece of
    work, so that marking it twice is one answer. Gives what it did, for the words said about it. */
-function mistakeAnswered(m, verdict, go) {
-  var now = mistakeById(m.id) || m, r = MistakeRule.answered(now, verdict, Date.now(), go);
+function mistakeAnswered(m, verdict, go, when) {
+  var now = mistakeById(m.id) || m, r = MistakeRule.answered(now, verdict, when || Date.now(), go);
   if (r.patch) {
     if (now === m && !mistakeById(m.id)) { Object.assign(m, r.patch); mistakesCollRef().doc(m.id).update(r.patch).catch(function (e) { console.warn('A practised mistake was not brought up to date', e); }); }      // the book is not in hand just now
     else mistakePut(m.id, r.patch);
@@ -34072,7 +34119,7 @@ function mwsBuild(list, withKey) {
     q.className = 'mwsQ';
     var n = document.createElement('div');
     n.className = 'mwsQHead';
-    n.textContent = (i + 1) + '.';
+    n.textContent = (i + 1) + '.  ' + MistakeRule.printed(m.id);      // 📕 the code that says which mistake it is, when the sheet comes back (`redoOf`)
     if (m.number) {
       var from = document.createElement('span');
       from.textContent = '  was Q' + m.number + (m.docName ? ' of ' + m.docName : '');

@@ -33,7 +33,8 @@ test('every page in order: photos where they stand, a PDF’s own pages one afte
 });
 test('what is said is plain, and right for one and for many', () => {
   const t = (...k) => k.map(kind => ({ kind })); assert.equal(S.nameWords(t('photo')), '1 photo'); assert.equal(S.nameWords(t('photo', 'photo', 'pdf')), '2 photos and 1 PDF'); assert.equal(S.nameWords([]), '');
-  assert.equal(S.endWords({ bad: [], left: [], over: 0 }), ''); assert.match(S.endWords({ bad: [2], left: [], over: 0 }), /^Page 3 could not be opened/); assert.match(S.endWords({ bad: [], left: [0, 1, 4], over: 0 }), /^Pages 1, 2 and 5 did not show a worksheet, so they were left out/); assert.match(S.endWords({ bad: [], left: [], over: 4 }), /Scan the other 4 next/);
+  assert.equal(S.endWords({ bad: [], left: [], over: 0 }), ''); assert.match(S.endWords({ bad: [2], left: [], over: 0 }), /^Page 3 could not be opened/); assert.match(S.endWords({ bad: [], left: [0, 1, 4], over: 0 }), /^Pages 1, 2 and 5 did not show a worksheet, so they were left out/); assert.match(S.endWords({ bad: [], left: [], over: 4 }), /The other 4 are waiting in Scan worksheet/);
+  const pdf = { kind: 'pdf', pages: 20 }, pic = { kind: 'photo' }, all = S.pagesOf([pic, pdf], x => x.pages); assert.equal(all.length, 21); assert.deepEqual(S.rest([pic, pdf], all, 12), [pdf]); assert.equal(pdf.from, 12); assert.equal(S.pagesOf([pdf], x => x.pages).length, 9); assert.deepEqual(S.rest([pdf], S.pagesOf([pdf], x => x.pages), 9), []);
 });
 test('its limits are Da Vinci’s own, it saves and uploads nothing, and the page is told what is sent', () => {
   const code = read('scan-sheet.js'), core = createRequire(import.meta.url)('../davinci-core.js'), bare = code.replace(/\/\*[\s\S]*?\*\//g, '');

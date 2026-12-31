@@ -73,7 +73,13 @@
   /* Every page of the tray in order: [{ item, page }], `page` 0 for a photo. `n(item)` is how many pages a PDF has. */
   function pagesOf(tray, n) {
     var out = [];
-    tray.forEach(function (t) { if (t.kind === 'photo') out.push({ item: t, page: 0 }); else for (var i = 1; i <= (n(t) || 0); i++) out.push({ item: t, page: i }); });
+    tray.forEach(function (t) { if (t.kind === 'photo') out.push({ item: t, page: 0 }); else for (var i = t.from || 1; i <= (n(t) || 0); i++) out.push({ item: t, page: i }); });
+    return out;
+  }
+  /* After the first `used` of those pages: what is still to be scanned stays, a long PDF from the page it has come to. */
+  function rest(tray, list, used) {
+    var left = list.slice(used), out = [];
+    left.forEach(function (x) { if (out.indexOf(x.item) < 0) { if (x.page) x.item.from = x.page; out.push(x.item); } });
     return out;
   }
   function nameWords(tray) {
@@ -86,11 +92,11 @@
     function which(list) { return (list.length === 1 ? 'Page ' : 'Pages ') + list.map(function (i) { return i + 1; }).join(', ').replace(/, (\d+)$/, ' and $1'); }
     if (res.bad.length) bits.push(which(res.bad) + ' could not be opened. Save the photo as a JPG and try again.');
     if (res.left.length) bits.push(which(res.left) + ' did not show a worksheet, so ' + (res.left.length === 1 ? 'it was' : 'they were') + ' left out.');
-    if (res.over) bits.push('One scan holds ' + PAGES + ' pages. Scan the other ' + res.over + ' next.');
+    if (res.over) bits.push('One scan holds ' + PAGES + ' pages. The other ' + res.over + (res.over === 1 ? ' is' : ' are') + ' waiting in Scan worksheet.');
     return bits.join(' ');
   }
 
-  var pure = { VERSION: VERSION, PAGES: PAGES, BIGGEST: BIGGEST, kindOf: kindOf, sift: sift, pagesOf: pagesOf, nameWords: nameWords, endWords: endWords };
+  var pure = { VERSION: VERSION, PAGES: PAGES, BIGGEST: BIGGEST, kindOf: kindOf, sift: sift, pagesOf: pagesOf, rest: rest, nameWords: nameWords, endWords: endWords };
   if (typeof module !== 'undefined' && module.exports) module.exports = pure;
   if (typeof document === 'undefined') return;
 
@@ -119,9 +125,10 @@
   var ui = null, tray = [], who = '', subject = '', busy = null, said = '';
 
   function touch() { try { return root.matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } }
-  function empty() {
-    tray.forEach(function (t) { if (t.url) { try { URL.revokeObjectURL(t.url); } catch (e) {} } t.url = ''; if (t.doc) { try { t.doc.destroy(); } catch (e) {} } t.doc = null; });
-    tray = [];
+  function empty(keep) {
+    keep = keep || [];
+    tray.forEach(function (t) { if (keep.indexOf(t) >= 0) return; if (t.url) { try { URL.revokeObjectURL(t.url); } catch (e) {} } t.url = ''; if (t.doc) { try { t.doc.destroy(); } catch (e) {} } t.doc = null; });
+    tray = keep;
   }
 
   function build(box, icon) {
@@ -248,7 +255,7 @@
         x.setAttribute('aria-label', 'Take ' + (t.kind === 'pdf' ? t.file.name : 'this photo') + ' out');
         li.appendChild(x);
       }
-      put(li.querySelector('.ssName'), t.kind === 'photo' ? 'Page ' + (i + 1) : t.file.name + (t.broken ? '. ' + t.broken : t.pages ? ', ' + t.pages + (t.pages === 1 ? ' page' : ' pages') : ''));
+      put(li.querySelector('.ssName'), t.kind === 'photo' ? 'Page ' + (i + 1) : t.file.name + (t.broken ? '. ' + t.broken : t.pages ? (t.from > 1 ? ', pages ' + t.from + ' to ' + t.pages : ', ' + t.pages + (t.pages === 1 ? ' page' : ' pages')) : ''));
       li.classList.toggle('bad', !!t.broken);
       li.querySelector('.ssOut').disabled = !!busy;
       if (ui.tray.children[i] !== li) ui.tray.insertBefore(li, ui.tray.children[i] || null);
@@ -296,6 +303,8 @@
     var job = busy = { stop: false, words: 'Getting the pages ready…' }, res = null;
     said = '';
     draw();
+    // A sheet of mistakes answers the ones in the book, so the book has to be here first.
+    if (!call('mistakesKnown')) { try { await call('loadMistakes', true); } catch (e) { console.warn(e); } if (busy !== job) return; }
     try {
       res = await D.feed({
         count: list.length,
@@ -309,7 +318,7 @@
     if (busy !== job) return;                          // stopped, or another student by now
     busy = null;
     var words = res ? endWords(res) : '';
-    if (res && res.ok) { empty(); said = ''; if (words) call('toast', words, 8000); }
+    if (res && res.ok) { var keep = rest(tray, list, list.length - res.over); empty(keep); said = ''; if (words) call('toast', words, 8000); }
     else said = words || (res ? '' : 'That did not work just now. Your pages are still here: try again.');
     draw();
   }

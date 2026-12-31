@@ -61,10 +61,10 @@ test('every way of doing a question again goes through the one rule, and nothing
 });
 /* ---- 📕 A printed sheet that comes back ---- */
 const cut = (from, to) => html.slice(html.indexOf(from), html.indexOf(to, html.indexOf(from)));
-function sheetOf(mine) {
-  const box = { MistakeRule: R, mistakes: mine, console };
+function sheetOf(mine, known = true) {
+  const box = { MistakeRule: R, mistakes: mine, console, mistakesKnown: () => known };
   vm.createContext(box);
-  vm.runInContext(cut('function redoOf(', '/* THE ONE PLACE A BATCH') + cut('function markQText(', '\n}\n') + '\n}\n' + cut('function markSameWords(', '\n}\n') + '\n}\n' + cut('function redoCodeRule(', 'function redoOf(').replace(/\/\*[\s\S]*$/, '') + ';this.redoOf = redoOf; this.redoCodeRule = redoCodeRule; this.redoBook = redoBook;', box);
+  vm.runInContext(cut('function redoOf(', '/* THE ONE PLACE A BATCH') + ['markNumClean', 'markNumKey', 'markQText', 'markSameWords'].map(n => cut('function ' + n + '(', '\n}\n') + '\n}\n').join('') + cut('function redoCodeRule(', '/* WHICH OF THESE QUESTIONS') + ';Object.assign(this, { redoOf, redoCodeRule, redoBook, redoAnswers, redoWords });', box);
   box.childToKeep = () => 'Ana'; box.myMistakes = () => mine.filter(m => m.child === 'Ana');
   return box;
 }
@@ -80,10 +80,33 @@ test('a question of a printed sheet is known by its code, and by its words only 
 test('only the student’s own mistakes are looked in, and a student with none is not asked for codes', () => {
   const S = sheetOf([{ id: 'a', child: 'Ana' }, { id: 'b', child: 'Ben' }]);
   assert.deepEqual(S.redoBook({ child: 'Ana' }).map(m => m.id), ['a']); assert.deepEqual(S.redoBook({ child: 'Ben' }).map(m => m.id), ['b']); assert.deepEqual(Array.from(S.redoBook({ child: 'Cy' })), []);
-  assert.match(S.redoCodeRule(), /"code":"#K7M2P"/); assert.equal(sheetOf([]).redoCodeRule(), '');
+  assert.match(S.redoCodeRule(), /"code":"#K7M2P"/); assert.equal(sheetOf([]).redoCodeRule(), ''); assert.match(sheetOf([], false).redoCodeRule(), /K7M2P/, 'nor is it known yet whether there are any: asked');
+});
+test('the parts of one question are one answer, right only when all of them are', () => {
+  const book = [{ id: 'mk1', question: 'One' }, { id: 'mk2', question: 'Two' }], S = sheetOf(book), c1 = R.codeOf('mk1'), c2 = R.codeOf('mk2');
+  const say = items => S.redoAnswers(items, S.redoOf(items, book)).map(r => r.m.id + ':' + r.verdict).join(' ');
+  const it = (number, code, verdict, page = 1) => ({ number, code, verdict, marked: !!verdict, page, question: 'q' + number });
+  assert.equal(say([it('1(a)', c1, 'wrong'), it('1(b)', c1, 'correct')]), 'mk1:partial', 'both carry the code');
+  assert.equal(say([it('1(a)', c1, 'correct'), it('1(b)', '', 'wrong'), it('2', c2, 'correct')]), 'mk1:partial mk2:correct', 'only the first part does');
+  assert.equal(say([it('1(a)', '', 'correct'), it('1(b)', c1, 'correct')]), 'mk1:correct'); assert.equal(say([it('1(a)', c1, 'correct', 1), it('1(b)', '', 'correct', 2)]), 'mk1:correct', 'over the page');
+  assert.equal(say([it('1(a)', c1, 'correct'), it('1(b)', c1, '')]), 'mk1:partial', 'a part left blank is not right'); assert.equal(say([it('1', c1, '')]), 'mk1:', 'all of it blank says nothing');
+  assert.equal(say([it('1', c1, 'correct'), it('2', c1, 'wrong')]), 'mk1:correct', 'a code copied onto another question is not believed there');
+  assert.equal(say([it('1', c1, 'correct', 1), it('1', '', 'wrong', 4)]), 'mk1:correct', 'question 1 of another worksheet in the same scan');
+});
+test('old marks brought along when the rest of a sheet is marked count for nothing', () => {
+  let r = life({ id: 'a' }, [at(2027, 1, 4), 'correct', 'A#1'], [at(2027, 1, 7), 'correct', 'B#1'], [at(2027, 1, 19), 'correct', 'B#1']); assert.deepEqual(r.did, ['once', 'early', 'again']); assert.ok(!r.m.cleared);
+  r = life({ id: 'a' }, [at(2027, 1, 4), 'wrong', 'A#1'], [at(2027, 1, 4), 'correct', ''], [at(2027, 1, 5), 'wrong', 'A#1']); assert.deepEqual(r.did, ['still', 'once', 'again']); assert.equal(r.m.run, 1);
+  r = life({ id: 'a' }, [at(2027, 1, 4), 'correct', 'A#1'], [at(2027, 1, 18), 'wrong', ''], [at(2027, 1, 19), 'correct', 'A#1']); assert.deepEqual(r.did, ['once', 'back', 'again']); assert.equal(r.m.run, 0);
+  r = life({ id: 'a' }, [at(2027, 1, 4), 'wrong', 'A#1'], [at(2027, 1, 4), 'correct', 'A#1']); assert.deepEqual(r.did, ['still', 'once'], 'put right on the sheet: that is news');
+  const many = life({ id: 'a' }, ...Array.from({ length: 30 }, (_, i) => [at(2027, 1, 4), 'wrong', 'S' + i])); assert.ok(many.m.goes.length <= 12);
+});
+test('what a sheet of mistakes did is said as it is', () => {
+  const S = sheetOf([]); assert.match(S.redoWords(['once', 'out', 'early', 'still']), /^📕 4 questions from your mistakes marked\. 1 has left your mistakes, right twice in a row\. 1 right, coming back on \d+ \w{3} for the second time\. 1 right again, but before the two weeks are up, so it still comes back\. 1 to do again\.$/);
+  assert.equal(S.redoWords(['kept']), '📕 1 question from your mistakes marked. 1 sorted already.');
 });
 test('marking a sheet of mistakes answers them, and files none of them again', () => {
   const file = cut('async function fileMistakes(opts) {', 'var MIST_READ_MS');
-  assert.match(file, /mistakeAnswered\(again\[i\], it\.verdict, sheet\.docId \+ '#' \+ sheet\.attempt\)/); assert.match(file, /if \(!it \|\| again\[i\] \|\| waits\.indexOf\(it\) >= 0\) return;/); assert.match(file, /if \(!it \|\| again\[i\] \|\| !it\.marked \|\| it\.verdict !== 'correct'\) return;/);
-  assert.match(html, /code: MistakeRule\.clean\(r\.code\)/); assert.match(html, /code: look \? '' : MistakeRule\.printed\(m\.id\)/);
+  assert.match(file, /mistakeAnswered\(r\.m, r\.verdict, sheet\.docId \+ '#' \+ sheet\.attempt, when\)/); assert.match(file, /if \(!it \|\| again\[i\] \|\| waits\.indexOf\(it\) >= 0\) return;/); assert.match(file, /if \(!it \|\| again\[i\] \|\| !it\.marked \|\| it\.verdict !== 'correct'\) return;/);
+  assert.ok(file.indexOf('scanCutAll(sheet, due)') < file.indexOf('await loadMistakes(true);'), 'the pictures are cut before the book is waited for'); assert.match(file, /if \(!mistakesKnown\(\)[^\n]*owed: true/);
+  assert.match(html, /code: MistakeRule\.clean\(r\.code\)/); assert.match(html, /code: look \? '' : MistakeRule\.printed\(m\.id\)/); assert.match(html, /n\.textContent = \(i \+ 1\) \+ '\.  ' \+ MistakeRule\.printed\(m\.id\);/, 'the printed worksheet too');
 });

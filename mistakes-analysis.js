@@ -120,10 +120,12 @@
     }).join('\n');
   }
   /* The reply, as { place in the list: remark }. Anything that is not one of the questions asked is dropped. */
+  /* Markdown's own marks off; a times sign, a blank to fill in and a # in the working stay. */
+  function plain(t) { return str(t).replace(/\*\*(\S(?:[^*]*\S)?)\*\*/g, '$1').replace(/`([^`]*)`/g, '$1').replace(/^\s*#{1,6}\s+/gm, '').replace(/^\s*[*-]\s+/gm, ''); }
   function readRemarks(res, n) {
     var out = {}, rows = res && Array.isArray(res.remarks) ? res.remarks : Array.isArray(res) ? res : [];
     rows.forEach(function (r) {
-      var at = r ? Math.floor(Number(r.n)) : 0, text = tidy(String((r && r.remark) || '').replace(/[*_`#]+/g, ''), REMARK_MAX);
+      var at = r ? Math.floor(Number(r.n)) : 0, text = tidy(plain((r && r.remark) || ''), REMARK_MAX);
       if (at >= 1 && at <= n && text && out[at - 1] === undefined) out[at - 1] = text;
     });
     return out;

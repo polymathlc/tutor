@@ -43,6 +43,7 @@ test('what goes to the AI is the question and its marking, never whose it is or 
 });
 test('the reply is read back by the number it was asked under, and nothing else gets in', () => {
   assert.deepEqual(A.readRemarks({ remarks: [{ n: 2, remark: ' **Check** the unit. ' }, { n: '1', remark: 'Add first.' }, { n: 2, remark: 'again' }, { n: 9, remark: 'x' }, { n: 0, remark: 'x' }, { n: 3, remark: '' }, null] }, 3), { 0: 'Add first.', 1: 'Check the unit.' });
+  assert.deepEqual(A.readRemarks({ remarks: [{ n: 1, remark: '`3 * 4 * 2` is 24, not 14. Fill in ___ first.' }] }, 1), { 0: '3 * 4 * 2 is 24, not 14. Fill in ___ first.' }, 'signs in the working stay');
   assert.deepEqual(A.readRemarks(null, 3), {}); assert.deepEqual(A.readRemarks({ remarks: 'no' }, 3), {}); assert.ok(A.readRemarks([{ n: 1, remark: 'y '.repeat(900) }], 1)[0].length <= A.REMARK_MAX);
 });
 
