@@ -17,6 +17,23 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.123.0 — 💳 Polymath Papers is paid: 7 days free, then S$49.90 a month
+
+- **Two prices, on the page before anybody signs in.** Polymath students approved at polymathlc.com.sg/student: free, no card, exactly as before.
+  Class PIN children and staff too. Everybody else: 7 days free, then S$49.90 a month.
+- **An account that is not approved** used to stop at the enrolment form. It now sees the two prices, with **I am a student** (the same form) and
+  **Start 7 days free**: what is paid today, the first payment and its date, how to cancel, the terms and an empty tick box. The card is typed on
+  Stripe's own page. What was agreed is kept with its version and time.
+- **Menu → Plan and billing** says when the next payment is, cancels (two taps), keeps, or changes the card. Papers stays open to the end of the free
+  days or the paid month. Nothing a family saved is ever deleted.
+- **A payment that fails** closes Papers until it is paid, and says what the new card will be charged before it is typed.
+- **Approved while paying:** the centre's approval ends the plan by itself.
+- **The servers check too** (`functions/papers-plan-guard.js`): a page that has been tampered with fetches, marks and teaches nothing.
+- Study Buddy (`index.html`) is as it was.
+
+Checks: `node --test tools/papers-plan-tests.mjs functions/test/papers-plan-guard.test.js`, `qa/regress/papers-plan.mjs` in Chromium and Safari's
+engine, with a stand-in Stripe. No real card, customer or charge was made. The guard needs the functions deploy that a merge starts.
+
 ## v1.122.0 — 📷 Da Vinci's mistakes keep their question, ✍️ a place to write, 📄 a PDF to print
 
 - **A mistake from a paper scan keeps its own question and diagram.** The part of the page the question stands on is cut out as it is filed and goes

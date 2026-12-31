@@ -21,7 +21,7 @@ try {
     if (twice.length) throw new Error('Defined twice: ' + twice.join(', '));
   }
   console.log(`${scripts.length} inline scripts passed syntax checks.`);
-  for (const file of ['adventure.js', 'adventure-ui.js', 'functions/fast-tutor-intents.js', 'functions/learner-guidance.js', 'fast-tutor.js', 'tutor-focus.js', 'centre-admin.js', 'sample.js', 'functions/sample-materials-service.js', 'functions/sample-questions.js', 'consult.js', 'functions/consult-service.js', 'office-pass.js', 'lo-tracker.js', 'question-band.js', 'practice-draw.js', 'practice-size.js', 'mistake-clean.js', 'mistake-pdf.js', 'teacher-voice.js', 'whiteboard.js', 'students.js', 'papers-home.js', 'premium.js']) {
+  for (const file of ['adventure.js', 'adventure-ui.js', 'functions/fast-tutor-intents.js', 'functions/learner-guidance.js', 'fast-tutor.js', 'tutor-focus.js', 'centre-admin.js', 'sample.js', 'functions/sample-materials-service.js', 'functions/sample-questions.js', 'consult.js', 'functions/consult-service.js', 'office-pass.js', 'lo-tracker.js', 'question-band.js', 'practice-draw.js', 'practice-size.js', 'mistake-clean.js', 'mistake-pdf.js', 'teacher-voice.js', 'whiteboard.js', 'students.js', 'papers-home.js', 'papers-plan.js', 'functions/papers-plan-guard.js', 'premium.js']) {
     execFileSync(process.execPath, ['--check', fileURLToPath(new URL('../' + file, import.meta.url))], { stdio: 'inherit' });
   }
 } finally {
