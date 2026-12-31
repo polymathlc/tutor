@@ -1,5 +1,5 @@
 /* =====================================================================
-   📕 WHEN A MISTAKE LEAVES THE BOOK                           (v1.124.0)
+   📕 WHEN A MISTAKE LEAVES THE BOOK                           (v1.125.0)
    ---------------------------------------------------------------------
    Zhi Kai, 31 December 2026: "mistakes only get taken out after 2 times
    getting correct in a row. interval of 2 weeks required get one time
@@ -44,7 +44,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var VERSION = '1.124.0';
+  var VERSION = '1.125.0';
   var DAYS = 14, TIMES = 2, DAY = 864e5;
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 

@@ -82,7 +82,7 @@ test('a question with nothing left of it says so, and is not a bare number', () 
   const things = all(M.plan({ questions: [{ parts: [] }, { was: 'Was question 4', parts: [{ t: 'text', text: '  ' }, { t: 'pic', pic: null }, null] }] }, measure)); assert.equal(things.filter(t => /words were not kept/.test(t.text || '')).length, 2); assert.equal(things.filter(t => t.n).length, 2);
 });
 
-/* ---- v1.124.0: a code over each question, and a sheet to look back on ---- */
+/* ---- v1.125.0: a code over each question, and a sheet to look back on ---- */
 test('the code stands over its question, black and big enough for a camera, with where it is from beside it', () => {
   const pages = M.plan({ questions: [sum(1, { code: '#K7M2P' }), sum(2, { code: '#9XWQ4', was: 'Was question 12, ' + 'A very long name of a paper from a school '.repeat(6) })] }, measure), codes = all(pages).filter(t => /^#/.test(t.text || ''));
   assert.deepEqual([...codes.map(t => t.text)], ['#K7M2P', '#9XWQ4']); codes.forEach(t => { assert.ok(t.size >= 10 && t.bold && !t.grey); assert.ok(t.x + 58 + measure(t.note, 8.5) <= M.PAGE.w - 40, 'never off the page'); }); assert.equal(codes[0].note, 'Was question 1, Paper worksheet, 31 Dec'); assert.match(codes[1].note, /^Was question 12, .*…$/); assert.equal(codes[0].n, 1);

@@ -505,7 +505,7 @@ test('“Mark as I write” off: nothing is sent until “Mark now”', async ()
   const h = await desk(); await h.begin(answered(h.sheets[0], [1]), {}); h.D.setAuto(false); await h.look(8); assert.equal(h.reader.count('mark'), 0); assert.equal(await h.D.markNow(), true); assert.equal(h.reader.count('mark'), 1); await h.D.close('left');
 });
 test('eighty pictures by itself, and then it asks', async () => {
-  const h = await desk({ sheets: [F.worksheet(3)] }), L = h.w.DaVinciCore.LIMITS; assert.equal(L.autoPictures, 80); assert.equal(L.sampleMs, 1000); assert.ok(L.sendGapMs >= 5000); await h.begin(answered(h.sheets[0], [1]), {}); await h.look(4); assert.equal(h.D.state().sentAuto, 1); assert.equal(h.D.state().allowed, 80); await h.D.close('left');
+  const h = await desk({ sheets: [F.worksheet(3)] }), L = h.w.DaVinciCore.LIMITS; assert.equal(L.autoPictures, 80); assert.equal(L.sampleMs, 1000); assert.ok(L.sendGapMs >= 5000); await h.begin(answered(h.sheets[0], [1]), {}); await h.look(4); assert.equal(h.D.state().sentAuto, 2, 'the look at a new page and its marking'); assert.equal(h.D.state().allowed, 80); await h.D.close('left');
 });
 test('what the first card promises is what the numbers and the code do', async () => {
   const h = await desk({ sheets: [F.worksheet(3)] }); h.D.open(); const t = h.w.document.getElementById('dvCard').textContent;
@@ -648,7 +648,7 @@ test('the camera’s window: wherever it is dragged, and however it is pulled, i
 });
 
 /* =====================================================================
-   A WRONG OUTLINE NEVER BECOMES A PAGE (v1.123.0)
+   A WRONG OUTLINE NEVER BECOMES A PAGE (v1.124.0)
    His own camera, on one page: “Page 8”, “Marking page 9…”. Every wrong
    outline had been let in as a page, marked, and looked for again.
    `sure` and `straight` are what the finder says of its own find; here the
@@ -692,7 +692,7 @@ test('two sheets that really are two, laid out alike, are two pages; half a page
 });
 test('the AI says it is not a page, or not flat: no page, nothing marked, nothing filed; the outline is left alone, and after three it waits longer and says what to do', async () => {
   for (const no of [{ page: false }, { flat: false }]) {
-    const h = await desk({ sheets: [F.worksheet(3)] }); h.reader.verdict = () => no; await h.begin(answered(h.sheets[0], [2]), { tip: 10 }); await h.look(3);
+    const h = await desk({ sheets: [F.worksheet(3)] }); h.reader.verdict = () => no; assert.equal(h.w.DaVinciCore.LIMITS.refusedMs, 30000); h.w.DaVinciCore.LIMITS.refusedMs = 60000; await h.begin(answered(h.sheets[0], [2]), { tip: 10 }); await h.look(3);
     assert.equal(h.reader.count('way'), 1); assert.equal(h.w.pages.length, 0); assert.equal(h.w.scanOn(), false, 'no worksheet was opened for it'); assert.equal(h.D.left(), 0, 'its picture is gone'); assert.match(h.D.state().status, /left it out|whole, flat page/);
     await h.look(5); assert.equal(h.reader.count('way'), 1, 'and it is not asked about again straight away'); if (no.page === false) { await h.D.close('left'); continue; }
     Object.assign(h.w.DaVinciCore.LIMITS, { refusedMs: 6000, refusedLongMs: 40000 }); h.D.watch.refused[0].until = 0; await h.look(4); assert.equal(h.reader.count('way'), 3, 'a while later, and once more'); assert.match(h.D.state().status, /set the edges yourself/); assert.equal(h.D.state().stuck, true); assert.equal(h.w.document.getElementById('dvEdges').hidden, false);
@@ -737,7 +737,7 @@ test('nothing found for six seconds: the button to set the edges is in the panel
   h.put(answered(h.sheets[1], [1]), { ...desks, slide: [170, 20] }); await h.look(6); assert.equal(h.D.state().manual, false, 'the camera has gone somewhere else'); assert.equal(h.w.pages.length, 2); await h.D.close('left');
 });
 
-/* ================= WHAT A SECOND PAIR OF EYES FOUND (v1.123.0) ================= */
+/* ================= WHAT A SECOND PAIR OF EYES FOUND (v1.124.0) ================= */
 test('a page removed while it is being read stops nothing: the other pages go on being marked, and the screen still knows its places', async () => {
   const h = await desk(), [A, B] = h.sheets; await h.begin(answered(A, [1]), {}); await h.look(4); h.put(answered(B, [1]), {}); await h.look(5); assert.equal(h.w.pages.length, 2);
   let go = () => {}; h.reader.slow = row => (/in order/.test(row.prompt) ? new Promise(r => { go = r; }) : null); h.D.turn(1, 1); h.D.turn(1, 3); h.D.markNow(); await h.app.pass(200); await h.app.settle(6);
@@ -767,7 +767,7 @@ test('the finder never throws, whatever it is given, and a corner that is out of
   const s = F.worksheet(3); let before = null; for (let i = 0; i < 9; i++) { const f = F.photograph(s, { slide: [0, 150], seed: i + 1 }), e = Core.findSheet(f.data, f.W, f.H, { pages: [], before }); assert.ok(e.sure >= 0.5); assert.ok(Math.max(...e.quad.map(p => p[1])) < 1.02, 'look ' + i); before = e; }
 });
 
-/* ================= PHOTOS AND FILES INSTEAD OF A CAMERA (v1.124.0) =================
+/* ================= PHOTOS AND FILES INSTEAD OF A CAMERA (v1.125.0) =================
    Papers' “Scan worksheet” (scan-sheet.js) hands pictures over one at a time and presses nothing after that. */
 const snapOf = (sheet, pose = {}) => F.canvasOf(F.photograph(sheet, { W: 1280, H: 960, ...pose }));
 /* A page with no desk round it, as a scanner or a PDF gives it. */

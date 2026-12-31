@@ -1,5 +1,5 @@
 /* =====================================================================
-   📷 DA VINCI: WHERE IS THE PAGE?                             (v1.123.0)
+   📷 DA VINCI: WHERE IS THE PAGE?                             (v1.124.0)
    ---------------------------------------------------------------------
    One still in, four corners out, and HOW SURE it is of them. Plain
    functions over plain arrays: no DOM, no network, nothing kept.
@@ -35,7 +35,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var VERSION = '1.123.0';
+  var VERSION = '1.125.0';
 
   /* ================= SMALL GEOMETRY ================= */
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }

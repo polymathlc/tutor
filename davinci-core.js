@@ -1,5 +1,5 @@
 /* =====================================================================
-   📷 DA VINCI, THE PART WITH NO CAMERA IN IT                  (v1.123.0)
+   📷 DA VINCI, THE PART WITH NO CAMERA IN IT                  (v1.124.0)
    ---------------------------------------------------------------------
    Da Vinci watches a paper worksheet through a webcam. Everything it has
    to WORK OUT from a still picture is here, as plain functions over plain
@@ -40,7 +40,7 @@
 })(typeof self !== 'undefined' ? self : this, function (Page) {
   'use strict';
 
-  var VERSION = '1.123.0';
+  var VERSION = '1.125.0';
 
   /* ---- Numbers a teacher might want to change ----
      All in one place. davinci.js reads them; nothing else writes them down. */
@@ -481,7 +481,7 @@
     return best;
   }
 
-  /* ================= WHERE THE SHEET IS (v1.123.0) =================
+  /* ================= WHERE THE SHEET IS (v1.124.0) =================
      davinci-page.js finds it by its edges and says how sure it is. Two things are kept here for when it is not:
        follow       a sheet we KNOW is found by its print, from where it was (a hand on it, a corner out of the picture)
        wholePage    a picture that is nothing but a page of print IS the page
@@ -740,7 +740,7 @@
     return r > 1.25 ? 1 : r < 0.8 ? -1 : 0;
   }
 
-  /* ================= IS THIS AN OUTLINE A SHEET COULD HAVE? (v1.123.0) =================
+  /* ================= IS THIS AN OUTLINE A SHEET COULD HAVE? (v1.124.0) =================
      A sheet seen by a camera is four corners going round one way, none of them sharp as a needle, and no side many times
      the one across from it. Whatever found the outline, one that is not that is nobody's page. */
   function soundQuad(quad, W, H) {
@@ -771,7 +771,7 @@
     return v / Math.max(40, white / seen) * w / 1000;
   }
 
-  /* ================= THE SAME SHEET, CUT OUT DIFFERENTLY (v1.123.0) =================
+  /* ================= THE SAME SHEET, CUT OUT DIFFERENTLY (v1.124.0) =================
      `matchPage` compares two sheets cell by cell, which is right when both were cut out at the same corners. Half of the
      sheet, or the sheet with a strip of desk round it, then looks like a sheet never seen before, and that is how one
      worksheet became page 8 and page 9. So before anything is called new it is LAID ON the pages there are: where on a
@@ -1017,7 +1017,7 @@
      with a hand on it after `coveredLooks`, all but the part under the hand
      (`under`, M × M), which is read when the hand has gone.
 
-     A WRONG OUTLINE IS WORSE THAN NONE (v1.123.0). One wrong page is kept,
+     A WRONG OUTLINE IS WORSE THAN NONE (v1.124.0). One wrong page is kept,
      sent, marked, and then looked for again. So a NEW page asks more than a
      change to one there is: the finder has to be sure of it (`sure`, 0 to 1),
      its print has to lie level (`straight`), and it has to look the same twice

@@ -1,5 +1,5 @@
 /* =====================================================================
-   🔎 MISTAKES ANALYSIS — LOOKING BACK ON EVERY MISTAKE  (v1.124.0)
+   🔎 MISTAKES ANALYSIS — LOOKING BACK ON EVERY MISTAKE  (v1.125.0)
    ---------------------------------------------------------------------
    Zhi Kai, 31 December 2026:
 
@@ -43,7 +43,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '1.124.0';
+  var VERSION = '1.125.0';
   var PAGE = 25;                     // rows drawn at a time
   var REMARK_MAX = 600;              // letters in one remark
   var ASK_AT_ONCE = 6;               // questions in one ask of the AI

@@ -1,4 +1,4 @@
-/* 🔎 MISTAKES ANALYSIS (v1.124.0): mistakes-analysis.js on its own, then the whole of papers.html in Node over a stand-in
+/* 🔎 MISTAKES ANALYSIS (v1.125.0): mistakes-analysis.js on its own, then the whole of papers.html in Node over a stand-in
    page and a database that is a Map (tools/davinci-dom.mjs). What it LOOKS like is tools/papers-more-browser-check.mjs.
    Run: node --test tools/mistakes-analysis-tests.mjs */
 import test from 'node:test';

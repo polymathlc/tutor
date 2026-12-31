@@ -125,17 +125,19 @@ export async function startLab() {
   const L = require('./live-service'), appCheck = { async verifyToken(t) { if (t !== 'app') throw new Error('bad app token'); return { appId: L.APP_ID }; } };
   const opts = { apiKey: () => 'k', geminiApiKey: () => 'g', kimiApiKey: () => 'm', fetchImpl: upstream };
   const report = code => console.log('  (function reported: ' + code + ')');
-  const base = { auth, appCheck, report };
   const pick = (m, make) => { try { return make(require(m)); } catch (e) { console.log('  (no ' + m + ': ' + e.message + ')'); return null; } };
+  /* 💳 What functions/index.js hands its services for `auth`: the same sign-in, with `papersMember` said by the guard. */
+  const planGuard = pick('./papers-plan-guard', m => m.createPlanGuard({ auth, repository: m.createPlanRepository(db), report }));
+  const base = { auth: planGuard ? planGuard.auth : auth, appCheck, report };
   const liveProvider = pick('./live-provider', m => m.createProvider({ apiKey: () => 'k', fetchImpl: upstream, connect: url => voiceAttach(url) }));
   const services = {
     studyBuddyAsk: pick('./ask-service', m => m.createAskService({ ...base, repository: m.createAskRepository(db), provider: m.createAskProvider({ apiKey: () => 'k', fetchImpl: upstream }) })),
     studyBuddyTeach: pick('./fast-tutor-service', m => m.createTeachService({ ...base, repository: require('./fast-tutor-repository').createTeachRepository(db), provider: require('./fast-tutor-provider').createTeachProvider(opts) })),
     studyBuddyLive: pick('./live-service', m => m.createLiveService({ ...base, repository: require('./live-repository').createRepository(db), provider: liveProvider })),
     studyBuddyGame: pick('./gamification-service', m => m.createGameService({ ...base, repository: require('./gamification-repository').createGameRepository(db), provider: require('./gamification-provider').createGameProvider(opts) })),
-    studyBuddyCentre: pick('./centre-admin-service', m => m.createCentreService({ ...base, repository: require('./centre-admin-repository').createCentreRepository(db, auth) })),
+    studyBuddyCentre: pick('./centre-admin-service', m => m.createCentreService({ ...base, auth, repository: require('./centre-admin-repository').createCentreRepository(db, auth) })),
     studyBuddyConsult: pick('./consult-service', m => m.createConsultService({ ...base, repository: m.createConsultRepository(db) })),
-    studyBuddySummary: pick('./lesson-summary-service', m => m.createSummaryService({ ...base, repository: m.createSummaryRepository(db) })),
+    studyBuddySummary: pick('./lesson-summary-service', m => m.createSummaryService({ ...base, auth, repository: m.createSummaryRepository(db) })),
     studyBuddyMistake: pick('./mistake-clean-service', m => m.createCleanService({ ...base, repository: m.createCleanRepository(db), run: m.createCleanProvider({ openaiKey: () => 'k', geminiKey: () => 'g', kimiKey: () => 'm', fetchImpl: upstream, report }) })),
     studyBuddyPaper: pick('./paper-fetch-service', m => m.createPaperService({ ...base, fetch: async u => { if (lab.paper) return lab.paper(String(u)); return new Response('no paper', { status: 404 }); } })),
   };
@@ -143,6 +145,10 @@ export async function startLab() {
   const sample = pick('./sample-materials-service', m => m.createSampleService({ auth, repository: m.createSampleRepository(db), liveProvider, teachProvider: require('./fast-tutor-provider').createTeachProvider(opts),
     questionService: require('./sample-questions').createSampleQuestionService({ db, providerOptions: opts }), bucket, report }));
   if (sample) { services.studyBuddySample = { handler: sample.handler }; services.sampleMaterialsAdmin = { handler: sample.adminHandler }; }
+  /* 💳 Papers' own services stand behind papers-plan-guard.js exactly as functions/index.js puts them there. */
+  if (planGuard) for (const name of ['studyBuddyAsk', 'studyBuddyTeach', 'studyBuddyLive', 'studyBuddyGame', 'studyBuddyConsult', 'studyBuddyMistake', 'studyBuddyPaper']) {
+    const service = services[name]; if (service) services[name] = { ...service, handler: planGuard.guard(service.handler, { studentsOnly: name === 'studyBuddyConsult' }) };
+  }
   lab.sample = sample; lab.services = services; lab.upstream = upstream;
 
   /* ---------------- the live voice: a second WebRTC peer in its own tab ---------------- */
@@ -285,6 +291,7 @@ export async function startLab() {
       if (r.headers.get('content-range')) out['Content-Range'] = r.headers.get('content-range'); return await route.fulfill({ status: r.status, headers: out, body: b }); } catch { return route.abort(); } }
     if (url.includes('/firebasejs/') && stubs[file]) return route.fulfill({ contentType: 'text/javascript', headers, body: stubs[file] });
     if (CDN.test(url) && !page.blockCdn?.(url)) { try { const got = await fromCdn(url); return await route.fulfill({ contentType: got.type, headers, body: file === 'firebase-functions-compat.js' ? got.body.toString() + patch() : got.body }); } catch { return route.abort(); } }
+    const own = lab.serve && await lab.serve(url, route.request()); if (own) return route.fulfill({ headers, ...own });      // a scenario's own stand-in for an outside address
     if (!/access-gate\.js|google-analytics|googletagmanager/.test(url)) page.leaks.push(url.slice(0, 140));
     return route.abort();
   }
@@ -389,7 +396,7 @@ export async function startLab() {
   lab.again = async (page, user) => { if (user) await page.evaluate(u => { window.__qaUser = u; }, { sub: user.sub, uid: user.uid, email: user.email, name: user.name }); await lab.signIn(page); };
   lab.saved = async id => { const d = (await db.collection('tutorWorksheets').doc(id).get()).data(); if (!d) return null; let body = d.body; if (!body && d.bodyPath) body = (await bucket.file(d.bodyPath).download())[0].toString(); return { ...d, body: body ? JSON.parse(body) : null }; };
   lab.reset = async () => {
-    lab.engine = null; defaults(); addVoice(); lab.paper = null;
+    lab.engine = null; defaults(); addVoice(); lab.paper = null; lab.serve = null;
     await fetch('http://' + process.env.FIRESTORE_EMULATOR_HOST + '/emulator/v1/projects/' + PROJECT + '/databases/(default)/documents', { method: 'DELETE' });
     await fetch('http://' + process.env.FIREBASE_AUTH_EMULATOR_HOST + '/emulator/v1/projects/' + PROJECT + '/accounts', { method: 'DELETE', headers: { Authorization: 'Bearer owner' } });
   };

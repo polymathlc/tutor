@@ -1,4 +1,4 @@
-/* 📷 Made-up TABLES for Da Vinci's tests (v1.123.0).
+/* 📷 Made-up TABLES for Da Vinci's tests (v1.124.0).
 
    tools/davinci-fixture.mjs draws one sheet on an empty desk. A real table is
    not like that: v1.122.0 passed every one of those pictures and then drew its

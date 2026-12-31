@@ -1,5 +1,5 @@
 /* =====================================================================
-   📷 DA VINCI: A PAPER WORKSHEET UNDER A CAMERA               (v1.123.0)
+   📷 DA VINCI: A PAPER WORKSHEET UNDER A CAMERA               (v1.124.0)
    ---------------------------------------------------------------------
    The student writes on real paper. Da Vinci looks at it through a webcam
    (a laptop's own, one on a stand, a pocket gimbal camera plugged in as a
@@ -54,7 +54,7 @@
 })(typeof self !== 'undefined' ? self : this, function (Core) {
   'use strict';
 
-  var VERSION = '1.123.0';
+  var VERSION = '1.125.0';
   var WINDOW_KEY = 'polymath.tutor.davinciWindow';     // where its window was put, on this device
   var CAMERA_KEY = 'polymath.tutor.davinciCamera';     // which camera was picked on this device
   var JPEG = 0.82;
@@ -583,7 +583,7 @@
         else say(s.how === 'whole' ? SAYS.whole : 'Page ' + num + ' is in. Marking it next.', 'good');
       } finally { s.adding = false; s.asking = null; if (S === s) s.sureAt = now(); }
     }
-    /* 📄 PHOTOS AND FILES INSTEAD OF A CAMERA (v1.124.0, Papers' “Scan worksheet”). The same page finder, the same question
+    /* 📄 PHOTOS AND FILES INSTEAD OF A CAMERA (v1.125.0, Papers' “Scan worksheet”). The same page finder, the same question
        about which way up, the same worksheet and the same clean-up; what it does not have is a camera. `source` is
        { count, get(i) }, and get(i) gives { canvas, file: true for a page of a PDF, which is a page already } or null when it
        cannot be opened. One is held at a time. When all are in, they are marked and the mistakes filed, without a press.

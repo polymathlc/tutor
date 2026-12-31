@@ -2,7 +2,28 @@
 
 Guidance for Claude when working in this repo.
 
-## 📷 DA VINCI: A PAPER WORKSHEET UNDER A CAMERA (v1.123.0)
+## 📷 DA VINCI: A PAPER WORKSHEET UNDER A CAMERA (v1.124.0)
+
+## 💳 POLYMATH PAPERS IS PAID FOR (v1.123.0)
+
+Zhi Kai: "Add a pricing column and a 7-day free trial. Let them key in their credit card information and let them agree to terms that after 7 days, if
+you do not end the subscription, you'll be charged … per month. Also, students that are in our polymathlc.com.sg/student, if they're under the
+approved list, they don't have to pay for the papers. All right, make that clear in the page." His last word on the price: "$49.90 / mth".
+- **The server decides, and it is in the other repository**: `papersPlan` in polymathlc/cer `shop-function/functions/papers-plan.js` (the /products
+  Stripe account). Price, free days, dates and the words of the terms come from it; a test here fails if any is written into the page.
+- **`papers-plan.js` + `papers-plan.css`**: papers.html only, loaded BEFORE the sign-in gate, which asks `window.POLYMATH_ACCESS_PLAN` (gate 1.5.0 or
+  later) about accounts that are not approved. An approved student is never asked anything. No answer from the server = the gate as it always was.
+- **The card is typed on checkout.stripe.com and nowhere else.** Never add a card field, a Stripe script or a key here.
+- The gate's phase for a paying family is `member` (not `approved`): anything that reads `PolymathAccess.state.phase` on Papers must know it.
+  `PapersPlan.outsider()` = a paying family. They get no class worksheets (`loadAssignments`) and no live consult.
+- **`functions/papers-plan-guard.js`** stands in front of every service Papers uses (functions/index.js `plan.guard(...)`, `auth: plan.auth`). A NEW
+  service that Papers calls must be wrapped the same way. It holds only accounts with a record at `trialSettings/papersPlan/members/{uid}`; if the
+  database cannot be read it lets everybody through. A paid answer is remembered for a minute.
+- Not locked, because he said to build no locks on the other apps: Study Buddy itself, and the shared `askOpenAi` / `askKimi` in polymathlc/math.
+- Checks: `tools/papers-plan-tests.mjs`, `functions/test/papers-plan-guard.test.js`, `qa/regress/papers-plan.mjs` (cer's real server and gate at the
+  commit in `qa/papers-plan-kit.mjs`: bump it when those change).
+
+## 📷 DA VINCI: A PAPER WORKSHEET UNDER A CAMERA (v1.122.0)
 
 Zhi Kai: "using a webcam … continually view and scan their work, mark and annotate it, show model answers on the scan, and explain"; "Da Vinci" is the
 feature's whole name, in both apps; "sample a screenshot every few seconds rather than send the whole video"; "Delete each sampled image and
@@ -19,7 +40,7 @@ the top of the worksheet will be wider and bottom will be thinner".
   on screen"; "it doesnt do anything"; "when newer pictures are taken, if more updated it will be replaced, if another page, it will be added. the
   images must be corrected perspective". v1.119.0 held out for four corners, stillness and no hand, and never began. **Nothing may wait for ever**:
   `Watch` counts its patience (`movingLooks`, `coveredLooks`) and then goes on. Never add a condition here that a real desk may never meet.
-- **WRONG IS WORSE THAN NOTHING (v1.123.0).** "the scanning is completely off": one sliver of desk was taken for a page, the next look followed the print
+- **WRONG IS WORSE THAN NOTHING (v1.124.0).** "the scanning is completely off": one sliver of desk was taken for a page, the next look followed the print
   of the sliver, and one worksheet became nine pages, each sent and marked. So every outline carries **`sure`** (0 to 1), and `LIMITS` says what may be
   done with it: under `keepSure` nothing, not even drawn; a NEW page wants `newSure`, two looks that agree and level print (`straight`).
 - **`findSheet` is the one way a sheet is found:** `findPage` (`edges`); not sure, the print of a page we HOLD, near where it was, in a shape a sheet can

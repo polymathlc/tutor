@@ -11,7 +11,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    # Every check, the made-up camera's included, takes 3 to 5 minutes, depending on the machine it is given.
+    # Every check but Da Vinci's made-up camera, which has machines of its own below: 3 to 5 minutes, depending on the machine.
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -21,11 +21,26 @@ jobs:
       - name: Check inline scripts
         run: node tools/check-syntax.mjs
       - name: Check tutoring, key readiness and live behaviour
-        run: node --test tools/*-tests.mjs
+        run: node --test $(ls tools/*-tests.mjs | grep -v 'tools/davinci-[0-9]')
       - name: Verify the function dependency lock with the deployment runtime
         run: npm ci --prefix functions --ignore-scripts --no-audit --no-fund
       - name: Check tutoring and adventure functions
         run: node --test functions/test/*.test.js
+  # Da Vinci under a made-up camera (tools/davinci-suite.mjs), dealt over eight machines: on one it takes longer than all the rest together.
+  davinci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check Da Vinci's eyes, pages, marking and clean-up
+        run: node --test tools/davinci-${{ matrix.share }}-tests.mjs
   adventure-browser:
     runs-on: ubuntu-latest
     timeout-minutes: 12

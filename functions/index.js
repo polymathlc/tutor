@@ -28,14 +28,18 @@ const { createPaperService } = require('./paper-fetch-service');
 const { createAskService, createAskRepository, createAskProvider } = require('./ask-service');
 const { createSummaryService, createSummaryRepository } = require('./lesson-summary-service');
 const { createCleanService, createCleanRepository, createCleanProvider } = require('./mistake-clean-service');
+const { createPlanGuard, createPlanRepository } = require('./papers-plan-guard');
 
 initializeApp();
+// 💳 Polymath Papers: an account that needs a plan and has none is told so here, before any
+// service answers it. Everybody else, and all of Study Buddy, goes through as before.
+const plan = createPlanGuard({ auth: getAuth(), repository: createPlanRepository(getFirestore()), report: code => logger.warn(code) });
 const openaiKey = defineSecret('OPENAI_API_KEY');
 const geminiKey = defineSecret('GEMINI_API_KEY');
 const kimiKey = defineSecret('MOONSHOT_API_KEY');
 const textProviderOptions = { apiKey: () => openaiKey.value(), geminiApiKey: () => geminiKey.value(), kimiApiKey: () => kimiKey.value() };
 const service = createLiveService({
-  auth: getAuth(), appCheck: getAppCheck(), repository: createRepository(getFirestore()),
+  auth: plan.auth, appCheck: getAppCheck(), repository: createRepository(getFirestore()),
   provider: createProvider({ apiKey: () => openaiKey.value(), connect: (url, options) => new WebSocket(url, options) }),
   report: code => logger.warn(code)
 });
@@ -43,7 +47,7 @@ const service = createLiveService({
 exports.studyBuddyLive = onRequest({
   region: 'us-central1', secrets: [openaiKey], timeoutSeconds: 60,
   maxInstances: 5, concurrency: 20, memory: '256MiB', invoker: 'public'
-}, service.handler);
+}, plan.guard(service.handler));
 
 // Browser timers are for the UI only. This separate server sweep also ends
 // abandoned calls, with up to a scheduler interval of normal timing slack.
@@ -55,49 +59,49 @@ exports.studyBuddyLiveCleanup = onSchedule({
 }, service.sweep);
 
 const gameService = createGameService({
-  auth: getAuth(), appCheck: getAppCheck(), repository: createGameRepository(getFirestore()),
+  auth: plan.auth, appCheck: getAppCheck(), repository: createGameRepository(getFirestore()),
   provider: createGameProvider(textProviderOptions),
   report: code => logger.warn(code)
 });
 exports.studyBuddyGame = onRequest({
   region: 'us-central1', secrets: [openaiKey, geminiKey, kimiKey], timeoutSeconds: 60,
   maxInstances: 5, concurrency: 20, memory: '256MiB', invoker: 'public'
-}, gameService.handler);
+}, plan.guard(gameService.handler));
 
 const teachService = createTeachService({
-  auth: getAuth(), appCheck: getAppCheck(), repository: createTeachRepository(getFirestore()),
+  auth: plan.auth, appCheck: getAppCheck(), repository: createTeachRepository(getFirestore()),
   provider: createTeachProvider(textProviderOptions),
   report: code => logger.warn(code)
 });
 exports.studyBuddyTeach = onRequest({
   region: 'us-central1', secrets: [openaiKey, geminiKey, kimiKey], timeoutSeconds: 180,
   minInstances: 1, maxInstances: 5, concurrency: 20, memory: '512MiB', invoker: 'public'
-}, teachService.handler);
+}, plan.guard(teachService.handler));
 
 // ⚡ The marking, hints and chat, answered as they are written. The same ChatGPT
 // call and the same daily allowance as `askOpenAi` in polymathlc/math, which is
 // still there and still answers whenever this one cannot.
 const askService = createAskService({
-  auth: getAuth(), appCheck: getAppCheck(), repository: createAskRepository(getFirestore()),
+  auth: plan.auth, appCheck: getAppCheck(), repository: createAskRepository(getFirestore()),
   provider: createAskProvider({ apiKey: () => openaiKey.value() }), report: code => logger.warn(code)
 });
 exports.studyBuddyAsk = onRequest({
   region: 'us-central1', secrets: [openaiKey], timeoutSeconds: 240,
   maxInstances: 5, concurrency: 40, memory: '512MiB', invoker: 'public'
-}, askService.handler);
+}, plan.guard(askService.handler));
 
 // ✨ Every mistake through Rapid add Plus's steps: the page read on GPT-6.3 Astra
 // (Gemini, then Kimi, behind it), the crop looked at again, the redraw checked
 // against the paper. The prompts, the models and the allowance are the server's.
 const cleanService = createCleanService({
-  auth: getAuth(), appCheck: getAppCheck(), repository: createCleanRepository(getFirestore()),
+  auth: plan.auth, appCheck: getAppCheck(), repository: createCleanRepository(getFirestore()),
   run: createCleanProvider({ openaiKey: () => openaiKey.value(), geminiKey: () => geminiKey.value(), kimiKey: () => kimiKey.value(), report: code => logger.warn(code) }),
   report: code => logger.warn(code)
 });
 exports.studyBuddyMistake = onRequest({
   region: 'us-central1', secrets: [openaiKey, geminiKey, kimiKey], timeoutSeconds: 240,
   maxInstances: 5, concurrency: 20, memory: '512MiB', invoker: 'public'
-}, cleanService.handler);
+}, plan.guard(cleanService.handler));
 
 const centreService = createCentreService({
   auth: getAuth(), appCheck: getAppCheck(), repository: createCentreRepository(getFirestore(), getAuth()),
@@ -112,13 +116,13 @@ exports.studyBuddyCentre = onRequest({
 // No secret: delivery is the Trigger Email extension's, reading a server-only
 // collection, and the recipient is a constant in consult-service.js.
 const consultService = createConsultService({
-  auth: getAuth(), appCheck: getAppCheck(), repository: createConsultRepository(getFirestore()),
+  auth: plan.auth, appCheck: getAppCheck(), repository: createConsultRepository(getFirestore()),
   report: code => logger.warn(code)
 });
 exports.studyBuddyConsult = onRequest({
   region: 'us-central1', timeoutSeconds: 30,
   maxInstances: 3, concurrency: 20, memory: '256MiB', invoker: 'public'
-}, consultService.handler);
+}, plan.guard(consultService.handler, { studentsOnly: true }));
 
 // 📝 Summary: emails every question's video solution, in words, with a link to
 // each video. The words are read off the worksheet's own documents; the
@@ -161,9 +165,9 @@ exports.studyBuddySampleCleanup = onSchedule({
 // a PDF and hands it back, so it can be uploaded without a download first.
 // No secret. The hosts it may reach are a fixed list in paper-fetch-service.js.
 const paperService = createPaperService({
-  auth: getAuth(), appCheck: getAppCheck(), report: code => logger.warn(code)
+  auth: plan.auth, appCheck: getAppCheck(), report: code => logger.warn(code)
 });
 exports.studyBuddyPaper = onRequest({
   region: 'us-central1', timeoutSeconds: 60,
   maxInstances: 3, concurrency: 10, memory: '512MiB', invoker: 'public'
-}, paperService.handler);
+}, plan.guard(paperService.handler));

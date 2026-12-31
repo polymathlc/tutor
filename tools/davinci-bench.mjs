@@ -1,4 +1,4 @@
-/* 📷 How often does Da Vinci draw its outline round the page, and how often round something else? (v1.123.0)
+/* 📷 How often does Da Vinci draw its outline round the page, and how often round something else? (v1.124.0)
 
      node tools/davinci-bench.mjs [--finder=new|old|both|watch] [--seeds=5] [--from=1] [--only=tablet,book] [--parts=4 --part=0]
                                   [--dump=folder] [--bad] [--moving[=scene,scene]] [--seconds=24] [--json=file] [--size=1280x720]

@@ -1,4 +1,4 @@
-/* 📄 SCAN WORKSHEET and 🔎 MISTAKES ANALYSIS, the fourth and the fifth button of Polymath Papers, in a real browser (v1.124.0):
+/* 📄 SCAN WORKSHEET and 🔎 MISTAKES ANALYSIS, the fourth and the fifth button of Polymath Papers, in a real browser (v1.125.0):
    a laptop, an iPad standing up and a phone. A made-up family with a book of thirty mistakes; what stands in is the account,
    the database, the AI and Da Vinci's marking: nothing leaves this machine. What they do without a browser is
    tools/mistakes-analysis-tests.mjs and tools/scan-sheet-tests.mjs.

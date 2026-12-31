@@ -1,5 +1,5 @@
 /* =====================================================================
-   📚 POLYMATH PAPERS — FIVE BUTTONS  (v1.117.0, two more in v1.124.0)
+   📚 POLYMATH PAPERS — FIVE BUTTONS  (v1.117.0, two more in v1.125.0)
    ---------------------------------------------------------------------
    Zhi Kai, 28 December 2026:
 
@@ -47,7 +47,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '1.124.0';
+  var VERSION = '1.125.0';
   var PAGE = 40;                       // papers drawn at a time
   var ASK_AGAIN_MS = 4 * 36e5;         // “Who is this for?” once a visit; an iPad left open since the morning asks again
   var LOG_MAX = 400;                   // papers this device remembers by itself, for each student
@@ -255,6 +255,7 @@
     eye: 'M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z M12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
     scan: 'M4 8V5a1 1 0 0 1 1-1h3 M16 4h3a1 1 0 0 1 1 1v3 M20 16v3a1 1 0 0 1-1 1h-3 M8 20H5a1 1 0 0 1-1-1v-3 M8 9h8 M8 12.5h8 M8 16h5',
     look: 'M4 5h16 M4 10h7 M4 15h5 M15.5 17.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M18.5 16.5L21 19',
+    card: 'M3 6h18v12H3z M3 10h18 M7 14.5h4',
     install: 'M12 3v11 M8 10l4 4 4-4 M4 17v3h16v-3',
     apps: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z',
     out: 'M10 4H5v16h5 M14 8l4 4-4 4 M18 12H9'
@@ -1011,10 +1012,12 @@
       { icon: 'board', text: 'Whiteboards', run: function () { press('boardBtn'); } }
     ];
     if (offered('adventureNav') && !teacher()) rows.push({ icon: 'star', text: 'Adventure', run: function () { press('adventureNav'); } });
-    if (offered('consultLogBtn')) rows.push({ icon: 'hand', text: wordsOf('consultLogBtn') || 'Consults', run: function () { press('consultLogBtn'); } });
+    var pays = root.PapersPlan && root.PapersPlan.outsider();      // 💳 a family on a plan: consults are for the centre's students
+    if (offered('consultLogBtn') && !pays) rows.push({ icon: 'hand', text: wordsOf('consultLogBtn') || 'Consults', run: function () { press('consultLogBtn'); } });
     if (offered('peopleBtn')) rows.push({ icon: 'people', text: 'People', run: function () { press('peopleBtn'); } });
     if (offered('notesBtn')) rows.push({ icon: 'notes', text: 'Teaching notes', run: function () { press('notesBtn'); } });
     if (offered('engineBtn')) rows.push({ icon: 'engine', text: 'AI engine: ' + (wordsOf('engineBtn') || 'choose'), run: function () { press('engineBtn'); } });
+    if (root.PapersPlan && !teacher() && !practising()) rows.push({ icon: 'card', text: 'Plan and billing', id: 'paPlan', run: function () { root.PapersPlan.open(); } });
     if (offered('installAppBtn')) rows.push({ icon: 'install', text: 'Install as an app', run: function () { press('installAppBtn'); } });
     rows.push({ icon: 'out', text: practising() ? 'End practice' : 'Sign out', id: 'paSignOut', run: function () { press('signOutBtn'); } });
     return rows;

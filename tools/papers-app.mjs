@@ -14,7 +14,8 @@
      • its own manifest (papers.webmanifest), so it installs as its own
        app, "Polymath Papers", opening on papers.html;
      • papers-home.css, papers-more.css, scan-sheet.js, mistakes-analysis.js and
-       papers-home.js, stamped with APP_VERSION.
+       papers-home.js, stamped with APP_VERSION;
+     • papers-plan.css and papers-plan.js (💳 v1.123.0), before the sign-in gate.
 
    GitHub Pages serves files as they are, so the copy is committed.
 
@@ -70,16 +71,22 @@ export const EDITS = [
   {
     why: 'the look of the three buttons, after every other stylesheet',
     from: '</head>\n<body class="adventure-enabled">',
-    to: '<link rel="stylesheet" href="papers-home.css?v={v}">\n<link rel="stylesheet" href="papers-more.css?v={v}">\n</head>\n<body class="adventure-enabled">'
+    to: '<link rel="stylesheet" href="papers-home.css?v={v}">\n<link rel="stylesheet" href="papers-more.css?v={v}">\n<link rel="stylesheet" href="papers-plan.css?v={v}">\n</head>\n<body class="adventure-enabled">'
   },
   {
     why: 'the three buttons themselves; if the file cannot be loaded, Study Buddy’s own header and home come back',
     from: '<!-- 📲 The Polymath install kit (v2.0.0): byte for byte',
-    to: '<!-- 📚 The five buttons (v1.117.0, v1.124.0). papers.html only. -->\n' +
+    to: '<!-- 📚 The five buttons (v1.117.0, v1.125.0). papers.html only. -->\n' +
         '<script src="scan-sheet.js?v={v}"></script>\n' +
         '<script src="mistakes-analysis.js?v={v}"></script>\n' +
         '<script src="papers-home.js?v={v}" onerror="document.documentElement.classList.remove(\'papersApp\')"></script>\n' +
         '<!-- 📲 The Polymath install kit (v2.0.0): byte for byte'
+  },
+  {
+    why: '💳 the plan, which the sign-in gate must find when it starts, and a gate new enough to ask it',
+    from: '<script defer src="https://polymathlc.github.io/cer/student/access-gate.js?v=1.0.0" data-app="tutor"></script>',
+    to: '<script src="papers-plan.js?v={v}"></script>\n' +
+        '<script defer src="https://polymathlc.github.io/cer/student/access-gate.js?v=1.5.0" data-app="papers"></script>'
   }
 ];
 
