@@ -2,7 +2,29 @@
 
 Guidance for Claude when working in this repo.
 
-## 📷 DA VINCI: A PAPER WORKSHEET UNDER A CAMERA (v1.124.0)
+## 📕 A MISTAKE LEAVES AFTER TWO RIGHT ANSWERS, TWO WEEKS APART (v1.125.0)
+
+Zhi Kai: "mistakes only get taken out after 2 times getting correct in a row. interval of 2 weeks required get one time correct then the mistakes will be
+pushed 2 weeks later get another time correct and its out. practicising here as exported pdf must count as practicising mistakes and if correct it is
+the same effect as other options". Both apps: it is one book.
+- **`mistake-rule.js` (`window.MistakeRule`) is the only place this is decided**, pure, `now` handed in. Fields on the mistake: `run` (1 = right once),
+  `due`, `rightAt`, `go` (which piece of work counted), `cleared` + `sortedBy: 'twice'`. States: redo, wait, back, done.
+- **Every way of answering goes through `mistakeAnswered(m, verdict, go)`**: ✏️ Practise, ⚡ Quick practice, a sheet marked again, a printed sheet. Never
+  write `cleared: true` anywhere else. There is no "I can do this now" tick any more. What was sorted before this rule stays sorted.
+- Too early counts for nothing (and does not push the day away); wrong or half right starts it again; one piece of work marked twice is one answer.
+- **Printed sheets**: `MistakeRule.printed(id)` is a code over each question (mistake-pdf.js `code`), made from the mistake's id, so nothing is stored. The
+  marking gives it back (`redoCodeRule`, item `code`), `redoOf` finds the mistake in THIS student's book, and `fileMistakes` answers it and files nothing new.
+
+## 📄 PAPERS: SCAN WORKSHEET, AND MISTAKES ANALYSIS (v1.125.0)
+
+- **papers.html only**: `scan-sheet.js`, `mistakes-analysis.js`, `papers-more.css`, put in by `tools/papers-app.mjs`; papers-home.js gives each its screen.
+- **Scan worksheet** ("uploading of photos, files or use camera. available on phone or ipad or desktop. after scanning, system will mark and extract
+  mistakes"): a tray, then `DaVinci.feed` (davinci.js). Same page finder, same question about which way up, same clean-up as the camera; marked and filed
+  with no other press. A photo they chose is never turned away for its outline: then all of it is the page. Photos are not kept.
+- **Mistakes analysis** ("for mistake reflection mostly", separate from Practice mistakes): every mistake in a table, sorted ones too. A remark is `remark`,
+  `remarkBy` ('me' | 'ai'), `remarkAt` on the mistake, and shows on its card. ✨ on many never writes over one. It changes no marks. Its PDF "To look back
+  on" has the answers on it, so it carries NO code and never counts as practice.
+- Checks: `tools/mistake-rule-tests.mjs`, `tools/scan-sheet-tests.mjs`, `tools/mistakes-analysis-tests.mjs`, `tools/papers-more-browser-check.mjs`.
 
 ## 💳 POLYMATH PAPERS IS PAID FOR (v1.123.0)
 
@@ -23,7 +45,7 @@ approved list, they don't have to pay for the papers. All right, make that clear
 - Checks: `tools/papers-plan-tests.mjs`, `functions/test/papers-plan-guard.test.js`, `qa/regress/papers-plan.mjs` (cer's real server and gate at the
   commit in `qa/papers-plan-kit.mjs`: bump it when those change).
 
-## 📷 DA VINCI: A PAPER WORKSHEET UNDER A CAMERA (v1.122.0)
+## 📷 DA VINCI: A PAPER WORKSHEET UNDER A CAMERA (v1.124.0)
 
 Zhi Kai: "using a webcam … continually view and scan their work, mark and annotate it, show model answers on the scan, and explain"; "Da Vinci" is the
 feature's whole name, in both apps; "sample a screenshot every few seconds rather than send the whole video"; "Delete each sampled image and

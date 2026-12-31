@@ -18,7 +18,7 @@
 .paThree > .paBig { grid-column: span 2; min-height: 208px; }
 .paThree > :is(.paBig-scan, .paBig-analysis) { grid-column: span 3; min-height: 132px; flex-direction: row; justify-content: flex-start; text-align: left; padding: 20px 28px; }
 .paBig[hidden] { display: none; }
-.papersApp #homeView .paHello { padding: clamp(20px, 5vh, 56px) 0 clamp(16px, 3vh, 28px); }
+@media (min-width: 641px) and (min-height: 521px) { .paHello { padding: clamp(20px, 5vh, 56px) 0 clamp(16px, 3vh, 28px); } }
 
 /* ---------- ② Scan worksheet ---------- */
 .ssFile { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
@@ -148,6 +148,14 @@
   .maActs { flex: 1 1 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .maActs button { padding: 0 8px; font-size: 14px; }
   .maRow { padding: 14px; }
+}
+/* A small phone standing up: all five without scrolling. */
+@media (max-width: 640px) and (max-height: 780px) {
+  .paHello { padding: 16px 0 12px; font-size: 24px; }
+  .paThree { gap: 9px; padding-bottom: 12px; }
+  .paThree > .paBig, .paThree > :is(.paBig-scan, .paBig-analysis) { min-height: 82px; padding: 8px 16px; }
+  .paThree .paBigIcon { width: 48px; height: 48px; border-radius: 14px; }
+  .paThree .paBigText b { font-size: 18px; }
 }
 /* A phone lying down: all five on the screen, three and two. */
 @media (max-height: 520px) and (min-width: 641px) {

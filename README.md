@@ -17,6 +17,18 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.125.0 — 📄 Scan worksheet, 🔎 Mistakes analysis, and mistakes that leave after two right answers
+
+- **Scan worksheet**, the fourth button in Polymath Papers: take photos, choose photos or a PDF, or use the live camera, on a phone, an iPad or a computer.
+  Each page is cut out of its photo, turned upright and marked, and what went wrong goes into the mistakes with its question. Up to 12 pages a time. The
+  photos are not kept.
+- **Mistakes analysis**, the fifth button: every past mistake in a table (cards on a phone) with what was written, the right answer and a remark, typed or
+  written by ✨ AI. Tick questions to practise them again, put them back in practice, or export them as a PDF, to look back on or to do again.
+- **A mistake leaves the book after two right answers in a row, two weeks apart**, in both apps. Right once, it comes back two weeks later. Right again too
+  soon does not count; wrong, and it starts again. The “I can do this now” button is gone. Mistakes sorted before today stay sorted.
+- **Practising on paper counts the same.** The PDF of mistakes prints a small code over each question. Scan or upload it when it is done, and each answer
+  counts for its own mistake.
+
 ## v1.124.0 — 📷 Da Vinci finds the page, and says when it cannot
 
 - **A new page finder** (`davinci-page.js`). It reads the edges of things instead of looking for the largest pale shape, so a tablet on its black case, a
