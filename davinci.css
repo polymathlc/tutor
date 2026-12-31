@@ -58,6 +58,8 @@
 .dvBtns { display: flex; flex-wrap: wrap; gap: 6px; }
 .dvBtns .btn { flex: 1 1 auto; min-height: 40px; }
 .dvBtns .btn[hidden] { display: none; }
+.dvQuick { width: 100%; min-height: 44px; }
+.dvQuick[hidden], .dvRest .btn[hidden], .dvSmall .dvQuick { display: none; }
 .dvRest[open] { display: grid; gap: 8px; }
 .dvRest > summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; font-size: .84rem; color: var(--ui-ink-2, #4A5768); }
 .dvTick { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: .86rem; cursor: pointer; }

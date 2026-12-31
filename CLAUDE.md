@@ -2,6 +2,8 @@
 
 Guidance for Claude when working in this repo.
 
+## 📷 DA VINCI: A PAPER WORKSHEET UNDER A CAMERA (v1.124.0)
+
 ## 💳 POLYMATH PAPERS IS PAID FOR (v1.123.0)
 
 Zhi Kai: "Add a pricing column and a 7-day free trial. Let them key in their credit card information and let them agree to terms that after 7 days, if
@@ -31,16 +33,24 @@ the top of the worksheet will be wider and bottom will be thinner".
 - **A scan is a worksheet that is open and not saved.** `scanWork` is the ScanDoc (davinci.js) standing in for the PDF; **`currentDocId` stays null**, so
   no save can reach it. Need only a NAME for the work? Ask **`workId()`**, never `currentDocId ||` something of your own. `scanOn()` / `isScanId(id)`.
 - **Files:** `pagewise-scan.js` is polymathlc/cer pagewise/scan.js BYTE FOR BYTE (a test compares them: change it there, copy it here).
-  `davinci-core.js` is the working out, no DOM. `davinci.js` is the camera, the panel, what is sent. index.html `📷 DA VINCI, THE WORKSHEET SIDE`.
-- **Corners:** Pagewise finds the sheet on a 480 px copy and can be 60 px out on a tilted one; `sharpenQuad` finds each side again. **Shape:** `pageShape`
+  `davinci-page.js` says where the page is and how sure it is. `davinci-core.js` is the rest of the working out, no DOM. `davinci.js` is the camera, the panel, what is sent. index.html `📷 DA VINCI, THE WORKSHEET SIDE`.
+- **Corners:** `DaVinciPage.findPage`, from edges and not from brightness alone. Its `full` corners may lie outside the picture: flatten with those. **Shape:** `pageShape`
   works out the real proportions from the perspective and snaps to A4 when A4 fits; averaging the sides (Pagewise's `flatten`) squashes a tilted sheet.
 - **HANDS-FREE (v1.120.0).** "i dont want to take pictures one by one. i want the app automatically take photos, mark and return the answers digitally
   on screen"; "it doesnt do anything"; "when newer pictures are taken, if more updated it will be replaced, if another page, it will be added. the
   images must be corrected perspective". v1.119.0 held out for four corners, stillness and no hand, and never began. **Nothing may wait for ever**:
   `Watch` counts its patience (`movingLooks`, `coveredLooks`) and then goes on. Never add a condition here that a real desk may never meet.
-- **`findSheet` is the one way a sheet is found**, best first: Pagewise's corners (`edges`), four sides of something paler or less coloured than the
-  desk (`looseSheet`, `loose`), where the print of a known page now lies (`follow`, `print`), the whole picture if it is plainly a page of print
-  (`wholePage`, `whole`). Pagewise takes ONE side of an open book: a loose sheet half as big again that holds it wins. Rooms are never pages: a test.
+- **WRONG IS WORSE THAN NOTHING (v1.124.0).** "the scanning is completely off": one sliver of desk was taken for a page, the next look followed the print
+  of the sliver, and one worksheet became nine pages, each sent and marked. So every outline carries **`sure`** (0 to 1), and `LIMITS` says what may be
+  done with it: under `keepSure` nothing, not even drawn; a NEW page wants `newSure`, two looks that agree and level print (`straight`).
+- **`findSheet` is the one way a sheet is found:** `findPage` (`edges`); not sure, the print of a page we HOLD, near where it was, in a shape a sheet can
+  have (`follow`, `print`, capped at `PRINT_MOST` so it can never found a page); the whole picture if it is plainly a page of level print (`whole`).
+- **One sheet is one page**, however it was cut: `fitTo` lays each find on the pages there are (`layOn`) before anything is called new. A fuller cut
+  replaces the page (`better`), a part of it fills in only what it shows.
+- **A new page is asked about BEFORE it is shown** (`scanUpright`): which way up, is it a page, is it flat. Only the cut-out is sent, as before. Turned
+  down, it never gets a number and is never marked, and its outline is left alone for a while (`Watch.refuse`).
+- **Measure before you touch any of it:** `node tools/davinci-bench.mjs --finder=new --seeds=5 --parts=4`, and `--finder=watch --moving` for a camera that
+  is moved about. WRONG must stay near nought, and pages made must equal sheets there. Read it on seeds you did not tune on.
 - **The window** (v1.121.0, "resizable and movable"): `movable`, `settle` and `pull` in createView; where it may go is `Core.windowFit`. Only `.dvBody`
   scrolls. The picture's box must stay the video's own shape: the outline and the marks are laid over it in percent.
 - **A look never waits for the marking** (`tick` does not await `sendNext`), and never talks over it: `calm`. `S.auto` starts true at every opening.
@@ -48,10 +58,11 @@ the top of the worksheet will be wider and bottom will be thinner".
 - **Writing is new when two looks running see it in the same place** (`fresh`); a sway or a change in brightness is not writing (`whatChanged`).
 - **Which sheet:** matched by its ink map at four turns, no AI. Printing never goes away: print gone AND other print there (`ANOTHER_SHEET`) is a second
   sheet, however alike. Loosen that and a second worksheet takes the first one's page and its marks. A page that curls is unbent (`quad.bow`).
-- **Which way up:** a NEW sheet is asked about once (`scanUpright`), and the marking may
-  say `clockwise` instead of marking (`SCAN_UPRIGHT_RULE`, Da Vinci's own look only), which turns the page once.
+- **Which way up:** asked with the check above, and the marking may say `clockwise` instead of marking (`SCAN_UPRIGHT_RULE`, Da Vinci's own look only),
+  which turns the page once.
+- **Remove this page** (`scanRemovePage`): later pages KEEP their numbers, because marks, hints and mistakes are kept under them. Not after Finish.
 - **One canvas, one ledger.** Every canvas davinci.js makes goes through `ledger.take` and `ledger.drop`; `left()` must be 0 after `close()`. A new canvas
-  that is not in the ledger is a picture that is not deleted. `emptied()` catches the one inside Pagewise's finder.
+  that is not in the ledger is a picture that is not deleted.
 - **Every picture that leaves shows itself**: `aiAskWith` calls `DaVinci.sending`. A new road to an AI that does not pass there must call it too. Kimi is
   left out while a scan is open, because the first card names ChatGPT and Google.
 - **Marking:** `scanLook(num)` is one page of ✅ Mark my work, kept with `premarkPageKeep`; `premarkInkSig` carries the scan's stamp, so a new picture is

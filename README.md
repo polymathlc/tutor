@@ -17,6 +17,20 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.124.0 — 📷 Da Vinci finds the page, and says when it cannot
+
+- **A new page finder** (`davinci-page.js`). It reads the edges of things instead of looking for the largest pale shape, so a tablet on its black case, a
+  stack of paper, an open book, an arm across the page and a camera at a steep angle all come out as the page. It says how sure it is.
+- **It does nothing with an outline it is not sure of.** One wrong outline used to become a page, and the next looks went after it: one worksheet could
+  end up as nine pages of slivers. A new page now needs two looks that agree and print that lies level.
+- **One sheet stays one page**, seen from another side, with a part of it cut off, or half under a hand. A fuller picture of it takes the page's place.
+- **Every new page is checked before it is shown:** is it a page, is it flat, which way up is it? It is the same single small picture of the cut-out as
+  before, and nothing more of the room.
+- **Remove this page**, under More options. **Set the page edges myself** comes up in the panel when it has looked for six seconds without finding any.
+
+Checks: `node --test tools/davinci-*-tests.mjs`; `node tools/davinci-bench.mjs --finder=new --seeds=5 --parts=4` draws 28 made-up tables and counts how
+often the outline is right; `--finder=watch --moving` does it with a camera that moves.
+
 ## v1.123.0 — 💳 Polymath Papers is paid: 7 days free, then S$49.90 a month
 
 - **Two prices, on the page before anybody signs in.** Polymath students approved at polymathlc.com.sg/student: free, no card, exactly as before.
