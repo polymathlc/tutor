@@ -4354,6 +4354,7 @@
 <script src="mistake-clean.js?v=1.123.0"></script>
 <script src="practice-draw.js?v=1.123.0"></script>
 <script src="practice-size.js?v=1.123.0"></script>
+<script src="mistake-rule.js?v=1.123.0"></script>
 <script src="mistake-pdf.js?v=1.123.0"></script>
 <script src="lesson-summary.js?v=1.123.0"></script>
 <script src="whiteboard.js?v=1.123.0"></script>
@@ -16358,7 +16359,9 @@ function _markNewItem(r, pageNums, ctx) {
     // 🔑 Marked against the paper's own key entry (v1.76.0). Only believed
     // while the worksheet HAS a key: a model claiming a key it was never
     // handed is a card that would tell the student something untrue.
-    keyed: markKeyedOf(r)
+    keyed: markKeyedOf(r),
+    // 📕 The code printed over a question of one of our own sheets of mistakes: which mistake it is (mistake-rule.js).
+    code: MistakeRule.clean(r.code)
   };
 }
 
@@ -16783,6 +16786,33 @@ function markWholeRows(text, rows) {
   return out.length ? out : null;
 }
 
+/* 📕 A SHEET OF MISTAKES THAT COMES BACK. “practicising here as exported pdf must count as practicising mistakes and if
+   correct it is the same effect as other options”. mistake-pdf.js prints a code over each question; it is asked for on
+   every page of a student who has mistakes, for a printed sheet can come back as a photograph, a scan or an upload. */
+function redoCodeRule() {
+  return typeof mistakes !== 'undefined' && mistakes && mistakes.length
+    ? '\nSome sheets print a small code over a question, a # and five capital letters or digits, like #K7M2P. Where a question has one, add "code":"#K7M2P" ' +
+      'to its entry, copied sign by sign. It is not the question\'s number and not part of its wording. Never make one up: most questions have none.'
+    : '';
+}
+/* WHICH OF THESE QUESTIONS ARE MISTAKES OF THE BOOK, DONE AGAIN ON PAPER: for each item the book's own entry, or null. By
+   its code; and once a code on the sheet has been found, a question whose code could not be read by its words, when they
+   can mean one mistake and no other. Only this student's book is looked in. */
+function redoOf(items, book) {
+  var out = (items || []).map(function (it) { return it && it.code ? MistakeRule.find(it.code, book) : null; });
+  if (!out.some(Boolean)) return out;
+  return out.map(function (m, i) {
+    var it = items[i];
+    if (m || !it || !it.question) return m;
+    var like = book.filter(function (b) { return out.indexOf(b) < 0 && markSameWords(markQText(b.question), markQText(it.question), true); });
+    return like.length === 1 ? like[0] : null;
+  });
+}
+function redoBook(sheet) {
+  var child = sheet.child || '';
+  return child === childToKeep() ? myMistakes() : (mistakes || []).filter(function (m) { return (m.child || '') === child; });
+}
+
 /* THE ONE PLACE A BATCH OF PAGES IS MARKED — one page, in practice, since
    v1.73.0. `how` is the only thing a caller may vary, and none of it
    reaches the prompt: `thinkingLevel` for the last try at a stubborn page,
@@ -16794,7 +16824,7 @@ function markWholeRows(text, rows) {
    DOWN — see ⏱ A SLOW ANSWER IS NOT A REFUSAL beside `_aiRefused`. */
 async function markBatchAsk(imgs, pageNums, total, carry, how) {
   how = how || {};
-  var also = how.upright ? SCAN_UPRIGHT_RULE : '';      // 📷
+  var also = redoCodeRule() + (how.upright ? SCAN_UPRIGHT_RULE : '');      // 📕 📷
   var raw = await window.askGemini(markPrompt(pageNums, total, carry) + also, {
     // The ceiling goes in the SYSTEM prompt, beside the grounding and
     // exactly where the chat's does. A hard constraint carried in the
@@ -17298,6 +17328,7 @@ function markDedupe(items) {
         if (it[k] !== undefined) twin[k] = it[k];
       });
     }
+    if (!twin.code && it.code) twin.code = it.code;             // 📕
     if (!twin.answer && it.answer) twin.answer = it.answer;
     if (!twin.number && it.number) twin.number = it.number;
   });
@@ -20936,8 +20967,17 @@ async function fileMistakes(opts) {
   // ▦ The question of an answer sheet's row is on a page still to be read, in this run or another: it is filed then, with its words and its picture.
   var waits = sheet.unread || settledOnly ? markSheetRows(items) : [];
   var scanned = isScanId(sheet.docId);
+  /* 📕 A question that IS a mistake, done again on a printed sheet, is an answer to that mistake and never a second entry of
+     it: the same rule as ✏️ Practise, once for each go at the sheet, however often it is marked. */
+  var again = redoOf(items, redoBook(sheet)), redone = { all: 0, right: 0 };
   items.forEach(function (it, i) {
-    if (!it || waits.indexOf(it) >= 0) return;
+    if (!again[i] || !it.marked || waits.indexOf(it) >= 0 || (settledOnly && !settledOnly(it)) || !it.verdict) return;
+    redone.all++; if (it.verdict === 'correct') redone.right++;
+    mistakeAnswered(again[i], it.verdict, sheet.docId + '#' + sheet.attempt);
+    if (!markedOnly) qpStamp(again[i].id);
+  });
+  items.forEach(function (it, i) {
+    if (!it || again[i] || waits.indexOf(it) >= 0) return;
     if (it.marked) {
       if (settledOnly && !settledOnly(it)) return;
       if (it.verdict === 'wrong' || it.verdict === 'partial') due.push({ it: it, at: i, skipped: false });
@@ -20946,6 +20986,8 @@ async function fileMistakes(opts) {
     }
   });
   if (markedOnly && !due.length) return { filed: 0, wentPast: 0 };
+  if (!markedOnly && redone.all && !(opts && opts.late)) toast('📕 ' + redone.all + ' question' + (redone.all === 1 ? '' : 's') + ' from your mistakes marked, ' + redone.right + ' right. ' +
+    (redone.right ? 'Right the first time, it comes back on ' + MistakeRule.day(MistakeRule.dueAfter(Date.now())) + '. Right the second time, it has left your mistakes.' : 'Have another go at them in Practice mistakes.'), 7000);
   // 📷 A scan's pages are emptied the moment it is closed, so each question is cut out of its page NOW, before anything is waited for.
   var cutNow = scanned ? scanCutAll(sheet, due) : [];
   var coll = mistakesCollRef(), attempt = sheet.attempt;
@@ -21071,14 +21113,17 @@ async function fileMistakes(opts) {
      lets a later wrong answer bring it back (`mistakePatch`). */
   if (!markedOnly) {
     await Promise.all(items.map(async function (it, i) {
-      if (!it || !it.marked || it.verdict !== 'correct') return;
+      if (!it || again[i] || !it.marked || it.verdict !== 'correct') return;
       var mine = (to[i] >= 0 ? [rows[to[i]]] : []).concat(mistakeCopies(rows, to, items, i));
       await Promise.all(mine.map(function (had) {
         if (had.removed || isOld(had)) return null;
         var facts = mistakeFacts(had, it);
-        // One the student put back to do again stays there until a new go at the paper.
-        if (had.cleared || (had.sortedBy === 'pupil' && !(attempt > (Number(had.attempt) || 1)))) return Object.keys(facts).length ? change(had, facts) : null;
-        return change(had, Object.assign(facts, { cleared: true, sortedBy: 'marks', attempt: attempt }));
+        /* 📕 Right on its own paper is one right answer like any other: once, and it is put away for two weeks; again after
+           that, and it is out. This go at the paper counts once however often it is marked. One the student put back to do
+           again stays there until a new go. */
+        var stays = had.sortedBy === 'pupil' && !(attempt > (Number(had.attempt) || 1)), r = stays ? { patch: null } : MistakeRule.answered(had, 'correct', Date.now(), sheet.docId + '#' + attempt);
+        if (r.patch) Object.assign(facts, r.patch, { attempt: Math.max(attempt, Number(had.attempt) || 1) });
+        return Object.keys(facts).length ? change(had, facts) : null;
       }));
     }));
   }
@@ -21114,7 +21159,7 @@ async function fileMistakes(opts) {
             (wentPast ? ' — ' + wentPast + ' you skipped past' : '') + '.', 5000);
     }
   }
-  return { filed: filed, wentPast: wentPast, owed: failed > 0 };
+  return { filed: filed, wentPast: wentPast, owed: failed > 0, redone: redone.all, right: redone.right };
 }
 var MIST_READ_MS = 15000;       // a read of the book on a line that never answers is given up on
 var MIST_WRITE_MS = 12000;
@@ -21224,6 +21269,8 @@ function mistakePatch(had, doc) {
     patch.cleared = false;
     patch.sortedBy = '';
   }
+  // 📕 Right once since, and wrong again: in a row means in a row. The same answers marked a second time are not a new one.
+  if (Number(had.run) && (newer || !mistSameAnswer(had.studentAnswer, doc.studentAnswer))) { patch.run = 0; patch.due = 0; }
   if (newer) patch.attempt = doc.attempt;       // which go it was last wrong on, also when it says the very same
   return some(patch);
 }
@@ -22312,29 +22359,44 @@ async function mistakeImageUrl(m) {
   } catch (e) { return ''; }
 }
 
-async function setMistakeCleared(id, cleared) {
-  var m = mistakes.find(function (x) { return x.id === id; });
-  if (!m) return;
-  var was = !!m.cleared;
-  m.cleared = cleared;
+/* 📕 ONE PLACE WRITES WHERE A MISTAKE STANDS (`patch`: cleared, run, due … see mistake-rule.js). It is on the screen at
+   once, and goes back to what is true if it could not be saved: a tick that was not saved would be gone the next time
+   the book is opened, with nothing to say why. */
+async function mistakePut(id, patch) {
+  var m = mistakeById(id), keys = Object.keys(patch), was = {};
+  if (!m) return false;
+  keys.forEach(function (k) { was[k] = m[k] === undefined ? null : m[k]; });
+  Object.assign(m, patch);
   renderMistakes();
   try {
-    // `sortedBy`: the student's own word on it, which marking a paper again respects.
-    await mistakesCollRef().doc(id).update({ cleared: cleared, sortedBy: 'pupil' });
-    m.sortedBy = 'pupil';
+    await mistakesCollRef().doc(id).update(patch);
     /* The book may have been read again while this was on its way, from before it landed. */
     var now = mistakeById(id);
-    if (now && now !== m && !!now.cleared !== cleared) { now.cleared = cleared; now.sortedBy = 'pupil'; renderMistakes(); }
-    if (cleared) usageNote('cleared', m.docName || '');
+    if (now && now !== m && keys.some(function (k) { return (now[k] || '') !== (patch[k] || ''); })) { Object.assign(now, patch); renderMistakes(); }
+    if (patch.cleared && !was.cleared) usageNote('cleared', m.docName || '');
     mistakeMirrorSync();
+    return true;
   } catch (e) {
-    /* The screen goes back to what is true: a tick that was not saved would
-       be gone the next time the book is opened, with nothing to say why. */
     m = mistakeById(id);
-    if (m) m.cleared = was;
+    if (m) Object.assign(m, was);
     renderMistakes();
     toast('That could not be saved, so it is back where it was. Please try again.');
+    return false;
   }
+}
+// `sortedBy: 'pupil'`: the student's own word on it, which marking a paper again respects.
+function setMistakeCleared(id, cleared) { return mistakePut(id, cleared ? { cleared: true, sortedBy: 'pupil' } : MistakeRule.again()); }
+/* AN ANSWER TO A QUESTION OF THE BOOK, however it was done: ✏️ Practise, ⚡ Quick practice, a printed sheet that came back
+   through the camera. Right twice in a row, two weeks apart, and it is out (MistakeRule.answered). `go` names the piece of
+   work, so that marking it twice is one answer. Gives what it did, for the words said about it. */
+function mistakeAnswered(m, verdict, go) {
+  var now = mistakeById(m.id) || m, r = MistakeRule.answered(now, verdict, Date.now(), go);
+  if (r.patch) {
+    if (now === m && !mistakeById(m.id)) { Object.assign(m, r.patch); mistakesCollRef().doc(m.id).update(r.patch).catch(function (e) { console.warn('A practised mistake was not brought up to date', e); }); }      // the book is not in hand just now
+    else mistakePut(m.id, r.patch);
+  }
+  if (r.did === 'out' && typeof wbMistakeSorted === 'function') wbMistakeSorted(m.id);      // 🗒 its card on the open board as well
+  return r.did;
 }
 
 /* The app's own box for a question that cannot be undone. Safari can switch a
@@ -24338,13 +24400,11 @@ function wbCardAction(kind, it) {
   }
   if (kind === 'done') {
     usageNote('boarddone', it.doc || '');
-    if (m && !m.cleared) { setMistakeCleared(m.id, true); toast('✓ Ticked off in your mistake book too.'); }
+    // The board's own tick. The book asks for more: right twice in a row, two weeks apart (mistake-rule.js).
+    if (m && !m.cleared) toast('✓ Ticked on this board. It leaves your mistakes once you get it right twice, two weeks apart, in ✏️ Practise.', 5200);
     return;
   }
-  if (kind === 'undone') {
-    if (m && m.cleared) setMistakeCleared(m.id, false);
-    return;
-  }
+  if (kind === 'undone') return;
   if (kind === 'checked' && it.verdict === 'right') toast('✅ Right! Tap “✓ I can do this now” when you are sure.', 4200);
   if (kind === 'checked' && it.verdict === 'compare') toast('This one needs a person’s eye. Compare yours with 👁 Answer' + (m ? ', or press ▶ Practise to have it marked.' : '.'), 5200);
 }
@@ -31545,7 +31605,7 @@ function renderMistFilters() {
   if (strip) filters.appendChild(strip);
   var statusRow = document.createElement('div');
   statusRow.className = 'mistChipRow';
-  [['open', 'Still to redo'], ['done', 'Sorted'], ['all', 'Everything']].forEach(function (f) {
+  [['open', 'Still to redo'], ['wait', 'Coming back'], ['done', 'Sorted'], ['all', 'Everything']].forEach(function (f) {
     mistChip(statusRow, f[1], mistFilter === f[0], function () { mistFilter = f[0]; renderMistakes(); });
   });
   filters.appendChild(statusRow);
@@ -31673,13 +31733,15 @@ function renderMistList() {
     }
     // The last one sorted is good news, not a filter to clear.
     if (held && mistFilter === 'open' && !mistFiltered()) {
-      pad.innerHTML = '<div class="padIcon">🎉</div><div class="padTitle">Every mistake is sorted</div>' +
-        '<div class="padSub">There is nothing left to redo. Come back to them now and then to see if they stick.</div>';
+      var resting = MistakeRule.count(myMistakes(), Date.now());
+      pad.innerHTML = '<div class="padIcon">🎉</div><div class="padTitle">' + (resting.wait ? 'Nothing to redo today' : 'Every mistake is sorted') + '</div>' +
+        '<div class="padSub">' + (resting.wait ? (resting.wait === 1 ? '1 question you got right once comes back on ' : resting.wait + ' questions you got right once come back, the first on ') + MistakeRule.day(resting.next) + '. Get it right again then and it is out.'
+          : 'There is nothing left to redo. Come back to them now and then to see if they stick.') + '</div>';
       var look = document.createElement('button');
       look.className = 'btn btnPrimary';
       look.style.marginTop = '14px';
-      look.textContent = 'See the ones you sorted';
-      look.addEventListener('click', function () { mistFilter = 'done'; renderMistakes(); });
+      look.textContent = resting.wait ? 'See the ones coming back' : 'See the ones you sorted';
+      look.addEventListener('click', function () { mistFilter = resting.wait ? 'wait' : 'done'; renderMistakes(); });
       pad.appendChild(look);
       next.appendChild(pad);
       done();
@@ -31757,7 +31819,7 @@ var _mistRoom = MIST_DRAW;
 var _mistLooking = '';
 /* Everything a card is drawn from that can change while it stands there. */
 function mistakeCardSig(m) {
-  return JSON.stringify([m.cleared, pracSel[m.id], m.verdict, m.studentAnswer, m.imagePath, m.imageOrig, m._show, m.clean && [m.clean.state, m.clean.q],
+  return JSON.stringify([m.cleared, m.run, m.due, MistakeRule.stateOf(m, Date.now()), pracSel[m.id], m.verdict, m.studentAnswer, m.imagePath, m.imageOrig, m._show, m.clean && [m.clean.state, m.clean.q],
     _mcLine ? _mcLine.status(m) : '', (m.blocks || []).map(function (b) { return b && [b.path, b.orig, b.kept, b._show, b.text]; })]);
 }
 
@@ -32123,6 +32185,8 @@ function mistakeCard(m) {
   /* The QUESTION, whichever tier it is — but never the picture the card
      already carries above, which `questionNodes` knows not to repeat. */
   questionNodes(m, 'card', { noPic: true }).forEach(function (n) { side.appendChild(n); });
+  // 📕 Right once: when it comes back, or that it is ready for its second time.
+  if (MistakeRule.runOf(m)) { var turn = document.createElement('p'); turn.className = 'hint mistTurn'; turn.textContent = '✓ ' + MistakeRule.chip(m, Date.now()) + '.'; side.appendChild(turn); }
   var cleanNote = mcNote(m);
   if (cleanNote) side.appendChild(cleanNote);
   /* A SKIPPED CARD HAS NOTHING IN THE TWO BOXES A MARKED ONE FILLS — no
@@ -32181,11 +32245,16 @@ function mistakeCard(m) {
   toBoard.title = 'Put this question on one of your whiteboards to try again';
   toBoard.addEventListener('click', function () { wbSendMistakes([m.id]); });
   foot.appendChild(toBoard);
-  var done = document.createElement('button');
-  done.className = 'btn btnSm';
-  done.textContent = m.cleared ? '↩︎ Still to redo' : '✓ I can do this now';
-  done.addEventListener('click', function () { setMistakeCleared(m.id, !m.cleared); });
-  foot.appendChild(done);
+  /* There is no “I can do this now” any more (v1.124.0): “mistakes only get taken out after 2 times getting correct in a
+     row”. What is out, or waiting for its second time, can be brought back at once. */
+  if (m.cleared || MistakeRule.runOf(m)) {
+    var done = document.createElement('button');
+    done.className = 'btn btnSm';
+    done.textContent = m.cleared ? '↩︎ Still to redo' : '↩︎ Ask me again now';
+    done.title = 'Back to the start: right twice in a row, two weeks apart, and it is out';
+    done.addEventListener('click', function () { setMistakeCleared(m.id, false); });
+    foot.appendChild(done);
+  }
   var del = document.createElement('button');
   del.className = 'btn btnSm btnDanger';
   del.textContent = 'Remove';
@@ -32457,7 +32526,7 @@ function mistWordStart(hay, term) {
    list nobody can change their mind in. */
 function mistMatches(m, terms, upTo) {
   var stage = upTo || 'all';
-  var statusOk = mistFilter === 'all' ? true : mistFilter === 'done' ? !!m.cleared : !m.cleared;
+  var state = MistakeRule.stateOf(m, Date.now()), statusOk = mistFilter === 'all' || (mistFilter === 'open' ? state === 'redo' || state === 'back' : state === mistFilter);
   if (!statusOk) return false;
   if (stage === 'date') return true;
   if (!mistDateHit(m, mistDate)) return false;
@@ -32657,7 +32726,7 @@ function mistClearFilters() {
 function mistFilterGap(key) {
   mistAnyWhen();
   mistSubject = 'all'; mistTopic = 'all'; mistLo = 'all'; mistGap = key || 'all';
-  if (mistFilter === 'done') mistFilter = 'open';
+  if (mistFilter === 'done' || mistFilter === 'wait') mistFilter = 'open';
   renderMistakes();
 }
 
@@ -32869,21 +32938,22 @@ function qpPool(list, subject) {
     return m && m.id && (!subject || subject === 'all' || qpSubjectOf(m) === subject);
   });
 }
-/* { open, sorted, total, subjects: [{ key, open, total }] } — the counts the
-   window shows. A subject is listed by what it holds IN TOTAL, so a subject
+/* { open, sorted, wait, next, can, total, subjects: [{ key, open, wait, total }] } — the counts the
+   window shows. `can` is how many may be asked today: all but those that wait for their second time. A subject is listed by what it holds IN TOTAL, so a subject
    whose every question is Sorted can still be picked. */
 function qpCounts(list, subject) {
-  var pool = qpPool(list, subject);
-  var open = pool.filter(function (m) { return !m.cleared; }).length;
-  var by = {}, order = [];
+  var pool = qpPool(list, subject), now = Date.now();
+  // Right once, and its two weeks are not up: it is neither asked for nor sorted (mistake-rule.js).
+  function waits(m) { return MistakeRule.stateOf(m, now) === 'wait'; }
+  var c = MistakeRule.count(pool, now), by = {}, order = [];
   (list || []).forEach(function (m) {
     if (!m || !m.id) return;
     var k = qpSubjectOf(m);
-    if (!by[k]) { by[k] = { key: k, open: 0, total: 0 }; order.push(k); }
+    if (!by[k]) { by[k] = { key: k, open: 0, total: 0, wait: 0 }; order.push(k); }
     by[k].total++;
-    if (!m.cleared) by[k].open++;
+    if (waits(m)) by[k].wait++; else if (!m.cleared) by[k].open++;
   });
-  return { open: open, sorted: pool.length - open, total: pool.length,
+  return { open: c.ready, sorted: c.done, wait: c.wait, next: c.next, can: c.ready + c.done, total: pool.length,
            subjects: order.map(function (k) { return by[k]; }) };
 }
 function qpTopicOf(m) {
@@ -32913,7 +32983,7 @@ function qpPick(list, n, opts) {
   var seen = opts.seen || {};
   var rng = typeof opts.rng === 'function' ? opts.rng : Math.random;
   n = Math.max(0, Math.floor(Number(n) || 0));
-  var pool = qpPool(list, opts.subject).map(function (m) {
+  var pool = qpPool(list, opts.subject).filter(function (m) { return MistakeRule.stateOf(m, Date.now()) !== 'wait'; }).map(function (m) {
     var at = Number(seen[m.id]) || 0;
     return { m: m, tier: m.cleared ? 2 : (at ? 1 : 0), at: at, r: rng() };
   });
@@ -33094,12 +33164,12 @@ function qpRenderNow() {
   nr.className = 'qpRow';
   nr.setAttribute('role', 'group');
   nr.setAttribute('aria-label', 'How many questions');
-  var most = Math.min(c.total, QP_MAX);
+  var most = Math.min(c.can, QP_MAX);
   var presets = QP_PRESETS.filter(function (p) { return p < most; });
   presets.push(most);                       // "All N" (or 50) is always the last chip
   presets.forEach(function (p) {
     var isAll = p === most && QP_PRESETS.indexOf(p) < 0;
-    var label = isAll ? (most === c.total ? 'All ' + p : String(p)) : String(p);
+    var label = isAll ? (most === c.can ? 'All ' + p : String(p)) : String(p);
     qpChip(nr, label, qp.own === '' && Math.min(qp.n, most) === p, function () { qp.n = p; qp.own = ''; qpRender(); });
   });
   var own = document.createElement('label');
@@ -33123,8 +33193,8 @@ function qpRenderNow() {
     nr.querySelectorAll('.qpChip').forEach(function (b) { b.classList.toggle('on', qp.own === '' && Number(b.textContent.replace(/\D/g, '')) === Math.min(qp.n, most)); });
     inp.classList.toggle('on', qp.own !== '');
     qpNote(note, c);
-    go.disabled = !qpWant(c.total);
-    go.textContent = qpGoLabel(c.total);
+    go.disabled = !qpWant(c.can);
+    go.textContent = qpGoLabel(c.can);
   });
   inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); qpGo(); } });
   own.appendChild(inp);
@@ -33147,8 +33217,8 @@ function qpRenderNow() {
   go.className = 'btn btnPrimary';
   go.type = 'button';
   go.id = 'qpGo';
-  go.textContent = qpGoLabel(c.total);
-  go.disabled = !qpWant(c.total);
+  go.textContent = qpGoLabel(c.can);
+  go.disabled = !qpWant(c.can);
   go.addEventListener('click', function () { qpGo(); });
   foot.appendChild(go);
 }
@@ -33157,11 +33227,12 @@ function qpGoLabel(total) {
   return n ? '▶ Start ' + n + ' question' + (n === 1 ? '' : 's') : '▶ Start';
 }
 function qpNote(el, c) {
-  var n = qpWant(c.total);
-  var where = c.open + ' still to redo' + (c.sorted ? ', ' + c.sorted + ' already sorted' : '') + '.';
-  if (!n) { el.textContent = 'You have ' + where + ' Type a number from 1 to ' + Math.min(c.total, QP_MAX) + '.'; return; }
+  var n = qpWant(c.can);
+  var where = c.open + ' still to redo' + (c.sorted ? ', ' + c.sorted + ' already sorted' : '') + (c.wait ? ', and ' + c.wait + ' got right once, back from ' + MistakeRule.day(c.next) : '') + '.';
+  if (!c.can) { el.textContent = 'Nothing to redo today. ' + (c.wait === 1 ? '1 question you got right once comes back on ' : c.wait + ' questions you got right once come back from ') + MistakeRule.day(c.next) + '.'; return; }
+  if (!n) { el.textContent = 'You have ' + where + ' Type a number from 1 to ' + Math.min(c.can, QP_MAX) + '.'; return; }
   if (!c.open) {
-    el.textContent = 'Every question here is sorted. Well done! These ' + n + ' are ones you got right before, to keep them sharp.';
+    el.textContent = (c.wait ? 'Nothing to redo today: ' + c.wait + ' got right once ' + (c.wait === 1 ? 'comes' : 'come') + ' back from ' + MistakeRule.day(c.next) + '.' : 'Every question here is sorted. Well done!') + ' These ' + n + ' are ones you got right before, to keep them sharp.';
   } else if (n > c.open) {
     el.textContent = 'You have ' + where + ' All ' + c.open + ' go in, plus ' + (n - c.open) +
       ' you sorted before, to keep them sharp.';
@@ -33178,7 +33249,7 @@ function qpGo(again) {
   else {
     if (!qp) return;
     subject = qpSubjectNow();
-    n = qpWant(qpCounts(myMistakes(), subject).total);
+    n = qpWant(qpCounts(myMistakes(), subject).can);
   }
   if (!n) { toast('Pick how many questions first.'); return; }
   var picked = qpPick(myMistakes(), n, { subject: subject, seen: qpSeen() });
@@ -33211,37 +33282,27 @@ function pracFile(m, verdict, mine, adventureContext, uid, inked) {
   usageNote('practice', m.docName || '');
   if (!verdict) return;
   if (typeof StudyAdventure !== 'undefined') StudyAdventure.practice(m, mine, adventureContext, inked);
-  if (verdict === 'wrong') pracBackToRedo(m);
-  if (verdict !== 'correct') return;
-  usageAdd('practiceRight', 1);
-  /* Getting it right is what the book is FOR, so a correct retry files it
-     under Sorted then and there rather than leaving the student to
-     remember. The card's own ↩︎ puts it straight back — this is the one
-     place the book empties itself, and it must be reversible. */
-  var now = mistakeById(m.id);
-  if (now) { if (!now.cleared) setMistakeCleared(m.id, true); }
-  else { m.cleared = true; mistakesCollRef().doc(m.id).update({ cleared: true }).catch(function () {}); }   // the book is not in hand just now
-  if (typeof wbMistakeSorted === 'function') wbMistakeSorted(m.id);                   // 🗒 its card on the open board as well
+  if (verdict === 'correct') usageAdd('practiceRight', 1);
+  /* Where it goes from here is one rule for every way of doing a question again: right once and it is put away for two
+     weeks, right again after that and it is out, wrong and it starts afresh (mistake-rule.js). */
+  return mistakeAnswered(m, verdict, '');
 }
-/* ⚡ A SORTED QUESTION, asked again to keep it sharp, and wrong this time: it has not
-   stuck, so it is one to redo again. Partly right leaves it where it is. */
-function pracBackToRedo(m) {
-  var now = mistakeById(m.id);
-  if (!(now || m).cleared) return;
-  if (now) setMistakeCleared(m.id, false);
-  else { m.cleared = false; mistakesCollRef().doc(m.id).update({ cleared: false, sortedBy: 'pupil' }).catch(function () {}); }
-  toast((m.number ? markQNo(m.number) : 'This question') + ' is back under “Still to redo”.', 4200);
+/* Counts what an answer did for the last page, and says it in words for this one. */
+function pracTold(S, did, m) {
+  if (!did) return '';
+  S.did = S.did || {}; S.did[did] = (S.did[did] || 0) + 1;
+  return MistakeRule.says(did, mistakeById(m.id) || m, Date.now());
 }
 /* What the last page says of where the questions are NOW, read off the book itself. */
 function pracEndWords(S, judged) {
-  if (S.right === judged) return judged === 1 ? 'It is in Sorted now. Come back to it in a week and see if it sticks.'
-    : 'Every one of them. They are all in Sorted now. Come back to them in a week and see if they stick.';
-  var rows = S.ids.map(function (id) { return mistakeById(id) || (S.kept && S.kept[id]); }).filter(Boolean);
-  var redo = rows.filter(function (m) { return !m.cleared; }).length, stay = Math.max(0, rows.length - redo - S.right);
-  var out = S.right ? ['The ones you got right are in Sorted.'] : [];
-  if (redo) out.push((redo === 1 ? (rows.length === 1 ? 'It is' : 'One is') : (rows.length === redo ? 'They are all' : redo + ' are')) + ' under “Still to redo”, ready for next time.');
-  if (stay) out.push(stay + ' you had sorted before ' + (stay === 1 ? 'is' : 'are') + ' still in Sorted.');
-  if (!S.right) out.push('Read the answers through, then come back and try again.');
+  var rows = S.ids.map(function (id) { return mistakeById(id) || (S.kept && S.kept[id]); }).filter(Boolean), c = MistakeRule.count(rows, Date.now());
+  var did = S.did || {}, once = did.once || 0, early = did.early || 0, out = [];
+  if (did.out) out.push((did.out === 1 ? 'One was' : did.out + ' were') + ' right for the second time, so ' + (did.out === 1 ? 'it has' : 'they have') + ' left your mistakes.');
+  if (once) out.push((rows.length === once ? (once === 1 ? 'It comes' : 'They all come') : once === 1 ? 'One you got right comes' : once + ' you got right come') + ' back on ' + MistakeRule.day(MistakeRule.dueAfter(Date.now())) + '. Get ' + (once === 1 ? 'it' : 'them') + ' right again then and ' + (once === 1 ? 'it is' : 'they are') + ' out.');
+  if (early) out.push((early === 1 ? 'One was' : early + ' were') + ' right again before the two weeks were up, so ' + (early === 1 ? 'it still comes' : 'they still come') + ' back on the day ' + (early === 1 ? 'it was' : 'they were') + ' given.');
+  if (c.ready) out.push((c.ready === rows.length ? (rows.length === 1 ? 'It is' : 'They are all') : c.ready === 1 ? 'One is' : c.ready + ' are') + ' under “Still to redo”, ready for next time.');
+  if (did.kept) out.push(did.kept + ' you had sorted before ' + (did.kept === 1 ? 'is' : 'are') + ' still in Sorted.');
+  if (judged && !S.right) out.push('Read the answers through, then come back and try again.');
   return out.join(' ');
 }
 /* What the question is WORTH, not what it scored. Last time's 0 out of 2 is
@@ -33385,9 +33446,10 @@ async function pracCheck() {
     if (result.verdict === 'correct') S.right++;
     if (!result.verdict) S.unmarked = (S.unmarked || 0) + 1;      // no answer came: that is not a wrong one
   }
-  pracFile(m, result.verdict, typedNow, adventureContext, uid, inked);
+  var said = pracTold(S, pracFile(m, result.verdict, typedNow, adventureContext, uid, inked), m);
+  result.said = said;
   if (here) pracRender();
-  else if (result.verdict === 'correct' && currentUser && currentUser.uid === uid) toast('✅ Your answer' + (m.number ? ' to question ' + m.number : '') + ' was right. It has moved to Sorted.', 4200);
+  else if (result.verdict === 'correct' && currentUser && currentUser.uid === uid) toast('✅ Your answer' + (m.number ? ' to question ' + m.number : '') + ' was right. ' + said, 5200);
 }
 
 /* The rest of ▶ Practise for an MCQ: the portal's question, with its own
@@ -33415,12 +33477,12 @@ function pracRenderMcq(m, body, foot) {
   if (r.verdict === 'correct') {
     var yay = document.createElement('div');
     yay.className = 'rungText';
-    yay.textContent = 'That’s it — and it has moved to Sorted. Tap the ⓘ beside the others to see why each of them is wrong.';
+    yay.textContent = 'That’s it. ' + (r.said ? r.said + ' ' : '') + 'Tap the ⓘ beside the others to see why each of them is wrong.';
     body.appendChild(chungSays(yay, true, 'happy'));
   } else if (r.verdict === 'wrong') {
     var nope = document.createElement('div');
     nope.className = 'rungText';
-    nope.textContent = 'Not this time. The green one is right — tap the ⓘ beside your choice to see exactly why it is wrong.';
+    nope.textContent = 'Not this time. The green one is right — tap the ⓘ beside your choice to see exactly why it is wrong.' + (r.said ? ' ' + r.said : '');
     body.appendChild(chungSays(nope, true, ''));
   }
   var next = document.createElement('button');
@@ -33517,7 +33579,7 @@ function pracMcqUi(m) {
     prac.done++;
     if (r.ok) prac.right++;
     // A correct retry files it under Sorted, as the written retry does.
-    pracFile(m, prac.result.verdict, mine, adventureContext, uid);
+    prac.result.said = pracTold(prac, pracFile(m, prac.result.verdict, mine, adventureContext, uid), m);
     pracRender();
   }, function () {
     if (!pracStillOn(S, m.id) || S.revealed) return;
@@ -33916,6 +33978,7 @@ function pracRender(finished) {
       fb.textContent = r.feedback;
       body.appendChild(chungSays(fb, true, r.verdict === 'correct' ? 'happy' : ''));
     }
+    if (r.said) { var next2 = document.createElement('p'); next2.className = 'hint pracNextTime'; next2.textContent = r.said; body.appendChild(next2); }
     if (m.answer) body.appendChild(boxNode('The answer', m.answer, 'ansBox'));
     if (m.explanation) body.appendChild(boxNode('Why', m.explanation, 'whyBox'));
   }
@@ -34102,6 +34165,7 @@ async function mpdfSheet(list, withKey) {
   for (var i = 0; i < list.length; i++) {
     var m = list[i], pair = markPairOf(m);
     questions.push({
+      code: MistakeRule.printed(m.id),            // read back when the sheet is marked: `redoOf`
       was: [m.number ? 'Was question ' + String(m.number).replace(/^\s*Q(?:uestion)?\s*/i, '') : '', m.docName || ''].filter(Boolean).join(', '),
       marks: pair ? pair.total : 0, mcq: mwsIsMcq(m), subject: m.subject || '', answer: m.answer || '', parts: await mpdfParts(m)
     });
@@ -34195,7 +34259,7 @@ function mpdfRender() {
     write.title = 'It is added to your worksheets, to write on with a stylus and be marked';
     col.appendChild(write);
     body.appendChild(col);
-    para('“Write on it here” adds it to your worksheets, to do with a stylus and have marked.', 'hint');
+    para('“Write on it here” adds it to your worksheets, to do with a stylus and have marked. Printed, bring it back with a scan. Either way it counts as practising: right twice in a row, two weeks apart, and a question leaves your mistakes. Keep the small code over each question.', 'hint');
     foot.appendChild(button('btn', 'Done', mpdfShut));
     return;
   }

@@ -159,9 +159,9 @@ test('Study Buddy loads it, versioned with the app, and hands it the grounded as
   assert.match(HTML, /questionNodes\(m, 'prac', asMcq \? \{ noOpts: true \} : (?:null|\{ cors: true \})\)/, 'the options are not printed twice');
   assert.match(HTML, /retry: false,\s+\/\/ the first ✓ Check is the one that counts/);
   // Both kinds of question are filed by the one function (pracFile), by id.
-  assert.match(HTML, /function pracFile\([\s\S]{0,1400}if \(!now\.cleared\) setMistakeCleared\(m\.id, true\);/);
-  assert.match(HTML, /pracFile\(m, prac\.result\.verdict, mine, adventureContext, uid\);\s*\n\s*pracRender\(\);\s*\n\s*\}, function \(\) \{/,
-    'a right answer files it under Sorted');
+  assert.match(HTML, /function pracFile\([\s\S]{0,1400}return mistakeAnswered\(m, verdict, ''\);/);
+  assert.match(HTML, /pracFile\(m, prac\.result\.verdict, mine, adventureContext, uid\), m\);\s*\n\s*pracRender\(\);\s*\n\s*\}, function \(\) \{/,
+    'a right answer counts towards leaving the book');
 });
 
 test('lo-practice’s try box takes the host’s MCQ, and keeps its buttons without one', () => {

@@ -181,14 +181,14 @@
     out = SUBJECTS.map(function (s) {
       var r = by[s.key] || { open: 0, total: 0 };
       delete by[s.key];
-      return { key: s.key, name: s.name, icon: s.icon, open: r.open, total: r.total };
+      return { key: s.key, name: s.name, icon: s.icon, open: r.open, total: r.total, wait: r.wait || 0 };
     });
-    Object.keys(by).forEach(function (k) { if (by[k].total) rest.push({ key: k, name: k === 'both' ? 'Maths & Science' : 'Others', icon: 'other', open: by[k].open, total: by[k].total }); });
+    Object.keys(by).forEach(function (k) { if (by[k].total) rest.push({ key: k, name: k === 'both' ? 'Maths & Science' : 'Others', icon: 'other', open: by[k].open, total: by[k].total, wait: by[k].wait || 0 }); });
     return out.concat(rest);
   }
   function tileWords(t) {
     if (!t.total) return 'No mistakes yet';
-    if (!t.open) return 'All ' + t.total + ' sorted';
+    if (!t.open) return t.wait ? 'None today, ' + t.wait + ' coming back' : 'All ' + t.total + ' sorted';
     return t.open + ' to redo';
   }
 
@@ -515,7 +515,7 @@
     put(body.hello, st ? 'Hi ' + st.name : (teacher() ? 'Hi ' + (g('ADMIN_DISPLAY_NAME') || '') : 'Hello'));
     put(body.big['new'], 'Pick by level, subject and school');
     var c = counts(), known = call('mistakesKnown');
-    put(body.big.mistakes, !c.total ? (known ? 'No mistakes yet' : 'Math, Science, English, Chinese') : (c.open ? c.open + ' to redo' : 'All ' + c.total + ' sorted'));
+    put(body.big.mistakes, !c.total ? (known ? 'No mistakes yet' : 'Math, Science, English, Chinese') : (c.open ? c.open + ' to redo' : c.wait ? 'None today, ' + c.wait + ' coming back' : 'All ' + c.total + ' sorted'));
     var list = mine().filter(function (x) { return !x.at.done; });
     put(body.big['continue'], !loaded() ? (g('listOffline') ? 'You are offline' : 'Loading your papers…')
       : !list.length ? 'Nothing unfinished'
@@ -910,7 +910,7 @@
   /* 📄 This subject's, still to redo; every one of them once all are sorted. */
   async function asPdf(key) {
     if (!call('mistakesKnown')) await call('loadMistakes', true);
-    var all = (call('myMistakes') || []).filter(function (m) { return (call('qpSubjectOf', m) || '') === key; }), open = all.filter(function (m) { return !m.cleared; });
+    var all = (call('myMistakes') || []).filter(function (m) { return (call('qpSubjectOf', m) || '') === key; }), open = all.filter(function (m) { return root.MistakeRule.ready(m, Date.now()); });
     call('mpdfOpen', (open.length ? open : all).map(function (m) { return m.id; }));
   }
   /* 📕 The student's own list, on this subject. */

@@ -32,7 +32,7 @@
    IT KNOWS NOTHING OF THE APP: no database, no account, no AI. The app hands
    it words and pictures (`mpdfParts` in index.html) and gets a file back.
 
-   sheet = { title, sub, foot, key, questions: [{ was, marks, mcq, subject,
+   sheet = { title, sub, foot, key, questions: [{ code, was, marks, mcq, subject,
              answer, parts: [ { t: 'text', text } | { t: 'pic', pic, wide }
              | { t: 'opts', rows: ['(1) …'] } ] }] }
    ===================================================================== */
@@ -121,7 +121,9 @@
     function words(text, size, gap, bold, grey) {
       wrap(text, room, size, bold, measure).forEach(function (line) { out.push({ k: 'words', text: line, size: size, h: size + (gap || 6), bold: bold, grey: grey }); });
     }
-    if (q.was) words(q.was, 8.5, 5, false, true);
+    // The code says which mistake this is when the sheet comes back as a photograph: black, and big enough for a camera.
+    if (q.code) out.push({ k: 'words', text: str(q.code), size: 10.5, h: 15.5, bold: true, note: str(q.was) });
+    else if (q.was) words(q.was, 8.5, 5, false, true);
     (q.parts || []).forEach(function (p) {
       if (!p) return;
       if (p.t === 'text') { if (str(p.text).trim()) { words(p.text, TEXT, LINE - TEXT); out.push({ k: 'gap', h: 4 }); } return; }
@@ -132,7 +134,7 @@
       }
       if (p.t === 'opts') { (p.rows || []).forEach(function (r) { words(r, TEXT, LINE - TEXT); }); out.push({ k: 'gap', h: 4 }); }
     });
-    if (!out.some(function (x) { return (x.k === 'words' && !x.grey) || x.k === 'pic'; })) words('(This question’s words were not kept. Look at it on the paper it came from.)', TEXT, 6, false, true);
+    if (!out.some(function (x) { return (x.k === 'words' && !x.grey && x.note === undefined) || x.k === 'pic'; })) words('(This question’s words were not kept. Look at it on the paper it came from.)', TEXT, 6, false, true);
     out[0].n = n;
     out.push(Object.assign({ k: 'room' }, roomFor(q)));
     return out;
@@ -198,6 +200,7 @@
     things.forEach(function (t) {
       if (t.n) say(t.n + '.', EDGE, t.y + (t.k === 'words' ? t.size : TEXT), t.k === 'words' && !t.grey ? t.size : TEXT, true);
       if (t.k === 'words') say(t.text, t.x, t.y + t.size, t.size, t.bold, t.grey ? '#666' : '#111');
+      if (t.note) say(t.note, t.x + 58, t.y + t.size, 8.5, false, '#666');
       else if (t.k === 'pic') { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(t.pic, t.x, t.y + 2, t.w, t.ph); }
       else if (t.k === 'fields') {
         say('Name:', t.x, t.y + 20, 10.5); line(t.x + 34, t.y + 21, t.x + 220, t.y + 21);
