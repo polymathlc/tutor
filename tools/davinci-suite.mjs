@@ -692,7 +692,7 @@ test('two sheets that really are two, laid out alike, are two pages; half a page
 });
 test('the AI says it is not a page, or not flat: no page, nothing marked, nothing filed; the outline is left alone, and after three it waits longer and says what to do', async () => {
   for (const no of [{ page: false }, { flat: false }]) {
-    const h = await desk({ sheets: [F.worksheet(3)] }); h.reader.verdict = () => no; await h.begin(answered(h.sheets[0], [2]), { tip: 10 }); await h.look(3);
+    const h = await desk({ sheets: [F.worksheet(3)] }); h.reader.verdict = () => no; assert.equal(h.w.DaVinciCore.LIMITS.refusedMs, 30000); h.w.DaVinciCore.LIMITS.refusedMs = 60000; await h.begin(answered(h.sheets[0], [2]), { tip: 10 }); await h.look(3);
     assert.equal(h.reader.count('way'), 1); assert.equal(h.w.pages.length, 0); assert.equal(h.w.scanOn(), false, 'no worksheet was opened for it'); assert.equal(h.D.left(), 0, 'its picture is gone'); assert.match(h.D.state().status, /left it out|whole, flat page/);
     await h.look(5); assert.equal(h.reader.count('way'), 1, 'and it is not asked about again straight away'); if (no.page === false) { await h.D.close('left'); continue; }
     Object.assign(h.w.DaVinciCore.LIMITS, { refusedMs: 6000, refusedLongMs: 40000 }); h.D.watch.refused[0].until = 0; await h.look(4); assert.equal(h.reader.count('way'), 3, 'a while later, and once more'); assert.match(h.D.state().status, /set the edges yourself/); assert.equal(h.D.state().stuck, true); assert.equal(h.w.document.getElementById('dvEdges').hidden, false);
