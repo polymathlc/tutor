@@ -135,9 +135,9 @@ export async function startLab() {
     studyBuddyTeach: pick('./fast-tutor-service', m => m.createTeachService({ ...base, repository: require('./fast-tutor-repository').createTeachRepository(db), provider: require('./fast-tutor-provider').createTeachProvider(opts) })),
     studyBuddyLive: pick('./live-service', m => m.createLiveService({ ...base, repository: require('./live-repository').createRepository(db), provider: liveProvider })),
     studyBuddyGame: pick('./gamification-service', m => m.createGameService({ ...base, repository: require('./gamification-repository').createGameRepository(db), provider: require('./gamification-provider').createGameProvider(opts) })),
-    studyBuddyCentre: pick('./centre-admin-service', m => m.createCentreService({ ...base, repository: require('./centre-admin-repository').createCentreRepository(db, auth) })),
+    studyBuddyCentre: pick('./centre-admin-service', m => m.createCentreService({ ...base, auth, repository: require('./centre-admin-repository').createCentreRepository(db, auth) })),
     studyBuddyConsult: pick('./consult-service', m => m.createConsultService({ ...base, repository: m.createConsultRepository(db) })),
-    studyBuddySummary: pick('./lesson-summary-service', m => m.createSummaryService({ ...base, repository: m.createSummaryRepository(db) })),
+    studyBuddySummary: pick('./lesson-summary-service', m => m.createSummaryService({ ...base, auth, repository: m.createSummaryRepository(db) })),
     studyBuddyMistake: pick('./mistake-clean-service', m => m.createCleanService({ ...base, repository: m.createCleanRepository(db), run: m.createCleanProvider({ openaiKey: () => 'k', geminiKey: () => 'g', kimiKey: () => 'm', fetchImpl: upstream, report }) })),
     studyBuddyPaper: pick('./paper-fetch-service', m => m.createPaperService({ ...base, fetch: async u => { if (lab.paper) return lab.paper(String(u)); return new Response('no paper', { status: 404 }); } })),
   };
