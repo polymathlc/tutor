@@ -12,9 +12,15 @@ let s;
 const pic = n => { try { execSync(`xcrun simctl io ${U} screenshot out/${n}.png && sips -Z 620 -s format jpeg -s formatOptions 40 out/${n}.png --out out/${n}.jpg`, { stdio: 'ignore', timeout: 20000 }); console.log('PIC ' + n + ' ' + fs.readFileSync(`out/${n}.jpg`).toString('base64')); } catch (e) { log('no picture', e.message.slice(0, 120)); } };
 const many = p => rq('POST', s + '/elements', { using: '-ios predicate string', value: p });
 const id = e => Object.values(e)[0];
+const onScreen = r => r.width > 2 && r.height > 2 && r.x >= 0 && r.y >= 0 && r.x + r.width <= 1400 && r.y + r.height <= 1400;
 async function tap(label, { exact = false, tries = 8, type = '', last = false, quiet = false } = {}) {
-  const p = (type ? `type == "${type}" AND ` : '') + `visible == 1 AND label ${exact ? '==' : 'CONTAINS[c]'} "${label}"`;
-  for (let i = 0; i < tries; i++) { const e = await many(p).catch(() => []); if (e.length) { await rq('POST', s + '/element/' + id(last ? e.at(-1) : e[0]) + '/click', {}); log('tapped ' + label); return true; } await wait(1000); }
+  const p = (type ? `type == "${type}" AND ` : '') + `label ${exact ? '==' : 'CONTAINS[c]'} "${label}"`;
+  for (let i = 0; i < tries; i++) {       // tapped as a finger does, at its middle: "visible" is wrong here once a second tab has been open
+    const all = (await many(p).catch(() => [])), e = [];
+    for (const x of all.slice(0, 12)) { const r = await rq('GET', s + '/element/' + id(x) + '/rect').catch(() => null), t = await rq('GET', s + '/element/' + id(x) + '/name').catch(() => ''); if (r && onScreen(r) && !/Tab$|Window|Application|WebView/.test(t)) e.push(r); }
+    if (e.length) { const r = last ? e.at(-1) : e[0]; await rq('POST', s + '/execute/sync', { script: 'mobile: tap', args: [{ x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }] }); log('tapped ' + label); return true; }
+    await wait(900);
+  }
   if (!quiet) log('NOT FOUND ' + label); return false;
 }
 const labels = async () => { const x = await rq('GET', s + '/source'); return [...new Set([...x.matchAll(/type="XCUIElementType(\w+)"[^>]*?(?:value="([^"]*)")?[^>]*?label="([^"]+)"/g)].map(m => m[3]))].filter(t => t.length < 400); };
@@ -38,7 +44,8 @@ mine.onclick=()=>{const w=window.open('','poly'+Date.now(),'width=500,height=600
 re.onclick=()=>auth.signInWithRedirect(P());bye.onclick=()=>auth.signOut();
 </script></html>`;
 const man = JSON.stringify({ name: 'Labpage', short_name: 'Labpage', display: 'standalone', start_url: '/', scope: '/' });
-createServer((q, r) => { const p = q.url.split('?')[0]; r.setHeader('Content-Type', p.endsWith('.js') ? 'text/javascript' : p.endsWith('manifest') ? 'application/manifest+json' : 'text/html'); r.end(p === '/app.js' ? fs.readFileSync(MODS + '/firebase/firebase-app-compat.js') : p === '/auth.js' ? fs.readFileSync(MODS + '/firebase/firebase-auth-compat.js') : p.endsWith('manifest') ? man : page); }).listen(8123, '0.0.0.0');
+const T = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', webp: 'image/webp', webmanifest: 'application/manifest+json' };
+createServer((q, r) => { const p = q.url.split('?')[0]; if (p.startsWith('/app/')) { const f = '../../' + p.slice(5); if (p.includes('..') || !fs.existsSync(f) || p.endsWith('/sw.js')) { r.statusCode = 404; return r.end(); } r.setHeader('Content-Type', T[p.split('.').pop()] || 'application/octet-stream'); return r.end(fs.readFileSync(f)); } r.setHeader('Content-Type', p.endsWith('.js') ? 'text/javascript' : p.endsWith('manifest') ? 'application/manifest+json' : 'text/html'); r.end(p === '/app.js' ? fs.readFileSync(MODS + '/firebase/firebase-app-compat.js') : p === '/auth.js' ? fs.readFileSync(MODS + '/firebase/firebase-auth-compat.js') : p.endsWith('manifest') ? man : page); }).listen(8123, '0.0.0.0');
 
 async function google() {     // the emulator's own "Google" page
   await wait(3000); await tap('Add new account', { tries: 10 }); await wait(1000); await tap('Auto-generate', { tries: 5 }); await wait(700); await tap('Sign in with Google', { tries: 5, last: true }); await wait(4500);
@@ -63,6 +70,7 @@ try {
   if (process.env.PART !== 'home') {
     await openUrl('https://polymathlc.github.io/tutor/papers.html'); await wait(9000); pic('live-1');
     await tap('Sign in with Google to start', { tries: 15 }); await wait(6000); pic('live-2'); await seen('live, after one tap');
+    await openUrl('http://localhost:8123/app/papers.html'); await wait(8000); await tap('Sign in with Google to start', { tries: 10 }); await wait(6000); pic('fixed-1'); await seen('fixed page, after one tap', /Google|mathgen|block|Sign/i);
     await openUrl('http://localhost:8123/'); await round('safari');
   } else {
     await openUrl('http://localhost:8123/'); pic('home-0'); await seen('buttons');
