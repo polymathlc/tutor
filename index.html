@@ -8,23 +8,23 @@
      actually stops iOS zooming into them. -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Study Buddy — Polymath Learning Centre</title>
-<link rel="stylesheet" href="centre-admin.css?v=1.126.0">
-<link rel="stylesheet" href="consult.css?v=1.126.0">
-<link rel="stylesheet" href="office-pass.css?v=1.126.0">
-<link rel="stylesheet" href="consult-answer.css?v=1.126.0">
-<link rel="stylesheet" href="lo-marks.css?v=1.126.0">
-<link rel="stylesheet" href="lo-practice.css?v=1.126.0">
-<link rel="stylesheet" href="cer-mcq.css?v=1.126.0">
-<link rel="stylesheet" href="model-studio.css?v=1.126.0">
-<link rel="stylesheet" href="lo-tracker.css?v=1.126.0">
-<link rel="stylesheet" href="practice-draw.css?v=1.126.0">
-<link rel="stylesheet" href="practice-size.css?v=1.126.0">
-<link rel="stylesheet" href="lesson-summary.css?v=1.126.0">
-<link rel="stylesheet" href="whiteboard.css?v=1.126.0">
-<link rel="stylesheet" href="mistake-clean.css?v=1.126.0">
+<link rel="stylesheet" href="centre-admin.css?v=1.126.1">
+<link rel="stylesheet" href="consult.css?v=1.126.1">
+<link rel="stylesheet" href="office-pass.css?v=1.126.1">
+<link rel="stylesheet" href="consult-answer.css?v=1.126.1">
+<link rel="stylesheet" href="lo-marks.css?v=1.126.1">
+<link rel="stylesheet" href="lo-practice.css?v=1.126.1">
+<link rel="stylesheet" href="cer-mcq.css?v=1.126.1">
+<link rel="stylesheet" href="model-studio.css?v=1.126.1">
+<link rel="stylesheet" href="lo-tracker.css?v=1.126.1">
+<link rel="stylesheet" href="practice-draw.css?v=1.126.1">
+<link rel="stylesheet" href="practice-size.css?v=1.126.1">
+<link rel="stylesheet" href="lesson-summary.css?v=1.126.1">
+<link rel="stylesheet" href="whiteboard.css?v=1.126.1">
+<link rel="stylesheet" href="mistake-clean.css?v=1.126.1">
 <!-- 👥 My students + “Who is this for?”, and the 📚 Polymath Papers look (v1.116.0) -->
-<link rel="stylesheet" href="students.css?v=1.126.0">
-<link rel="stylesheet" href="davinci.css?v=1.126.0">
+<link rel="stylesheet" href="students.css?v=1.126.1">
+<link rel="stylesheet" href="davinci.css?v=1.126.1">
 <!-- 📲 Installable app (Polymath install kit v2.0.0): manifest + icons make "Install" / "Add to Home Screen"
      work on PC, Android and iPhone/iPad. pwa-install.js registers sw.js and drives every [data-pwa-install] control.
      The tab and home-screen icons are local files in assets/app-icons/ (since v1.71.0), not the Dropbox
@@ -1568,6 +1568,9 @@
   @media (max-width: 720px) { .whoSwitch { max-width: none; } }
   .authWait { text-align: center; padding: 22vh 16px 0; opacity: 0; animation: authWaitIn .3s .5s forwards; }
   @keyframes authWaitIn { to { opacity: 1; } }
+  .signInSays { max-width: 560px; margin: 0 0 18px; padding: 12px 16px; border-radius: 12px; background: rgba(127,127,127,.12); color: var(--ink); font-size: .95rem; line-height: 1.55; }
+  .signInSays[hidden] { display: none; }
+  .signInSays.bad { background: #FDECEA; color: #7A1F16; border: 1px solid #F3C4BE; }
   .peopleFind { padding: 16px 24px 0; }
   .peopleFind label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--ink-soft); margin-bottom: 6px; }
   .peopleFind input {
@@ -3023,10 +3026,10 @@
   .upPaste[open] > summary { margin-bottom: 4px; }
   .upFindMsg:empty { display: none; }
 </style>
-<link rel="stylesheet" href="adventure.css?v=1.126.0">
+<link rel="stylesheet" href="adventure.css?v=1.126.1">
 <link rel="stylesheet" href="adventure-shell.css?v=1.54.0">
 <!-- The quiet look (v1.106.0). Always the LAST stylesheet: the owner's preview puts its own in just before it. -->
-<link rel="stylesheet" id="premiumStyle" href="premium.css?v=1.126.0">
+<link rel="stylesheet" id="premiumStyle" href="premium.css?v=1.126.1">
 </head>
 <body class="adventure-enabled">
 
@@ -3092,6 +3095,8 @@
           <div class="rowBtns">
             <button class="btn btnPrimary btnBig" id="signInBtn2">Sign in with Google to start</button>
           </div>
+          <!-- What a sign-in is doing, or why it did not work. It stays until the next try: a toast is gone before a parent is back from Google's window. -->
+          <p class="signInSays" id="signInSays" role="status" hidden></p>
           <!-- 🔗 The class card's PIN (or its 📖 code, ?pass=) signs a centre child in as themselves. office-pass.js -->
           <div id="officePassSlot"></div>
         </div>
@@ -4340,29 +4345,29 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
-<script src="centre-admin.js?v=1.126.0"></script>
-<script src="office-pass.js?v=1.126.0"></script>
+<script src="centre-admin.js?v=1.126.1"></script>
+<script src="office-pass.js?v=1.126.1"></script>
 <script src="functions/learner-guidance.js?v=1.59.0"></script>
-<script src="concept-tags.js?v=1.126.0"></script>
-<script src="teacher-voice.js?v=1.126.0"></script>
-<script src="lo-marks.js?v=1.126.0"></script>
-<script src="lo-practice.js?v=1.126.0"></script>
-<script src="cer-mcq.js?v=1.126.0"></script>
-<script src="model-studio.js?v=1.126.0"></script>
-<script src="lo-tracker.js?v=1.126.0"></script>
-<script src="question-band.js?v=1.126.0"></script>
-<script src="mistake-clean.js?v=1.126.0"></script>
-<script src="practice-draw.js?v=1.126.0"></script>
-<script src="practice-size.js?v=1.126.0"></script>
-<script src="mistake-rule.js?v=1.126.0"></script>
-<script src="mistake-pdf.js?v=1.126.0"></script>
-<script src="lesson-summary.js?v=1.126.0"></script>
-<script src="whiteboard.js?v=1.126.0"></script>
+<script src="concept-tags.js?v=1.126.1"></script>
+<script src="teacher-voice.js?v=1.126.1"></script>
+<script src="lo-marks.js?v=1.126.1"></script>
+<script src="lo-practice.js?v=1.126.1"></script>
+<script src="cer-mcq.js?v=1.126.1"></script>
+<script src="model-studio.js?v=1.126.1"></script>
+<script src="lo-tracker.js?v=1.126.1"></script>
+<script src="question-band.js?v=1.126.1"></script>
+<script src="mistake-clean.js?v=1.126.1"></script>
+<script src="practice-draw.js?v=1.126.1"></script>
+<script src="practice-size.js?v=1.126.1"></script>
+<script src="mistake-rule.js?v=1.126.1"></script>
+<script src="mistake-pdf.js?v=1.126.1"></script>
+<script src="lesson-summary.js?v=1.126.1"></script>
+<script src="whiteboard.js?v=1.126.1"></script>
 <!-- 📷 Da Vinci (v1.120.0): paper worksheets under a camera. pagewise-scan.js is Pagewise's own edge finder, byte for byte. -->
-<script src="davinci-page.js?v=1.126.0"></script>
-<script src="davinci-core.js?v=1.126.0"></script>
-<script src="davinci.js?v=1.126.0"></script>
-<script type="module">import * as scan from './pagewise-scan.js?v=1.126.0'; window.PagewiseScan = scan;</script>
+<script src="davinci-page.js?v=1.126.1"></script>
+<script src="davinci-core.js?v=1.126.1"></script>
+<script src="davinci.js?v=1.126.1"></script>
+<script type="module">import * as scan from './pagewise-scan.js?v=1.126.1'; window.PagewiseScan = scan;</script>
 <script>
 'use strict';
 
@@ -4474,7 +4479,7 @@ function aiFailText(e) {
 }
 /* ================= End AI request deadlines ================= */
 
-var APP_VERSION = 'v1.126.0';
+var APP_VERSION = 'v1.126.1';
 /* 📚 POLYMATH PAPERS (v1.116.0). papers.html is THIS page, written out by
    tools/papers-app.mjs with `window.POLYMATH_PAPERS_APP = true` set in its
    <head> (and its own title, name and manifest). Everything Study Buddy does
@@ -4490,7 +4495,7 @@ const studyUpdated = () => studyMounted && interfaceRelease.enabled();
 function studyResource(file, css) {
   return new Promise((resolve, reject) => {
     const el = document.createElement(css ? 'link' : 'script');
-    const src = file + '?v=1.126.0';
+    const src = file + '?v=1.126.1';
     if (css) { el.rel = 'stylesheet'; el.media = 'not all'; el.href = src; }
     else el.src = src;
     const fail = () => { clearTimeout(timer); el.remove(); reject(Error('Study interface unavailable.')); };
@@ -45230,20 +45235,67 @@ function signInWords(e) {
     case 'auth/user-disabled': return 'This account has been switched off. Please ask Mr Chung.';
     case 'auth/too-many-requests': return 'Too many tries. Wait a few minutes and try again.';
     case 'auth/web-storage-unsupported':
+      return 'This browser is blocking the cookies Google needs. Allow cookies for this site, or open it in Safari or Chrome.';
     case 'auth/popup-blocked':
     case 'auth/operation-not-supported-in-this-environment':
-      return 'This browser is blocking the Google window. Allow pop-ups and cookies for this site, or open it in Safari or Chrome.';
+      return 'This browser stopped the Google window from opening. Press Sign in with Google once more. If it still does not open, allow pop-ups for this site, or use Sign in with email.';
     default: return 'Google could not sign you in just now. Try again in a moment.';
   }
+}
+/* Said on the sign-in card, where it stays, and nowhere else says "signed in"
+   before the page does. '' takes it away. */
+function signInSays(words, bad) {
+  var n = $('signInSays');
+  if (!n) return;
+  n.hidden = !words;
+  n.classList.toggle('bad', !!bad);
+  n.textContent = words || '';
 }
 function signInFailed(e) {
   console.warn('sign in', e);
   _signInAt = 0;   // that window is gone: the next press is a new try
-  var words = signInWords(e);
+  if (auth && auth.currentUser && !auth.currentUser.isAnonymous) return;      // another way in was quicker
+  var words = signInWords(e), code = String((e && e.code) || '');
+  signInSays(words || (code === 'auth/cancelled-popup-request' ? '' : 'The Google window was closed before the sign-in finished. Press Sign in with Google to try again.'), !!words);
   if (words) toast(words, 6000);
 }
-var SIGN_IN_REDIRECT_KEY = 'tutorSignInRedirect';
-var _signInAt = 0, _signInPick = false;
+var _signInAt = 0, _signInPick = false, _signInTry = 0;
+/* 📱 APPLE'S BROWSERS OPEN A WINDOW ONLY DURING THE TAP ITSELF (v1.126.1).
+   Firebase waits for a hidden frame of its own before it opens Google's window.
+   On an iPad that wait can outlast the tap; Safari then refuses the window, and
+   the old way round it (leave the page for Google and come back,
+   `signInWithRedirect`) cannot finish there: Safari keeps the sign-in site's
+   storage apart from this one's, so the page came back signed out and said
+   nothing. So: the window is opened here, in the tap, empty; Firebase is handed
+   it when it is ready; and nothing leaves the page any more.
+   Returns { take, done } or null where the browser does not need it. */
+var _openWindow = null;      // the browser's own window.open, while `hand` stands in for it
+function signInWindow() {
+  var ua = navigator.userAgent || '';
+  if (!/AppleWebKit\//.test(ua) || /Chrome\/|Chromium\/|Android/.test(ua)) return null;
+  var w = null, used = false, real = _openWindow || window.open;
+  // A name of its own each time: Firebase closes the last try's window when a new one starts.
+  try { w = real.call(window, '', 'polymathGoogle' + Date.now(), 'width=500,height=600'); } catch (e) { w = null; }
+  if (!w) return { blocked: true, done: function () {} };
+  try {
+    w.document.title = 'Google sign-in';
+    w.document.body.innerHTML = '<p style="font:20px/1.5 -apple-system,sans-serif;text-align:center;margin:30vh 24px 0;color:#444">Opening Google…</p>';
+  } catch (e) { /* only the waiting words */ }
+  function hand(url) {
+    if (!/\/auth\/handler\?/.test(String(url))) return real.apply(window, arguments);
+    used = true;
+    w.location.replace(url);
+    return w;
+  }
+  _openWindow = real;
+  window.open = hand;
+  return {
+    done: function () {
+      if (window.open === hand) { window.open = real; _openWindow = null; }
+      if (!used) { try { w.close(); } catch (e) {} }
+    }
+  };
+}
 function signIn() {
   if (!libsReady()) { renderMissingLibs(); return; }
   // A second press of the same tap would cancel the window the first opened.
@@ -45252,22 +45304,16 @@ function signIn() {
   var provider = new firebase.auth.GoogleAuthProvider();
   // After "Use a different account" Google must ask which, not reuse the last.
   if (_signInPick && provider.setCustomParameters) provider.setCustomParameters({ prompt: 'select_account' });
-  auth.signInWithPopup(provider).then(function () { _signInPick = false; _signInAt = 0; }, function (e) {
-    // A popup blocked on a phone is the commonest failure — fall back rather
-    // than leaving a button that does nothing.
-    if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) {
-      try { sessionStorage.setItem(SIGN_IN_REDIRECT_KEY, '1'); } catch (x) {}
-      return auth.signInWithRedirect(provider);
-    }
-    throw e;
-  }).catch(signInFailed);
+  var win = signInWindow();
+  if (win && win.blocked) { signInFailed({ code: 'auth/popup-blocked' }); return; }
+  signInSays('Finish signing in on the Google window. This page opens by itself afterwards.');
+  var mine = ++_signInTry;
+  auth.signInWithPopup(provider).then(function () {
+    _signInPick = false; _signInAt = 0;
+  }, function (e) {
+    if (mine === _signInTry) signInFailed(e);      // a newer press took this one's place: it says nothing
+  }).then(function () { if (win) win.done(); });
 }
-/* Back from Google's own page: a failure there is only told to this call. */
-(function () {
-  var back = null;
-  try { back = sessionStorage.getItem(SIGN_IN_REDIRECT_KEY); sessionStorage.removeItem(SIGN_IN_REDIRECT_KEY); } catch (e) {}
-  if (back && auth && auth.getRedirectResult) auth.getRedirectResult().catch(signInFailed);
-})();
 function signOut() {
   if (typeof CentreAdmin !== 'undefined' && CentreAdmin.isPractice()) return CentreAdmin.endPractice();
   if (!auth || signingOut) return;
@@ -49579,10 +49625,14 @@ if (auth) auth.onAuthStateChanged(async function (user) {
     return;
   }
   var authEpoch = ++authChangeEpoch;
+  /* Signed in, and the page still has some seconds of asking to do: it says so, or the
+     sign-in page sits there as if nothing had happened and the button is pressed again. */
+  if (user) signInSays('Signed in' + (user.email ? ' as ' + user.email : '') + '. Opening your work…');
   try {
     if (typeof CentreAdmin !== 'undefined') await CentreAdmin.authReady(user);
   } catch (error) {
     if (authEpoch !== authChangeEpoch) return;
+    signInSays(error.message || 'Centre practice ended. Please sign in again.', true);
     toast(error.message || 'Centre practice ended. Please sign in again.', 6000);
     await auth.signOut();
     return;
@@ -49600,6 +49650,7 @@ if (auth) auth.onAuthStateChanged(async function (user) {
   if (currentUser && currentUser.uid !== (user && user.uid)) keepForLater();   // written on since `accountLeaves`: still the last account's
   currentUser = user || null;
   authWaiting = false;
+  if (user) signInSays('');
   // The first questions are one account's: another arriving closes them.
   onboardFinish();
   // 🎬 A recording, a replay, an export and the Record window are one
@@ -52547,16 +52598,16 @@ async function askGeminiDirect(prompt, { maxOutputTokens = 512, temperature = 0.
 }
 </script>
 
-<script src="tutor-focus.js?v=1.126.0"></script>
-<script src="functions/fast-tutor-intents.js?v=1.126.0"></script>
-<script src="fast-tutor.js?v=1.126.0"></script>
-<script src="consult-answer.js?v=1.126.0"></script>
-<script src="consult.js?v=1.126.0"></script>
-<script src="adventure-ui.js?v=1.126.0"></script>
-<script src="adventure.js?v=1.126.0"></script>
-<script src="premium.js?v=1.126.0"></script>
+<script src="tutor-focus.js?v=1.126.1"></script>
+<script src="functions/fast-tutor-intents.js?v=1.126.1"></script>
+<script src="fast-tutor.js?v=1.126.1"></script>
+<script src="consult-answer.js?v=1.126.1"></script>
+<script src="consult.js?v=1.126.1"></script>
+<script src="adventure-ui.js?v=1.126.1"></script>
+<script src="adventure.js?v=1.126.1"></script>
+<script src="premium.js?v=1.126.1"></script>
 <!-- 👥 My students + “Who is this for?” (v1.116.0): asks which child before every activity. -->
-<script src="students.js?v=1.126.0"></script>
+<script src="students.js?v=1.126.1"></script>
 <!-- 📲 The Polymath install kit (v2.0.0): byte for byte the file every Polymath app carries. Its ?v= is
      the KIT's version, not APP_VERSION, so a kit update reaches phones at once. Classic + defer, never a module. -->
 <script defer src="pwa-install.js?v=2.0.0" data-app-name="Polymath Study Buddy" data-app-key="tutor" data-app-icon="assets/app-icons/icon-192.png" data-accent="#5E35B1" data-sw="sw.js" data-floating="auto"></script>
