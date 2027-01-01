@@ -36,7 +36,7 @@ const words = async n => log(n, JSON.stringify((await look().catch(e => [{ t: e.
 const openUrl = async u => { execSync(`xcrun simctl openurl ${U} '${u}'`); await wait(5000); };
 
 const page = `<!doctype html><html lang=en><meta name=viewport content="width=device-width"><meta name="apple-mobile-web-app-capable" content="yes"><link rel=manifest href="/m.webmanifest"><title>Labpage</title><h1>lab</h1>
-<style>button{display:block;font:34px sans-serif;margin:14px 40px;width:300px}</style><button id=go>Ordinary</button><button id=slow>Late</button><button id=mine>Intap</button><button id=re>Redirect</button><button id=bye>Leave</button><p id=out style="font:20px monospace"></p>
+<style>button{display:block;font:34px sans-serif;margin:14px 40px;width:300px}</style><button id=go>Ordinary</button><button id=slow>Late</button><button id=mine>Intap</button><button id=both>Hidden</button><button id=re>Redirect</button><button id=bye>Leave</button><p id=out style="font:20px monospace"></p>
 <script src="/app.js"></script><script src="/auth.js"></script><script>
 const say=x=>{const p=document.createElement('div');p.textContent='LOG '+x;out.append(p)};
 say('standalone '+navigator.standalone+' ua '+navigator.userAgent);
@@ -49,6 +49,7 @@ const pop=()=>auth.signInWithPopup(P()).then(r=>say('popup OK'),e=>say('popup er
 go.onclick=()=>{say('tap');pop()};
 slow.onclick=()=>{say('tap');setTimeout(pop,6000)};
 mine.onclick=()=>{const w=window.open('','poly'+Date.now(),'width=500,height=600');say('tap, window '+!!w);if(!w)return;const real=window.open;window.open=(u,n,o)=>{window.open=real;say('handed over');w.location.replace(u);return w};setTimeout(pop,6000)};
+both.onclick=()=>{const w=window.open('','poly'+Date.now(),'width=500,height=600');say('tap, window '+!!w);if(!w)return;let hid=0;try{Object.defineProperty(navigator,'standalone',{configurable:true,get:()=>{hid++;return false}})}catch(e){say('no hide '+e.message)}const real=window.open;window.open=(u,n,o)=>{window.open=real;delete navigator.standalone;say('handed over, asked '+hid);w.location.replace(u);return w};setTimeout(pop,6000)};
 re.onclick=()=>auth.signInWithRedirect(P());bye.onclick=()=>auth.signOut();
 </script></html>`;
 const man = JSON.stringify({ name: 'Labpage', short_name: 'Labpage', display: 'standalone', start_url: '/', scope: '/' });
@@ -58,9 +59,10 @@ createServer((q, r) => { const p = q.url.split('?')[0]; if (p.startsWith('/app/'
 async function google() {     // the emulator's own "Google" page
   await wait(2500); await press(/add new account/i, { tries: 6 }); await wait(1500); await press(/auto-?generate/i, { tries: 5 }); await wait(1200); await press(/^sign in with/i, { tries: 5, last: true }); await wait(5000);
 }
-const BUTTON = { Ordinary: /^ordinary/i, Late: /^late$/i, Intap: /^intap/i, Redirect: /^redirect$/i };
+const BUTTON = { Ordinary: /^ordinary/i, Late: /^late$/i, Intap: /^intap/i, Redirect: /^redirect$/i, Hidden: /^hidden$/i };
+const WAYS = (process.env.WAYS || 'Ordinary,Late,Intap,Redirect').split(',');
 async function round(where) {
-  for (const [b, secs] of [['Ordinary', 3], ['Late', 9], ['Intap', 9], ['Redirect', 4]]) {
+  for (const [b, secs] of WAYS.map(b => [b, { Ordinary: 3, Redirect: 4 }[b] || 9])) {
     log('== ' + where + ': ' + b);
     try {
       if (!await press(BUTTON[b], { tries: 5 })) { // one line of words can hold several buttons
@@ -76,7 +78,7 @@ async function round(where) {
 const home = () => rq('POST', s + '/execute/sync', { script: 'mobile: pressButton', args: [{ name: 'home' }] });
 const swipe = d => rq('POST', s + '/execute/sync', { script: 'mobile: swipe', args: [{ direction: d }] }).then(() => wait(1500)).catch(e => log(e.message));
 try {
-  let v; for (let i = 0; !v; i++) try { v = await rq('POST', '/session', { capabilities: { alwaysMatch: { platformName: 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': U, 'appium:derivedDataPath': process.env.WDA, 'appium:usePrebuiltWDA': true, 'appium:showXcodeLog': true, 'appium:wdaLaunchTimeout': 110000, 'appium:wdaConnectionTimeout': 110000, 'appium:wdaStartupRetries': 1, 'appium:newCommandTimeout': 600 } } }); } catch (e) { log('session', e.message); if (i > 1) throw e; }
+  let v; for (let i = 0; !v; i++) try { v = await rq('POST', '/session', { capabilities: { alwaysMatch: { platformName: 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': U, 'appium:derivedDataPath': process.env.WDA, 'appium:usePrebuiltWDA': true, 'appium:showXcodeLog': true, 'appium:wdaLaunchTimeout': 240000, 'appium:wdaConnectionTimeout': 240000, 'appium:wdaStartupRetries': 1, 'appium:newCommandTimeout': 600 } } }); } catch (e) { log('session', e.message); if (i > 1) throw e; }
   s = '/session/' + v.sessionId; log('session ready');
   if (process.env.PART !== 'home') {
     await openUrl('https://polymathlc.github.io/tutor/papers.html'); await wait(9000); pic('live-1');
@@ -88,7 +90,7 @@ try {
     await tap('Share', { exact: true, type: 'XCUIElementTypeButton', tries: 4 }); await wait(7000); pic('home-1'); await words('share');
     if (!await press(/add to home/i, { tries: 2, quiet: true })) {
       const at = (await look()).filter(w => /^(more|view more)$/i.test(w.t)).sort((a, b) => b.y - a.y)[0]; if (at) { await rq('POST', s + '/execute/sync', { script: 'mobile: tap', args: [{ x: Math.round(at.x), y: Math.round(at.y - 40) }] }); await wait(3000); } pic('home-1b'); await words('more');
-      if (!await press(/add to home/i, { tries: 3, quiet: true })) { await rq('POST', s + '/execute/sync', { script: 'mobile: dragFromToForDuration', args: [{ duration: 0.3, fromX: 620, fromY: 600, toX: 620, toY: 250 }] }).catch(e => log(e.message)); await wait(1500); pic('home-1c'); await words('scrolled'); await press(/add to home/i, { tries: 4 }); }
+      if (!await press(/add to home/i, { tries: 3, quiet: true })) { await rq('POST', s + '/execute/sync', { script: 'mobile: dragFromToForDuration', args: [{ duration: 0.3, fromX: Math.round(size.width / 2), fromY: Math.round(size.height * .82), toX: Math.round(size.width / 2), toY: Math.round(size.height * .3) }] }).catch(e => log(e.message)); await wait(1500); pic('home-1c'); await words('scrolled'); await press(/add to home/i, { tries: 4 }); }
     }
     await wait(3500); pic('home-2'); await words('add'); await press(/^add$/i, { tries: 6 }); await wait(4000); pic('home-3');
     await home(); await wait(2500);
