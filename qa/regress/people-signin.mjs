@@ -110,7 +110,7 @@ export async function theGoogleButtonSpeaksPlainly(lab) {
   lab.ok('and it stays on the card', /pop-ups/.test(await lab.text(page, '#signInSays') || ''), await lab.text(page, '#signInSays'));
   lab.ok('and the page never goes to Google and back: Safari loses that sign-in', await page.evaluate(() => window.__left) === 0); quiet(lab, page);
 }
-/* 📱 v1.126.1. Safari on an iPad opens a window only during the tap; Firebase asks for its own some seconds later. */
+/* 📱 v1.127.0. Safari on an iPad opens a window only during the tap; Firebase asks for its own some seconds later. */
 export async function onAnIpadTheGoogleWindowOpensInTheTap(lab) {
   const kid = await lab.student({ name: 'Ipad Tan' }), page = await lab.page({ size: 'ipad', engine: 'webkit' }), opened = [];
   page.context().on('page', w => opened.push({ w, at: Date.now() })); await page.waitForSelector('#signInBtn2:visible'); await pick(page, kid);

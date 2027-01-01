@@ -37,7 +37,7 @@ test('the page is read by the model Rapid add Plus reads with, and checked by th
   for (const action of ['refine', 'compare']) {
     const q = provider(() => openai(GOOD[action]));
     await q.run(M.validate({ action, wording: 'w', images: action === 'compare' ? [PIC, PIC] : [PIC] }), live());
-    assert.equal(q.calls[0].body.model, 'gpt-6.3-astra');
+    assert.equal(q.calls[0].body.model, 'gpt-6.1-sol');
     assert.equal(q.calls[0].body.reasoning_effort, 'low');
   }
 });
