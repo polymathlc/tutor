@@ -58,7 +58,7 @@ async function round(where) {
   }
 }
 try {
-  let v; for (let i = 0; !v; i++) try { v = await rq('POST', '/session', { capabilities: { alwaysMatch: { platformName: 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': U, 'appium:bundleId': 'com.apple.mobilesafari', 'appium:derivedDataPath': process.env.WDA, 'appium:usePrebuiltWDA': true, 'appium:showXcodeLog': true, 'appium:wdaLaunchTimeout': 110000, 'appium:wdaConnectionTimeout': 110000, 'appium:wdaStartupRetries': 1, 'appium:newCommandTimeout': 600, 'appium:autoLaunch': true } } }); } catch (e) { log('session', e.message); if (i > 1) throw e; }
+  let v; for (let i = 0; !v; i++) try { v = await rq('POST', '/session', { capabilities: { alwaysMatch: { platformName: 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': U, 'appium:derivedDataPath': process.env.WDA, 'appium:usePrebuiltWDA': true, 'appium:showXcodeLog': true, 'appium:wdaLaunchTimeout': 110000, 'appium:wdaConnectionTimeout': 110000, 'appium:wdaStartupRetries': 1, 'appium:newCommandTimeout': 600 } } }); } catch (e) { log('session', e.message); if (i > 1) throw e; }
   s = '/session/' + v.sessionId; log('session ready');
   if (process.env.PART !== 'home') {
     await openUrl('https://polymathlc.github.io/tutor/papers.html'); await wait(9000); pic('live-1');
@@ -66,12 +66,16 @@ try {
     await openUrl('http://localhost:8123/'); await round('safari');
   } else {
     await openUrl('http://localhost:8123/'); pic('home-0'); await seen('buttons');
-    await tap('Share', { exact: true, type: 'XCUIElementTypeButton' }) || await tap('More', { type: 'XCUIElementTypeButton' }); await wait(2500); pic('home-1');
-    if (!await tap('Add to Home Screen', { tries: 3, quiet: true })) { await tap('More', { tries: 2 }); await wait(1500); pic('home-1b'); if (!await tap('Add to Home Screen', { tries: 3 })) { await seen('share sheet'); await rq('POST', s + '/execute/sync', { script: 'mobile: swipe', args: [{ direction: 'up' }] }); await wait(1000); await tap('Add to Home Screen', { tries: 4 }); } }
-    await wait(2500); pic('home-2'); await tap('Add', { exact: true, type: 'XCUIElementTypeButton' }); await wait(3000); pic('home-3');
-    await rq('POST', s + '/execute/sync', { script: 'mobile: pressButton', args: [{ name: 'home' }] }); await wait(1500);
-    await rq('POST', s + '/appium/settings', { settings: { defaultActiveApplication: 'auto' } }).catch(() => {});
-    if (!await tap('Labpage', { exact: true, last: true })) { await rq('POST', s + '/execute/sync', { script: 'mobile: swipe', args: [{ direction: 'left' }] }); await wait(1000); await tap('Labpage', { exact: true, last: true }); }
+    const home = () => rq('POST', s + '/execute/sync', { script: 'mobile: pressButton', args: [{ name: 'home' }] });
+    for (let i = 0; i < 4; i++) {          // the first share sheet of a new iPad can take its time
+      await tap('Share', { exact: true, type: 'XCUIElementTypeButton', tries: 3 }); await wait(6000); pic('home-share-' + i);
+      if (await tap('Add to Home Screen', { tries: 4, quiet: true })) break;
+      if (await tap('View More', { tries: 2, quiet: true }) || await tap('More', { exact: true, tries: 2, quiet: true })) { await wait(2500); pic('home-more-' + i); if (await tap('Add to Home Screen', { tries: 5, quiet: true })) break; await rq('POST', s + '/execute/sync', { script: 'mobile: swipe', args: [{ direction: 'up' }] }).catch(() => {}); if (await tap('Add to Home Screen', { tries: 3 })) break; }
+      await seen('share sheet ' + i);
+    }
+    await wait(3000); pic('home-2'); await tap('Add', { exact: true, type: 'XCUIElementTypeButton', tries: 12 }); await wait(4000); pic('home-3');
+    await home(); await wait(2000);
+    for (let i = 0; i < 3; i++) { if (await tap('Labpage', { exact: true, last: true, tries: 2, quiet: true })) break; await rq('POST', s + '/execute/sync', { script: 'mobile: swipe', args: [{ direction: 'left' }] }).catch(e => log(e.message)); await wait(1500); }
     await wait(5000); pic('home-4'); await seen('opened', /LOG/); await round('home');
   }
 } catch (e) { log('STOPPED', e.stack); pic('stopped'); console.log(execSync('grep -v "ECONNREFUSED" appium.log | tail -70').toString().slice(-9000)); process.exitCode = 1; }
