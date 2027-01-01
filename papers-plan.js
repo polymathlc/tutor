@@ -37,7 +37,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '1.127.0';
+  var VERSION = '1.128.0';
   var ENDPOINT = 'https://us-central1-mathgen--app.cloudfunctions.net/papersPlan';
   var SERVICES = 'https://us-central1-mathgen--app.cloudfunctions.net/';
   var STUDENT_PAGE = 'polymathlc.com.sg/student';

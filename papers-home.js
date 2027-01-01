@@ -47,7 +47,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '1.127.0';
+  var VERSION = '1.128.0';
   var PAGE = 40;                       // papers drawn at a time
   var ASK_AGAIN_MS = 4 * 36e5;         // “Who is this for?” once a visit; an iPad left open since the morning asks again
   var LOG_MAX = 400;                   // papers this device remembers by itself, for each student

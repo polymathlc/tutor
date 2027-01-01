@@ -21,12 +21,17 @@
    of a paper wait for page 2 to start. Here a pupil may start several at once,
    inside `STARTS_PER_MINUTE`.
 
+   🧠 WHAT MR CHUNG TAUGHT CHUNGGPT (v1.128.0) goes in here, never in the page: the page
+   says what the call is for (`taught`), `askOpenAi` and this add the same words in the
+   same place, and with nothing taught the request is exactly what it was.
+
    IT IS NEVER THE ONLY ROAD. Any refusal here that is not ChatGPT's own answer
    sends the page back to the callable (see `askOpenAiServer` in index.html). */
 
 const { APP_ID, allowedOrigin } = require('./live-service');
 const { openTo, isWarm } = require('./cors');
 const { isGuest } = require('./centre-auth');
+const Taught = require('./taught.cjs');
 
 const CHAT_URL = 'https://api.openai.com/v1/chat/completions';
 const MODEL = 'gpt-6.1-sol';
@@ -107,20 +112,21 @@ function validate(body) {
     if (total > MAX_TOTAL_B64) bad('Combined attachments too large.');
     return { mimeType, data };
   });
-  return { prompt, system: cleanText(body.system), media, json: body.json === true,
+  return { prompt, system: cleanText(body.system), media, json: body.json === true, taught: body.taught && typeof body.taught === 'object' ? body.taught : null,
     maxOutputTokens: Number(body.maxOutputTokens) || 512,
     model: LIGHT_MODELS.includes(body.model) ? body.model : MODEL,
     effort: EFFORTS.includes(body.reasoningEffort) ? body.reasoningEffort : 'low' };
 }
 
 /* What `askOpenAi` sends, with `stream` on. */
-function chatRequest(ask) {
+function chatRequest(ask, his = Taught.NOTHING) {
   const content = [{ type: 'text', text: ask.prompt }];
   for (const item of ask.media) {
     content.push({ type: 'image_url', image_url: { url: `data:${item.mimeType};base64,${item.data}`, detail: 'high' } });
   }
   const messages = [];
   if (ask.system) messages.push({ role: 'system', content: ask.system });
+  if (his.text) messages.push({ role: 'system', content: his.text });
   messages.push({ role: 'user', content });
   const request = { model: ask.model, messages,
     max_completion_tokens: Math.max(4096, Math.min(ask.maxOutputTokens + 4096, MAX_OUTPUT)) };
@@ -136,7 +142,7 @@ function chatRequest(ask) {
 function createAskProvider({ apiKey, fetchImpl = fetch, upstreamMs = UPSTREAM_MS }) {
   // The refusals carry `askOpenAi`'s own wording: the page tells a cap, a
   // missing key and a slow answer apart by it.
-  async function stream(ask, onText, signal) {
+  async function stream(ask, onText, signal, his) {
     let key = '';
     try { key = String(apiKey() || '').trim(); } catch { /* the secret is not there */ }
     if (!key) throw new AskError(503, 'not_configured', 'No OpenAI key is configured on the server.');
@@ -144,7 +150,7 @@ function createAskProvider({ apiKey, fetchImpl = fetch, upstreamMs = UPSTREAM_MS
     let response;
     try {
       response = await fetchImpl(CHAT_URL, { method: 'POST', signal: linked,
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` }, body: JSON.stringify(chatRequest(ask)) });
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` }, body: JSON.stringify(chatRequest(ask, his)) });
     } catch {
       if (signal.aborted) throw signal.reason;
       throw new AskError(503, 'upstream_unreachable', 'Could not reach the backup AI.');
@@ -190,7 +196,7 @@ function createAskProvider({ apiKey, fetchImpl = fetch, upstreamMs = UPSTREAM_MS
   return { stream };
 }
 
-function createAskService({ auth, appCheck, repository, provider, now = Date.now, report = () => {}, bundleMs = BUNDLE_MS, beatMs = BEAT_MS }) {
+function createAskService({ auth, appCheck, repository, provider, taught = { notes: async () => Taught.NOTHING, warm: async () => {} }, now = Date.now, report = () => {}, bundleMs = BUNDLE_MS, beatMs = BEAT_MS }) {
   async function identify(req) {
     const match = /^Bearer ([^\s]+)$/.exec(req.get('authorization') || '');
     const appToken = req.get('x-firebase-appcheck');
@@ -222,15 +228,18 @@ function createAskService({ auth, appCheck, repository, provider, now = Date.now
       if (!/^application\/json(?:;|$)/i.test(req.get('content-type') || '')) throw new AskError(415, 'invalid_request', 'Send a JSON request.');
       const warming = isWarm(req.body), ask = warming ? null : validate(req.body);
       user = await identify(req);
-      if (warming) { await repository.warm(user.uid); return res.status(204).send(''); }
-      await repository.reserve(user.uid, dailyCap(user), now()); reserved = true;
+      if (warming) { await Promise.all([repository.warm(user.uid), taught.warm()]); return res.status(204).send(''); }
+      // Beside the allowance, so it adds no wait of its own.
+      const [, his] = await Promise.all([repository.reserve(user.uid, dailyCap(user), now()), ask.taught ? taught.notes(ask.taught, { uid: user.uid, claims: user, prompt: ask.prompt }) : Taught.NOTHING]); reserved = true;
       if (controller.signal.aborted) return;
       res.status(200); res.set('Content-Type', 'application/x-ndjson; charset=utf-8'); res.flushHeaders?.(); open = true;
       // The page knows its question has been taken long before the first word.
       send({ type: 'started', model: ask.model });
       beat = setInterval(() => send({ type: 'beat' }), beatMs); beat.unref?.();
-      await provider.stream(ask, text => { words = true; held += text; if (!timer) timer = setTimeout(flush, bundleMs); }, controller.signal);
-      flush(); stop();
+      const safe = Taught.createScrubber(his.secret, ask.prompt + ' ' + ask.system);
+      const say = text => { words = true; held += text; if (!timer) timer = setTimeout(flush, bundleMs); };
+      await provider.stream(ask, text => say(safe.push(text)), controller.signal, his);
+      say(safe.end()); flush(); stop();
       send({ type: 'done', model: ask.model });
       return res.end();
     } catch (error) {

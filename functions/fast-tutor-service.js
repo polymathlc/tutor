@@ -2,10 +2,11 @@
 
 const { APP_ID, allowedOrigin } = require('./live-service');
 const { openTo, isWarm } = require('./cors');
+const Taught = require('./taught.cjs');
 const { isSupportedStudent, isCentrePractice, matchesCentreStudent } = require('./centre-auth');
 const { POLICY, TeachError, hash, validate, revision, normalizePack, needsFresh, chosenQuestion, answeredQuestion, candidates, selectDirect } = require('./fast-tutor-core');
 
-function createTeachService({ auth, appCheck, repository, provider, now = Date.now, report = () => {} }) {
+function createTeachService({ auth, appCheck, repository, provider, taught = { notes: async () => Taught.NOTHING, warm: async () => {} }, now = Date.now, report = () => {} }) {
   function checkPages(context, body) {
     for (const item of body.images) {
       if ((context.authority.keyPages || []).includes(item.page)) throw new TeachError(403, 'key_page', 'Choose a question page for your lesson.');
@@ -33,6 +34,13 @@ function createTeachService({ auth, appCheck, repository, provider, now = Date.n
     confirmed.catch(() => {});   // it is awaited in `answer`; a refusal elsewhere must not leave it unheard
     return { user, confirmed };
   }
+  /* 🧠 The worksheet's settings, with what Mr Chung taught ChungGPT beside them (v1.128.0): read
+     here and never in the page. For help, his writing lessons only. */
+  async function resolve(uid, body, user) {
+    const context = await repository.resolve(uid, body);
+    const his = await taught.notes({ app: body.app, use: 'help', subject: context.authority?.subject || 'none', text: body.message }, { uid, claims: user || {} });
+    return his.text ? { ...context, taught: his } : context;
+  }
   // One teaching request, with its leases given back before it returns.
   async function run(uid, body, emit, signal, user) {
     const leases = [];
@@ -48,7 +56,7 @@ function createTeachService({ auth, appCheck, repository, provider, now = Date.n
       leases.push(lease);
       return lease;
     }
-    const [, context, cached] = await Promise.all([confirmed, repository.resolve(uid, body), repository.read({ uid }, body)]);
+    const [, context, cached] = await Promise.all([confirmed, resolve(uid, body, user), repository.read({ uid }, body)]);
     if (user && isCentrePractice(user, now()) && (!context.student || !matchesCentreStudent(user, body.studentIndex, context.student, now()))) {
       throw new TeachError(403, 'student_changed', 'This centre session belongs to a different student profile. Ask your teacher to start practice again.');
     }
@@ -65,7 +73,7 @@ function createTeachService({ auth, appCheck, repository, provider, now = Date.n
       const pack = normalizePack(await provider.prepare(context, body, signal), context.ceiling);
       if (signal.aborted) throw signal.reason || new Error('Cancelled.');
       // A teacher can lower the ceiling while preparation is running.
-      const freshContext = await repository.resolve(uid, body);
+      const freshContext = await resolve(uid, body, user);
       if (revision(freshContext, body, imageHash) !== cacheKey) throw new TeachError(409, 'worksheet_changed', 'The teaching settings changed. Please try again.');
       const record = { ...pack, cacheKey, imageHash, createdAt: now(), expiresAt: now() + POLICY.cacheMs };
       await repository.save(context, body, record);
@@ -93,7 +101,7 @@ function createTeachService({ auth, appCheck, repository, provider, now = Date.n
     if (selected) {
       // Recheck after an asynchronous selector before emitting anything.
       if (signal.aborted) throw signal.reason || new Error('Cancelled.');
-      if (revision(await repository.resolve(uid, body), body, imageHash) !== cacheKey) throw new TeachError(409, 'worksheet_changed', 'The teaching settings changed. Please ask again.');
+      if (revision(await resolve(uid, body, user), body, imageHash) !== cacheKey) throw new TeachError(409, 'worksheet_changed', 'The teaching settings changed. Please ask again.');
       if (signal.aborted) throw signal.reason || new Error('Cancelled.');
       emit({ type: 'delta', text: selected.text });
       return { type: 'done', text: selected.text, route, questionId: question.id, responseId: selected.id, cacheKey };
@@ -103,7 +111,7 @@ function createTeachService({ auth, appCheck, repository, provider, now = Date.n
        each other, so they are asked side by side. BOTH must come back before the
        paid call starts, and both are waited for even when one refuses: a lease
        taken a moment after a refusal would otherwise never be given back. */
-    const [allowed, looked] = await Promise.allSettled([leased ? null : reserve(context, 'reply'), repository.resolve(uid, body)]);
+    const [allowed, looked] = await Promise.allSettled([leased ? null : reserve(context, 'reply'), resolve(uid, body, user)]);
     if (allowed.status === 'rejected') throw allowed.reason;
     if (looked.status === 'rejected') throw looked.reason;
     const freshContext = looked.value;
@@ -136,7 +144,7 @@ function createTeachService({ auth, appCheck, repository, provider, now = Date.n
     try {
       if (!/^application\/json(?:;|$)/i.test(req.get('content-type') || '')) throw new TeachError(415, 'invalid_request', 'Send a JSON teaching request.');
       if (req.rawBody?.length > 6000000) throw new TeachError(413, 'invalid_request', 'This teaching request is too large.');
-      if (isWarm(req.body)) { await (await identify(req)).confirmed; return res.status(204).send(''); }
+      if (isWarm(req.body)) { await Promise.all([(await identify(req)).confirmed, taught.warm()]); return res.status(204).send(''); }
       const body = validate(req.body), { user, confirmed } = await identify(req);
       if (isCentrePractice(user, now()) && !matchesCentreStudent(user, body.studentIndex, undefined, now())) throw new TeachError(403, 'student_changed', 'Use the student selected for this centre session.');
       const result = await answer(user.uid, body, emit, controller.signal, user, confirmed, leases);
