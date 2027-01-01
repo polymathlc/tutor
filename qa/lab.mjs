@@ -198,7 +198,7 @@ export async function startLab() {
     if (name === 'askOpenAi' || name === 'askKimi') {
       const r = await upstream(name === 'askKimi' ? 'https://api.moonshot.ai/v1/chat/completions' : 'https://api.openai.com/v1/chat/completions', { body: JSON.stringify({ model: data.model, messages: [{ role: 'system', content: data.system }, { role: 'user', content: [{ type: 'text', text: data.prompt }, ...(data.media || []).map(m => ({ type: 'image_url', image_url: { url: 'data:' + m.mimeType + ';base64,' + String(m.data).slice(0, 40) } }))] }], ...(data.json ? { response_format: { type: 'json_object' } } : {}) }) });
       if (!r.ok) return err('RESOURCE_EXHAUSTED', 'ChatGPT API error ' + r.status + ': the account is out of credit (quota).');
-      return { status: 200, json: { result: { text: (await r.json()).choices[0].message.content, model: name === 'askKimi' ? 'kimi-k3' : 'gpt-6.3-astra' } } };
+      return { status: 200, json: { result: { text: (await r.json()).choices[0].message.content, model: name === 'askKimi' ? 'kimi-k3' : 'gpt-6.1-sol' } } };
     }
     return { status: 404, json: { error: { status: 'NOT_FOUND', message: name + ' is not in the lab' } } };
   }

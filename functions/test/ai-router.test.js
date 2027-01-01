@@ -20,7 +20,7 @@ test('text, vision and reasoning use the exact primary model and compatible cont
   const seen = [];
   const router = createAiRouter({ ...credentials, fetchImpl: async (url, req) => { seen.push({ url, req, body: JSON.parse(req.body) }); return openai('{"answer":true}'); } });
   assert.deepEqual(await router.run(body), { answer: true }); assert.equal(seen.length, 1);
-  assert.equal(seen[0].body.model, 'gpt-6.3-astra'); assert.equal(seen[0].body.reasoning.effort, 'medium');
+  assert.equal(seen[0].body.model, 'gpt-6.1-sol'); assert.equal(seen[0].body.reasoning.effort, 'medium');
   assert.equal(seen[0].body.store, false); assert.equal(seen[0].body.input[0].content[1].image_url, body.input[0].content[1].image_url);
   assert.equal(seen[0].body.temperature, undefined); assert.equal(seen[0].body.top_p, undefined);
 });

@@ -233,8 +233,8 @@ ok('…rendered at the marking\'s own size, whatever the zoom on screen', Math.m
 ok('…with the student\'s ink on it', done.blue === true);
 ok('…at most three in the air at once', done.most >= 2 && done.most <= 3, 'most in flight: ' + done.most);
 ok('…in the foreground lane, keeping the engine on a timeout', firstAsks.every(a => a.lane === 'fg' && a.keep === true));
-ok('…and the page that would not come back was tried three times, the last at medium',
-   done.asks.filter(a => a.num === 3).map(a => a.thinking).join() === 'high,high,medium',
+ok('…and the page that would not come back was tried three times, each at low',
+   done.asks.filter(a => a.num === 3).map(a => a.thinking).join() === 'low,low,low',
    JSON.stringify(done.asks.filter(a => a.num === 3)));
 ok('every canvas the marking drew on was given back', done.leaked === 0, done.leaked + ' of ' + done.made + ' still hold pixels');
 ok('the paper comes back in paper order, without the page that could not be read',

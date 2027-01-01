@@ -7300,7 +7300,7 @@ ok('…and `askGeminiDirect` is reached only through the dispatcher',
    leaving this panel confidently naming a model nothing had used for
    months. */
 ok('the OpenAI request pins the new default and passes a supported reasoning effort',
-   /const AI_DEFAULT_MODEL = "gpt-6\.3-astra"/.test(html) &&
+   /const AI_DEFAULT_MODEL = "gpt-6\.1-sol"/.test(html) &&
    /model: \(opts\.task && AI_TASK_MODEL\[opts\.task\]\) \|\| AI_DEFAULT_MODEL,/.test(html) && /reasoningEffort:/.test(html));
 ok('Kimi remains server-selected',
    /function askKimiServer\(prompt, opts\) \{ return _aiServerAsk\("askKimi", prompt, opts\); \}/.test(html));
@@ -7820,7 +7820,7 @@ section('⏩ Marking ahead');
   eq('the page they just left is marked when they stop on the next', calls.length, 1);
   ok('…ONE page, with nothing carried in from another', calls[0].prompt === 'pages 1 carry=', calls[0].prompt);
   ok('…through the same system prompt the run sends, ceiling and grounding included',
-     calls[0].cfg.system === 'SYS[G]' && calls[0].cfg.json === true && calls[0].cfg.thinkingLevel === 'high');
+     calls[0].cfg.system === 'SYS[G]' && calls[0].cfg.json === true && calls[0].cfg.thinkingLevel === 'low');
   ok('…standing BEHIND everything else at the ChatGPT gate', calls[0].cfg.lane === 'bg');
   ok('…with the marking\'s own deadlines, and a slow answer never marking the engine down',
      calls[0].cfg.routeTimeoutMs === 150000 && calls[0].cfg.timeoutMs === 210000 && calls[0].cfg.keepOnTimeout === true);
@@ -8537,7 +8537,7 @@ section('⏱ One ChatGPT call starts at a time, and slow is not down');
   eq('…and a hint\'s second timeout inside the window rests the engine too', down, ['openai', 'kimi', 'kimi@' + r.AI_SLOW_REST_MS]);
   down.length = 0;
   r._aiRefused('openai', { keepOnTimeout: true }, Object.assign(new Error('ChatGPT API error 429: busy, please try again.'), { code: 'upstream_busy' }));
-  r._aiRefused('openai', {}, new Error('ChatGPT API error 429: Rate limit reached for gpt-6.3-astra on tokens per min. Please try again in 1.2s.'));
+  r._aiRefused('openai', {}, new Error('ChatGPT API error 429: Rate limit reached for gpt-6.1-sol on tokens per min. Please try again in 1.2s.'));
   eq('🚦 "slow down" rests an engine for seconds, by either door', down, ['openai@' + r.AI_RUSH_REST_MS, 'openai@' + r.AI_RUSH_REST_MS]);
   ok('…and seconds is what it is', r.AI_RUSH_REST_MS <= 30000);
   eq('…while money, the day\'s allowance and anything else are refusals as before',
@@ -8615,8 +8615,8 @@ section('⚡ The run, end to end');
   await R.runMarking({ type: 'click' });
   eq('a click hands its event in and is a FULL run', askLog.filter(a => !/carry=/.test(a.prompt)).length, 6);
   ok('…every page asked for on its own', askLog.every(a => a.cfg.images.length === 1));
-  ok('…the last try at a stubborn page thinks at medium, the others at high',
-     askLog.filter(a => /page 3/.test(a.prompt)).map(a => a.cfg.thinkingLevel).join() === 'high,high,medium');
+  ok('…every try at a stubborn page thinks at low, as marking does since v1.127.0',
+     askLog.filter(a => /page 3/.test(a.prompt)).map(a => a.cfg.thinkingLevel).join() === 'low,low,low');
   eq('the paper comes back in paper order, without the page that could not be read',
      R.marking.items.map(it => it.page), [1, 2, 4]);
   eq('…and that page is NAMED on the marking, to be read again', R.marking.unread, [3]);

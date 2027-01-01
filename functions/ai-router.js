@@ -4,7 +4,7 @@
 // separate protocols and never enter this chain.
 // A reply read out or written in front of a child as it arrives (`stream`) keeps the quick
 // Gemini behind ChatGPT: Gemini 4 Neon took about 6 seconds to start one, against about 2.
-const MODELS = Object.freeze({ openai: 'gpt-6.3-astra', gemini: 'gemini-4-neon', geminiLive: 'gemini-3.8-flash', kimi: 'kimi-k3' });
+const MODELS = Object.freeze({ openai: 'gpt-6.1-sol', gemini: 'gemini-4-neon', geminiLive: 'gemini-3.8-flash', kimi: 'kimi-k3' });
 // Neon's thinking is counted inside maxOutputTokens, so it gets this much on top of the answer.
 const GEMINI_THINK_ROOM = 4096;
 /* "Slow down" and "there is no money left" are both a 429. Only the second is
