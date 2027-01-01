@@ -17,6 +17,10 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.126.2 — 📱 The same from an iPhone's Home Screen
+
+- Opened from its icon on an iPhone, the app leaves the Google window to Firebase, and the sign-in card says what to do if none opened.
+
 ## v1.126.1 — 📱 Sign in with Google works on an iPad
 
 - Google's window now opens with the tap, as Safari needs. Before, Safari could refuse it, and the page went to Google and came back signed out.

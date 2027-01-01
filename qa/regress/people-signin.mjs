@@ -127,6 +127,10 @@ export async function onAnIpadTheGoogleWindowOpensInTheTap(lab) {
   await page.click('#signInBtn2'); await lab.until(page, () => window.__end); await page.evaluate(() => window.__end.res());
   lab.ok('the next try signs in', await isIn(lab, page, kid.uid)); lab.ok('and nothing is left on the card', await page.evaluate(() => document.getElementById('signInSays').hidden));
   await page.click('#signOutBtn'); await isOut(lab, page);
+  /* From an iPhone's Home Screen Firebase presses a link of its own: no empty window of ours in front of it. */
+  const before = opened.length; await page.evaluate(() => { window.__ask = 0; window.__end = null; Object.defineProperty(navigator, 'standalone', { configurable: true, value: true }); Object.defineProperty(navigator, 'userAgent', { configurable: true, value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' }); });
+  await page.click('#signInBtn2'); await lab.wait(900); lab.ok('an iPhone app from the Home Screen: Firebase is asked, and no window of ours is in its way', opened.length === before && await page.evaluate(() => window.__ask) === 1, opened.length - before);
+  await lab.until(page, () => window.__end); await page.evaluate(() => { delete navigator.standalone; delete navigator.userAgent; window.__w.close(); window.__end.rej(Object.assign(new Error('x'), { code: 'auth/popup-closed-by-user' })); }); await lab.wait(1300);
   await page.evaluate(() => { window.__ask = 0; window.open = () => null; }); await page.click('#signInBtn2');
   lab.ok('windows not allowed at all: said at once, in plain words', await lab.until(page, () => /allow pop-ups/.test(document.getElementById('signInSays').innerText), null, 1500)); lab.ok('and Firebase is not left waiting', await page.evaluate(() => window.__ask) === 0); quiet(lab, page);
 }

@@ -35,7 +35,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var VERSION = '1.126.1';
+  var VERSION = '1.126.2';
 
   /* ================= SMALL GEOMETRY ================= */
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
