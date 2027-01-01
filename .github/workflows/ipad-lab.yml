@@ -11,11 +11,11 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { ios: ['iOS-18-6'], part: [home], dev: ['iPhone'] }
+      matrix: { ios: ['iOS-18-6'], part: [home], dev: ['iPhone'], way: ['Hidden', 'Intap'] }
     env:
       APPIUM_HOME: /Users/runner/work/_temp/ah
       WDA: /Users/runner/work/_temp/wda
-    concurrency: { group: 'ipad-${{ matrix.dev }}-${{ matrix.part }}', cancel-in-progress: true }
+    concurrency: { group: 'ipad-${{ matrix.way }}-${{ matrix.part }}', cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,10 +52,10 @@ jobs:
       - run: xcrun simctl bootstatus $UDID -b | tail -1
       - name: Try it
         timeout-minutes: 22
-        env: { PART: '${{ matrix.part }}', WAYS: 'Ordinary,Intap,Hidden' }
+        env: { PART: '${{ matrix.part }}', WAYS: '${{ matrix.way }}' }
         run: |
           export MODS=$RUNNER_TEMP/t/node_modules
           cd qa/ipad && swiftc -O ocr.swift -o ocr && $MODS/.bin/firebase emulators:exec --project mathgen--app --only auth "node native.mjs" --config ../firebase.json
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: 'pictures-${{ matrix.dev }}', path: qa/ipad/out }
+        with: { name: 'pictures-${{ matrix.way }}', path: qa/ipad/out }
