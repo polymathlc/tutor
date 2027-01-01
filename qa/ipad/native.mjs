@@ -1,0 +1,78 @@
+/* Real taps and nothing but what the iPad itself shows: Safari first, then the same page added to the Home Screen. */
+import { spawn, execSync } from 'node:child_process';
+import { createServer } from 'node:http';
+import fs from 'node:fs';
+const wait = ms => new Promise(r => setTimeout(r, ms)), U = process.env.UDID, MODS = process.env.MODS, T0 = Date.now();
+const log = (...a) => console.log(((Date.now() - T0) / 1000).toFixed(0) + 's', ...a);
+fs.mkdirSync('out', { recursive: true });
+const alog = fs.openSync('appium.log', 'w'); const drv = spawn(MODS + '/.bin/appium', ['-p', '4555', '--log-level', 'info'], { stdio: ['ignore', alog, alog] });
+for (let i = 0; i < 60; i++) { try { await fetch('http://127.0.0.1:4555/status'); break; } catch { await wait(1000); } }
+const rq = async (m, p, b) => { const r = await fetch('http://127.0.0.1:4555' + p, { method: m, headers: { 'Content-Type': 'application/json' }, ...(b ? { body: JSON.stringify(b) } : {}), signal: AbortSignal.timeout(600000) }); const j = await r.json(); if (j.value && j.value.error) throw new Error(j.value.error + ': ' + String(j.value.message).slice(0, 300)); return j.value; };
+let s;
+const pic = n => { try { execSync(`xcrun simctl io ${U} screenshot out/${n}.png && sips -Z 620 -s format jpeg -s formatOptions 40 out/${n}.png --out out/${n}.jpg`, { stdio: 'ignore', timeout: 20000 }); console.log('PIC ' + n + ' ' + fs.readFileSync(`out/${n}.jpg`).toString('base64')); } catch (e) { log('no picture', e.message.slice(0, 120)); } };
+const many = p => rq('POST', s + '/elements', { using: '-ios predicate string', value: p });
+const id = e => Object.values(e)[0];
+async function tap(label, { exact = false, tries = 8, type = '', last = false, quiet = false } = {}) {
+  const p = (type ? `type == "${type}" AND ` : '') + `visible == 1 AND label ${exact ? '==' : 'CONTAINS[c]'} "${label}"`;
+  for (let i = 0; i < tries; i++) { const e = await many(p).catch(() => []); if (e.length) { await rq('POST', s + '/element/' + id(last ? e.at(-1) : e[0]) + '/click', {}); log('tapped ' + label); return true; } await wait(1000); }
+  if (!quiet) log('NOT FOUND ' + label); return false;
+}
+const labels = async () => { const x = await rq('GET', s + '/source'); return [...new Set([...x.matchAll(/type="XCUIElementType(\w+)"[^>]*?(?:value="([^"]*)")?[^>]*?label="([^"]+)"/g)].map(m => m[3]))].filter(t => t.length < 400); };
+const seen = async (n, re) => { const l = await labels().catch(e => ['ERR ' + e.message]); log(n, JSON.stringify(re ? l.filter(t => re.test(t)) : l).slice(0, 1500)); return l; };
+const openUrl = async u => { execSync(`xcrun simctl openurl ${U} '${u}'`); await wait(5000); };
+
+const page = `<!doctype html><html lang=en><meta name=viewport content="width=device-width"><meta name="apple-mobile-web-app-capable" content="yes"><link rel=manifest href="/m.webmanifest"><title>Labpage</title><h1>lab</h1>
+<button id=go style="font-size:34px">Ordinary</button> <button id=slow style="font-size:34px">Late</button> <button id=mine style="font-size:34px">Intap</button> <button id=re style="font-size:34px">Redirect</button> <button id=bye style="font-size:34px">Leave</button><p id=out style="font:20px monospace"></p>
+<script src="/app.js"></script><script src="/auth.js"></script><script>
+const say=x=>{const p=document.createElement('div');p.textContent='LOG '+x;out.append(p)};
+say('standalone '+navigator.standalone+' ua '+navigator.userAgent);
+firebase.initializeApp({apiKey:'x',authDomain:'mathgen--app.firebaseapp.com',projectId:'mathgen--app'});
+const auth=firebase.auth();auth.useEmulator('http://127.0.0.1:9099',{disableWarnings:true});const t0=Date.now();
+auth.onAuthStateChanged(u=>say('state '+(u?'IN '+u.uid:'none')+' after '+(Date.now()-t0)));
+auth.getRedirectResult().then(r=>say('redirect result '+(r.user?'USER':'nobody')),e=>say('redirect error '+e.code));
+const P=()=>new firebase.auth.GoogleAuthProvider();
+const pop=()=>auth.signInWithPopup(P()).then(r=>say('popup OK'),e=>say('popup error '+e.code));
+go.onclick=()=>{say('tap');pop()};
+slow.onclick=()=>{say('tap');setTimeout(pop,6000)};
+mine.onclick=()=>{const w=window.open('','poly'+Date.now(),'width=500,height=600');say('tap, window '+!!w);if(!w)return;const real=window.open;window.open=(u,n,o)=>{window.open=real;say('handed over');w.location.replace(u);return w};setTimeout(pop,6000)};
+re.onclick=()=>auth.signInWithRedirect(P());bye.onclick=()=>auth.signOut();
+</script></html>`;
+const man = JSON.stringify({ name: 'Labpage', short_name: 'Labpage', display: 'standalone', start_url: '/', scope: '/' });
+createServer((q, r) => { const p = q.url.split('?')[0]; r.setHeader('Content-Type', p.endsWith('.js') ? 'text/javascript' : p.endsWith('manifest') ? 'application/manifest+json' : 'text/html'); r.end(p === '/app.js' ? fs.readFileSync(MODS + '/firebase/firebase-app-compat.js') : p === '/auth.js' ? fs.readFileSync(MODS + '/firebase/firebase-auth-compat.js') : p.endsWith('manifest') ? man : page); }).listen(8123, '0.0.0.0');
+
+async function google() {     // the emulator's own "Google" page
+  await wait(3000); await tap('Add new account', { tries: 10 }); await wait(1000); await tap('Auto-generate', { tries: 5 }); await wait(700); await tap('Sign in with Google', { tries: 5, last: true }); await wait(4500);
+}
+async function round(where) {
+  for (const [b, secs] of [['Ordinary', 3], ['Late', 9], ['Intap', 9], ['Redirect', 4]]) {
+    log('== ' + where + ': ' + b);
+    try {
+      if (!await tap(b, { exact: true })) { pic(where + '-' + b + '-lost'); await seen('lost'); }
+      await wait(secs * 1000); pic(where + '-' + b + '-1');
+      const l = await seen('after tap', /LOG|account|Sign-in|Sign in|block|allow/i);
+      if (l.some(t => /Add new account/i.test(t))) { await google(); pic(where + '-' + b + '-2'); }
+      await wait(9000); await seen('END ' + where + ' ' + b, /LOG/); pic(where + '-' + b + '-3');
+      if (where === 'safari') await openUrl('http://localhost:8123/'); else { await rq('POST', s + '/execute/sync', { script: 'mobile: pressButton', args: [{ name: 'home' }] }); await wait(1500); await tap('Labpage', { exact: true, last: true }); await wait(3000); }
+      await tap('Leave', { exact: true, tries: 3 }); await wait(800);
+    } catch (e) { log('ERR', e.message); pic(where + '-' + b + '-err'); }
+  }
+}
+try {
+  const v = await rq('POST', '/session', { capabilities: { alwaysMatch: { platformName: 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': U, 'appium:bundleId': 'com.apple.mobilesafari', 'appium:derivedDataPath': process.env.WDA, 'appium:usePrebuiltWDA': true, 'appium:wdaLaunchTimeout': 500000, 'appium:wdaConnectionTimeout': 500000, 'appium:newCommandTimeout': 600, 'appium:autoLaunch': true } } });
+  s = '/session/' + v.sessionId; log('session ready');
+  if (process.env.PART !== 'home') {
+    await openUrl('https://polymathlc.github.io/tutor/papers.html'); await wait(9000); pic('live-1');
+    await tap('Sign in with Google to start', { tries: 15 }); await wait(6000); pic('live-2'); await seen('live, after one tap');
+    await openUrl('http://localhost:8123/'); await round('safari');
+  } else {
+    await openUrl('http://localhost:8123/'); pic('home-0'); await seen('buttons');
+    await tap('Share', { exact: true, type: 'XCUIElementTypeButton' }) || await tap('More', { type: 'XCUIElementTypeButton' }); await wait(2500); pic('home-1');
+    if (!await tap('Add to Home Screen', { tries: 3, quiet: true })) { await tap('More', { tries: 2 }); await wait(1500); pic('home-1b'); if (!await tap('Add to Home Screen', { tries: 3 })) { await seen('share sheet'); await rq('POST', s + '/execute/sync', { script: 'mobile: swipe', args: [{ direction: 'up' }] }); await wait(1000); await tap('Add to Home Screen', { tries: 4 }); } }
+    await wait(2500); pic('home-2'); await tap('Add', { exact: true, type: 'XCUIElementTypeButton' }); await wait(3000); pic('home-3');
+    await rq('POST', s + '/execute/sync', { script: 'mobile: pressButton', args: [{ name: 'home' }] }); await wait(1500);
+    await rq('POST', s + '/appium/settings', { settings: { defaultActiveApplication: 'auto' } }).catch(() => {});
+    if (!await tap('Labpage', { exact: true, last: true })) { await rq('POST', s + '/execute/sync', { script: 'mobile: swipe', args: [{ direction: 'left' }] }); await wait(1000); await tap('Labpage', { exact: true, last: true }); }
+    await wait(5000); pic('home-4'); await seen('opened', /LOG/); await round('home');
+  }
+} catch (e) { log('STOPPED', e.stack); pic('stopped'); console.log(execSync('tail -40 appium.log').toString().slice(-5000)); process.exitCode = 1; }
+drv.kill(); setTimeout(() => process.exit(), 500);
