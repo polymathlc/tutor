@@ -54,7 +54,7 @@
 })(typeof self !== 'undefined' ? self : this, function (Core) {
   'use strict';
 
-  var VERSION = '1.126.0';
+  var VERSION = '1.126.1';
   var WINDOW_KEY = 'polymath.tutor.davinciWindow';     // where its window was put, on this device
   var CAMERA_KEY = 'polymath.tutor.davinciCamera';     // which camera was picked on this device
   var JPEG = 0.82;

@@ -105,8 +105,37 @@ export async function theGoogleButtonSpeaksPlainly(lab) {
   await page.evaluate(() => { const go = auth.signInWithPopup; let open = null; window.__calls = 0; auth.signInWithPopup = () => { window.__calls++; if (open) open(Object.assign(new Error('Firebase: (auth/cancelled-popup-request).'), { code: 'auth/cancelled-popup-request' })); return new Promise((res, rej) => { open = rej; setTimeout(() => go().then(res, rej), 600); }); }; });
   await page.dblclick('#signInBtn2'); lab.ok('a double press signs in', await isIn(lab, page, kid.uid)); lab.ok('through one window, with no error', await page.evaluate(() => window.__calls) === 1 && !/could not/i.test(await said(page)), await said(page)); await page.click('#signOutBtn'); await isOut(lab, page);
   for (const code of ['auth/network-request-failed', 'auth/user-disabled', 'auth/internal-error']) { await page.evaluate(c => { window.__said = []; auth.signInWithPopup = () => Promise.reject(Object.assign(new Error('Firebase: A network AuthError has occurred. (' + c + ').'), { code: c })); }, code); await page.click('#signInBtn2'); await lab.until(page, () => window.__said.length); const t = await said(page); lab.ok(code + ' in plain words', t && !/Firebase|AuthError|auth\//.test(t), t); }
-  await page.evaluate(() => { window.__said = []; auth.signInWithPopup = () => Promise.reject(Object.assign(new Error('x'), { code: 'auth/popup-blocked' })); auth.signInWithRedirect = () => Promise.reject(Object.assign(new Error('Firebase (auth/web-storage-unsupported)'), { code: 'auth/web-storage-unsupported' })); });
-  await page.click('#signInBtn2'); lab.ok('window blocked and redirect refused: something is said', await lab.until(page, () => /pop-ups/.test(window.__said.join()))); quiet(lab, page);
+  await page.evaluate(() => { window.__said = []; window.__left = 0; auth.signInWithPopup = () => Promise.reject(Object.assign(new Error('x'), { code: 'auth/popup-blocked' })); auth.signInWithRedirect = () => { window.__left++; return new Promise(() => {}); }; });
+  await page.click('#signInBtn2'); lab.ok('window blocked: something is said', await lab.until(page, () => /pop-ups/.test(window.__said.join())));
+  lab.ok('and it stays on the card', /pop-ups/.test(await lab.text(page, '#signInSays') || ''), await lab.text(page, '#signInSays'));
+  lab.ok('and the page never goes to Google and back: Safari loses that sign-in', await page.evaluate(() => window.__left) === 0); quiet(lab, page);
+}
+/* 📱 v1.126.1. Safari on an iPad opens a window only during the tap; Firebase asks for its own some seconds later. */
+export async function onAnIpadTheGoogleWindowOpensInTheTap(lab) {
+  const kid = await lab.student({ name: 'Ipad Tan' }), page = await lab.page({ size: 'ipad', engine: 'webkit' }), opened = [];
+  page.context().on('page', w => opened.push({ w, at: Date.now() })); await page.waitForSelector('#signInBtn2:visible'); await pick(page, kid);
+  await page.evaluate(() => { const go = window.__go = auth.signInWithPopup; window.__ask = 0;
+    auth.signInWithPopup = () => new Promise((res, rej) => { window.__ask++; setTimeout(() => { const w = window.open(location.origin + '/offline.html?/emulator/auth/handler?x=' + window.__ask, 'sdk', 'width=500'); window.__w = w; window.__end = { res: () => { w.close(); go().then(res, rej); }, rej }; }, 2500); }); });
+  const t = Date.now(); await page.click('#signInBtn2'); await lab.wait(900);
+  lab.ok('the window is there at once, not when Firebase is ready', opened.length === 1 && opened[0].at - t < 900, opened.length);
+  lab.ok('the page says what to do', /Google window/.test(await lab.text(page, '#signInSays') || ''), await lab.text(page, '#signInSays'));
+  await lab.until(page, () => window.__end); await lab.wait(500);
+  lab.ok('Firebase is given that same window, and opens no second one', opened.length === 1 && /auth\/handler/.test(opened[0].w.url()), opened.map(o => o.w.url()));
+  await page.evaluate(() => { const e = window.__end; window.__end = null; window.__w.close(); e.rej(Object.assign(new Error('x'), { code: 'auth/popup-closed-by-user' })); });
+  lab.ok('closed too early: it says so', await lab.until(page, () => /closed before/.test(document.getElementById('signInSays').innerText), null, 4000), await lab.text(page, '#signInSays'));
+  lab.ok('the browser has its own window.open back', await page.evaluate(() => /native code/.test(window.open.toString())));
+  await page.click('#signInBtn2'); await lab.until(page, () => window.__end); await page.evaluate(() => window.__end.res());
+  lab.ok('the next try signs in', await isIn(lab, page, kid.uid)); lab.ok('and nothing is left on the card', await page.evaluate(() => document.getElementById('signInSays').hidden));
+  await page.click('#signOutBtn'); await isOut(lab, page);
+  await page.evaluate(() => { window.__ask = 0; window.open = () => null; }); await page.click('#signInBtn2');
+  lab.ok('windows not allowed at all: said at once, in plain words', await lab.until(page, () => /allow pop-ups/.test(document.getElementById('signInSays').innerText), null, 1500)); lab.ok('and Firebase is not left waiting', await page.evaluate(() => window.__ask) === 0); quiet(lab, page);
+}
+/* Signed in, and the page still asking who it is: it used to look signed out all that time. */
+export async function signedInIsSaidStraightAway(lab) {
+  const page = await lab.page({ size: 'ipad', path: '/papers.html' }); const me = await lab.teacher(); await page.waitForSelector('#signInBtn2:visible'); await pick(page, me);
+  await page.evaluate(() => { const real = CentreAdmin.authReady; CentreAdmin.authReady = async u => { if (u) await new Promise(r => setTimeout(r, 2500)); return real(u); }; });
+  await page.click('#signInBtn2'); lab.ok('it names the account while it opens', await lab.until(page, e => (document.getElementById('signInSays').innerText || '').includes('Signed in as ' + e), me.email, 2000), await lab.text(page, '#signInSays'));
+  lab.ok('and then the home page', await isIn(lab, page, me.uid)); quiet(lab, page);
 }
 export async function oneBlockedFileIsNamed(lab) {
   for (const part of ['auth', 'firestore', 'storage']) { const page = await lab.page({ size: 'phone', path: '/offline.html', signIn: false }); page.blockCdn = u => u.includes('firebase-' + part + '-compat'); await page.goto(lab.site + '/index.html'); lab.ok(part + ' blocked: the page says so', await lab.until(page, () => /could not finish loading/.test(document.body.innerText), null, 6000)); quiet(lab, page); }
