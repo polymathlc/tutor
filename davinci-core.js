@@ -40,7 +40,7 @@
 })(typeof self !== 'undefined' ? self : this, function (Page) {
   'use strict';
 
-  var VERSION = '1.125.0';
+  var VERSION = '1.126.0';
 
   /* ---- Numbers a teacher might want to change ----
      All in one place. davinci.js reads them; nothing else writes them down. */

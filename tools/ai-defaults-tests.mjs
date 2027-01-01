@@ -23,11 +23,11 @@ test('all text/vision/thinking tasks start with ChatGPT, followed by Gemini and 
 });
 test('OpenAI receives the default model, images and valid reasoning effort; unsupported effort becomes low', async () => {
   const seen = [];
-  const { window } = runtime(async body => { seen.push(body); return { data: { text: 'Read the groups.', model: 'gpt-6.1-sol' } }; });
+  const { window } = runtime(async body => { seen.push(body); return { data: { text: 'Read the groups.', model: 'gpt-6.3-astra' } }; });
   for (const thinkingLevel of ['high', 'none', 'minimal']) await window.askGemini('Help', { thinkingLevel, images: [{ mimeType: 'image/png', data: 'YQ==' }], json: true });
   assert.deepEqual(seen.map(item => item.reasoningEffort), ['high', 'low', 'low']);
-  assert.equal(seen[0].model, 'gpt-6.1-sol'); assert.equal(seen[0].media[0].data, 'YQ==');
-  assert.equal(seen[0].temperature, undefined); assert.equal(window.aiEngines().models.openai, 'gpt-6.1-sol');
+  assert.equal(seen[0].model, 'gpt-6.3-astra'); assert.equal(seen[0].media[0].data, 'YQ==');
+  assert.equal(seen[0].temperature, undefined); assert.equal(window.aiEngines().models.openai, 'gpt-6.3-astra');
 });
 test('unmarked legacy defaults migrate while deliberate shared teacher choices survive', () => {
   const source = html.slice(html.indexOf('function aiEngineSavedPreference('), html.indexOf('var _aiCfgStop'));
@@ -57,7 +57,7 @@ test('Kimi answers when both preferred providers fail, and receives the picture'
   assert.deepEqual(asked, ['askOpenAi', 'askKimi']); assert.equal(sandbox.window.aiEngines().vendor, 'Kimi');
 });
 test('Gemini initialisation failure does not prevent a configured shared OpenAI route', async () => {
-  const sandbox = runtime(async () => ({ data: { text: 'OpenAI answer', model: 'gpt-6.1-sol' } }));
+  const sandbox = runtime(async () => ({ data: { text: 'OpenAI answer', model: 'gpt-6.3-astra' } }));
   sandbox.geminiModel = null;
   assert.equal(sandbox.window.aiReady(), true);
   assert.equal(await sandbox.window.askGemini('Help'), 'OpenAI answer');

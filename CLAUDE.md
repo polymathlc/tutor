@@ -2,6 +2,13 @@
 
 Guidance for Claude when working in this repo.
 
+## 🧠 NEWEST MODELS: GPT-6.3 ASTRA AND GEMINI 4 NEON (v1.126.0)
+
+- His words (2 Jan 2027): "update all chatgpt models to astra 6.3 except decision and image models. gemini update to latest neon models" and "edit in a way that all student facing aspects are unchanged".
+- **ChatGPT is `gpt-6.3-astra`** in `index.html` (`AI_DEFAULT_MODEL`), `functions/ai-router.js`, `functions/ask-service.js` (must equal `askOpenAi` in polymathlc/math) and `functions/mistake-clean-service.js`. It costs four times Sol ($8 / $40 per 1M).
+- **Gemini, the backup, is `gemini-4-neon`**, with room to think added to every budget (`AI_THINK_ROOM`, `GEMINI_THINK_ROOM`). **Except where a child is waiting for the first words**: teaching calls, the microphone and every streamed server reply keep `gemini-3.8-flash` (`AI_LIVE_MODEL`, `MODELS.geminiLive`), because Neon took about 6 s to start a short hint against about 2. Time it again before moving those.
+- **Left on `gpt-6-luna`, because they only decide:** the prepared-reply selector (Decisions endpoint) and `paperReadEnds`. Building a keyword check writes what a child reads, so it is now a teaching call. Image, voice, live and transcription models are other kinds of model and were not touched.
+
 ## 📕 A MISTAKE LEAVES AFTER TWO RIGHT ANSWERS, TWO WEEKS APART (v1.125.0)
 
 Zhi Kai: "mistakes only get taken out after 2 times getting correct in a row. interval of 2 weeks required get one time correct then the mistakes will be
@@ -3012,7 +3019,7 @@ literal rather than a `var` assigned up there.
   after `AI_DOWN_MS` and a success clears it. `sort` is stable, so the
   preference order survives underneath the down-marking.
 - **NO SAMPLING CONTROLS ARE SENT TO THE OPENAI REASONING ROUTE.** The explicit
-  default is `AI_DEFAULT_MODEL` (`gpt-6.1-sol`), with valid `reasoningEffort`
+  default is `AI_DEFAULT_MODEL` (`gpt-6.3-astra`), with valid `reasoningEffort`
   (`low`, `medium`, `high`, `xhigh`, `max`). Unsupported `none`/`minimal` become
   `low`. The shared server validates models and pins student requests to its
   default. Kimi still uses its server-selected model.
@@ -7108,7 +7115,7 @@ and nothing on any screen says what changed.
 - **The Gemini model is `AI_MODEL` and its thinking floor is `AI_THINK_MIN`, and the two move
   TOGETHER.** Every model has its own thinking scale, and a level it does not know is a
   **400 INVALID_ARGUMENT on every AI call in the app** — not a worse answer, no answer at all.
-  `gemini-3.7-flash` takes `low` / `medium` / `high` and **dropped the `"minimal"` 3.6 accepted**,
+  `gemini-3.7-flash` (and 3.8 and Neon after it) takes `low` / `medium` / `high` and **dropped the `"minimal"` 3.6 accepted**,
   exactly as 3.x had already dropped 2.x's numeric `thinkingBudget`. So the floor is a named
   constant used at every call site, and swapping the model means checking its scale first.
   `polymathlc/anskey`, `polymathlc/scan` and `polymathlc/cer` carry the same pair — keep all four

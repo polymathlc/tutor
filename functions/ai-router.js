@@ -2,7 +2,11 @@
 
 // Server-only text/vision/reasoning routing. Speech and generated images have
 // separate protocols and never enter this chain.
-const MODELS = Object.freeze({ openai: 'gpt-6.1-sol', gemini: 'gemini-3.7-flash', kimi: 'kimi-k3' });
+// A reply read out or written in front of a child as it arrives (`stream`) keeps the quick
+// Gemini behind ChatGPT: Gemini 4 Neon took about 6 seconds to start one, against about 2.
+const MODELS = Object.freeze({ openai: 'gpt-6.3-astra', gemini: 'gemini-4-neon', geminiLive: 'gemini-3.8-flash', kimi: 'kimi-k3' });
+// Neon's thinking is counted inside maxOutputTokens, so it gets this much on top of the answer.
+const GEMINI_THINK_ROOM = 4096;
 /* "Slow down" and "there is no money left" are both a 429. Only the second is
    worth standing aside for. The body is read to tell them apart and goes no
    further: it can name the project. */
@@ -153,9 +157,10 @@ function createAiRouter({ apiKey, geminiApiKey = () => '', kimiApiKey = () => ''
           url = 'https://api.openai.com/v1/responses'; headers.Authorization = 'Bearer ' + key;
           request = { store: false, ...body, model: MODELS.openai };
         } else if (provider === 'gemini') {
-          url = 'https://generativelanguage.googleapis.com/v1beta/models/' + MODELS.gemini + (body.stream && !schema ? ':streamGenerateContent?alt=sse' : ':generateContent'); headers['x-goog-api-key'] = key;
+          const live = !!body.stream;
+          url = 'https://generativelanguage.googleapis.com/v1beta/models/' + (live ? MODELS.geminiLive : MODELS.gemini) + (body.stream && !schema ? ':streamGenerateContent?alt=sse' : ':generateContent'); headers['x-goog-api-key'] = key;
           request = { systemInstruction: { parts: [{ text: body.instructions || '' }] }, contents: [{ role: 'user', parts: parts(body, provider) }],
-            generationConfig: { maxOutputTokens: body.max_output_tokens, thinkingConfig: { thinkingLevel: body.reasoning?.effort === 'medium' ? 'medium' : 'low' } } };
+            generationConfig: { maxOutputTokens: body.max_output_tokens + (live ? 0 : GEMINI_THINK_ROOM), thinkingConfig: { thinkingLevel: body.reasoning?.effort === 'medium' ? 'medium' : 'low' } } };
           if (schema) Object.assign(request.generationConfig, { responseMimeType: 'application/json', responseJsonSchema: schema });
         } else {
           url = 'https://api.moonshot.ai/v1/chat/completions'; headers.Authorization = 'Bearer ' + key;

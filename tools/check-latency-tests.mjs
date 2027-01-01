@@ -106,7 +106,7 @@ test('a success clears every timer and parent cancellation listener', async () =
 test('Gemini timeout is passed to the SDK and network faults do not repeat high-thinking calls', async () => {
   const h = harness(), seen = [];
   Object.assign(h.c, {
-    geminiModel: {}, AI_THINK_MIN: 'low', AI_MODEL: 'existing-model', GEMINI_MAX_OUTPUT: 32000,
+    geminiModel: {}, AI_THINK_MIN: 'low', AI_THINK_ROOM: 4096, AI_LIVE_MODEL: 'quick-model', AI_MODEL: 'existing-model', GEMINI_MAX_OUTPUT: 32000,
     app: {}, GoogleAIBackend: class {}, getAI: () => ({}),
     getGenerativeModel: (_ai, _model, options) => ({ generateContent: async request => {
       seen.push({ options, request }); throw new Error('503 unavailable');
@@ -124,7 +124,7 @@ test('Gemini timeout is passed to the SDK and network faults do not repeat high-
 test('only a rejected thinking setting retries at the supported floor', async () => {
   const h = harness(), levels = [];
   Object.assign(h.c, {
-    AI_THINK_MIN: 'low', GEMINI_MAX_OUTPUT: 32000,
+    AI_THINK_MIN: 'low', AI_THINK_ROOM: 4096, AI_LIVE_MODEL: 'quick-model', GEMINI_MAX_OUTPUT: 32000,
     geminiModel: { generateContent: async request => {
       levels.push(request.generationConfig.thinkingConfig.thinkingLevel);
       if (levels.length === 1) throw new Error('400 INVALID_ARGUMENT: thinkingLevel unsupported');
@@ -136,6 +136,22 @@ test('only a rejected thinking setting retries at the supported floor', async ()
   vm.runInContext(html.slice(start, end), h.c);
   assert.equal(await h.c.askGeminiDirect('Question', { thinkingLevel: 'high' }), 'Answer');
   assert.deepEqual(levels, ['high', 'low']);
+});
+
+if (tutor) test('a child waiting on Gemini gets the quick model, and every other job gets Neon with room to think', async () => {
+  const h = harness(), seen = [];
+  Object.assign(h.c, {
+    geminiModel: {}, geminiLiveModel: {}, AI_THINK_MIN: 'low', AI_THINK_ROOM: 4096, AI_MODEL: 'neon', AI_LIVE_MODEL: 'quick-model',
+    GEMINI_MAX_OUTPUT: 32000, app: {}, GoogleAIBackend: class {}, getAI: () => ({}),
+    getGenerativeModel: (_ai, options) => ({ generateContent: async request => {
+      seen.push([options.model, request.generationConfig.maxOutputTokens]); return { response: { text: () => 'Answer' } };
+    } })
+  });
+  const start = html.indexOf('async function askGeminiDirect(');
+  vm.runInContext(html.slice(start, html.indexOf('</script>', start)), h.c);
+  await h.c.askGeminiDirect('Hint', { task: 'teach', maxOutputTokens: 600, routeTimeoutMs: 12000 });
+  await h.c.askGeminiDirect('Mark', { maxOutputTokens: 600, routeTimeoutMs: 12000 });
+  assert.deepEqual(seen, [['quick-model', 600], ['neon', 4696]]);
 });
 
 test('teaching explicitly uses arithmetic, unitary steps, restricted units-and-parts and the key first', () => {

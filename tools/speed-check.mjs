@@ -85,7 +85,7 @@ const api = createServer(async (req, res) => {
   await db(4); const r = await upstream('https://api.openai.com/v1/chat/completions', { body: JSON.stringify({ messages: req.body.prompt }) });
   if (!r.ok) return res.status(429).json({ error: 'ChatGPT API error 429' });
   const text = (await r.text()).split('\n').filter(l => l.startsWith('data:')).map(l => JSON.parse(l.slice(5)).choices[0].delta.content || '').join('');
-  res.json({ text, model: 'gpt-6.1-sol' });
+  res.json({ text, model: 'gpt-6.3-astra' });
 });
 const site = createServer((req, res) => {
   const file = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)); const target = file.endsWith('/') ? file + 'index.html' : file;
