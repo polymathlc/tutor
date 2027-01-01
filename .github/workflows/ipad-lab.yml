@@ -22,7 +22,7 @@ jobs:
         with: { node-version: '22' }
       - name: Boot an iPad
         run: |
-          UDID=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const k=Object.keys(d).find(k=>k.endsWith(process.argv[1]));console.log(d[k].find(x=>process.argv[2]==='iPhone'?/^iPhone 16$/.test(x.name):/iPad \(A16\)|iPad Air 11/.test(x.name)).udid)' ${{ matrix.ios }} ${{ matrix.dev }})
+          UDID=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const k=Object.keys(d).find(k=>k.endsWith(process.argv[1]));console.log(d[k].find(x=>process.argv[2]==="iPhone"?/^iPhone 16$/.test(x.name):/iPad \(A16\)|iPad Air 11/.test(x.name)).udid)' ${{ matrix.ios }} ${{ matrix.dev }})
           echo "UDID=$UDID" >> $GITHUB_ENV
           xcrun simctl boot $UDID
       - uses: actions/cache/restore@v4
