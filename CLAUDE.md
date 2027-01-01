@@ -15,6 +15,7 @@ Guidance for Claude when working in this repo.
 Zhi Kai, on Papers: "i tried to sign in on ipad but it doesnt show that it is signed in. it keeps needing me to sign in but nothing happens".
 - **The Google window is opened in the tap** (`signInWindow`, beside `signIn`), empty, and Firebase is handed it when it asks. Safari opens a window only
   during the tap, and Firebase asks after waiting for a frame of its own. Await nothing before it. Apple's browsers only; others are as before.
+  From an iPhone's Home Screen Firebase presses a link of its own instead, and Google's page there never reports back: `navigator.standalone` reads false until Firebase has asked for our window (v1.128.1).
 - **Never `signInWithRedirect` here.** The sign-in site (firebaseapp.com) is not this site, so Safari keeps its storage apart: the page comes back signed
   out and says nothing. It was the fallback for a refused window.
 - **The sign-in card says what is happening** (`#signInSays`, `signInSays`): finish on the Google window; signed in as …, opening; or why it did not work.

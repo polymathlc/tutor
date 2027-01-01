@@ -17,6 +17,10 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.128.1 — 📱 Sign in with Google works from an iPhone's Home Screen icon
+
+- Opened from its icon on an iPhone, Google's window could never report back to the app. It now does, and the sign-in card says what to do if no window opened.
+
 ## v1.126.1 — 📱 Sign in with Google works on an iPad
 
 - Google's window now opens with the tap, as Safari needs. Before, Safari could refuse it, and the page went to Google and came back signed out.
