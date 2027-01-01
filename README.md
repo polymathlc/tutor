@@ -17,6 +17,11 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.126.1 — 📱 Sign in with Google works on an iPad
+
+- Google's window now opens with the tap, as Safari needs. Before, Safari could refuse it, and the page went to Google and came back signed out.
+- The sign-in card says what is happening: to finish on the Google window, whose account it is while the page opens, or why it did not work.
+
 ## v1.126.0 — 🧠 Newest AI models behind the same screens
 
 Marking, hints, the live tutor and the worksheet readers now ask GPT-6.3 Astra,

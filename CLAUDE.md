@@ -2,6 +2,18 @@
 
 Guidance for Claude when working in this repo.
 
+## 📱 SIGN IN WITH GOOGLE ON AN iPAD (v1.126.1)
+
+Zhi Kai, on Papers: "i tried to sign in on ipad but it doesnt show that it is signed in. it keeps needing me to sign in but nothing happens".
+- **The Google window is opened in the tap** (`signInWindow`, beside `signIn`), empty, and Firebase is handed it when it asks. Safari opens a window only
+  during the tap, and Firebase asks after waiting for a frame of its own. Await nothing before it. Apple's browsers only; others are as before.
+- **Never `signInWithRedirect` here.** The sign-in site (firebaseapp.com) is not this site, so Safari keeps its storage apart: the page comes back signed
+  out and says nothing. It was the fallback for a refused window.
+- **The sign-in card says what is happening** (`#signInSays`, `signInSays`): finish on the Google window; signed in as …, opening; or why it did not work.
+  A message stays until the next try. `onAuthStateChanged` has seconds of asking to do before `currentUser` is set, and used to look signed out meanwhile.
+- The same window logic is `student/google-window.js` in polymathlc/cer (My Polymath, Online): change both together.
+- Checks: `onAnIpadTheGoogleWindowOpensInTheTap`, `signedInIsSaidStraightAway`, `theGoogleButtonSpeaksPlainly` in qa/regress/people-signin.mjs.
+
 ## 🧠 NEWEST MODELS: GPT-6.3 ASTRA AND GEMINI 4 NEON (v1.126.0)
 
 - His words (2 Jan 2027): "update all chatgpt models to astra 6.3 except decision and image models. gemini update to latest neon models" and "edit in a way that all student facing aspects are unchanged".
