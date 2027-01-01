@@ -2,7 +2,7 @@
 export async function oneSlowDown(lab) {
   const kid = await lab.student(), ws = await lab.worksheet(kid, { pageCount: 2 }), page = await lab.page({ user: kid }); await lab.openWs(page, ws); await lab.write(page, 1);
   const chat = lab.ai.chat, isPage = b => /picture is page (\d+)/.test(JSON.stringify(b.messages)); let busy = 0, backup = 0;
-  lab.ai.chat = (b, e) => { if (isPage(b) && busy++ < 1) throw lab.ai.fail(429, { error: { code: 'rate_limit_exceeded', type: 'tokens', message: 'Rate limit reached for gpt-6.1-sol on tokens per min. Please try again in 1.2s.' } }); return chat(b, e); };
+  lab.ai.chat = (b, e) => { if (isPage(b) && busy++ < 1) throw lab.ai.fail(429, { error: { code: 'rate_limit_exceeded', type: 'tokens', message: 'Rate limit reached for gpt-6.3-astra on tokens per min. Please try again in 1.2s.' } }); return chat(b, e); };
   const gem = lab.ai.gemini; lab.ai.gemini = r => { if (/picture is page/.test(r.text + ' ' + r.system)) backup++; return gem(r); };
   await page.evaluate(() => { openBuddy('marking'); runMarking({ mode: 'all' }); });
   lab.ok('the paper is marked', await lab.until(page, () => !marking.running && marking.items.length === 8, null, 40000), await page.evaluate(() => marking.items.length));

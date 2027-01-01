@@ -33,8 +33,8 @@ const { isGuest } = require('./centre-auth');
 const OPENAI_URL = 'https://api.openai.com/v1/chat/completions';
 const KIMI_URL = 'https://api.moonshot.ai/v1/chat/completions';
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/';
-// The same ids as Rapid add Plus: Astra for the read, the ordinary model for the rest.
-const MODELS = Object.freeze({ plus: 'gpt-6.3-astra', openai: 'gpt-6.1-sol', gemini: 'gemini-4-hydrogen', kimi: 'kimi-k3' });
+// The same ids as Rapid add (since 2 Jan 2027 its ordinary model is Astra too).
+const MODELS = Object.freeze({ plus: 'gpt-6.3-astra', openai: 'gpt-6.3-astra', gemini: 'gemini-4-neon', kimi: 'kimi-k3' });
 const STEP_MS = 60000;              // per engine, as RAPID_AI_TIMEOUT_MS
 const REST_MS = 60000;              // an engine out of credit stands aside this long
 const MAX_IMAGE_B64 = 4000000;
@@ -172,7 +172,7 @@ function createCleanProvider({ openaiKey, geminiKey, kimiKey, fetchImpl = fetch,
       const response = await fetchImpl(GEMINI_URL + MODELS.gemini + ':generateContent', { method: 'POST', signal,
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: step.prompt }, ...step.images.map(i => ({ inlineData: { mimeType: i.mimeType, data: i.data } }))] }],
-          generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 16000 } }) });
+          generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 20096, thinkingConfig: { thinkingLevel: step.action === 'read' ? 'medium' : 'low' } } }) });
       if (!response.ok) return { response };
       const candidate = (await response.json()).candidates?.[0];
       if (candidate?.finishReason !== 'STOP') throw new Error('incomplete');

@@ -20,7 +20,7 @@ test('text, vision and reasoning use the exact primary model and compatible cont
   const seen = [];
   const router = createAiRouter({ ...credentials, fetchImpl: async (url, req) => { seen.push({ url, req, body: JSON.parse(req.body) }); return openai('{"answer":true}'); } });
   assert.deepEqual(await router.run(body), { answer: true }); assert.equal(seen.length, 1);
-  assert.equal(seen[0].body.model, 'gpt-6.1-sol'); assert.equal(seen[0].body.reasoning.effort, 'medium');
+  assert.equal(seen[0].body.model, 'gpt-6.3-astra'); assert.equal(seen[0].body.reasoning.effort, 'medium');
   assert.equal(seen[0].body.store, false); assert.equal(seen[0].body.input[0].content[1].image_url, body.input[0].content[1].image_url);
   assert.equal(seen[0].body.temperature, undefined); assert.equal(seen[0].body.top_p, undefined);
 });
@@ -30,7 +30,7 @@ test('a primary quota error falls to Gemini with the same instructions, question
     seen.push({ url, req, body: JSON.parse(req.body) }); return seen.length === 1 ? new Response('PRIVATE error', { status: 429 }) : gemini('{"answer":false}');
   } });
   assert.deepEqual(await router.run(body), { answer: false }); assert.equal(seen.length, 2);
-  assert.match(seen[1].url, /gemini-3\.7-flash:generateContent$/); assert.equal(seen[1].req.headers['x-goog-api-key'], 'gemini-private');
+  assert.match(seen[1].url, /gemini-4-neon:generateContent$/); assert.equal(seen[1].req.headers['x-goog-api-key'], 'gemini-private');
   assert.equal(seen[1].body.systemInstruction.parts[0].text, body.instructions);
   assert.deepEqual(seen[1].body.contents[0].parts[1], { inlineData: { mimeType: 'image/png', data: 'YQ==' } });
   assert.deepEqual(seen[1].body.generationConfig.responseJsonSchema, schema); assert.equal(seen[1].body.generationConfig.thinkingConfig.thinkingLevel, 'medium');
@@ -82,7 +82,7 @@ test('the streamed Gemini backup is asked for as a stream and a cut-off one is n
   const make = reply => createAiRouter({ ...credentials, kimiApiKey: () => '', fetchImpl: async url => { urls.push(url); return ++requests % 2 ? new Response('', { status: 503 }) : reply(); } });
   const streamed = { ...body, text: undefined, stream: true };
   await make(() => geminiStream(['Look.'])).run(streamed, { onDelta() {} });
-  assert.match(urls[1], /gemini-3\.7-flash:streamGenerateContent\?alt=sse$/);
+  assert.match(urls[1], /gemini-3\.8-flash:streamGenerateContent\?alt=sse$/);
   await assert.rejects(make(() => geminiStream(['Half a '], 'MAX_TOKENS')).run(streamed, { onDelta() {} }), /unavailable/);
 });
 test('a supplier out of credit stands aside for a minute; one that is only busy does not', async () => {

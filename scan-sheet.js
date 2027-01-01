@@ -35,7 +35,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '1.125.0';
+  var VERSION = '1.126.0';
   var PAGES = 12;                              // as many as one scan holds (davinci-core.js `maxPages`)
   var BIGGEST = 60 * 1024 * 1024;              // a file bigger than this is not opened: an iPad would run out of memory
   var LONG = 2560;                             // the longest side a photo is worked on at

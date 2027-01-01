@@ -8,7 +8,7 @@ const { APP_ID } = require('../live-service');
 const A = require('../ask-service');
 
 const ASK = { prompt: 'Mark this page. Reply in JSON.', system: 'You are a marker.', json: true, maxOutputTokens: 20000,
-  reasoningEffort: 'high', model: 'gpt-6.1-sol', media: [{ mimeType: 'image/jpeg', data: 'YWJj' }] };
+  reasoningEffort: 'high', model: 'gpt-6.3-astra', media: [{ mimeType: 'image/jpeg', data: 'YWJj' }] };
 const sse = (events, extra = '') => new Response(events.map(e => 'data: ' + JSON.stringify(e) + '\n\n').join('') + 'data: [DONE]\n\n' + extra);
 const words = (...texts) => [...texts.map(content => ({ choices: [{ delta: { content } }] })), { choices: [{ delta: {}, finish_reason: 'stop' }] }];
 function setup({ user = { uid: 'child' }, reply = () => sse(words('{"questions":', '[]}')) } = {}) {
@@ -35,7 +35,7 @@ test('the words arrive as they are written and add up to the whole reply', async
   assert.equal(text(x.res), '{"questions":[]}'); assert.equal(x.res.headers['Content-Type'], 'application/x-ndjson; charset=utf-8');
 });
 test('the request is askOpenAi\'s own, with only `stream` added', () => {
-  assert.deepEqual(A.chatRequest(A.validate(ASK)), { model: 'gpt-6.1-sol', messages: [
+  assert.deepEqual(A.chatRequest(A.validate(ASK)), { model: 'gpt-6.3-astra', messages: [
     { role: 'system', content: 'You are a marker.' },
     { role: 'user', content: [{ type: 'text', text: ASK.prompt }, { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,YWJj', detail: 'high' } }] }],
     max_completion_tokens: 24096, response_format: { type: 'json_object' }, reasoning_effort: 'high', stream: true });
@@ -54,7 +54,7 @@ test('the allowance and budgets are the ones askOpenAi keeps', { skip: !fs.exist
   assert.match(src, /Math\.max\(d\.exactOutputBudget \? 1024 : 4096, Math\.min\(\(Number\(d\.maxOutputTokens\) \|\| 512\) \+ \(d\.exactOutputBudget \? 0 : 4096\), OPENAI_MAX_OUTPUT\)\)/);
 });
 test('a page can never choose a dearer model, and the light one is allowed', () => {
-  for (const model of ['gpt-6-astra', 'gpt-4o', undefined]) assert.equal(A.validate({ prompt: 'Hi', model }).model, 'gpt-6.1-sol');
+  for (const model of ['gpt-6-astra', 'gpt-4o', undefined]) assert.equal(A.validate({ prompt: 'Hi', model }).model, 'gpt-6.3-astra');
   assert.equal(A.validate({ prompt: 'Hi', model: 'gpt-6-luna' }).model, 'gpt-6-luna');
 });
 test('a caller that is not signed in, not this app or not from the site is refused before anything is spent', async () => {

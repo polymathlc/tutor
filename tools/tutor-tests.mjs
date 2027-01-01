@@ -2039,10 +2039,10 @@ ok('the chat sends its ceiling rule in the SYSTEM prompt', /system:\s*CHAT_SYS \
 /* The model and its thinking floor move together: a level the model does
    not know is a 400 on every AI call in the app — not a worse answer, no
    answer at all. */
-ok('the Gemini model is named once, as a constant', /const AI_MODEL = "gemini-[\d.]+-flash"/.test(html));
+ok('the Gemini model is named once, as a constant', /const AI_MODEL = "gemini-4-neon"/.test(html) && /const AI_LIVE_MODEL = "gemini-[\d.]+-flash"/.test(html));
 ok('the thinking floor is a named constant beside it', /const AI_THINK_MIN = "(low|medium|high)"/.test(html));
-ok('the floor is one Gemini 3.7 accepts', !/AI_THINK_MIN = "minimal"/.test(html),
-   '3.7 dropped "minimal" — sending it is 400 INVALID_ARGUMENT on every call');
+ok('the floor is one Gemini 4 Neon accepts', !/AI_THINK_MIN = "minimal"/.test(html),
+   '3.7 and every model since dropped "minimal" — sending it is 400 INVALID_ARGUMENT on every call');
 
 /* No key may ever live in this file: it is served to every student's
    browser and it is in the repository history for good. */
@@ -2233,7 +2233,7 @@ ok('there is a transcription door on window', /window\.transcribeAudio\s*=/.test
    "the mic is broken" rather than "that id is out of date". */
 const door = html.slice(html.indexOf('window.transcribeAudio ='),
                         html.indexOf('window.transcribeAudio =') + 1400);
-ok('…with the ordinary model behind it', /if \(!geminiModel\)/.test(door) && /runTranscribe\(geminiModel/.test(door),
+ok('…with the ordinary model behind it', /if \(!geminiLiveModel\)/.test(door) && /runTranscribe\(geminiLiveModel/.test(door),
    door.replace(/\s+/g, ' ').slice(0, 300));
 ok('…and a refusal is remembered rather than paid for on every recording',
    /_transcribeDownUntil = Date\.now\(\) \+ AI_TRANSCRIBE_DOWN_MS/.test(door),
@@ -7300,7 +7300,7 @@ ok('…and `askGeminiDirect` is reached only through the dispatcher',
    leaving this panel confidently naming a model nothing had used for
    months. */
 ok('the OpenAI request pins the new default and passes a supported reasoning effort',
-   /const AI_DEFAULT_MODEL = "gpt-6\.1-sol"/.test(html) &&
+   /const AI_DEFAULT_MODEL = "gpt-6\.3-astra"/.test(html) &&
    /model: \(opts\.task && AI_TASK_MODEL\[opts\.task\]\) \|\| AI_DEFAULT_MODEL,/.test(html) && /reasoningEffort:/.test(html));
 ok('Kimi remains server-selected',
    /function askKimiServer\(prompt, opts\) \{ return _aiServerAsk\("askKimi", prompt, opts\); \}/.test(html));
@@ -7336,6 +7336,7 @@ const TEACH_CALLS = new Set([
   'hintLadderFor',    // 💡 the hint ladder — writes the rungs and the working
   'mthWorkCheck',     // ✏️ the maths pad's next step
   'mthModelBuild',    // 📐 the drawn bar model, on the same method rung
+  'kwQuizBuild',      // 🧩 the keyword check — it writes what a child reads (v1.126.0)
   'fastTutorReply' // 🎧 forwards the live reply options to the fallback engine
 ]);
 const askSites = [];
@@ -7364,13 +7365,14 @@ ok('…and nothing else does', (() => {
   const extra = askSites.filter(c => !TEACH_CALLS.has(c.fn) && /task: 'teach'/.test(c.opts)).map(c => c.fn);
   return extra.length === 0 || extra.join(', ');
 })() === true, 'every student-facing call on the paid engine is a bill nobody asked for');
-ok('…and all four of them are really there',
+ok('…and all of them are really there',
    askSites.filter(c => TEACH_CALLS.has(c.fn)).length === TEACH_CALLS.size,
    'a renamed function leaves a stale name on the list and the census going green over nothing: ' +
    askSites.map(c => c.fn).join(', '));
 /* ⚡ THE LIGHT JOBS ANSWER ON GPT-6 LUNA, and only they do. Reading a paper
-   at upload and building a keyword check ask for the cheapest GPT-6 tier;
-   both are guarded by code that checks what comes back. Both directions are
+   at upload asks for the cheapest GPT-6 tier; it is guarded by code that checks
+   what comes back. (Building a keyword check WRITES what a child reads, so it
+   is a teaching call since v1.126.0.) Both directions are
    silent: a light job that stops naming the task goes back to the full model
    and the bill does not move, and a HINT or a MARK that starts naming it is a
    smaller model writing what a child reads, with nothing to say so. */
@@ -7381,10 +7383,9 @@ ok('…a refused named model does not mark ChatGPT down for the hints and the ma
    /if \(engine === "openai" && opts\.task && AI_TASK_MODEL\[opts\.task\]\) _aiWhy\[engine\] = why;\s*\n\s*else _aiMarkDown\(engine, why\);/.test(html) &&
    /_aiRefused\(engine, opts, e\);/.test(html));
 ok('…and the panel names the light jobs and their model',
-   /lightOrder: aiEngineOrder\("light"\)/.test(html) && /Reading a paper at upload and building a keyword check/.test(html));
+   /lightOrder: aiEngineOrder\("light"\)/.test(html) && /Reading a paper at upload<\/b> asks/.test(html));
 const LIGHT_CALLS = new Set([
-  'paperReadEnds',   // 📖 the paper read at upload — paperApplyRead fills blanks only
-  'kwQuizBuild'      // 🧩 the keyword check — kwQuizClean and the key guard refuse a bad one
+  'paperReadEnds'    // 📖 the paper read at upload — paperApplyRead fills blanks only
 ]);
 ok('every light call names the task', (() => {
   const missing = askSites.filter(c => LIGHT_CALLS.has(c.fn) && !/task: 'light'/.test(c.opts)).map(c => c.fn);
@@ -7394,7 +7395,7 @@ ok('…and nothing else does', (() => {
   const extra = askSites.filter(c => !LIGHT_CALLS.has(c.fn) && /task: 'light'/.test(c.opts)).map(c => c.fn);
   return extra.length === 0 || extra.join(', ');
 })() === true, 'a hint, a mark or the live tutor on the light model is a smaller model writing what a child reads');
-ok('…and both of them are really there',
+ok('…and it is really there',
    askSites.filter(c => LIGHT_CALLS.has(c.fn)).length === LIGHT_CALLS.size,
    'a renamed function leaves a stale name on the list: ' + askSites.map(c => c.fn).join(', '));
 ok('…and no light call is also a teaching call',
@@ -8536,7 +8537,7 @@ section('⏱ One ChatGPT call starts at a time, and slow is not down');
   eq('…and a hint\'s second timeout inside the window rests the engine too', down, ['openai', 'kimi', 'kimi@' + r.AI_SLOW_REST_MS]);
   down.length = 0;
   r._aiRefused('openai', { keepOnTimeout: true }, Object.assign(new Error('ChatGPT API error 429: busy, please try again.'), { code: 'upstream_busy' }));
-  r._aiRefused('openai', {}, new Error('ChatGPT API error 429: Rate limit reached for gpt-6.1-sol on tokens per min. Please try again in 1.2s.'));
+  r._aiRefused('openai', {}, new Error('ChatGPT API error 429: Rate limit reached for gpt-6.3-astra on tokens per min. Please try again in 1.2s.'));
   eq('🚦 "slow down" rests an engine for seconds, by either door', down, ['openai@' + r.AI_RUSH_REST_MS, 'openai@' + r.AI_RUSH_REST_MS]);
   ok('…and seconds is what it is', r.AI_RUSH_REST_MS <= 30000);
   eq('…while money, the day\'s allowance and anything else are refusals as before',

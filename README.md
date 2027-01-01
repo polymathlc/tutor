@@ -17,6 +17,12 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
+## v1.126.0 — 🧠 Newest AI models behind the same screens
+
+Marking, hints, the live tutor and the worksheet readers now ask GPT-6.3 Astra,
+with Gemini 4 Neon as the backup. Nothing on a student's screen changed. Where a
+student is waiting for the first words, the backup stays the quicker Gemini.
+
 ## v1.125.0 — 📄 Scan worksheet, 🔎 Mistakes analysis, and mistakes that leave after two right answers
 
 - **Scan worksheet**, the fourth button in Polymath Papers: take photos, choose photos or a PDF, or use the live camera, on a phone, an iPad or a computer.

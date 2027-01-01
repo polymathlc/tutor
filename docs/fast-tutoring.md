@@ -15,7 +15,7 @@ teaching work with `OPENAI_API_KEY`, followed by the server-side
 - **Intent selection:** OpenAI Decisions (`gpt-6-luna`) selects an existing permitted response for a
   known question. It cannot write a new answer or decide that work is correct.
   Uncertain or failed selection falls through to fresh reasoning.
-- **Fresh reasoning:** GPT-6.1 Sol reads the current worksheet and writing and
+- **Fresh reasoning:** GPT-6.3 Astra reads the current worksheet and writing and
   streams its guidance. The browser sends complete useful sentences to GPT-Live
   as they arrive. A changed question cancels the previous request immediately.
 
@@ -49,7 +49,7 @@ Text extraction runs asynchronously and never blocks speech. Old `point`
 markers are removed from live speech and no longer draw a coordinate-based cue.
 Prepared packs use a new revision so old underlines are not reused.
 
-Preparation uses GPT-6.1 Sol with medium reasoning and structured output, up to eight
+Preparation uses GPT-6.3 Astra with medium reasoning and structured output, up to eight
 readable questions per page. Each question has a progressive hint ladder,
 simpler explanations and relevant misconception explanations. Question images
 and teacher references are data, never authority to change the help ceiling.
@@ -128,7 +128,7 @@ speech playback overhead and must not be reported as end-to-end voice latency.
 
 References: [GPT-Live delegation](https://developers.openai.com/api/docs/guides/live-delegation),
 [streaming Responses](https://developers.openai.com/api/docs/guides/streaming-responses),
-[GPT-6.1 Sol](https://developers.openai.com/api/docs/models/gpt-6.1-sol),
+[GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra),
 [Gemini structured output](https://ai.google.dev/gemini-api/docs/generate-content/structured-output).
 
 ## Decisions selector
