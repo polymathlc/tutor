@@ -88,7 +88,9 @@ try {
   } else {
     await openUrl('http://localhost:8123/'); pic('home-0'); await seen('buttons');
     await tap('Share', { exact: true, type: 'XCUIElementTypeButton', tries: 4 }); await wait(7000); pic('home-1'); await words('share');
-    if (!await press(/add to home/i, { tries: 2, quiet: true })) {
+    let got = await press(/add to home/i, { tries: 2, quiet: true });
+    for (let i = 0; i < 3 && !got; i++) { await rq('POST', s + '/execute/sync', { script: 'mobile: dragFromToForDuration', args: [{ duration: 0.2, fromX: Math.round(size.width / 2), fromY: Math.round(size.height * .8), toX: Math.round(size.width / 2), toY: Math.round(size.height * .2) }] }).catch(e => log(e.message)); await wait(2500); pic('home-1u' + i); await words('up ' + i); got = await press(/add to home/i, { tries: 2, quiet: true }); }
+    if (!got) {
       const at = (await look()).filter(w => /^(more|view more)$/i.test(w.t)).sort((a, b) => b.y - a.y)[0]; if (at) { await rq('POST', s + '/execute/sync', { script: 'mobile: tap', args: [{ x: Math.round(at.x), y: Math.round(at.y - 40) }] }); await wait(3000); } pic('home-1b'); await words('more');
       if (!await press(/add to home/i, { tries: 3, quiet: true })) { await rq('POST', s + '/execute/sync', { script: 'mobile: dragFromToForDuration', args: [{ duration: 0.3, fromX: Math.round(size.width / 2), fromY: Math.round(size.height * .82), toX: Math.round(size.width / 2), toY: Math.round(size.height * .3) }] }).catch(e => log(e.message)); await wait(1500); pic('home-1c'); await words('scrolled'); await press(/add to home/i, { tries: 4 }); }
     }
