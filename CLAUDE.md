@@ -18,6 +18,7 @@ Zhi Kai, on Papers: "i tried to sign in on ipad but it doesnt show that it is si
 
 - His words (2 Jan 2027): "update all chatgpt models to astra 6.3 except decision and image models. gemini update to latest neon models" and "edit in a way that all student facing aspects are unchanged".
 - **ChatGPT is `gpt-6.3-astra`** in `index.html` (`AI_DEFAULT_MODEL`), `functions/ai-router.js`, `functions/ask-service.js` (must equal `askOpenAi` in polymathlc/math) and `functions/mistake-clean-service.js`. It costs four times Sol ($8 / $40 per 1M).
+- **Since v1.127.0 ChatGPT is GPT-6.1 Sol again** (value test, 2 Jan 2027: same marks as GPT-6.3 Astra at about a quarter of the price); what is written here about Astra as the default is older. Pages are marked at `low`; the mistake clean-up's first read stays on Astra, as Rapid add Plus.
 - **Gemini, the backup, is `gemini-4-neon`**, with room to think added to every budget (`AI_THINK_ROOM`, `GEMINI_THINK_ROOM`). **Except where a child is waiting for the first words**: teaching calls, the microphone and every streamed server reply keep `gemini-3.8-flash` (`AI_LIVE_MODEL`, `MODELS.geminiLive`), because Neon took about 6 s to start a short hint against about 2. Time it again before moving those.
 - **Left on `gpt-6-luna`, because they only decide:** the prepared-reply selector (Decisions endpoint) and `paperReadEnds`. Building a keyword check writes what a child reads, so it is now a teaching call. Image, voice, live and transcription models are other kinds of model and were not touched.
 

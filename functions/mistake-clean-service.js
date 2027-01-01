@@ -34,7 +34,7 @@ const OPENAI_URL = 'https://api.openai.com/v1/chat/completions';
 const KIMI_URL = 'https://api.moonshot.ai/v1/chat/completions';
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/';
 // The same ids as Rapid add (since 2 Jan 2027 its ordinary model is Astra too).
-const MODELS = Object.freeze({ plus: 'gpt-6.3-astra', openai: 'gpt-6.3-astra', gemini: 'gemini-4-neon', kimi: 'kimi-k3' });
+const MODELS = Object.freeze({ plus: 'gpt-6.3-astra', openai: 'gpt-6.1-sol', gemini: 'gemini-4-neon', kimi: 'kimi-k3' });
 const STEP_MS = 60000;              // per engine, as RAPID_AI_TIMEOUT_MS
 const REST_MS = 60000;              // an engine out of credit stands aside this long
 const MAX_IMAGE_B64 = 4000000;

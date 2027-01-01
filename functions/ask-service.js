@@ -29,7 +29,7 @@ const { openTo, isWarm } = require('./cors');
 const { isGuest } = require('./centre-auth');
 
 const CHAT_URL = 'https://api.openai.com/v1/chat/completions';
-const MODEL = 'gpt-6.3-astra';
+const MODEL = 'gpt-6.1-sol';
 const LIGHT_MODELS = Object.freeze(['gpt-6-luna']);
 const EFFORTS = Object.freeze(['low', 'medium', 'high', 'xhigh', 'max']);
 const MAX_TEXT = 200000;
