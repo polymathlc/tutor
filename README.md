@@ -17,9 +17,9 @@ bank trials through the dedicated sample API. See [sample materials](docs/sample
 
 ---
 
-## v1.127.1 — 📱 The same from an iPhone's Home Screen
+## v1.128.1 — 📱 Sign in with Google works from an iPhone's Home Screen icon
 
-- Opened from its icon on an iPhone, the app leaves the Google window to Firebase, and the sign-in card says what to do if none opened.
+- Opened from its icon on an iPhone, Google's window could never report back to the app. It now does, and the sign-in card says what to do if no window opened.
 
 ## v1.126.1 — 📱 Sign in with Google works on an iPad
 
