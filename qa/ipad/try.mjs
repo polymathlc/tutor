@@ -34,7 +34,7 @@ say(navigator.userAgent);
 </script>`;
 createServer((q, r) => { const p = q.url.split('?')[0]; r.setHeader('Content-Type', p.endsWith('.js') ? 'text/javascript' : 'text/html'); r.end(p === '/app.js' ? fs.readFileSync(MODS + '/firebase/firebase-app-compat.js') : p === '/auth.js' ? fs.readFileSync(MODS + '/firebase/firebase-auth-compat.js') : page); }).listen(8123, '0.0.0.0');
 
-await open();
+for (let i = 0; ; i++) { try { await open(); break; } catch (e) { console.log(e.message); pic('start-' + i); if (i > 3) process.exit(1); } }
 try {
   // 1. The live page as it is: what does one tap on Sign in do?
   await go('https://polymathlc.github.io/tutor/papers.html'); await wait(9000); pic('live-1');

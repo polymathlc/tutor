@@ -9,19 +9,21 @@ jobs:
   ipad:
     runs-on: macos-15
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: { ios: ['iOS-18-6', 'iOS-26-2'] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
-      - name: What is here
-        run: |
-          sw_vers; xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devices available | grep -i ipad | head -20
       - name: Boot an iPad
         run: |
-          UDID=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const all=Object.entries(d).filter(([k])=>/iOS/.test(k)).sort().flatMap(([k,v])=>v.filter(x=>/iPad/.test(x.name)).map(x=>({...x,rt:k})));console.error(all.map(x=>x.rt+" "+x.name).join("\n"));console.log(all.at(-1).udid)')
+          UDID=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const k=Object.keys(d).find(k=>k.endsWith(process.argv[1]));console.log(d[k].find(x=>/iPad \(A16\)|iPad Air 11/.test(x.name)).udid)' ${{ matrix.ios }})
           echo "UDID=$UDID" >> $GITHUB_ENV
-          xcrun simctl boot $UDID; xcrun simctl bootstatus $UDID -b | tail -3
           sudo safaridriver --enable
+          open -a Simulator --args -CurrentDeviceUDID $UDID || true
+          xcrun simctl boot $UDID || true; xcrun simctl bootstatus $UDID -b | tail -1
+          xcrun simctl openurl $UDID https://example.com || true
       - name: Emulator
         run: |
           mkdir -p $RUNNER_TEMP/t && cd $RUNNER_TEMP/t && npm init -y >/dev/null && npm i --ignore-scripts --no-audit --no-fund firebase-tools@14 firebase@10.12.2 2>&1 | tail -2
@@ -31,4 +33,4 @@ jobs:
           cd qa/ipad && $MODS/.bin/firebase emulators:exec --project mathgen--app --only auth "node try.mjs" --config ../firebase.json
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: pictures, path: qa/ipad/out }
+        with: { name: 'pictures-${{ matrix.ios }}', path: qa/ipad/out }
