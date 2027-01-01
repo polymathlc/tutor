@@ -58,7 +58,7 @@ async function round(where) {
   }
 }
 try {
-  const v = await rq('POST', '/session', { capabilities: { alwaysMatch: { platformName: 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': U, 'appium:bundleId': 'com.apple.mobilesafari', 'appium:derivedDataPath': process.env.WDA, 'appium:usePrebuiltWDA': true, 'appium:wdaLaunchTimeout': 500000, 'appium:wdaConnectionTimeout': 500000, 'appium:newCommandTimeout': 600, 'appium:autoLaunch': true } } });
+  let v; for (let i = 0; !v; i++) try { v = await rq('POST', '/session', { capabilities: { alwaysMatch: { platformName: 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': U, 'appium:bundleId': 'com.apple.mobilesafari', 'appium:derivedDataPath': process.env.WDA, 'appium:usePrebuiltWDA': true, 'appium:showXcodeLog': true, 'appium:wdaLaunchTimeout': 110000, 'appium:wdaConnectionTimeout': 110000, 'appium:wdaStartupRetries': 1, 'appium:newCommandTimeout': 600, 'appium:autoLaunch': true } } }); } catch (e) { log('session', e.message); if (i > 1) throw e; }
   s = '/session/' + v.sessionId; log('session ready');
   if (process.env.PART !== 'home') {
     await openUrl('https://polymathlc.github.io/tutor/papers.html'); await wait(9000); pic('live-1');
@@ -74,5 +74,5 @@ try {
     if (!await tap('Labpage', { exact: true, last: true })) { await rq('POST', s + '/execute/sync', { script: 'mobile: swipe', args: [{ direction: 'left' }] }); await wait(1000); await tap('Labpage', { exact: true, last: true }); }
     await wait(5000); pic('home-4'); await seen('opened', /LOG/); await round('home');
   }
-} catch (e) { log('STOPPED', e.stack); pic('stopped'); console.log(execSync('tail -40 appium.log').toString().slice(-5000)); process.exitCode = 1; }
+} catch (e) { log('STOPPED', e.stack); pic('stopped'); console.log(execSync('grep -v "ECONNREFUSED" appium.log | tail -70').toString().slice(-9000)); process.exitCode = 1; }
 drv.kill(); setTimeout(() => process.exit(), 500);

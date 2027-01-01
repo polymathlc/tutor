@@ -39,16 +39,16 @@ jobs:
         with: { path: "${{ runner.temp }}/t\n${{ runner.temp }}/ah", key: ipad-kit-1 }
       - uses: actions/cache/restore@v4
         id: wda
-        with: { path: '${{ runner.temp }}/wda', key: 'ipad-wda-2-${{ matrix.ios }}' }
+        with: { path: '${{ runner.temp }}/wda', key: 'ipad-wda-3-${{ matrix.ios }}' }
       - name: Build the tapper
         if: steps.wda.outputs.cache-hit != 'true'
         run: |
           cd $APPIUM_HOME/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent 2>/dev/null || cd $(find $APPIUM_HOME -type d -name appium-webdriveragent | head -1)
-          time xcodebuild build-for-testing -quiet -project WebDriverAgent.xcodeproj -scheme WebDriverAgentRunner -destination "id=$UDID" -derivedDataPath $WDA CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO GCC_TREAT_WARNINGS_AS_ERRORS=0 2>&1 | tail -5
+          time xcodebuild build-for-testing -quiet -project WebDriverAgent.xcodeproj -scheme WebDriverAgentRunner -destination "id=$UDID" -derivedDataPath $WDA COMPILER_INDEX_STORE_ENABLE=NO GCC_TREAT_WARNINGS_AS_ERRORS=0 2>&1 | tail -5
       - uses: actions/cache/save@v4
         if: steps.wda.outputs.cache-hit != 'true'
         continue-on-error: true
-        with: { path: '${{ runner.temp }}/wda', key: 'ipad-wda-2-${{ matrix.ios }}' }
+        with: { path: '${{ runner.temp }}/wda', key: 'ipad-wda-3-${{ matrix.ios }}' }
       - run: xcrun simctl bootstatus $UDID -b | tail -1
       - name: Try it
         timeout-minutes: 14
