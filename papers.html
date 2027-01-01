@@ -45262,7 +45262,7 @@ function signInFailed(e) {
   if (words) toast(words, 6000);
 }
 var _signInAt = 0, _signInPick = false, _signInTry = 0;
-/* 📱 APPLE'S BROWSERS OPEN A WINDOW ONLY DURING THE TAP ITSELF (v1.126.1).
+/* 📱 APPLE'S BROWSERS OPEN A WINDOW ONLY DURING THE TAP ITSELF (v1.127.0).
    Firebase waits for a hidden frame of its own before it opens Google's window.
    On an iPad that wait can outlast the tap; Safari then refuses the window, and
    the old way round it (leave the page for Google and come back,
@@ -51596,7 +51596,7 @@ const RECAPTCHA_SITE_KEY = "6Le98gwtAAAAAAzkjJTZXFM5D8tpjx_P4rtRuhuH";
 
 // Model used app-wide.
 const AI_MODEL = "gemini-4-neon";
-/* ⚡ THE GEMINI A CHILD WAITS ON (v1.127.0). Gemini is only the backup here,
+/* ⚡ THE GEMINI A CHILD WAITS ON (v1.126.0). Gemini is only the backup here,
    but when it does carry a hint, a live reply or the microphone the child is
    sitting in front of it. Timed on 2 Jan 2027: Neon took about 6 seconds to
    start a short hint, this one about 2. So the TEACHING calls and speech keep
@@ -51928,7 +51928,7 @@ const AI_DEFAULT_MODEL = "gpt-6.1-sol";
    pages at upload (`paperReadEnds` — `paperApplyRead` fills blanks and
    overrides nothing, and `paperReadClean` drops a key page the model never
    saw). 🧩 Building a keyword check (`kwQuizBuild`) WRITES what a child reads,
-   so it moved to the full model in v1.127.0.
+   so it moved to the full model in v1.126.0.
    NOTHING ELSE MAY ASK FOR IT: the hints, the live tutor, the marking and the
    chat stay on the full model, and the census in tools/tutor-tests.mjs fails
    in both directions. The server decides whether the name is honoured; an

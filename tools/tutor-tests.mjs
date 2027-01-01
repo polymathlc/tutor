@@ -7336,7 +7336,7 @@ const TEACH_CALLS = new Set([
   'hintLadderFor',    // 💡 the hint ladder — writes the rungs and the working
   'mthWorkCheck',     // ✏️ the maths pad's next step
   'mthModelBuild',    // 📐 the drawn bar model, on the same method rung
-  'kwQuizBuild',      // 🧩 the keyword check — it writes what a child reads (v1.127.0)
+  'kwQuizBuild',      // 🧩 the keyword check — it writes what a child reads (v1.126.0)
   'fastTutorReply' // 🎧 forwards the live reply options to the fallback engine
 ]);
 const askSites = [];
@@ -7372,7 +7372,7 @@ ok('…and all of them are really there',
 /* ⚡ THE LIGHT JOBS ANSWER ON GPT-6 LUNA, and only they do. Reading a paper
    at upload asks for the cheapest GPT-6 tier; it is guarded by code that checks
    what comes back. (Building a keyword check WRITES what a child reads, so it
-   is a teaching call since v1.127.0.) Both directions are
+   is a teaching call since v1.126.0.) Both directions are
    silent: a light job that stops naming the task goes back to the full model
    and the bill does not move, and a HINT or a MARK that starts naming it is a
    smaller model writing what a child reads, with nothing to say so. */
