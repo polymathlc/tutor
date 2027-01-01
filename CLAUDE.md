@@ -2,6 +2,14 @@
 
 Guidance for Claude when working in this repo.
 
+## 🧠 What Mr Chung taught ChungGPT (v1.128.0, 2 Jan 2027)
+
+- Zhi Kai: the trainer "should be for all apps whether generating answers, marking, live help, /tutor, /paper /cer all implement"; "my feedback improve marking in /tutor and /papers ... and live assistance in /tutor and /papers".
+- **No page ever holds a lesson.** `aiGrounding` leaves a small mark (`taughtMark`: app, mark or help, subject, the question) in the prompt; `aiAskWith` lifts it out (`taughtTake`) into `opts.taught`; the SERVER adds the words: `askOpenAi`/`askKimi` in polymathlc/math, `studyBuddyAsk`, and `studyBuddyTeach` (the mark travels inside `grounding`). `functions/taught.cjs` is BYTE FOR BYTE polymathlc/cer `trainer-function/functions/taught.cjs`: change it there first. cer is public, so no lesson in code, logs or tests.
+- Marking gets marking lessons, and only on topics where the trainer's hidden test shows he is closer with them; everything else gets writing lessons. Help ceilings stand. Maths worksheets ask too and get nothing yet.
+- Nothing taught, switched off on his Score page, or not read in 0.6 s = the request is byte for byte what it was (`tools/taught-tests.mjs`, `functions/test/taught.test.js`).
+- The page's own Gemini runs in the browser, so the backup of such a call goes to `askOpenAi` with `engine: 'gemini'`; `untaught` or any trouble there falls to the page's own Gemini.
+
 ## 📱 SIGN IN WITH GOOGLE ON AN iPAD (v1.126.1)
 
 Zhi Kai, on Papers: "i tried to sign in on ipad but it doesnt show that it is signed in. it keeps needing me to sign in but nothing happens".

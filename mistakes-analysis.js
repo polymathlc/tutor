@@ -43,7 +43,7 @@
 (function (root) {
   'use strict';
 
-  var VERSION = '1.127.0';
+  var VERSION = '1.128.0';
   var PAGE = 25;                     // rows drawn at a time
   var REMARK_MAX = 600;              // letters in one remark
   var ASK_AT_ONCE = 6;               // questions in one ask of the AI

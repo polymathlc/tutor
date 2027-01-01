@@ -415,7 +415,8 @@ ok('the hint authority order puts the worksheet first', /worksheet itself prints
 
 S.teachingNotes = [];
 S.aiStyle = null;
-eq('no notebook still gets the worksheet learning level', S.aiGrounding('hint'), S.learnerGuidance());
+const noMark = text => text.replace(/\u2063[^\u2063]*\u2063/g, '');   // 🧠 what the call is for, lifted out before sending (tools/taught-tests.mjs)
+eq('no notebook still gets the worksheet learning level', noMark(S.aiGrounding('hint')), S.learnerGuidance());
 ok('an empty notebook does not add an empty reference heading', !S.aiGrounding('hint').includes('REFERENCE NOTES'));
 
 /* =====================================================================
@@ -8615,7 +8616,7 @@ section('⚡ The run, end to end');
   await R.runMarking({ type: 'click' });
   eq('a click hands its event in and is a FULL run', askLog.filter(a => !/carry=/.test(a.prompt)).length, 6);
   ok('…every page asked for on its own', askLog.every(a => a.cfg.images.length === 1));
-  ok('…every try at a stubborn page thinks at low, as marking does since v1.127.0',
+  ok('…every try at a stubborn page thinks at low, as marking does since v1.128.0',
      askLog.filter(a => /page 3/.test(a.prompt)).map(a => a.cfg.thinkingLevel).join() === 'low,low,low');
   eq('the paper comes back in paper order, without the page that could not be read',
      R.marking.items.map(it => it.page), [1, 2, 4]);

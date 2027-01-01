@@ -36,6 +36,7 @@ function harness(overrides = {}) {
     window: { askOpenAI: (p, o) => run('openai', p, o), askKimi: (p, o) => run('kimi', p, o) }
   });
   vm.runInContext(helper, c);
+  if (tutor) vm.runInContext(cut('function taughtTake(', '/* The Gemini backup of such a call'), c);
   if (tutor) vm.runInContext(cut('function aiAskWith(', '/* What the admin'), c);
   else vm.runInContext(cut('window.askGemini = async function askGemini(', '// Gemini\'s ceiling'), c);
   return { c, calls, timers, down, progress,

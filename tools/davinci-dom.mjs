@@ -174,7 +174,8 @@ export async function loadApp({ uid = 'family-one', students = [{ name: 'Mei Tes
       // The AI's module needs the Firebase SDK; its front door does not, and that is where a picture is shown leaving.
       const at = what.indexOf('function aiAskWith('), door = what.slice(at, what.indexOf('\n}\n', at) + 2);
       w.aiAskRoutes = async (prompt, opts, engines) => { if (opts.signal && opts.signal.aborted) throw opts.signal.reason; return ai(prompt, opts, engines); };
-      run(door + '\nwindow.askGemini = function (prompt, opts) { return aiAskWith(prompt, opts || {}, ["openai", "gemini", "kimi"]); };\nwindow.aiReady = function () { return true; };', 'the AI’s front door');
+      const mark = what.slice(what.indexOf('function taughtTake('), what.indexOf('/* The Gemini backup of such a call'));
+      run(mark + door + '\nwindow.askGemini = function (prompt, opts) { return aiAskWith(prompt, opts || {}, ["openai", "gemini", "kimi"]); };\nwindow.aiReady = function () { return true; };', 'the AI’s front door');
     }
   }
   const FV = { serverTimestamp: () => db.stampNow, delete: () => ({ _delete: true }), increment: n => ({ _add: n }), arrayUnion: (...a) => a };

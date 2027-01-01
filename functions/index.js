@@ -27,6 +27,7 @@ const { createConsultService, createConsultRepository } = require('./consult-ser
 const { createPaperService } = require('./paper-fetch-service');
 const { createAskService, createAskRepository, createAskProvider } = require('./ask-service');
 const { createSummaryService, createSummaryRepository } = require('./lesson-summary-service');
+const Taught = require('./taught.cjs');
 const { createCleanService, createCleanRepository, createCleanProvider } = require('./mistake-clean-service');
 const { createPlanGuard, createPlanRepository } = require('./papers-plan-guard');
 
@@ -37,6 +38,9 @@ const plan = createPlanGuard({ auth: getAuth(), repository: createPlanRepository
 const openaiKey = defineSecret('OPENAI_API_KEY');
 const geminiKey = defineSecret('GEMINI_API_KEY');
 const kimiKey = defineSecret('MOONSHOT_API_KEY');
+// 🧠 What Mr Chung taught ChungGPT on /trainer: read on the server, at most once a minute, and
+// never sent to a page (taught.cjs, the same file as in polymathlc/cer trainer-function).
+const taught = Taught.createTaught({ read: async path => { const s = await getFirestore().doc(path).get(); return s.exists ? s.data() : null; } });
 const textProviderOptions = { apiKey: () => openaiKey.value(), geminiApiKey: () => geminiKey.value(), kimiApiKey: () => kimiKey.value() };
 const service = createLiveService({
   auth: plan.auth, appCheck: getAppCheck(), repository: createRepository(getFirestore()),
@@ -70,7 +74,7 @@ exports.studyBuddyGame = onRequest({
 
 const teachService = createTeachService({
   auth: plan.auth, appCheck: getAppCheck(), repository: createTeachRepository(getFirestore()),
-  provider: createTeachProvider(textProviderOptions),
+  provider: createTeachProvider(textProviderOptions), taught,
   report: code => logger.warn(code)
 });
 exports.studyBuddyTeach = onRequest({
@@ -83,7 +87,7 @@ exports.studyBuddyTeach = onRequest({
 // still there and still answers whenever this one cannot.
 const askService = createAskService({
   auth: plan.auth, appCheck: getAppCheck(), repository: createAskRepository(getFirestore()),
-  provider: createAskProvider({ apiKey: () => openaiKey.value() }), report: code => logger.warn(code)
+  provider: createAskProvider({ apiKey: () => openaiKey.value() }), taught, report: code => logger.warn(code)
 });
 exports.studyBuddyAsk = onRequest({
   region: 'us-central1', secrets: [openaiKey], timeoutSeconds: 240,
