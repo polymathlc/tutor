@@ -55,7 +55,7 @@ jobs:
         env: { PART: '${{ matrix.part }}' }
         run: |
           export MODS=$RUNNER_TEMP/t/node_modules
-          cd qa/ipad && $MODS/.bin/firebase emulators:exec --project mathgen--app --only auth "node native.mjs" --config ../firebase.json
+          cd qa/ipad && swiftc -O ocr.swift -o ocr && $MODS/.bin/firebase emulators:exec --project mathgen--app --only auth "node native.mjs" --config ../firebase.json
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'pictures-${{ matrix.ios }}-${{ matrix.part }}', path: qa/ipad/out }

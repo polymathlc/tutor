@@ -25,10 +25,18 @@ async function tap(label, { exact = false, tries = 8, type = '', last = false, q
 }
 const labels = async () => { const x = await rq('GET', s + '/source'); return [...new Set([...x.matchAll(/type="XCUIElementType(\w+)"[^>]*?(?:value="([^"]*)")?[^>]*?label="([^"]+)"/g)].map(m => m[3]))].filter(t => t.length < 400); };
 const seen = async (n, re) => { const l = await labels().catch(e => ['ERR ' + e.message]); log(n, JSON.stringify(re ? l.filter(t => re.test(t)) : l).slice(0, 1500)); return l; };
+/* What a person sees: the words on the screen, read off a screenshot. Share sheets and Home Screen apps keep their own from the tapper. */
+let size = null;
+async function look() { execSync(`xcrun simctl io ${U} screenshot out/_.png`, { stdio: 'ignore', timeout: 20000 }); if (!size) size = await rq('GET', s + '/window/rect'); return execSync('./ocr out/_.png').toString().trim().split('\n').filter(Boolean).map(l => { const [x, y, w, h, ...t] = l.split('\t'); return { x: (+x + w / 2) * size.width, y: (+y + h / 2) * size.height, t: t.join(' ') }; }); }
+async function press(re, { tries = 8, last = false, dy = 0, pick, quiet = false } = {}) {
+  for (let i = 0; i < tries; i++) { const all = await look().catch(e => (log('look', e.message.slice(0, 200)), [])), e = all.filter(w => re.test(w.t) && (!pick || pick(w))); if (e.length) { const r = last ? e.at(-1) : e[0]; await rq('POST', s + '/execute/sync', { script: 'mobile: tap', args: [{ x: Math.round(r.x), y: Math.round(r.y + dy) }] }); log('pressed ' + r.t + ' at ' + Math.round(r.x) + ',' + Math.round(r.y)); return true; } await wait(900); }
+  if (!quiet) log('NOT SEEN ' + re); return false;
+}
+const words = async n => log(n, JSON.stringify((await look().catch(e => [{ t: e.message }])).map(w => w.t)).slice(0, 1800));
 const openUrl = async u => { execSync(`xcrun simctl openurl ${U} '${u}'`); await wait(5000); };
 
 const page = `<!doctype html><html lang=en><meta name=viewport content="width=device-width"><meta name="apple-mobile-web-app-capable" content="yes"><link rel=manifest href="/m.webmanifest"><title>Labpage</title><h1>lab</h1>
-<button id=go style="font-size:34px">Ordinary</button> <button id=slow style="font-size:34px">Late</button> <button id=mine style="font-size:34px">Intap</button> <button id=re style="font-size:34px">Redirect</button> <button id=bye style="font-size:34px">Leave</button><p id=out style="font:20px monospace"></p>
+<style>button{display:block;font:34px sans-serif;margin:14px 40px;width:300px}</style><button id=go>Ordinary</button><button id=slow>Late</button><button id=mine>Intap</button><button id=re>Redirect</button><button id=bye>Leave</button><p id=out style="font:20px monospace"></p>
 <script src="/app.js"></script><script src="/auth.js"></script><script>
 const say=x=>{const p=document.createElement('div');p.textContent='LOG '+x;out.append(p)};
 say('standalone '+navigator.standalone+' ua '+navigator.userAgent);
@@ -48,22 +56,25 @@ const T = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'ima
 createServer((q, r) => { const p = q.url.split('?')[0]; if (p.startsWith('/app/')) { const f = '../../' + p.slice(5); if (p.includes('..') || !fs.existsSync(f) || p.endsWith('/sw.js')) { r.statusCode = 404; return r.end(); } r.setHeader('Content-Type', T[p.split('.').pop()] || 'application/octet-stream'); return r.end(fs.readFileSync(f)); } r.setHeader('Content-Type', p.endsWith('.js') ? 'text/javascript' : p.endsWith('manifest') ? 'application/manifest+json' : 'text/html'); r.end(p === '/app.js' ? fs.readFileSync(MODS + '/firebase/firebase-app-compat.js') : p === '/auth.js' ? fs.readFileSync(MODS + '/firebase/firebase-auth-compat.js') : p.endsWith('manifest') ? man : page); }).listen(8123, '0.0.0.0');
 
 async function google() {     // the emulator's own "Google" page
-  await wait(3000); await tap('Add new account', { tries: 10 }); await wait(1000); await tap('Auto-generate', { tries: 5 }); await wait(700); await tap('Sign in with Google', { tries: 5, last: true }); await wait(4500);
+  await wait(2500); await press(/add new account/i, { tries: 6 }); await wait(1500); await press(/auto-?generate/i, { tries: 5 }); await wait(1200); await press(/^sign in with/i, { tries: 5, last: true }); await wait(5000);
 }
+const BUTTON = { Ordinary: /^ordinary/i, Late: /^late$/i, Intap: /^intap/i, Redirect: /^redirect$/i };
 async function round(where) {
   for (const [b, secs] of [['Ordinary', 3], ['Late', 9], ['Intap', 9], ['Redirect', 4]]) {
     log('== ' + where + ': ' + b);
     try {
-      if (!await tap(b, { exact: true })) { pic(where + '-' + b + '-lost'); await seen('lost'); }
-      await wait(secs * 1000); pic(where + '-' + b + '-1');
-      const l = await seen('after tap', /LOG|account|Sign-in|Sign in|block|allow/i);
-      if (l.some(t => /Add new account/i.test(t))) { await google(); pic(where + '-' + b + '-2'); }
-      await wait(9000); await seen('END ' + where + ' ' + b, /LOG/); pic(where + '-' + b + '-3');
-      if (where === 'safari') await openUrl('http://localhost:8123/'); else { await rq('POST', s + '/execute/sync', { script: 'mobile: pressButton', args: [{ name: 'home' }] }); await wait(1500); await tap('Labpage', { exact: true, last: true }); await wait(3000); }
-      await tap('Leave', { exact: true, tries: 3 }); await wait(800);
+      if (!await press(BUTTON[b], { tries: 5 })) { // one line of words can hold several buttons
+        const row = (await look()).find(w => /ordinary.*late|late.*intap/i.test(w.t)); log('row', JSON.stringify(row || null)); }
+      await wait(secs * 1000); pic(where + '-' + b + '-1'); await words('after tap');
+      if ((await look()).some(w => /add new account/i.test(w.t))) { await google(); pic(where + '-' + b + '-2'); await words('after Google'); }
+      await wait(9500); await words('END ' + where + ' ' + b); pic(where + '-' + b + '-3');
+      if (where === 'safari') await openUrl('http://localhost:8123/?' + b); else { await home(); await wait(1500); for (let i = 0; i < 3 && !await press(/^labpage$/i, { tries: 2, last: true, dy: -45, quiet: true }); i++) await swipe('left'); await wait(4000); }
+      await press(/^leave$/i, { tries: 3 }); await wait(800);
     } catch (e) { log('ERR', e.message); pic(where + '-' + b + '-err'); }
   }
 }
+const home = () => rq('POST', s + '/execute/sync', { script: 'mobile: pressButton', args: [{ name: 'home' }] });
+const swipe = d => rq('POST', s + '/execute/sync', { script: 'mobile: swipe', args: [{ direction: d }] }).then(() => wait(1500)).catch(e => log(e.message));
 try {
   let v; for (let i = 0; !v; i++) try { v = await rq('POST', '/session', { capabilities: { alwaysMatch: { platformName: 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': U, 'appium:derivedDataPath': process.env.WDA, 'appium:usePrebuiltWDA': true, 'appium:showXcodeLog': true, 'appium:wdaLaunchTimeout': 110000, 'appium:wdaConnectionTimeout': 110000, 'appium:wdaStartupRetries': 1, 'appium:newCommandTimeout': 600 } } }); } catch (e) { log('session', e.message); if (i > 1) throw e; }
   s = '/session/' + v.sessionId; log('session ready');
@@ -74,17 +85,15 @@ try {
     await openUrl('http://localhost:8123/'); await round('safari');
   } else {
     await openUrl('http://localhost:8123/'); pic('home-0'); await seen('buttons');
-    const home = () => rq('POST', s + '/execute/sync', { script: 'mobile: pressButton', args: [{ name: 'home' }] });
-    for (let i = 0; i < 4; i++) {          // the first share sheet of a new iPad can take its time
-      await tap('Share', { exact: true, type: 'XCUIElementTypeButton', tries: 3 }); await wait(6000); pic('home-share-' + i);
-      if (await tap('Add to Home Screen', { tries: 4, quiet: true })) break;
-      if (await tap('View More', { tries: 2, quiet: true }) || await tap('More', { exact: true, tries: 2, quiet: true })) { await wait(2500); pic('home-more-' + i); if (await tap('Add to Home Screen', { tries: 5, quiet: true })) break; await rq('POST', s + '/execute/sync', { script: 'mobile: swipe', args: [{ direction: 'up' }] }).catch(() => {}); if (await tap('Add to Home Screen', { tries: 3 })) break; }
-      await seen('share sheet ' + i);
+    await tap('Share', { exact: true, type: 'XCUIElementTypeButton', tries: 4 }); await wait(7000); pic('home-1'); await words('share');
+    if (!await press(/add to home/i, { tries: 2, quiet: true })) {
+      const at = (await look()).filter(w => /^(more|view more)$/i.test(w.t)).sort((a, b) => b.y - a.y)[0]; if (at) { await rq('POST', s + '/execute/sync', { script: 'mobile: tap', args: [{ x: Math.round(at.x), y: Math.round(at.y - 40) }] }); await wait(3000); } pic('home-1b'); await words('more');
+      if (!await press(/add to home/i, { tries: 3, quiet: true })) { await rq('POST', s + '/execute/sync', { script: 'mobile: dragFromToForDuration', args: [{ duration: 0.3, fromX: 620, fromY: 600, toX: 620, toY: 250 }] }).catch(e => log(e.message)); await wait(1500); pic('home-1c'); await words('scrolled'); await press(/add to home/i, { tries: 4 }); }
     }
-    await wait(3000); pic('home-2'); await tap('Add', { exact: true, type: 'XCUIElementTypeButton', tries: 12 }); await wait(4000); pic('home-3');
-    await home(); await wait(2000);
-    for (let i = 0; i < 3; i++) { if (await tap('Labpage', { exact: true, last: true, tries: 2, quiet: true })) break; await rq('POST', s + '/execute/sync', { script: 'mobile: swipe', args: [{ direction: 'left' }] }).catch(e => log(e.message)); await wait(1500); }
-    await wait(5000); pic('home-4'); await seen('opened', /LOG/); await round('home');
+    await wait(3500); pic('home-2'); await words('add'); await press(/^add$/i, { tries: 6 }); await wait(4000); pic('home-3');
+    await home(); await wait(2500);
+    for (let i = 0; i < 4 && !await press(/^labpage$/i, { tries: 2, last: true, dy: -45, quiet: true }); i++) await swipe('left');
+    await wait(5000); pic('home-4'); await words('opened'); await round('home');
   }
 } catch (e) { log('STOPPED', e.stack); pic('stopped'); console.log(execSync('grep -v "ECONNREFUSED" appium.log | tail -70').toString().slice(-9000)); process.exitCode = 1; }
 drv.kill(); setTimeout(() => process.exit(), 500);
