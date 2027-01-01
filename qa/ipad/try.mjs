@@ -7,7 +7,7 @@ const alog = fs.openSync('appium.log', 'w'); const drv = spawn(process.env.MODS 
 const W = 'http://127.0.0.1:4555';
 const rq = async (m, p, b) => { const r = await fetch(W + p, { method: m, headers: { 'Content-Type': 'application/json' }, ...(b ? { body: JSON.stringify(b) } : {}) }); const j = await r.json(); if (j.value && j.value.error) throw new Error(p + ' ' + j.value.error + ': ' + j.value.message); return j.value; };
 let s;
-async function open() { const v = await rq('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'Safari', platformName: 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': process.env.UDID, 'appium:nativeWebTap': true, 'appium:wdaLaunchTimeout': 400000, 'appium:wdaConnectionTimeout': 400000, 'appium:newCommandTimeout': 300, 'appium:webviewConnectTimeout': 30000 } } }); s = '/session/' + v.sessionId; console.log('session', v.capabilities.platformVersion, v.capabilities.deviceName); }
+async function open() { const v = await rq('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'Safari', platformName: 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': process.env.UDID, 'appium:nativeWebTap': true, 'appium:derivedDataPath': process.env.WDA, 'appium:wdaLaunchTimeout': 400000, 'appium:wdaConnectionTimeout': 400000, 'appium:newCommandTimeout': 300, 'appium:webviewConnectTimeout': 30000 } } }); s = '/session/' + v.sessionId; console.log('session', v.capabilities.platformVersion, v.capabilities.deviceName); }
 const go = u => rq('POST', s + '/url', { url: u });
 const js = (f, ...a) => rq('POST', s + '/execute/sync', { script: 'return (' + f + ').apply(null, arguments)', args: a });
 const el = async q => Object.values(await rq('POST', s + '/element', { using: 'css selector', value: q }))[0];
@@ -18,7 +18,7 @@ const pic = n => { try { execSync(`xcrun simctl io ${process.env.UDID} screensho
 const said = async (n, f) => { try { console.log(n, JSON.stringify(await f())); } catch (e) { console.log(n, 'ERR', e.message); } };
 
 const MODS = process.env.MODS;
-const page = `<!doctype html><meta name=viewport content="width=device-width"><h1>lab</h1><button id=go style="font-size:40px">Sign in</button><button id=slow style="font-size:40px">Slow</button><button id=re style="font-size:40px">Redirect</button><pre id=out></pre>
+const page = `<!doctype html><meta name=viewport content="width=device-width"><h1>lab</h1><button id=go style="font-size:40px">Sign in</button><button id=slow style="font-size:40px">Slow</button><button id=mine style="font-size:40px">In tap</button><button id=re style="font-size:40px">Redirect</button><pre id=out></pre>
 <script src="/app.js"></script><script src="/auth.js"></script><script>
 const say=x=>{window.log=(window.log||[]);log.push(x);out.textContent+=x+"\\n"};
 firebase.initializeApp({apiKey:'x',authDomain:'mathgen--app.firebaseapp.com',projectId:'mathgen--app'});
@@ -29,6 +29,7 @@ const P=()=>new firebase.auth.GoogleAuthProvider();
 const pop=()=>auth.signInWithPopup(P()).then(r=>say('popup ok '+r.user.email),e=>say('popup error '+e.code));
 go.onclick=()=>{say('tap '+(navigator.userActivation&&navigator.userActivation.isActive));pop()};
 slow.onclick=()=>{say('tap slow');setTimeout(pop,+(new URLSearchParams(location.search).get('ms')||3000))};
+mine.onclick=()=>{const w=window.open('','polymathGoogle');say('window in tap '+!!w);if(!w)return;const real=window.open;window.open=(u,n,o)=>{window.open=real;w.location.replace(u);return w};setTimeout(pop,+(new URLSearchParams(location.search).get('ms')||3000))};
 re.onclick=()=>auth.signInWithRedirect(P());
 say(navigator.userAgent);
 </script>`;
@@ -52,7 +53,7 @@ try {
     await said('  add', () => js(`function(){const b=[...document.querySelectorAll('button')].find(x=>/add new account/i.test(x.textContent));b&&b.click();return !!b}`)); await wait(800);
     await said('  auto', () => js(`function(){const b=[...document.querySelectorAll('button')].find(x=>/auto-generate/i.test(x.textContent));b&&b.click();return !!b}`)); await wait(800);
     await said('  sign', () => js(`function(){const b=document.querySelector('#sign-in')||[...document.querySelectorAll('button')].find(x=>/^\\s*sign in/i.test(x.textContent));b&&b.click();return !!b}`)); await wait(4000); }
-  for (const [name, q, btn] of [['popup', '', '#go'], ['late popup 1.5s', '?ms=1500', '#slow'], ['late popup 6s', '?ms=6000', '#slow'], ['redirect', '', '#re']]) {
+  for (const [name, q, btn] of [['popup', '', '#go'], ['late popup 1.5s', '?ms=1500', '#slow'], ['late popup 6s', '?ms=6000', '#slow'], ['window in tap 6s', '?ms=6000', '#mine'], ['redirect', '', '#re']]) {
     console.log('== ' + name); await go('http://localhost:8123/' + q); await wait(4000);
     await js('function(){firebase.auth().signOut()}'); const before = await wins(); await tap(btn); await wait(name.includes('6s') ? 9000 : 4000); pic(name.replace(/\W/g, '_'));
     const now = await wins(), fresh = now.filter(h => !before.includes(h)); console.log('  new windows', fresh.length); 

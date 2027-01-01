@@ -12,6 +12,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix: { ios: ['iOS-18-6', 'iOS-26-2'] }
+    env:
+      APPIUM_HOME: /Users/runner/work/_temp/ah
+      WDA: /Users/runner/work/_temp/wda
+    concurrency: { group: 'ipad-${{ matrix.ios }}', cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,11 +25,17 @@ jobs:
           UDID=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const k=Object.keys(d).find(k=>k.endsWith(process.argv[1]));console.log(d[k].find(x=>/iPad \(A16\)|iPad Air 11/.test(x.name)).udid)' ${{ matrix.ios }})
           echo "UDID=$UDID" >> $GITHUB_ENV
           xcrun simctl boot $UDID
-      - name: Emulator
+      - uses: actions/cache@v4
+        id: kit
+        with: { path: "${{ runner.temp }}/t\n${{ runner.temp }}/ah", key: ipad-kit-1 }
+      - name: Kit
+        if: steps.kit.outputs.cache-hit != 'true'
         run: |
           mkdir -p $RUNNER_TEMP/t && cd $RUNNER_TEMP/t && npm init -y >/dev/null && npm i --ignore-scripts --no-audit --no-fund firebase-tools@14 firebase@10.12.2 appium@3 2>&1 | tail -2
           ./node_modules/.bin/appium driver install xcuitest 2>&1 | tail -3
-          xcrun simctl bootstatus $UDID -b | tail -1
+      - uses: actions/cache@v4
+        with: { path: '${{ runner.temp }}/wda', key: 'ipad-wda-1-${{ matrix.ios }}' }
+      - run: xcrun simctl bootstatus $UDID -b | tail -1
       - name: Try it
         run: |
           export MODS=$RUNNER_TEMP/t/node_modules
