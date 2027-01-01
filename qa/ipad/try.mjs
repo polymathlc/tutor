@@ -3,18 +3,18 @@ import { createServer } from 'node:http';
 import fs from 'node:fs'; import path from 'node:path';
 const wait = ms => new Promise(r => setTimeout(r, ms));
 fs.mkdirSync('out', { recursive: true });
-const drv = spawn('safaridriver', ['-p', '4555'], { stdio: 'inherit' }); await wait(2000);
+const alog = fs.openSync('appium.log', 'w'); const drv = spawn(process.env.MODS + '/.bin/appium', ['-p', '4555', '--log-level', 'info'], { stdio: ['ignore', alog, alog] }); for (let i = 0; i < 40; i++) { try { await fetch('http://127.0.0.1:4555/status'); break; } catch { await wait(1000); } }
 const W = 'http://127.0.0.1:4555';
 const rq = async (m, p, b) => { const r = await fetch(W + p, { method: m, headers: { 'Content-Type': 'application/json' }, ...(b ? { body: JSON.stringify(b) } : {}) }); const j = await r.json(); if (j.value && j.value.error) throw new Error(p + ' ' + j.value.error + ': ' + j.value.message); return j.value; };
 let s;
-async function open() { const v = await rq('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceUDID': process.env.UDID } } }); s = '/session/' + v.sessionId; console.log('session', JSON.stringify(v.capabilities)); }
+async function open() { const v = await rq('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'Safari', platformName: 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': process.env.UDID, 'appium:nativeWebTap': true, 'appium:wdaLaunchTimeout': 400000, 'appium:wdaConnectionTimeout': 400000, 'appium:newCommandTimeout': 300, 'appium:webviewConnectTimeout': 30000 } } }); s = '/session/' + v.sessionId; console.log('session', v.capabilities.platformVersion, v.capabilities.deviceName); }
 const go = u => rq('POST', s + '/url', { url: u });
 const js = (f, ...a) => rq('POST', s + '/execute/sync', { script: 'return (' + f + ').apply(null, arguments)', args: a });
 const el = async q => Object.values(await rq('POST', s + '/element', { using: 'css selector', value: q }))[0];
 const tap = async q => rq('POST', s + '/element/' + await el(q) + '/click', {});
 const wins = () => rq('GET', s + '/window/handles');
 const url = () => rq('GET', s + '/url');
-const pic = n => { try { execSync(`xcrun simctl io ${process.env.UDID} screenshot out/${n}.png`, { stdio: 'ignore' }); } catch {} };
+const pic = n => { try { execSync(`xcrun simctl io ${process.env.UDID} screenshot out/${n}.png`, { stdio: 'ignore' }); execSync(`sips -Z 560 -s format jpeg -s formatOptions 35 out/${n}.png --out out/${n}.jpg`, { stdio: 'ignore' }); console.log('PIC ' + n + ' ' + fs.readFileSync(`out/${n}.jpg`).toString('base64')); } catch (e) { console.log('no picture', e.message.slice(0, 200)); } };
 const said = async (n, f) => { try { console.log(n, JSON.stringify(await f())); } catch (e) { console.log(n, 'ERR', e.message); } };
 
 const MODS = process.env.MODS;
@@ -34,7 +34,7 @@ say(navigator.userAgent);
 </script>`;
 createServer((q, r) => { const p = q.url.split('?')[0]; r.setHeader('Content-Type', p.endsWith('.js') ? 'text/javascript' : 'text/html'); r.end(p === '/app.js' ? fs.readFileSync(MODS + '/firebase/firebase-app-compat.js') : p === '/auth.js' ? fs.readFileSync(MODS + '/firebase/firebase-auth-compat.js') : page); }).listen(8123, '0.0.0.0');
 
-for (let i = 0; ; i++) { try { await open(); break; } catch (e) { console.log(e.message); pic('start-' + i); if (i > 3) process.exit(1); } }
+for (let i = 0; ; i++) { try { await open(); break; } catch (e) { console.log(e.message); pic('start-' + i); if (i > 1) { console.log(execSync('tail -60 appium.log').toString()); process.exit(1); } } }
 try {
   // 1. The live page as it is: what does one tap on Sign in do?
   await go('https://polymathlc.github.io/tutor/papers.html'); await wait(9000); pic('live-1');

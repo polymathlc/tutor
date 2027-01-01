@@ -20,13 +20,12 @@ jobs:
         run: |
           UDID=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const k=Object.keys(d).find(k=>k.endsWith(process.argv[1]));console.log(d[k].find(x=>/iPad \(A16\)|iPad Air 11/.test(x.name)).udid)' ${{ matrix.ios }})
           echo "UDID=$UDID" >> $GITHUB_ENV
-          sudo safaridriver --enable
-          open -a Simulator --args -CurrentDeviceUDID $UDID || true
-          xcrun simctl boot $UDID || true; xcrun simctl bootstatus $UDID -b | tail -1
-          xcrun simctl openurl $UDID https://example.com || true
+          xcrun simctl boot $UDID
       - name: Emulator
         run: |
-          mkdir -p $RUNNER_TEMP/t && cd $RUNNER_TEMP/t && npm init -y >/dev/null && npm i --ignore-scripts --no-audit --no-fund firebase-tools@14 firebase@10.12.2 2>&1 | tail -2
+          mkdir -p $RUNNER_TEMP/t && cd $RUNNER_TEMP/t && npm init -y >/dev/null && npm i --ignore-scripts --no-audit --no-fund firebase-tools@14 firebase@10.12.2 appium@3 2>&1 | tail -2
+          ./node_modules/.bin/appium driver install xcuitest 2>&1 | tail -3
+          xcrun simctl bootstatus $UDID -b | tail -1
       - name: Try it
         run: |
           export MODS=$RUNNER_TEMP/t/node_modules
