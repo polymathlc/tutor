@@ -4809,6 +4809,27 @@ ok('…but a P3 student stored as "both" is never shown a maths one',
 S.myStudents = [{ name: 'Ana', level: 'P6', subject: 'science' }];
 ok('junk is nobody\'s', !S.canSeeAssignment(null) && !S.canSeeAssignment(undefined));
 
+/* 🚫 SEC 1 IS HIDDEN, NEVER DELETED (v1.129.0, SEC1_HIDDEN). */
+section('No Sec 1 worksheet is offered to anybody');
+const _sec1Was = S.assignments;
+S.currentUser = { email: 'kid@example.com' };
+S.myStudents = [{ name: 'Sam', level: 'S1', subject: 'science' }];
+S.setActiveIdx(0);
+S.assignments = [{ id: 's1', name: 'Sec 1 paper', level: 'S1', subject: 'science' }, { id: 'p6', name: 'P6 paper', level: 'P6', subject: 'science' }];
+eq('a Sec 1 student is offered no set Sec 1 paper', S.assignmentsForMe().map(a => a.id), []);
+ok('…and is told why if an old link names one', /Sec 1 worksheet/.test(S.assignmentNotMineText(S.assignments[0])));
+ok('what they have begun or uploaded themselves is still theirs to read', S.canSeeWorksheet({ level: 'S1', subject: 'science', assignmentId: 's1' }) && S.canSeeWorksheet({ level: 'S1', subject: 'science' }));
+S.currentUser = { email: 'chungzhikai@gmail.com' };
+eq('the teacher\'s list of set papers has only the primary one', S.assignmentsForMe().map(a => a.id), ['p6']);
+ok('the teacher\'s own Sec 1 papers are put away', !S.canSeeWorksheet({ level: 'S1', subject: 'science' }) && S.canSeeWorksheet({ level: 'P6', subject: 'science' }) && S.canSeeWorksheet({ name: 'no level' }));
+eq('the record of them is not touched', S.assignments.map(a => a.id), ['s1', 'p6']);
+ok('no picker offers Sec 1, and the ladder still reads it', !/LEVELS\.map\(function \(l\)/.test(html.replace(/(?:LIVE|STUDENT)_LEVELS\.map/g, '')) && S.LEVELS.includes('S1') && !S.LIVE_LEVELS.includes('S1') && S.LIVE_LEVELS.length === 4);
+eq('a cover that says Secondary 1 fills nothing in', S.paperApplyRead({ level: 'S1' }, {}).level, '');
+eq('…and one that says P5 does', S.paperApplyRead({ level: 'P5' }, {}).level, 'P5');
+S.assignments = _sec1Was;
+S.currentUser = { email: 'kid@example.com' };
+S.myStudents = [{ name: 'Ana', level: 'P6', subject: 'science' }];
+
 /* 📌 HAS THE CLASS GOT IT? — the fault a whole term's papers sat on.
    A teacher uploads a shelf of papers believing each one goes to their
    students, and when one does not, NOTHING said so: the only signal was

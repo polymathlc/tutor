@@ -220,16 +220,28 @@ test('fillblank keeps sentence spacing and CER adjacent blanks, strips keys on l
   assert.equal(result.review.modelAnswer, 'The grasshopper releases carbon dioxide, and uses oxygen.');
 });
 
-test('automatic science option labels follow native secondary topics, published custom topics and teacher override', async () => {
-  const f = fixture(), q = f.records.get('users/teacher/questions/s1');
-  q.topic = 'Atoms and Molecules';
-  assert.equal((await f.service.public({ action: 'questions', subject: 'science' })).questions[0].labelStyle, 'letters');
-  f.records.set('users/teacher/settings/topics', { custom: { 'Atoms and Molecules': 'P5', 'Custom lab work': 'S1' } });
-  assert.equal((await f.service.public({ action: 'questions', subject: 'science' })).questions[0].labelStyle, 'numbers');
-  q.topic2 = 'Custom lab work';
-  assert.equal((await f.service.public({ action: 'questions', subject: 'science' })).questions[0].labelStyle, 'letters');
-  q.mcqLabels = 'numbers';
-  assert.equal((await f.service.public({ action: 'questions', subject: 'science' })).questions[0].labelStyle, 'numbers');
+test('science option labels are numbers, or what the teacher chose', async () => {
+  const f = fixture(), q = f.records.get('users/teacher/questions/s1'), style = async () => (await f.service.public({ action: 'questions', subject: 'science' })).questions[0].labelStyle;
+  assert.equal(await style(), 'numbers');
+  // His own level for a topic wins over the page's own.
+  q.topic = 'Atoms and Molecules'; f.records.set('users/teacher/settings/topics', { custom: { 'Atoms and Molecules': 'P5' } });
+  assert.equal(await style(), 'numbers');
+  q.mcqLabels = 'letters';
+  assert.equal(await style(), 'letters');
+});
+
+test('🚫 a Secondary 1 question is on no sample page and in no picker, by its level or by its topic, and comes back untouched', async () => {
+  const f = fixture(), q = f.records.get('users/teacher/questions/s1'), before = structuredClone(q);
+  const shown = async () => (await f.service.public({ action: 'questions', subject: 'science' })).questions.map(x => x.id);
+  const all = await shown(); assert.ok(all.includes('s1'));
+  f.records.set('users/teacher/settings/topics', { custom: { 'Custom lab work': 'S1', 'Custom heat': 'P4' } });
+  for (const more of [{ topic: 'Atoms and Molecules' }, { topic: 'Heat', topic2: 'Separation Techniques' }, { topic: 'Custom lab work' }, { level: 'Sec 1' }, { level: 'S1' }]) {
+    f.records.set('users/teacher/questions/s1', { ...before, ...more });
+    assert.ok(!(await shown()).includes('s1'), JSON.stringify(more));
+    await assert.rejects(f.service.public({ action: 'check', subject: 'science', questionId: 's1', responses: {} }));
+  }
+  f.records.set('users/teacher/questions/s1', { ...before, topic: 'Custom heat', level: 'P4' });
+  assert.deepEqual(await shown(), all);
 });
 
 test('duplicate exact reason IDs fail without placing one reason on another option', async () => {
