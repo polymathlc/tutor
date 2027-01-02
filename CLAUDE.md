@@ -2,6 +2,14 @@
 
 Guidance for Claude when working in this repo.
 
+## 🚫 SEC 1 IS HIDDEN (v1.129.0, 2 Jan 2027)
+
+- Zhi Kai: "in CER and Tutor, whatever app that involves [Sec 1] question, do not show [Sec 1] questions anymore. Hide them." **Hidden, never deleted**: every record stays as it is.
+- `SEC1_HIDDEN` / `LIVE_LEVELS` / `sec1Paper` in `index.html` (and so `papers.html`): a worksheet set for Sec 1 is offered to nobody and can't be started (`canSeeAssignment`), the teacher's own Sec 1 papers leave his bookcase and his list of set papers (`canSeeWorksheet`), no picker offers Sec 1, and a cover that reads "Secondary 1" fills nothing in, so a new paper never vanishes as it is uploaded.
+- **What a student has begun or uploaded stays theirs**, with its marks and mistakes. So a Sec 1 student keeps their own papers and is offered no set ones. `LEVELS` keeps S1 so old records still parse; any new picker uses `LIVE_LEVELS`.
+- The sample questions on the website (`functions/sample-questions.js`) ask `functions/sec1.cjs`, byte for byte polymathlc/cer's `trainer-function/functions/sec1.cjs`: change it there, copy it here.
+- To bring Sec 1 back: `SEC1_HIDDEN = false` and `HIDDEN = false` in `functions/sec1.cjs`.
+
 ## 🧠 What Mr Chung taught ChungGPT (v1.128.0, 2 Jan 2027)
 
 - Zhi Kai: the trainer "should be for all apps whether generating answers, marking, live help, /tutor, /paper /cer all implement"; "my feedback improve marking in /tutor and /papers ... and live assistance in /tutor and /papers".

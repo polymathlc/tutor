@@ -7,6 +7,7 @@ const { createHash } = require('node:crypto');
 const ADMIN_EMAILS = ['chungzhikai@gmail.com', 'abigail.yew@stanfordmanpower.com'];
 // CER's automatic labels follow the topic's level, not a question-level field.
 // Custom topic assignments below are read from the bank owner's published map.
+const Sec1 = require('./sec1.cjs');
 const SECONDARY_TOPICS = new Set(['The Scientific Endeavour', 'Measurement and Lab Skills', 'Diversity of Matter — Physical Properties', 'Diversity of Matter — Chemical Composition', 'Separation Techniques', 'Particulate Nature of Matter', 'Atoms and Molecules', 'Cells — The Basic Unit of Life', 'Ray Model of Light', 'Forces and Their Effects']);
 const MAX_QUESTIONS = 5;
 const MAX_ANNOTATION_CHARS = 1800000;
@@ -226,17 +227,21 @@ function createSampleQuestionService({ db, providerOptions = {}, fetchImpl = fet
     return result;
   }
   const bankName = subject => subject === 'math' ? 'mathQuestions' : 'questions';
+  // The topics he added himself, and the level he put each one at.
+  async function customTopics(uid) { const topics = await db.doc(`users/${uid}/settings/topics`).get(); return topics.exists ? topics.data().custom || {} : {}; }
   async function sourceQuestion(subject, id, ownerUids, includeKey = false) {
     for (const uid of ownerUids) {
       const snap = await db.doc(`users/${uid}/${bankName(subject)}/${id}`).get();
       if (!snap.exists) continue;
       let q = { ...snap.data(), id };
+      const custom = subject === 'science' ? await customTopics(uid) : {};
+      // 🚫 A Secondary 1 question is hidden, as if it were not there (sec1.cjs).
+      if (Sec1.hide(q, custom)) break;
       if (includeKey && subject === 'math') {
         const key = await db.doc(`users/${uid}/mathQuestionKeys/${id}`).get();
         if (key.exists) q = { ...q, ...key.data(), id };
       }
       if (subject === 'science' && !['letters', 'numbers'].includes(q.mcqLabels)) {
-        const topics = await db.doc(`users/${uid}/settings/topics`).get(), custom = topics.exists ? topics.data().custom || {} : {};
         const secondary = topic => custom[topic] ? /^S[1-5]$/.test(custom[topic]) : SECONDARY_TOPICS.has(topic);
         q.mcqLabels = secondary(q.topic) || secondary(q.topic2) || /^(?:Sec|Secondary|S[1-5])/i.test(q.level || '') ? 'letters' : 'numbers';
       }
@@ -263,9 +268,10 @@ function createSampleQuestionService({ db, providerOptions = {}, fetchImpl = fet
       const pageLimit = Math.min(50 - questions.length, 50);
       let query = db.collection(`users/${ownerUids[cursor.owner]}/${bankName(subject)}`).orderBy('__name__').limit(pageLimit);
       if (cursor.after) query = query.startAfter(cursor.after);
-      const snap = await query.get();
+      const snap = await query.get(), custom = subject === 'science' ? await customTopics(ownerUids[cursor.owner]) : {};
       scanned += snap.docs.length;
       for (const doc of snap.docs) {
+        if (Sec1.hide({ ...doc.data(), id: doc.id }, custom)) continue;
         const item = summary({ ...doc.data(), id: doc.id }, subject);
         if (!search || [item.title, item.topic, item.level, item.id].join(' ').toLowerCase().includes(search)) questions.push(item);
       }
